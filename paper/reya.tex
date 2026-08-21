@@ -38,11 +38,15 @@ prove exact recovery for generic isometric surfaces, identify unavoidable
 symmetric cases, and derive perturbation bounds in terms of
 conformal-barycenter stiffness, inertia eigengap, missing area, and
 parameterization error. A fail-closed implementation checks the numerical
-conditions needed to prevent a collapsed spherical map. On a controlled
-same-machine residual-rotation benchmark, the moment stage is $52.8\times$
-faster than the authors' M\"obius Registration executable at grid resolution
-128 and $244.9\times$ faster at 256. Complete-shape benchmarks remain in
-progress and no state-of-the-art dense-correspondence claim is made.
+conditions needed to reject an invalid spherical map. On two public full-shape
+TOSCA wolf pairs, a density-aware vertex query reduces median normalized
+Euclidean error by $5.2\times$ and $3.3\times$ relative to the authors'
+M\"obius Registration executable while reducing cold-pair time by $5.1\times$
+and $4.6\times$. The corresponding sphere-only and smooth-transfer ablations
+are reported and are weaker on the harder pair. On a controlled
+residual-rotation benchmark, the moment stage is $52.8\times$ faster at grid
+resolution 128 and $244.9\times$ faster at 256. These results support a narrow
+TOSCA-wolf claim, not a general state-of-the-art claim.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -80,9 +84,11 @@ Our contributions are:
   without a spherical grid;
   \item constant-size third- and fourth-moment signatures selecting the sign
   candidate after one linear pass;
-  \item explicit conditioning diagnostics and robustness bounds; and
+  \item explicit conditioning diagnostics and robustness bounds;
   \item a numerical contract rejecting collapsed, flipped, unstable, or
-  topologically invalid spherical maps.
+  topologically invalid spherical maps; and
+  \item a public, hash-checked full-shape experiment separating density-aware
+  vertex correspondence, sphere-only lookup, and smooth surface transfer.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -93,10 +99,13 @@ initialize functional-map, deformation, or non-rigid ICP refinement.
 
 The uniformization theorem gives an orientation-preserving conformal
 diffeomorphism from any closed oriented genus-zero Riemannian surface to
-$\Sph$. Practical discrete alternatives include conformalized mean-curvature
-flow~\cite{kazhdan2012cmcf} and globally bijective discrete conformal
-equivalence~\cite{gillespie2021dce}. REYA is agnostic to the parameterizer,
-provided it supplies a bijective map and quadrature weights.
+$\Sph$. Practical discrete alternatives include the linear harmonic and
+Beltrami correction used by FLASH~\cite{choi2015flash}, conformalized
+mean-curvature flow~\cite{kazhdan2012cmcf}, and globally bijective discrete
+conformal equivalence~\cite{gillespie2021dce}. REYA is agnostic to the
+parameterizer, provided it supplies an orientation-preserving spherical map
+and quadrature weights. Our dependency-light default follows the FLASH
+construction.
 
 Koehl and Hass~\cite{koehl2014automatic} optimize a M\"obius transformation by
 an elastic objective. Baden, Crane, and Kazhdan~\cite{baden2018mobius} provide
@@ -167,6 +176,20 @@ Under diagonal signs, each entry is merely multiplied by
 $s_1^as_2^bs_3^c$. Candidate scoring therefore has constant cost after the
 moments are accumulated.
 
+The aligned sphere supports two deliberately different outputs. Let
+$\ell_M(p)$ denote standardized log conformal area scale and let
+$\lambda\geq0$. For vertex correspondence we query target vertices with
+\begin{equation}\label{eq:augmented-query}
+ q_M(p)=
+ \begin{bmatrix}R\widehat u_M(p)\\ \lambda\ell_M(p)\end{bmatrix}.
+\end{equation}
+This inexpensive coordinate disambiguates nearby spherical samples with
+different local area density. For a continuous map, we instead locate
+$R\widehat u_M(p)$ in the target spherical triangulation and use barycentric
+coordinates. The latter is smooth across face interiors but does not use the
+discrete density tie-breaker. Reporting both prevents a pointwise gain from
+being mistaken for a smooth bijective map.
+
 \begin{algorithm}[t]
 \caption{REYA initialization}\label{alg:reya}
 \begin{algorithmic}[1]
@@ -180,8 +203,9 @@ moments are accumulated.
 \State $D^*\gets\arg\min_D\sum_{k=3,4}
  \lVert D^{\otimes k}T_k(\widetilde\mu)-T_k(\widetilde\nu)\rVert_F^2$
 \State $R\gets U_\nu D^*U_\mu^\top$
-\State locate $Ru_M(p)$ in the target sphere for each $p\in M$
-\State \Return the induced map $M\rightarrow N$
+\State query target vertices with $q_M(p)$ from~\eqref{eq:augmented-query}
+\State locate $Ru_M(p)$ in the target spherical triangulation
+\State \Return density-aware vertex IDs and smooth barycentric transfer
 \end{algorithmic}
 \end{algorithm}
 
@@ -240,6 +264,24 @@ in atom coordinates and weights. These polynomials are not identically zero,
 as an asymmetric configuration witnesses. Their zero sets have measure zero.
 \end{proof}
 
+\begin{proposition}[Augmented-query margin]\label{prop:query}
+Let $\pi(i)$ be the desired target vertex for source vertex $i$, and define
+\[
+ \Delta_i=\min_{j\neq\pi(i)}
+ \lVert q_M(i)-q_N(j)\rVert-\lVert q_M(i)-q_N(\pi(i))\rVert .
+\]
+If $\Delta_i>0$, nearest-neighbour lookup in~\eqref{eq:augmented-query}
+recovers $\pi(i)$. If every source and target augmented coordinate is perturbed
+by at most $\eta<\Delta_i/4$, the recovered vertex is unchanged.
+\end{proposition}
+
+\begin{proof}
+The first statement is the strict nearest-neighbour condition. Perturbing both
+endpoints changes any pairwise distance by at most $2\eta$. Thus the false
+distance minus the true distance decreases by at most $4\eta$ and remains
+positive.
+\end{proof}
+
 Symmetric surfaces necessarily admit multiple equally valid correspondences.
 REYA reports a small eigengap or candidate margin rather than manufacturing
 certainty.
@@ -254,15 +296,20 @@ The implementation maps a Newton vector $v$ to a bounded Poincar\'e
 displacement and backtracks until the first-moment norm decreases. Every trial
 center stays in the open ball.
 
-The dependency-light implementation currently uses conformalized
-mean-curvature flow. Since CMCF does not itself supply an unconditional
-injectivity theorem, the implementation rejects a result unless: the input is
-a connected closed edge-manifold of Euler characteristic two; all input faces
-have positive area; radial flow converges; every spherical face has positive
-oriented solid angle; total signed area is $4\pi$; the measure is stable; and
-M\"obius centering converges. A globally bijective discrete conformal backend
-such as~\cite{gillespie2021dce} can satisfy the same interface with a formal
-end-to-end guarantee.
+The dependency-light default uses the two-chart linear FLASH
+construction~\cite{choi2015flash}: a harmonic planar map is stereographically
+projected, then a second chart corrects the Beltrami distortion. Deterministic
+well-shaped anchor retries avoid making one arbitrary pole decisive. CMCF is
+retained as an explicit ablation. Neither discrete backend supplies an
+unconditional injectivity theorem in this implementation, so the program
+rejects a result unless: the input is a connected closed edge-manifold of Euler
+characteristic two; all input faces have positive area; every spherical face
+has positive oriented solid angle; total signed area is $4\pi$; the measure is
+stable; and M\"obius centering converges. A globally bijective discrete
+conformal backend such as~\cite{gillespie2021dce} can satisfy the same
+interface with a formal end-to-end guarantee. A tiny but positive face passes
+the topological certificate and separately raises a conditioning warning; the
+two notions must not be conflated.
 
 \section{Robustness}\label{sec:robustness}
 
@@ -330,7 +377,8 @@ a minimum separated by $\rho$ is stable below $\rho/2$.
 \end{proof}
 
 Thus $\kappa,\gamma,\rho$ are observable condition numbers returned by the
-software.
+software. Proposition~\ref{prop:query} adds the per-vertex augmented-query
+margin $\Delta_i$ for the final discrete lookup.
 
 \subsection{Discretization, missing area, and error superposition}
 
@@ -360,20 +408,24 @@ weight. Weights remain fixed during M\"obius centering. The trace of $E_\mu$ is
 one, making eigengaps dimensionless. Global scale disappears under normalized
 area.
 
-The default moment orders are three and four. An optional log conformal-scale
-feature augments signatures on coarse meshes. A trimmed nearest-neighbor score
-is an ablation, not the linear-time default. After rotation, the mesh API
+The default parameterizer is the dependency-light FLASH construction described
+above, with CMCF available by an explicit flag. The default moment orders are
+three and four. Log conformal scale augments both the candidate signature and
+the final vertex query. A trimmed nearest-neighbor candidate score is an
+ablation, not the linear-time default. After rotation, the mesh API also
 locates each source direction in the target spherical triangulation, intersects
 the corresponding planar triangle, and returns its face index and barycentric
-coordinates. Target vertex counts and connectivity may therefore differ.
+coordinates. Target vertex counts and connectivity may therefore differ for
+the smooth output.
 
 \section{Experiments}\label{sec:experiments}
 
 Every number below is generated by a script in the artifact. Raw JSON, system
 versions, Sphinx tables, and vector figures are checked in. The test machine is
 Apple Silicon running macOS 26.4.1, Python 3.14.6, NumPy 2.4.4, and SciPy
-1.17.1. Times are medians after a warm-up. These are implementation
-measurements, not hardware-independent constants.
+1.17.1. Unless explicitly marked as a cold run, times are medians after a
+warm-up. These are implementation measurements, not hardware-independent
+constants.
 
 \subsection{Exactness and scaling}
 
@@ -442,6 +494,62 @@ representations and objectives differ, so Table~\ref{tab:crane} supports the
 narrow claim that finite-candidate moment alignment is much faster on this
 controlled problem.
 
+\subsection{Public full-shape TOSCA wolf correspondence}
+
+We range-fetch only nine members of the public TOSCA partial-correspondence
+archive~\cite{bronstein2008tosca}: coordinates, triangles, and ground truth for
+wolf poses 0, 1, and 2. The artifact verifies CRC32 and SHA-256 for every
+member, verifies that all three triangle files are byte-identical, and verifies
+that every ground-truth file is the identity map. Each mesh has 4,344 vertices
+and 8,684 faces. No correspondence is exposed to either method.
+
+We compare the complete REYA pipeline with the authors' unmodified
+\texttt{SphereMap} and \texttt{Register} programs at their grid resolution
+128. Euclidean errors are divided by the square root of target surface area.
+For a second view, we compute shortest paths on target mesh edges and apply
+them after assigning continuous outputs to their nearest target vertex. This
+edge-graph quantity is an auditable approximation, not exact continuous
+geodesic distance. Cold-pair times include both parameterizations and
+registration.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/tosca_wolf.pdf}
+\caption{Full-pipeline TOSCA wolf results. Density-aware REYA is the discrete
+vertex output; sphere-only and smooth-transfer results expose the contribution
+and limitation of the density coordinate. Lower is better.}
+\label{fig:tosca}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{TOSCA wolf correspondence. E and G are median normalized Euclidean
+and edge-graph geodesic error. MR is M\"obius Registration. Speedup is MR cold
+time divided by REYA cold time.}
+\label{tab:tosca}
+\begin{tabular}{lrrrrrrr}
+\toprule
+pair & E density & E sphere & E smooth & E MR & G density & G MR & speedup\\
+\midrule
+wolf0--wolf1 & .019 & .073 & .073 & .101 & .046 & .248 & $5.1\times$\\
+wolf0--wolf2 & .031 & .148 & .148 & .102 & .077 & .251 & $4.6\times$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The density-aware vertex output wins both pairs: its Euclidean median is
+$5.2\times$ and $3.3\times$ lower than MR, and its edge-graph median is
+$5.4\times$ and $3.3\times$ lower. PCK at normalized Euclidean error 0.10 is
+0.974 and 0.920; exact-vertex recovery is 0.360 and 0.156. The sphere-only and
+smooth maps lose to MR on wolf0--wolf2, which makes the density coordinate a
+causal ablation rather than decorative metadata. The minimum positive
+spherical face areas are about $3\times10^{-16}$, while
+$\kappa\approx0.41$, $\gamma\approx0.025$, and $\rho\geq0.114$. Thus the maps
+pass orientation and coverage checks but exhibit severe local compression.
+This experiment supports the narrow claim that REYA is better and faster than
+M\"obius Registration on TOSCA wolf, not superiority on other classes, partial
+shapes, remeshings, or current learned systems.
+
 \subsection{Controlled perturbation}
 
 We add independent tangent noise to 20,000 paired target directions, re-center,
@@ -478,15 +586,15 @@ $3\times10^{-2}$ & $1.34\times10^{-2}$ & $2.60\times10^{-2}$\\
 \subsection{Registered next experiments}
 
 Controlled tests still required vary remeshing, triangle quality, missing area,
-coordinate noise, eigengap, and barycenter stiffness. Established evaluation
-will use FAUST, SCAPE, TOSCA, SHREC'20, and full/partial BeCoS
-protocols~\cite{bogo2014faust,anguelov2005scape,bronstein2008tosca,
-dyke2020shrec,ehm2025becos}. Baselines include M\"obius Registration,
+coordinate noise, eigengap, and barycenter stiffness. The TOSCA wolf result
+must be extended to other TOSCA classes and to FAUST, SCAPE, SHREC'20, and
+full/partial BeCoS protocols~\cite{bogo2014faust,anguelov2005scape,
+bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
-unsupervised functional-map method, and a current deformation-based point-cloud
-method. We will report normalized geodesic error, PCK, bijectivity, rejection
-rate, CPU wall time, and peak memory, separating initialization from identical
-refinement.
+unsupervised functional-map method, and a current deformation-based
+point-cloud method. We will report normalized geodesic error, PCK,
+bijectivity, rejection rate, CPU wall time, and peak memory, separating
+initialization from identical refinement.
 
 Required ablations are: uniform versus area weights; no, Euclidean, and
 conformal centering; nearest-neighbor versus moment scores; moment orders;
@@ -501,10 +609,14 @@ orientation-preserving isometries. Raw point clouds do not determine topology
 without sampling and reconstruction assumptions. Partial observations have
 boundary and need completion or a different canonical domain. Strongly
 non-isometric deformations are only approximately rotational after conformal
-centering. Symmetry, small eigengap, small barycenter stiffness, and small
-candidate margin are genuine identifiability problems. Finally, the current
-CMCF backend is validated after the fact rather than globally injective by
-construction.
+centering. Symmetry, small eigengap, small barycenter stiffness, small
+candidate margin, and small augmented-query margin are genuine identifiability
+problems. The density-aware vertex output is discrete and need not be smooth,
+bijective, or tessellation-independent; the smooth barycentric output is
+weaker on the harder reported wolf pair. Finally, both the default FLASH
+backend and the optional CMCF backend are certified after the fact rather than
+globally injective by construction. The very small positive spherical faces on
+TOSCA wolf make this numerical limitation visible.
 
 \section{Conclusion}
 
@@ -512,9 +624,13 @@ REYA transfers ellipsoid initialization from Euclidean rigid registration to
 spherical non-rigid correspondence. Hyperbolic centering removes the
 non-compact M\"obius gauge; area-weighted inertia reduces the remaining
 rotation to four choices; and two tiny higher-moment tensors select among them.
-The empirical question is sharply falsifiable: whether this linear,
-irregular-measure initializer gives a better accuracy--runtime frontier than
-spherical rasterization and general-purpose non-rigid initialization.
+The public artifact now establishes one concrete point on the
+accuracy--runtime frontier: density-aware REYA is more accurate and roughly
+five times faster than M\"obius Registration on two TOSCA wolf pairs. It also
+shows where that result stops: sphere-only and smooth transfer can be worse,
+and broader datasets and current baselines remain open. This separation of
+theorem, certificate, pointwise gain, and limitation is the basis for the next
+evaluation campaign.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

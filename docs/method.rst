@@ -9,15 +9,18 @@ Inputs and output
 -----------------
 
 The current implementation accepts two connected, closed, genus-zero triangle
-meshes. It returns a source-vertex location on the target *surface*: a target
-face and three barycentric coordinates. Matching vertex counts or connectivity
-are not required.
+meshes. It returns two complementary outputs: a density-aware target vertex for
+each source vertex, and a smooth target-surface location represented by a face
+and barycentric coordinates. Matching vertex counts or connectivity are not
+required by the algorithm.
 
 Algorithm
 ---------
 
-#. Uniformize each surface on the sphere and reject a map with a flipped,
-   collapsed, uncovered, or multiply covered spherical triangle.
+#. Compute a spherical conformal map. The default is the linear FLASH
+   construction with deterministic anchor retries; CMCF remains available for
+   ablation. Reject any result with a flipped, collapsed, uncovered, or
+   multiply covered spherical triangle.
 #. Push normalized original surface area to the sphere. This keeps the method
    invariant to sampling density in the continuum limit.
 #. Move the conformal barycenter of each measure to the origin with an
@@ -26,8 +29,10 @@ Algorithm
    :math:`E=\int_{S^2}xx^\mathsf{T}\,d\mu(x)`.
 #. Ordered eigenvectors leave four determinant-positive sign choices. Compare
    those four choices using weighted moments of orders three and four.
-#. Rotate the source spherical map, locate every direction in the target
-   spherical triangulation, and transfer it with barycentric coordinates.
+#. Rotate the source spherical map. For a pointwise map, query a KD tree in
+   ``(sphere position, standardized log conformal density)``. In parallel,
+   locate every direction in the target spherical triangulation to obtain a
+   smooth barycentric transfer.
 
 Work and stored state
 ---------------------
@@ -55,7 +60,7 @@ Work and stored state
    * - Vertex nearest-neighbour diagnostic
      - :math:`O(n\log m)`
      - :math:`O(m)`
-     - Optional KD tree
+     - Four sphere coordinates plus density features in a KD tree
    * - Surface transfer
      - Expected :math:`O(n\log m)`
      - :math:`O(m)`
@@ -64,9 +69,9 @@ Work and stored state
 What is genuinely new here
 ---------------------------
 
-Möbius centering and spherical conformal maps are established tools. REYA's
-contribution is the E-Init-style replacement of global :math:`SO(3)`
-correlation by a weighted inertia frame and four constant-size signatures,
-together with observable conditioning quantities and tessellation-independent
-surface transfer.
-
+Möbius centering, FLASH, and spherical conformal maps are established tools.
+REYA's contribution is the E-Init-style replacement of global :math:`SO(3)`
+correlation by a weighted inertia frame and four constant-size signatures. The
+same pushed-forward area measure supplies a scalar log-density coordinate for
+the final pointwise query. Both the sphere-only and density-aware outputs are
+reported in the ablations, alongside the smooth tessellation-independent map.

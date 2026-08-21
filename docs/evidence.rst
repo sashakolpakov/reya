@@ -4,6 +4,50 @@ Measured evidence
 All plots and tables on this page are generated from JSON files in ``docs/_data``.
 Run ``python benchmarks/make_docs_assets.py`` to regenerate them.
 
+Complete TOSCA wolf correspondence
+----------------------------------
+
+This is the first end-to-end public dataset result. TUM's official archive
+supplies full wolf0, wolf1, and wolf2 meshes. The range fetcher verifies that
+their topology files are byte-identical and that all three ground-truth files
+contain exactly vertex :math:`i\mapsto i`. It records the source URL, ZIP CRC
+values, and SHA-256 hashes; no dataset files are checked into REYA.
+
+The comparison runs REYA and the authors' unmodified ``SphereMap`` plus
+``Register`` executables from raw mesh to correspondence on the same machine.
+Crane's grid resolution is 128. ``REYA + density`` is the pointwise output that
+queries sphere position together with standardized log conformal density.
+``REYA sphere only`` is the required ablation. ``REYA smooth`` is the
+barycentric map, which deliberately does not use the discrete density
+tie-breaker.
+
+.. image:: _static/tosca_wolf.svg
+   :alt: TOSCA wolf correspondence error and full-pipeline runtime against Möbius Registration
+   :width: 100%
+
+.. include:: generated/tosca_wolf_table.rst
+
+``E`` denotes Euclidean target-surface error and ``G`` shortest-path distance
+on target mesh edges; both are divided by the square root of target area. For
+continuous outputs (REYA barycentric transfer and the reference program's
+surface points), the graph metric first assigns the output to its nearest
+target vertex. That approximation is stated in the JSON and should not be
+confused with an exact polyhedral geodesic.
+
+The density-aware map cuts median Euclidean error by 5.2x and 3.3x on the two
+pairs, and cuts median edge-geodesic error by 5.4x and 3.3x. Cold-pair wall time
+is 4.6--5.1x lower. The sphere-only and smooth ablations lose on the harder
+wolf0--wolf2 Euclidean metric; the density feature is therefore causal, not a
+decorative extra.
+
+.. include:: generated/tosca_conditioning_table.rst
+
+The very small positive face areas expose severe conformal compression. No
+face is flipped and total area remains :math:`4\pi`, but this diagnostic rules
+out describing the chart as uniformly well-conditioned. These two pairs
+support a narrow claim—better and faster than Möbius Registration on TOSCA
+wolf—not a broad state-of-the-art claim.
+
 Core scaling
 ------------
 
@@ -69,6 +113,10 @@ Evidence ledger
      - ``tests/test_parameterization.py``
      - Passing
      - Real remeshed datasets
+   * - Better complete-shape correspondence on TOSCA wolf
+     - ``tosca_wolf.json``
+     - Two-pair pass
+     - Remaining TOSCA classes and remeshed pairs
    * - Linear moment-stage scaling
      - ``core_scaling.json``
      - Preliminary pass
@@ -81,12 +129,7 @@ Evidence ledger
      - ``robustness.json``
      - Initial pass
      - Eigengap and missing-area stress surfaces
-   * - Better complete-shape correspondence
-     - None yet
-     - Open
-     - FAUST, SCAPE, TOSCA, SHREC'20
    * - State of the art
      - None yet
      - Not claimed
      - Current baselines and full benchmark protocol
-

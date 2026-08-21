@@ -24,16 +24,18 @@ non-rigid spherical correspondence.
      - :math:`W_1`, :math:`\kappa`, :math:`\gamma`, :math:`\rho`
      - ``benchmark_robustness.py``
    * - Discretization
-     - Area quadrature and spherical face certificates
-     - ``reya/parameterization.py``
+     - FLASH, area quadrature, and spherical face certificates
+     - ``reya/conformal.py`` and ``reya/parameterization.py``
    * - Dense transfer
      - Spherical face location and barycentric interpolation
      - ``reya/transfer.py``
    * - Efficiency
      - Four candidates and 25 independent moment entries
      - ``benchmark_core.py`` and ``benchmark_crane.py``
+   * - Complete-shape result
+     - Density-aware pointwise map and smooth transfer
+     - ``benchmark_tosca_wolf.py`` and ``tosca_wolf.json``
 
 The PDF may be built with ``latexmk`` as shown on the reproduction page. Tables
 whose complete benchmark data are not yet available remain visibly marked as
 pending; they are not filled with illustrative numbers.
-

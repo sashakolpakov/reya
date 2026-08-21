@@ -15,6 +15,19 @@ def test_parameterization_certifies_sphere_and_balance():
     assert result.min_spherical_face_area > 0
     assert result.centering.residual < 1e-9
     assert result.radial_deviation < 0.08
+    assert result.flow_iterations < 40
+    assert result.method == "flash"
+    assert result.anchor_attempts >= 1
+
+
+def test_parameterization_uses_the_best_flow_iterate():
+    vertices, faces = asymmetric_surface()
+    short = spherical_parameterize(vertices, faces, flow_iterations=20, method="cmcf")
+    long = spherical_parameterize(vertices, faces, flow_iterations=100, method="cmcf")
+
+    assert long.radial_deviation <= short.radial_deviation + 1e-14
+    assert long.flow_iterations < 100
+    assert np.allclose(short.sphere_vertices, long.sphere_vertices, atol=1e-12)
 
 
 def test_end_to_end_registration_is_rotation_and_permutation_equivariant():
@@ -31,7 +44,9 @@ def test_end_to_end_registration_is_rotation_and_permutation_equivariant():
     )
 
     assert np.array_equal(result.src_to_dst, inverse)
-    assert np.linalg.norm(result.rotation - expected_rotation) < 1e-10
+    assert np.array_equal(result.geometric_src_to_dst, inverse)
+    aligned = result.source_sphere @ result.rotation.T
+    assert np.allclose(aligned, result.target_sphere[inverse], atol=1e-10)
     assert result.mean_angular_error < 1e-10
     assert result.surface_transfer is not None
     assert np.allclose(

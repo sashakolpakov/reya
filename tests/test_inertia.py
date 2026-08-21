@@ -56,3 +56,43 @@ def test_isotropic_measure_reports_nonidentifiability():
     with pytest.raises(ValueError, match="simple spectrum"):
         register_weighted_sphere(points, points, weights, weights)
 
+
+def test_density_coordinate_resolves_an_ambiguous_spherical_neighbour():
+    rng = np.random.default_rng(31)
+    points = rng.normal(size=(120, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    chord = np.linalg.norm(points[:, None, :] - points[None, :, :], axis=2)
+    np.fill_diagonal(chord, np.inf)
+    i, j = np.unravel_index(np.argmin(chord), chord.shape)
+    source_feature = np.zeros(len(points))
+    target_feature = np.zeros(len(points))
+    source_feature[[i, j]] = [-1.0, 1.0]
+    target_feature[[i, j]] = [1.0, -1.0]
+
+    result = register_spherical_maps(
+        points,
+        points,
+        src_features=source_feature,
+        dst_features=target_feature,
+        feature_weight=0.0,
+        correspondence_feature_weight=4.0,
+    )
+
+    assert np.array_equal(result.geometric_src_to_dst, np.arange(len(points)))
+    assert result.src_to_dst[i] == j
+    assert result.src_to_dst[j] == i
+
+
+def test_negative_correspondence_feature_weight_is_rejected():
+    rng = np.random.default_rng(17)
+    points = rng.normal(size=(40, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    feature = points[:, 0]
+    with pytest.raises(ValueError, match="must be non-negative"):
+        register_spherical_maps(
+            points,
+            points,
+            src_features=feature,
+            dst_features=feature,
+            correspondence_feature_weight=-1.0,
+        )

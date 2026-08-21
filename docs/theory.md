@@ -63,8 +63,24 @@ area; expanded regions carry less. Therefore weighted moments already integrate
 the conformal density. Splitting one quadrature atom into coincident atoms whose
 weights sum to the original weight changes none of the moments.
 
-An explicit log conformal-scale feature is retained as an optional finite-mesh
-aid, but it is not part of the continuum construction.
+The same density is also available pointwise. After the four-candidate rotation
+is chosen, REYA queries the augmented coordinate
+
+```text
+q(x) = (x, tau * standardized_log_density(x)).
+```
+
+This does not change the gauge-reduction theorem; it resolves nearby spherical
+samples whose conformal density differs. The sphere-only query and a smooth
+barycentric transfer are retained as explicit ablations.
+
+For an exact isometry, balanced maps differ by a rotation and their log-density
+fields agree after that rotation. Thus augmented coordinates agree as well. If
+the combined coordinate error is at most `delta` and the correct target sample
+is separated from every competitor by more than `2 delta`, nearest-neighbor
+selection is unchanged. This elementary margin condition is the pointwise
+analogue of the candidate margin `rho`. It also states the limitation clearly:
+the discrete density query need not be smooth or bijective.
 
 ## Conditioning constants
 
@@ -128,9 +144,17 @@ At continuum level, uniformization is a diffeomorphism and a Möbius map with
 ball center norm below one is a diffeomorphism, so their composition cannot
 collapse.
 
-At discrete level, the current backend checks every spherical face has positive
-oriented solid angle and the total signed area is `4π`. Together with the closed
-genus-zero topology this is a strong fail-closed numerical certificate, but the
-manuscript should distinguish it from the formal global-injectivity guarantee
-provided by exact discrete conformal methods.
+At discrete level, the default linear FLASH backend tries several well-shaped
+anchor triangles. REYA accepts a result only when every spherical face has
+positive oriented solid angle and the total signed area is `4π`; CMCF satisfies
+the same result contract when explicitly requested. Together with closed
+genus-zero topology, positivity establishes a degree-one piecewise spherical
+homeomorphism in exact arithmetic.
 
+Tiny *positive* faces are different from collapsed faces. They preserve the
+topological certificate but make interpolation and log-density evaluation
+ill-conditioned. REYA therefore returns the minimum signed face area. TOSCA
+wolf reaches roughly `3e-16`, and the report treats that number as a serious
+conditioning warning rather than hiding it behind a pass/fail label. A globally
+bijective exact-discrete-conformal construction would strengthen the numerical
+story but would not remove genuine conformal compression.

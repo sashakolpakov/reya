@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
 
@@ -26,6 +27,7 @@ DATA = ROOT / "docs" / "_data"
 STATIC = ROOT / "docs" / "_static"
 GENERATED = ROOT / "docs" / "generated"
 PAPER_FIGURES = ROOT / "paper" / "figures"
+ARTIFACT_TIME = datetime(2026, 8, 21, tzinfo=timezone.utc)
 
 
 def load(name: str) -> tuple[dict, str]:
@@ -35,8 +37,24 @@ def load(name: str) -> tuple[dict, str]:
 
 def save_figure(figure: plt.Figure, name: str) -> None:
     figure.tight_layout()
-    figure.savefig(STATIC / name, format="svg", bbox_inches="tight")
-    figure.savefig(PAPER_FIGURES / f"{Path(name).stem}.pdf", format="pdf", bbox_inches="tight")
+    svg_path = STATIC / name
+    figure.savefig(
+        svg_path,
+        format="svg",
+        bbox_inches="tight",
+        metadata={"Date": ARTIFACT_TIME.isoformat()},
+    )
+    # Matplotlib's multiline SVG paths contain insignificant trailing spaces.
+    # Removing them keeps ``git diff --check`` useful for the whole artifact.
+    svg_path.write_text(
+        "\n".join(line.rstrip() for line in svg_path.read_text().splitlines()) + "\n"
+    )
+    figure.savefig(
+        PAPER_FIGURES / f"{Path(name).stem}.pdf",
+        format="pdf",
+        bbox_inches="tight",
+        metadata={"CreationDate": ARTIFACT_TIME, "ModDate": ARTIFACT_TIME},
+    )
     plt.close(figure)
 
 
@@ -225,6 +243,103 @@ def robustness_assets() -> None:
     )
 
 
+def tosca_assets() -> None:
+    payload, digest = load("tosca_wolf.json")
+    records = payload["records"]
+    method_specs = (
+        ("reya_density_vertex", "REYA + density", "#1e7a5c"),
+        ("reya_spherical_vertex", "REYA sphere only", "#6f93b5"),
+        ("reya_smooth_transfer", "REYA smooth", "#a3b8c9"),
+        ("crane_mobius_registration", "Möbius Registration", "#a65353"),
+    )
+    pairs = [record["pair"].replace("wolf0-", "0→") for record in records]
+    x = np.arange(len(records), dtype=float)
+    width = 0.19
+    figure, axes = plt.subplots(1, 3, figsize=(11.0, 3.8))
+    for method_index, (key, label, color) in enumerate(method_specs):
+        offset = (method_index - 1.5) * width
+        euclidean = [
+            record["methods"][key]["normalized_euclidean"]["median"]
+            for record in records
+        ]
+        geodesic = [
+            record["methods"][key]["normalized_edge_geodesic"]["median"]
+            for record in records
+        ]
+        axes[0].bar(x + offset, euclidean, width, label=label, color=color)
+        axes[1].bar(x + offset, geodesic, width, color=color)
+    axes[0].set_title("Euclidean correspondence error")
+    axes[1].set_title("Edge-geodesic error")
+    for axis in axes[:2]:
+        axis.set_xticks(x, pairs)
+        axis.set_ylabel(r"median error / $\sqrt{A}$")
+        axis.grid(True, axis="y", alpha=0.25)
+    axes[0].legend(frameon=False, fontsize=8)
+
+    reya_seconds = [record["reya_cold_pair_seconds"] for record in records]
+    crane_seconds = [record["crane_timing"]["cold_pair_seconds"] for record in records]
+    axes[2].bar(x - width / 2, reya_seconds, width, color="#1e7a5c", label="REYA")
+    axes[2].bar(x + width / 2, crane_seconds, width, color="#a65353", label="Möbius Registration")
+    axes[2].set_xticks(x, pairs)
+    axes[2].set_ylabel("cold-pair wall time (s)")
+    axes[2].set_title("End-to-end time")
+    axes[2].grid(True, axis="y", alpha=0.25)
+    axes[2].legend(frameon=False, fontsize=8)
+    save_figure(figure, "tosca_wolf.svg")
+
+    rows = []
+    conditioning_rows = []
+    for record in records:
+        density = record["methods"]["reya_density_vertex"]
+        sphere = record["methods"]["reya_spherical_vertex"]
+        crane = record["methods"]["crane_mobius_registration"]
+        density_e = density["normalized_euclidean"]["median"]
+        crane_e = crane["normalized_euclidean"]["median"]
+        density_g = density["normalized_edge_geodesic"]["median"]
+        crane_g = crane["normalized_edge_geodesic"]["median"]
+        speedup = record["crane_timing"]["cold_pair_seconds"] / record["reya_cold_pair_seconds"]
+        rows.append(
+            [
+                record["pair"],
+                f"{density_e:.3f}",
+                f'{sphere["normalized_euclidean"]["median"]:.3f}',
+                f"{crane_e:.3f}",
+                f"{crane_e / density_e:.1f}x",
+                f"{density_g:.3f}",
+                f"{crane_g:.3f}",
+                f"{speedup:.1f}x",
+            ]
+        )
+        diagnostics = record["diagnostics"]
+        conditioning_rows.append(
+            [
+                record["pair"],
+                f'{min(diagnostics["source_min_spherical_face_area"], diagnostics["target_min_spherical_face_area"]):.2e}',
+                f'{min(diagnostics["source_centering_kappa"], diagnostics["target_centering_kappa"]):.3f}',
+                f'{min(diagnostics["source_inertia_gamma"], diagnostics["target_inertia_gamma"]):.3f}',
+                f'{diagnostics["candidate_margin_rho"]:.3f}',
+                f'{density["exact_vertex_fraction"]:.3f}',
+                f'{density["normalized_euclidean"]["pck_0.10"]:.3f}',
+            ]
+        )
+    (GENERATED / "tosca_wolf_table.rst").write_text(
+        table(
+            ["pair", "REYA E med", "sphere E med", "Crane E med", "E gain", "REYA G med", "Crane G med", "speedup"],
+            rows,
+            "tosca_wolf.json",
+            digest,
+        )
+    )
+    (GENERATED / "tosca_conditioning_table.rst").write_text(
+        table(
+            ["pair", "min face area", "kappa", "gamma", "rho", "exact", "PCK@.10"],
+            conditioning_rows,
+            "tosca_wolf.json",
+            digest,
+        )
+    )
+
+
 def main() -> None:
     STATIC.mkdir(parents=True, exist_ok=True)
     GENERATED.mkdir(parents=True, exist_ok=True)
@@ -235,11 +350,13 @@ def main() -> None:
             "axes.spines.right": False,
             "font.size": 10,
             "savefig.transparent": True,
+            "svg.hashsalt": "reya",
         }
     )
     core_assets()
     crane_assets()
     robustness_assets()
+    tosca_assets()
     print("generated Sphinx tables and SVG figures from docs/_data")
 
 

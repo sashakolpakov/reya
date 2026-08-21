@@ -13,6 +13,7 @@ without rasterization or an FFT over `SO(3)`.
 from reya import register_nonrigid
 
 result = register_nonrigid(src_vertices, src_faces, dst_vertices, dst_faces)
+target_vertex_ids = result.src_to_dst  # sphere position + log-density query
 target_faces = result.surface_transfer.face_indices
 target_barycentric = result.surface_transfer.barycentric
 target_points = result.surface_transfer.surface_points
@@ -27,12 +28,12 @@ separately validated point-cloud uniformization backend.
 
 For the normalized surface-area measure pushed to the sphere:
 
-1. compute a bijective spherical conformal parameterization;
+1. compute a certified spherical conformal parameterization (linear FLASH by default);
 2. apply damped hyperbolic translations until its weighted first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
 4. score the four proper axis-sign choices with weighted moments of orders 3 and 4;
-5. locate each aligned direction in the target spherical mesh and interpolate
-   its target-surface position barycentrically.
+5. return both a density-aware target vertex and a smooth barycentric target-
+   surface location for each source vertex.
 
 Area weights are essential. They encode the conformal density directly and make
 the continuum algorithm independent of vertex sampling density. Uniform vertex
@@ -40,12 +41,14 @@ weights do not have that property.
 
 ## Non-collapse policy
 
-The bundled CMCF parameterizer is an experimental, dependency-light backend. It
-does not silently return a questionable map. `reya` rejects the input or result
-unless it verifies topology, finite positive input triangle area, radial-flow
-convergence, positive spherical area for every face, total spherical area `4π`,
-stable conformal-barycenter mass, a center strictly inside the Poincaré ball,
-and centering convergence.
+The default parameterizer is a dependency-light linear FLASH implementation
+with deterministic anchor retries. CMCF remains available with
+`parameterization_method="cmcf"` for ablation. `reya` rejects the input or
+result unless it verifies topology, finite positive input triangle area,
+positive spherical area for every face, total spherical area `4π`, stable
+conformal-barycenter mass, a center strictly inside the Poincaré ball, and
+centering convergence. Very small positive face areas are reported as a
+conditioning warning; they are not mislabeled as topological collapse.
 
 For a formal end-to-end bijectivity guarantee, the intended production backend
 is a globally bijective discrete conformal mapper implementing the same result
@@ -53,11 +56,14 @@ contract. The alignment algorithm is independent of that choice.
 
 ## Status
 
-This is a research prototype, not a finished state-of-the-art claim. The
-same-machine residual-rotation benchmark currently measures a 52.8x speedup
-over the authors' Möbius Registration executable at grid resolution 128 and
-244.9x at 256. That result is deliberately narrower than complete dense shape
-correspondence.
+This is a research prototype, not a finished state-of-the-art claim. On the two
+public TOSCA wolf pairs, the density-aware vertex map reduces median normalized
+Euclidean error by 5.2x and 3.3x against the authors' unmodified Möbius
+Registration pipeline, while cold-pair wall time is 4.6--5.1x lower. The
+sphere-only ablation is much weaker, which is why both outputs are recorded.
+Separately, the residual-rotation stage is 52.8x faster at grid resolution 128
+and 244.9x faster at 256. More shape classes and current baselines are required
+before any state-of-the-art claim.
 
 The manuscript is in [`paper/reya.tex`](paper/reya.tex). The Sphinx report
 contains the assumptions, generated figures and tables, raw-data provenance,
@@ -67,6 +73,13 @@ Run the tests with:
 
 ```bash
 python -m pytest -q
+```
+
+Fetch and run the public TOSCA slice without downloading the full archive:
+
+```bash
+python benchmarks/fetch_tosca_wolf.py /tmp/reya-tosca-wolf
+python benchmarks/benchmark_tosca_wolf.py /tmp/reya-tosca-wolf
 ```
 
 Build the full report with:

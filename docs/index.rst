@@ -13,9 +13,10 @@ performed.
 
 .. important::
 
-   The same-machine residual-rotation benchmark is a real positive result. The
-   complete-shape benchmark campaign is not finished, so this package does not
-   yet claim state of the art dense correspondence.
+   REYA now beats the authors' unmodified Möbius Registration pipeline on both
+   public TOSCA wolf pairs tested: lower Euclidean and edge-geodesic error and
+   about five times lower cold-pair wall time. This is a real complete-shape
+   result, but it is one class with two targets—not a state-of-the-art claim.
 
 .. toctree::
    :maxdepth: 2
@@ -39,4 +40,3 @@ performed.
 
    api
    manuscript
-

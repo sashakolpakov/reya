@@ -26,9 +26,9 @@ error when the discrete map violates its safety contract.
      - Comparable to score perturbation
      - The sign choice can change
    * - Minimum spherical face area
-     - Local injectivity certificate
-     - Zero or negative
-     - Collapsed or flipped parameterization
+     - Local injectivity and compression diagnostic
+     - Zero/negative, or extremely small positive values
+     - Collapse/flip, or an ill-conditioned but still injective chart
    * - Total spherical area
      - Degree-one coverage check
      - Not :math:`4\pi`
@@ -57,7 +57,12 @@ error when the discrete map violates its safety contract.
      - Not accepted yet
      - A topology-preserving spherical map must first be constructed
 
-The practical CMCF backend checks its output but does not prove global
-injectivity before computation. A CEPS-style discrete conformal backend is the
-planned route to a construction-level bijectivity guarantee.
-
+The default FLASH backend retries well-shaped anchor faces deterministically;
+the CMCF backend is retained as an explicit ablation. Neither proves global
+injectivity before computation. REYA therefore accepts only a facewise
+orientation-consistent map with total signed area :math:`4\pi`. TOSCA wolf is
+an important edge case: all faces remain positive, but the minimum area is only
+about :math:`3\times10^{-16}`. The package records this severe compression
+instead of calling it either a collapse or a healthy chart. A globally
+bijective discrete conformal backend remains the route to a construction-level
+guarantee.

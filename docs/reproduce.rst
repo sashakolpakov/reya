@@ -28,6 +28,28 @@ REYA measurements
        --atoms 20000 --sigma 0 0.0001 0.0003 0.001 0.003 0.01 0.03 \
        --trials 20 --output docs/_data/robustness.json
 
+Public TOSCA wolf benchmark
+---------------------------
+
+The fetcher reads nine members from TUM's official 295 MB ZIP with HTTP byte
+ranges. It downloads about one megabyte, verifies ZIP CRC values, and records
+SHA-256 hashes and the source URL. Dataset files remain outside the repository::
+
+   .venv/bin/python benchmarks/fetch_tosca_wolf.py /tmp/reya-tosca-wolf
+
+After building the reference executable below, reproduce the complete pipeline
+comparison, including the graph-geodesic matrices::
+
+   .venv/bin/python benchmarks/benchmark_tosca_wolf.py \
+       /tmp/reya-tosca-wolf \
+       --crane-bin /path/to/MoebiusRegistration/Bin/Linux \
+       --resolution 128 \
+       --output docs/_data/tosca_wolf.json
+
+Use ``--skip-geodesic`` for a quick smoke run. The checked JSON stores every
+downloaded member hash, metric definition, conditioning diagnostic, and the
+reference program's captured timing output.
+
 Authors' Möbius Registration executable
 ---------------------------------------
 
@@ -46,6 +68,10 @@ Then, from the REYA root::
        --crane-register /path/to/MoebiusRegistration/Bin/Linux/Register \
        --resolutions 32 64 128 256 --repeats 3 \
        --output docs/_data/crane_same_machine.json
+
+The TOSCA command above uses the same ``SphereMap`` and ``Register`` binaries
+without source changes. ``benchmark_tosca_wolf.py`` writes temporary PLY files,
+runs both full pipelines, and removes the temporary files afterward.
 
 Documentation and manuscript
 ----------------------------

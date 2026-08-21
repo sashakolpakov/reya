@@ -8,6 +8,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
+from .conformal import flash_spherical_map
 from ._validation import (
     as_faces,
     as_points,
@@ -32,6 +33,8 @@ class ParameterizationResult:
     sphere_area: float
     min_spherical_face_area: float
     centering: CenteringResult
+    method: str = "cmcf"
+    anchor_attempts: int = 0
 
 
 def _cotangent_laplacian(vertices: np.ndarray, faces: np.ndarray) -> sparse.csr_matrix:
@@ -113,24 +116,38 @@ def spherical_parameterize(
     step_size: float = 0.1,
     centering_tolerance: float = 1e-10,
     radial_tolerance: float = 0.08,
+    radial_convergence_tolerance: float = 5e-3,
     coverage_tolerance: float = 2e-3,
+    method: str = "flash",
+    flash_anchor_trials: int = 8,
 ) -> ParameterizationResult:
     """Map a closed genus-zero mesh to S², then remove its Möbius gauge.
 
-    The map is obtained by conformalized mean-curvature flow (CMCF). This
-    lightweight backend is deliberately fail-closed: topology, degeneracy,
-    spherical face orientation, total spherical coverage, radial convergence,
-    and conformal centering are all checked before a map is returned.
+    ``method="flash"`` uses the linear FLASH conformal construction and is the
+    default. ``method="cmcf"`` retains a dependency-light conformalized
+    mean-curvature-flow backend for ablations. Both are deliberately
+    fail-closed: topology, degeneracy, spherical face orientation, total
+    spherical coverage, and conformal centering are checked before return.
 
-    CMCF is a practical conformal method, not a formal injectivity guarantee.
-    The postconditions below *do* certify the returned piecewise spherical map
-    has no collapsed or orientation-reversed triangle. A future exact-discrete-
-    conformal backend can satisfy the same result contract.
+    Neither discrete construction supplies an unconditional injectivity theorem
+    for arbitrary input meshes. The postconditions below certify the returned
+    piecewise spherical map has no collapsed or orientation-reversed triangle.
     """
     if flow_iterations < 1:
         raise ValueError("flow_iterations must be at least one")
-    if step_size <= 0 or radial_tolerance <= 0 or coverage_tolerance <= 0:
+    if (
+        step_size <= 0
+        or radial_tolerance <= 0
+        or radial_convergence_tolerance <= 0
+        or coverage_tolerance <= 0
+    ):
         raise ValueError("step size and tolerances must be positive")
+    if radial_convergence_tolerance > radial_tolerance:
+        raise ValueError("radial convergence tolerance cannot exceed radial tolerance")
+    if method not in {"flash", "cmcf"}:
+        raise ValueError("method must be 'flash' or 'cmcf'")
+    if flash_anchor_trials < 1:
+        raise ValueError("flash_anchor_trials must be positive")
 
     v = as_points(vertices, name="vertices")
     f = as_faces(faces, len(v))
@@ -143,41 +160,73 @@ def spherical_parameterize(
         raise ValueError("mesh contains a collapsed or near-collapsed triangle")
     original_vertex_weights = vertex_area_weights(v, f, original_areas)
 
-    x = _normalize_pose(v.copy(), f)
-    laplacian = _cotangent_laplacian(x, f)
-    for _ in range(flow_iterations):
-        current_areas = triangle_areas(x, f)
-        if np.any(current_areas <= 256 * np.finfo(float).eps):
-            raise RuntimeError("CMCF collapsed a triangle before convergence")
-        mass = vertex_area_weights(x, f, current_areas)
-        system = sparse.diags(mass) + step_size * laplacian
-        rhs = mass[:, None] * x
-        x = np.column_stack([spsolve(system, rhs[:, axis]) for axis in range(3)])
-        if not np.all(np.isfinite(x)):
-            raise RuntimeError("CMCF produced non-finite coordinates")
-        x = _normalize_pose(x, f)
-
-    final_weights = vertex_area_weights(x, f)
-    radial_deviation = _radial_deviation(x, final_weights)
-    if radial_deviation > radial_tolerance:
-        raise RuntimeError(
-            "CMCF did not converge close enough to a sphere "
-            f"(radial deviation={radial_deviation:.3g}, limit={radial_tolerance:.3g})"
+    laplacian = _cotangent_laplacian(v, f)
+    if method == "flash":
+        x, anchor_attempts = flash_spherical_map(
+            v, f, laplacian, anchor_trials=flash_anchor_trials
         )
-    x -= np.average(x, axis=0, weights=final_weights)
-    norms = np.linalg.norm(x, axis=1)
-    if np.any(norms <= 1e-14):
-        raise RuntimeError("radial projection would collapse a vertex")
-    x /= norms[:, None]
+        performed_iterations = 0
+        radial_deviation = 0.0
+    else:
+        anchor_attempts = 0
+        x = _normalize_pose(v.copy(), f)
+        laplacian = _cotangent_laplacian(x, f)
+        best_x: np.ndarray | None = None
+        best_radial_deviation = np.inf
+        performed_iterations = 0
+        stagnant_iterations = 0
+        stall_patience = 8
+        for iteration in range(flow_iterations):
+            current_areas = triangle_areas(x, f)
+            if np.any(current_areas <= 256 * np.finfo(float).eps):
+                raise RuntimeError("CMCF collapsed a triangle before convergence")
+            mass = vertex_area_weights(x, f, current_areas)
+            system = sparse.diags(mass) + step_size * laplacian
+            rhs = mass[:, None] * x
+            x = np.column_stack([spsolve(system, rhs[:, axis]) for axis in range(3)])
+            if not np.all(np.isfinite(x)):
+                raise RuntimeError("CMCF produced non-finite coordinates")
+            x = _normalize_pose(x, f)
+
+            candidate_weights = vertex_area_weights(x, f)
+            candidate_deviation = _radial_deviation(x, candidate_weights)
+            performed_iterations = iteration + 1
+            significant_improvement = candidate_deviation < best_radial_deviation * (1.0 - 1e-4)
+            if candidate_deviation < best_radial_deviation:
+                best_radial_deviation = candidate_deviation
+                best_x = x.copy()
+            if significant_improvement:
+                stagnant_iterations = 0
+            else:
+                stagnant_iterations += 1
+            if candidate_deviation <= radial_convergence_tolerance:
+                break
+            if stagnant_iterations >= stall_patience:
+                break
+
+        if best_x is None:
+            raise RuntimeError("CMCF did not produce a finite candidate")
+        # Later flow steps can drift after reaching the spherical fixed point.
+        x = best_x
+        final_weights = vertex_area_weights(x, f)
+        radial_deviation = _radial_deviation(x, final_weights)
+        if radial_deviation > radial_tolerance:
+            raise RuntimeError(
+                "CMCF did not converge close enough to a sphere "
+                f"(radial deviation={radial_deviation:.3g}, limit={radial_tolerance:.3g})"
+            )
+        x -= np.average(x, axis=0, weights=final_weights)
+        norms = np.linalg.norm(x, axis=1)
+        if np.any(norms <= 1e-14):
+            raise RuntimeError("radial projection would collapse a vertex")
+        x /= norms[:, None]
 
     signed_areas = _signed_spherical_areas(x, f)
     if np.median(signed_areas) < 0:
         x = -x
         signed_areas = _signed_spherical_areas(x, f)
-    mean_face_area = 4.0 * np.pi / len(f)
-    min_allowed = 1e-10 * mean_face_area
-    if np.any(signed_areas <= min_allowed):
-        count = int(np.sum(signed_areas <= min_allowed))
+    if np.any(signed_areas <= 0.0):
+        count = int(np.sum(signed_areas <= 0.0))
         raise RuntimeError(
             f"spherical projection is not locally injective ({count} flipped/collapsed faces)"
         )
@@ -223,9 +272,11 @@ def spherical_parameterize(
         original_vertex_weights=original_vertex_weights,
         face_log_scale=log_scale,
         vertex_log_scale=vertex_log_scale,
-        flow_iterations=flow_iterations,
+        flow_iterations=performed_iterations,
         radial_deviation=radial_deviation,
         sphere_area=sphere_area,
         min_spherical_face_area=float(signed_areas.min()),
         centering=centering,
+        method=method,
+        anchor_attempts=anchor_attempts,
     )

@@ -1,0 +1,311 @@
+{
+  "benchmark": "TOSCA full wolf, ground truth vertex i -> i",
+  "dataset_provenance": {
+    "source_url": "https://cvg.cit.tum.de/_media/data/datasets/partial_ascii.zip",
+    "archive_bytes": 295294136,
+    "retrieved_utc": "2026-08-21T11:27:44.853254+00:00",
+    "members": [
+      {
+        "member": "SGP_dataset_ascii/null/wolf0.gt",
+        "file": "wolf0.gt",
+        "bytes": 20613,
+        "crc32": "901e0e83",
+        "sha256": "aa2fe9f132034bb23bdb0bca42cf06994519ec60865a1f655020ed48bb74a6b5"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf0.tri",
+        "file": "wolf0.tri",
+        "bytes": 123610,
+        "crc32": "236a9398",
+        "sha256": "44c0531b12579795bf79d330d4898d0fb443ee0f4cdf198ef06c0dcb4ed74ad5"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf0.xyz",
+        "file": "wolf0.xyz",
+        "bytes": 131734,
+        "crc32": "0650c897",
+        "sha256": "6ebc6731f987a912aa9de217150d296032bd02217b420f530171376af04e141d"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf1.gt",
+        "file": "wolf1.gt",
+        "bytes": 20613,
+        "crc32": "901e0e83",
+        "sha256": "aa2fe9f132034bb23bdb0bca42cf06994519ec60865a1f655020ed48bb74a6b5"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf1.tri",
+        "file": "wolf1.tri",
+        "bytes": 123610,
+        "crc32": "236a9398",
+        "sha256": "44c0531b12579795bf79d330d4898d0fb443ee0f4cdf198ef06c0dcb4ed74ad5"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf1.xyz",
+        "file": "wolf1.xyz",
+        "bytes": 132723,
+        "crc32": "0619830e",
+        "sha256": "851fe49fb67819260dd92210cc50ca19fedc2b512b8427f436c01448da016c9c"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf2.gt",
+        "file": "wolf2.gt",
+        "bytes": 20613,
+        "crc32": "901e0e83",
+        "sha256": "aa2fe9f132034bb23bdb0bca42cf06994519ec60865a1f655020ed48bb74a6b5"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf2.tri",
+        "file": "wolf2.tri",
+        "bytes": 123610,
+        "crc32": "236a9398",
+        "sha256": "44c0531b12579795bf79d330d4898d0fb443ee0f4cdf198ef06c0dcb4ed74ad5"
+      },
+      {
+        "member": "SGP_dataset_ascii/null/wolf2.xyz",
+        "file": "wolf2.xyz",
+        "bytes": 133742,
+        "crc32": "6f4db435",
+        "sha256": "25bbd4cdead5ff3fcb4a4bccecbf32ec68eac5efffaf89e6433d8a51fd5b6bf4"
+      }
+    ]
+  },
+  "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
+  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+  "crane_grid_resolution": 128,
+  "geodesic_note": "Shortest paths on target mesh edges; continuous surface outputs are assigned to their nearest target vertex before scoring.",
+  "records": [
+    {
+      "pair": "wolf0-wolf1",
+      "vertices": 4344,
+      "faces": 8684,
+      "normalization": "sqrt(target surface area)",
+      "reya_cold_pair_seconds": 1.8705672919750214,
+      "crane_timing": {
+        "source_parameterization_seconds": 4.242871541995555,
+        "target_parameterization_seconds": 4.3589062499813735,
+        "registration_seconds": 0.9721904580073897,
+        "cold_pair_seconds": 9.573968249984318,
+        "stdout": "Tessellated: 0.36(s)\nCorrelated 0.37(s)\t Error: 0.00573827\n"
+      },
+      "geodesic_matrix_seconds": 4.226293290994363,
+      "diagnostics": {
+        "source_min_spherical_face_area": 2.7138232361071025e-16,
+        "target_min_spherical_face_area": 2.938283658407043e-16,
+        "source_centering_kappa": 0.4087181025856941,
+        "target_centering_kappa": 0.4096026710514576,
+        "source_inertia_gamma": 0.025029116104935002,
+        "target_inertia_gamma": 0.024407208511995543,
+        "candidate_margin_rho": 0.15993059847652327
+      },
+      "methods": {
+        "reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.029715366555599594,
+            "median": 0.019243820572541016,
+            "p75": 0.05046805777287476,
+            "p90": 0.07613805073880976,
+            "p95": 0.0884719603203466,
+            "p99": 0.15273737911610533,
+            "pck_0.05": 0.7470073664825047,
+            "pck_0.10": 0.9737569060773481
+          },
+          "exact_vertex_fraction": 0.35957642725598526,
+          "normalized_edge_geodesic": {
+            "mean": 0.09205597425649166,
+            "median": 0.04580483544399064,
+            "p75": 0.14577239282771692,
+            "p90": 0.26159239273864826,
+            "p95": 0.367467294868949,
+            "p99": 0.4494428493629677,
+            "pck_0.05": 0.5119705340699816,
+            "pck_0.10": 0.6500920810313076
+          }
+        },
+        "reya_spherical_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.08874385089803839,
+            "median": 0.07275448713317263,
+            "p75": 0.16838816668452097,
+            "p90": 0.2183093041846995,
+            "p95": 0.22629120298422514,
+            "p99": 0.2693729368167362,
+            "pck_0.05": 0.39226519337016574,
+            "pck_0.10": 0.6328268876611418
+          },
+          "exact_vertex_fraction": 0.2785451197053407,
+          "normalized_edge_geodesic": {
+            "mean": 0.20926078128823308,
+            "median": 0.19046033166435167,
+            "p75": 0.3719288904158129,
+            "p90": 0.4811284863939363,
+            "p95": 0.511149440612893,
+            "p99": 0.5908905809896603,
+            "pck_0.05": 0.3241252302025783,
+            "pck_0.10": 0.3662523020257827
+          }
+        },
+        "reya_smooth_transfer": {
+          "normalized_euclidean": {
+            "mean": 0.09071490645398583,
+            "median": 0.07284447281300571,
+            "p75": 0.17140669765919994,
+            "p90": 0.22049961336272508,
+            "p95": 0.22876114304339729,
+            "p99": 0.2648397140164699,
+            "pck_0.05": 0.39111418047882135,
+            "pck_0.10": 0.6277624309392266
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.20968152775255494,
+            "median": 0.19033896935834277,
+            "p75": 0.3716275857275127,
+            "p90": 0.4825368484854426,
+            "p95": 0.512527724181194,
+            "p99": 0.5908905809896603,
+            "pck_0.05": 0.322744014732965,
+            "pck_0.10": 0.36671270718232046
+          }
+        },
+        "crane_mobius_registration": {
+          "normalized_euclidean": {
+            "mean": 0.11480715957115474,
+            "median": 0.1008699831103399,
+            "p75": 0.20256188671059733,
+            "p90": 0.2538637442050333,
+            "p95": 0.27143219761442106,
+            "p99": 0.3072955249299276,
+            "pck_0.05": 0.33402394106814,
+            "pck_0.10": 0.4965469613259669
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.2566938959549077,
+            "median": 0.2478056191119882,
+            "p75": 0.42241180752655083,
+            "p90": 0.5480372526668708,
+            "p95": 0.5962471797336524,
+            "p99": 0.6773827859882235,
+            "pck_0.05": 0.248158379373849,
+            "pck_0.10": 0.31422651933701656
+          }
+        }
+      }
+    },
+    {
+      "pair": "wolf0-wolf2",
+      "vertices": 4344,
+      "faces": 8684,
+      "normalization": "sqrt(target surface area)",
+      "reya_cold_pair_seconds": 2.0845152080000844,
+      "crane_timing": {
+        "source_parameterization_seconds": 4.452782540989574,
+        "target_parameterization_seconds": 4.352467250020709,
+        "registration_seconds": 0.818841500004055,
+        "cold_pair_seconds": 9.624091291014338,
+        "stdout": "Tessellated: 0.35(s)\nCorrelated 0.37(s)\t Error: 0.0237913\n"
+      },
+      "geodesic_matrix_seconds": 4.156989249982871,
+      "diagnostics": {
+        "source_min_spherical_face_area": 2.7138232361071025e-16,
+        "target_min_spherical_face_area": 3.2341802090440625e-16,
+        "source_centering_kappa": 0.4087181025856941,
+        "target_centering_kappa": 0.4160578503665281,
+        "source_inertia_gamma": 0.025029116104935002,
+        "target_inertia_gamma": 0.02481572680436193,
+        "candidate_margin_rho": 0.11365098949795942
+      },
+      "methods": {
+        "reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.03963125425074201,
+            "median": 0.030705644858647987,
+            "p75": 0.05453616880393007,
+            "p90": 0.09177863215654318,
+            "p95": 0.11916991184126795,
+            "p99": 0.16640442498116695,
+            "pck_0.05": 0.7138581952117864,
+            "pck_0.10": 0.9203499079189686
+          },
+          "exact_vertex_fraction": 0.15561694290976058,
+          "normalized_edge_geodesic": {
+            "mean": 0.11342257969647347,
+            "median": 0.07661840142726126,
+            "p75": 0.159132567159309,
+            "p90": 0.2955158099720762,
+            "p95": 0.38698686561067525,
+            "p99": 0.45130347293334677,
+            "pck_0.05": 0.378683241252302,
+            "pck_0.10": 0.5936924493554327
+          }
+        },
+        "reya_spherical_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.14059415856155388,
+            "median": 0.14756577781718533,
+            "p75": 0.22345240947994616,
+            "p90": 0.27186271191385825,
+            "p95": 0.2810054091327568,
+            "p99": 0.2967058237710823,
+            "pck_0.05": 0.2852209944751381,
+            "pck_0.10": 0.3614180478821363
+          },
+          "exact_vertex_fraction": 0.07159300184162062,
+          "normalized_edge_geodesic": {
+            "mean": 0.3261499802490439,
+            "median": 0.35994497449264584,
+            "p75": 0.5117724245041796,
+            "p90": 0.5925191851956405,
+            "p95": 0.6201355926648848,
+            "p99": 0.6574030221817274,
+            "pck_0.05": 0.15423572744014732,
+            "pck_0.10": 0.24930939226519336
+          }
+        },
+        "reya_smooth_transfer": {
+          "normalized_euclidean": {
+            "mean": 0.13921859949837778,
+            "median": 0.1481232990618349,
+            "p75": 0.21842782867222166,
+            "p90": 0.2665338945505701,
+            "p95": 0.2774578262854699,
+            "p99": 0.2934864332300709,
+            "pck_0.05": 0.2889042357274402,
+            "pck_0.10": 0.35980662983425415
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.32746415086698427,
+            "median": 0.36664195871004235,
+            "p75": 0.5119625031465885,
+            "p90": 0.5927994927699328,
+            "p95": 0.6201355926648848,
+            "p99": 0.6574030221817274,
+            "pck_0.05": 0.1526243093922652,
+            "pck_0.10": 0.2502302025782689
+          }
+        },
+        "crane_mobius_registration": {
+          "normalized_euclidean": {
+            "mean": 0.12643635570794368,
+            "median": 0.10206976258005321,
+            "p75": 0.2185297119503206,
+            "p90": 0.2814777075109744,
+            "p95": 0.3014374692355815,
+            "p99": 0.31718231557054577,
+            "pck_0.05": 0.30870165745856354,
+            "pck_0.10": 0.48687845303867405
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.28545484396630305,
+            "median": 0.25140363073496147,
+            "p75": 0.46385008387890436,
+            "p90": 0.6230990193387271,
+            "p95": 0.6737523548802907,
+            "p99": 0.7145232217553853,
+            "pck_0.05": 0.143646408839779,
+            "pck_0.10": 0.2796961325966851
+          }
+        }
+      }
+    }
+  ]
+}

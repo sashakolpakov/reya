@@ -36,6 +36,14 @@ flagged by diagnostics before catastrophic correspondence.
 
 ## 3. Established complete-shape benchmarks
 
+Status: the first public slice is complete. On TOSCA wolf0→wolf1 and
+wolf0→wolf2, the range-fetched official meshes, identity ground truth, authors'
+unmodified Möbius Registration executable, full pipeline wall time, Euclidean
+error, and edge-graph geodesic error are all recorded in
+`docs/_data/tosca_wolf.json`. REYA wins both pairs only when log conformal
+density is used in the final vertex query; the sphere-only ablation is much
+weaker. The remaining classes and baselines below are still required.
+
 - FAUST and SCAPE for articulated humans.
 - TOSCA for multiple articulated animal classes.
 - SHREC'20 for explicitly non-isometric deformation.
@@ -85,8 +93,8 @@ negligible.
 
 ## Claims gate
 
-“Beats Möbius Registration” requires higher or matched correspondence accuracy
-and lower alignment wall time on the authors' own models and settings.
+“Beats Möbius Registration on TOSCA wolf” is now supported by two full-shape
+pairs at grid resolution 128. A general “beats Möbius Registration” claim still
+requires all public classes and matched settings.
 “State of the art” requires the current benchmark suite and current baselines.
 Until then, README and manuscript language stays at “proposed” and “designed to.”
-

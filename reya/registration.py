@@ -15,6 +15,15 @@ from .transfer import SurfaceTransfer, locate_spherical_points
 
 @dataclass(frozen=True)
 class RegistrationResult:
+    """Registration outputs with explicit discrete and continuous maps.
+
+    ``src_to_dst`` is the density-aware target-vertex correspondence.
+    ``geometric_src_to_dst`` is its sphere-only nearest-neighbour ablation.
+    ``surface_transfer`` is the smooth, piecewise-barycentric target-surface
+    map and is therefore deliberately independent of the discrete density
+    tie-breaker.
+    """
+
     rotation: np.ndarray
     src_to_dst: np.ndarray
     angular_distances: np.ndarray
@@ -24,6 +33,7 @@ class RegistrationResult:
     target_parameterization: ParameterizationResult | None = None
     alignment: InertiaAlignment | None = None
     surface_transfer: SurfaceTransfer | None = None
+    geometric_src_to_dst: np.ndarray | None = None
 
     @property
     def mean_angular_error(self) -> float:
@@ -81,6 +91,48 @@ def _nearest_correspondences(
     return indices.astype(np.int64), angular
 
 
+def _feature_correspondences(
+    source: np.ndarray,
+    target: np.ndarray,
+    rotation: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    if feature_weight < 0.0:
+        raise ValueError("correspondence_feature_weight must be non-negative")
+    geometric, _ = _nearest_correspondences(source, target, rotation)
+    if source_features is None or feature_weight == 0.0:
+        selected = geometric
+    else:
+        source_values = np.asarray(source_features, dtype=float)
+        target_values = np.asarray(target_features, dtype=float)
+        if source_values.ndim == 1:
+            source_values = source_values[:, None]
+        if target_values.ndim == 1:
+            target_values = target_values[:, None]
+        if (
+            source_values.shape[0] != len(source)
+            or target_values.shape[0] != len(target)
+            or source_values.shape[1] != target_values.shape[1]
+        ):
+            raise ValueError("feature arrays must match their points and each other")
+        scale = np.std(np.vstack((source_values, target_values)), axis=0)
+        scale[scale < 1e-12] = 1.0
+        aligned = source @ rotation.T
+        source_query = np.hstack(
+            (aligned, feature_weight * source_values / scale)
+        )
+        target_query = np.hstack(
+            (target, feature_weight * target_values / scale)
+        )
+        selected = cKDTree(target_query).query(source_query)[1].astype(np.int64)
+    aligned = source @ rotation.T
+    chord = np.linalg.norm(aligned - target[selected], axis=1)
+    angular = 2.0 * np.arcsin(np.clip(chord / 2.0, 0.0, 1.0))
+    return selected, angular, geometric
+
+
 def register_spherical_maps(
     src_points: np.ndarray,
     dst_points: np.ndarray,
@@ -90,6 +142,7 @@ def register_spherical_maps(
     src_features: np.ndarray | None = None,
     dst_features: np.ndarray | None = None,
     feature_weight: float = 0.25,
+    correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
     centering_tolerance: float = 1e-10,
 ) -> RegistrationResult:
@@ -97,7 +150,9 @@ def register_spherical_maps(
 
     If the two inputs differ by a Möbius map, conformal centering reduces that
     ambiguity to a proper rotation. ``einit`` resolves the rotation and its
-    discrete sign ambiguity; nearest neighbours then give point correspondences.
+    discrete sign ambiguity.  When features are supplied, ``src_to_dst`` uses
+    nearest neighbours in the augmented sphere-and-feature coordinates while
+    ``geometric_src_to_dst`` records the sphere-only result.
     """
     source = _unit(src_points, "src_points")
     target = _unit(dst_points, "dst_points")
@@ -124,8 +179,13 @@ def register_spherical_maps(
         trim_fraction=trim_fraction,
     )
     rotation = alignment.rotation
-    indices, angular = _nearest_correspondences(
-        src_centered.points, dst_centered.points, rotation
+    indices, angular, geometric = _feature_correspondences(
+        src_centered.points,
+        dst_centered.points,
+        rotation,
+        src_features,
+        dst_features,
+        correspondence_feature_weight,
     )
     return RegistrationResult(
         rotation=rotation,
@@ -134,6 +194,7 @@ def register_spherical_maps(
         source_sphere=src_centered.points,
         target_sphere=dst_centered.points,
         alignment=alignment,
+        geometric_src_to_dst=geometric,
     )
 
 
@@ -146,20 +207,33 @@ def register_nonrigid(
     flow_iterations: int = 80,
     step_size: float = 0.1,
     feature_weight: float = 0.25,
+    correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
+    parameterization_method: str = "flash",
+    flash_anchor_trials: int = 8,
 ) -> RegistrationResult:
-    """Find source-vertex to target-vertex correspondences between two surfaces."""
+    """Register two closed genus-zero triangle meshes.
+
+    The returned ``src_to_dst`` uses spherical position and standardized log
+    conformal scale. ``surface_transfer`` is instead a smooth barycentric map
+    induced solely by the aligned spherical triangulation. Keeping both makes
+    the pointwise density gain and the continuous-map limitation auditable.
+    """
     source = spherical_parameterize(
         src_vertices,
         src_faces,
         flow_iterations=flow_iterations,
         step_size=step_size,
+        method=parameterization_method,
+        flash_anchor_trials=flash_anchor_trials,
     )
     target = spherical_parameterize(
         dst_vertices,
         dst_faces,
         flow_iterations=flow_iterations,
         step_size=step_size,
+        method=parameterization_method,
+        flash_anchor_trials=flash_anchor_trials,
     )
 
     alignment = _align(
@@ -173,8 +247,13 @@ def register_nonrigid(
         trim_fraction=trim_fraction,
     )
     rotation = alignment.rotation
-    indices, angular = _nearest_correspondences(
-        source.sphere_vertices, target.sphere_vertices, rotation
+    indices, angular, geometric = _feature_correspondences(
+        source.sphere_vertices,
+        target.sphere_vertices,
+        rotation,
+        source.vertex_log_scale[:, None],
+        target.vertex_log_scale[:, None],
+        correspondence_feature_weight,
     )
     transfer = locate_spherical_points(
         target.sphere_vertices,
@@ -192,4 +271,5 @@ def register_nonrigid(
         target_parameterization=target,
         alignment=alignment,
         surface_transfer=transfer,
+        geometric_src_to_dst=geometric,
     )
