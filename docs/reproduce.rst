@@ -1,0 +1,62 @@
+Reproduce every current number
+==============================
+
+Environment
+-----------
+
+From the repository root::
+
+   python -m venv .venv
+   .venv/bin/pip install -e '.[test,docs]'
+   .venv/bin/pytest -q
+
+To recreate the exact Python package versions used for the checked-in
+measurements::
+
+   .venv/bin/pip install -r requirements/repro.txt
+   .venv/bin/pip install --no-deps -e .
+
+REYA measurements
+-----------------
+
+::
+
+   .venv/bin/python benchmarks/benchmark_core.py \
+       --sizes 1000 10000 100000 --repeats 7 \
+       --output docs/_data/core_scaling.json
+   .venv/bin/python benchmarks/benchmark_robustness.py \
+       --atoms 20000 --sigma 0 0.0001 0.0003 0.001 0.003 0.01 0.03 \
+       --trials 20 --output docs/_data/robustness.json
+
+Authors' Möbius Registration executable
+---------------------------------------
+
+The exact reference checkout used here is ``mkazhdan/MoebiusRegistration``.
+On Apple Silicon with Homebrew GCC and FFTW::
+
+   git clone https://github.com/mkazhdan/MoebiusRegistration.git
+   cd MoebiusRegistration
+   make -j4 CXX=/opt/homebrew/bin/g++-16 CC=/opt/homebrew/bin/gcc-16 \
+       'CFLAGS=-fpermissive -fopenmp -Wno-deprecated -std=c++11 -I/opt/homebrew/opt/fftw/include' \
+       'LFLAGS=-L/opt/homebrew/opt/fftw/lib -lgomp -lfftw3 -lfftw3f'
+
+Then, from the REYA root::
+
+   .venv/bin/python benchmarks/benchmark_crane.py \
+       --crane-register /path/to/MoebiusRegistration/Bin/Linux/Register \
+       --resolutions 32 64 128 256 --repeats 3 \
+       --output docs/_data/crane_same_machine.json
+
+Documentation and manuscript
+----------------------------
+
+::
+
+   .venv/bin/python benchmarks/make_docs_assets.py
+   .venv/bin/sphinx-build -W -b html docs docs/_build/html
+   cd paper
+   latexmk -pdf -interaction=nonstopmode -halt-on-error reya.tex
+
+The JSON files record the operating system and library versions. The current
+timings come from one Apple Silicon machine and should not be presented as
+hardware-independent constants.

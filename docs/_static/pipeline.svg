@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" role="img" aria-labelledby="title desc">
+  <title id="title">REYA registration pipeline</title>
+  <desc id="desc">Two surfaces are uniformized and centered, aligned by weighted inertia and four moment candidates, then transferred barycentrically.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#44546a"/></marker>
+    <style>.box{fill:#f7f9fc;stroke:#325d88;stroke-width:2}.accent{fill:#e7f4ef;stroke:#1e7a5c;stroke-width:2}.t{font:600 19px sans-serif;fill:#172b3a}.s{font:15px sans-serif;fill:#3e5160}.a{stroke:#44546a;stroke-width:2.4;marker-end:url(#arrow)}</style>
+  </defs>
+  <rect class="box" x="20" y="55" rx="14" width="190" height="130"/><text class="t" x="115" y="95" text-anchor="middle">Surface pair</text><text class="s" x="115" y="126" text-anchor="middle">closed, genus zero</text><text class="s" x="115" y="150" text-anchor="middle">different tessellations OK</text>
+  <line class="a" x1="210" y1="120" x2="248" y2="120"/>
+  <rect class="box" x="250" y="55" rx="14" width="205" height="130"/><text class="t" x="352" y="91" text-anchor="middle">Uniformize</text><text class="s" x="352" y="121" text-anchor="middle">certify spherical faces</text><text class="s" x="352" y="145" text-anchor="middle">push original area</text>
+  <line class="a" x1="455" y1="120" x2="493" y2="120"/>
+  <rect class="box" x="495" y="55" rx="14" width="200" height="130"/><text class="t" x="595" y="91" text-anchor="middle">Möbius center</text><text class="s" x="595" y="121" text-anchor="middle">zero first moment</text><text class="s" x="595" y="145" text-anchor="middle">residual gauge: SO(3)</text>
+  <line class="a" x1="695" y1="120" x2="733" y2="120"/>
+  <rect class="accent" x="735" y="38" rx="14" width="220" height="164"/><text class="t" x="845" y="77" text-anchor="middle">Weighted E-Init</text><text class="s" x="845" y="108" text-anchor="middle">3 x 3 inertia frame</text><text class="s" x="845" y="132" text-anchor="middle">4 proper sign choices</text><text class="s" x="845" y="156" text-anchor="middle">25 moment entries</text><text class="s" x="845" y="180" text-anchor="middle">κ, γ, ρ diagnostics</text>
+  <line class="a" x1="955" y1="120" x2="993" y2="120"/>
+  <rect class="box" x="995" y="55" rx="14" width="185" height="130"/><text class="t" x="1087" y="92" text-anchor="middle">Surface transfer</text><text class="s" x="1087" y="122" text-anchor="middle">target face</text><text class="s" x="1087" y="146" text-anchor="middle">+ barycentric point</text>
+</svg>

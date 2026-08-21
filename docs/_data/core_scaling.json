@@ -1,0 +1,48 @@
+{
+  "system": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.6",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1"
+  },
+  "method": "REYA weighted moments (orders 3,4), one CPU process",
+  "aggregation": "median of 7 timed runs after one warm-up",
+  "records": [
+    {
+      "atoms": 1000,
+      "center_seconds": 0.002227459001005627,
+      "align_seconds": 0.0011912500049220398,
+      "lookup_seconds": 0.0008394999895244837,
+      "total_seconds": 0.004475833993637934,
+      "paired_mean_angular_error": 4.600583629521661e-13,
+      "source_center_residual": 3.307192488215563e-13,
+      "target_center_residual": 1.4107094651519377e-13,
+      "eigengap": 0.02356002610603726,
+      "candidate_margin": 0.19373884151190396
+    },
+    {
+      "atoms": 10000,
+      "center_seconds": 0.024367707999772392,
+      "align_seconds": 0.007698957997490652,
+      "lookup_seconds": 0.012179375000414439,
+      "total_seconds": 0.048466416003066115,
+      "paired_mean_angular_error": 4.618900791234334e-13,
+      "source_center_residual": 3.3183173394286134e-13,
+      "target_center_residual": 1.4178728521735034e-13,
+      "eigengap": 0.023553397348293925,
+      "candidate_margin": 0.19236210802959014
+    },
+    {
+      "atoms": 100000,
+      "center_seconds": 0.21621054199931677,
+      "align_seconds": 0.08378091700433288,
+      "lookup_seconds": 0.1766704580077203,
+      "total_seconds": 0.4753042079973966,
+      "paired_mean_angular_error": 5.782679348066502e-13,
+      "source_center_residual": 3.336904800577332e-13,
+      "target_center_residual": 1.4177945544657735e-13,
+      "eigengap": 0.023552890829163592,
+      "candidate_margin": 0.1923546210068621
+    }
+  ]
+}

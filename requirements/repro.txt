@@ -1,0 +1,8 @@
+# Exact Python packages used for the checked-in benchmark tables and figures.
+numpy==2.4.4
+scipy==1.17.1
+matplotlib==3.10.9
+pytest==9.0.3
+sphinx==9.1.0
+myst-parser==5.1.0
+furo==2025.12.19

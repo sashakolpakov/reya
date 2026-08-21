@@ -1,0 +1,92 @@
+# Benchmark and falsification plan
+
+REYA is not “state of the art” until these experiments are reproducible. The
+tests are ordered to kill the idea cheaply before expensive comparisons.
+
+## 1. Core exactness and scaling
+
+- Random stable measures on `S²`, independently transformed by arbitrary
+  Möbius maps, rotations, and permutations.
+- Equal and unequal quadrature refinements of the same measure.
+- 10³ through 10⁶ atoms; report centering, inertia/moment scoring, and final
+  nearest-neighbour time separately.
+- Compare the alignment stage with Baden--Crane--Kazhdan at grid resolutions
+  128, 256, and 512. Their paper reports `O(N^4)` rotational correlation; REYA
+  must report wall time, peak memory, and accuracy at matched angular error.
+
+Pass condition: machine-precision recovery in the exact generic case and linear
+moment-stage scaling. Symmetric cases must be reported as ambiguous.
+
+## 2. Controlled robustness surfaces
+
+Use known correspondences and independently sweep:
+
+- spherical-map perturbation in chordal and angular units;
+- random vertex remeshing and triangle-quality degradation;
+- missing surface area from 0% to 50%, both random and contiguous;
+- additive coordinate noise and normal noise;
+- conformal and non-conformal deformation;
+- eigenvalue-gap and barycenter-stiffness stress tests.
+
+Plot angular rotation error and geodesic correspondence error against the
+predicted quantities `epsilon/(kappa*gamma)` and candidate margin `rho`.
+
+Pass condition: empirical errors track the predicted conditioning; failures are
+flagged by diagnostics before catastrophic correspondence.
+
+## 3. Established complete-shape benchmarks
+
+- FAUST and SCAPE for articulated humans.
+- TOSCA for multiple articulated animal classes.
+- SHREC'20 for explicitly non-isometric deformation.
+- SMAL/DT4D where topology and licensing permit.
+
+Metrics: mean and median geodesic error normalized by geodesic diameter, PCK
+curves, bijectivity, orientation preservation, runtime, and memory. Evaluate
+REYA both alone and as initialization for a standard refinement method.
+
+## 4. Partiality and topological noise
+
+Use BeCoS full-to-full first, then partial-to-full and partial-to-partial. A
+closed-sphere method cannot honestly consume a surface with boundary without a
+hole-completion policy, so results must separate:
+
+- oracle watertight completion;
+- automatic completion;
+- rejection by the topology contract.
+
+Do not average rejected inputs into successful runs.
+
+## 5. Baselines
+
+At minimum:
+
+- Möbius Registration (Baden, Crane, Kazhdan, 2018);
+- automatic genus-zero alignment (Koehl and Hass, 2014);
+- a strong classical functional-map pipeline with ZoomOut-style refinement;
+- a current unsupervised functional-map method;
+- DV-Matcher for raw non-rigid point clouds;
+- a deformation-based registration baseline appropriate to each dataset.
+
+The comparison must distinguish “fast initialization” from “fully refined dense
+matching.” REYA's intended win is the Pareto frontier: CPU-only, no training,
+tiny state, theoretical diagnostics, and an initialization fast enough to be
+negligible.
+
+## 6. Ablations
+
+- unweighted versus original-area-weighted moments;
+- no centering, Euclidean first-moment centering, and conformal centering;
+- nearest-neighbour, third moment, `(3,4)` moments, and higher orders;
+- explicit log conformal density on/off;
+- CMCF versus a globally bijective discrete conformal backend;
+- four sign candidates versus all 24 orientation-preserving signed
+  permutations under eigenvalue crossings.
+
+## Claims gate
+
+“Beats Möbius Registration” requires higher or matched correspondence accuracy
+and lower alignment wall time on the authors' own models and settings.
+“State of the art” requires the current benchmark suite and current baselines.
+Until then, README and manuscript language stays at “proposed” and “designed to.”
+

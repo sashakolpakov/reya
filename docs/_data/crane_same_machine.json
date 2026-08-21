@@ -1,0 +1,50 @@
+{
+  "system": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.6"
+  },
+  "comparison": "Residual SO(3) alignment only: REYA weighted moments versus the authors' unmodified Register correlation executable, identity ground truth",
+  "aggregation": "median of 3 runs",
+  "records": [
+    {
+      "resolution": 32,
+      "spherical_samples": 1024,
+      "reya_alignment_seconds": 0.0012163329956820235,
+      "crane_correlation_seconds": 0.037499917001696303,
+      "speedup": 30.830304805362378,
+      "reya_rotation_frobenius_error": 7.692115382544873e-16,
+      "reya_candidate_margin": 0.047691087230289135,
+      "crane_reported_signal_error": 0.00216813
+    },
+    {
+      "resolution": 64,
+      "spherical_samples": 4096,
+      "reya_alignment_seconds": 0.003019541996764019,
+      "crane_correlation_seconds": 0.06813075000536628,
+      "speedup": 22.563272866673355,
+      "reya_rotation_frobenius_error": 6.803556381004146e-16,
+      "reya_candidate_margin": 0.04716653413812615,
+      "crane_reported_signal_error": 0.000591171
+    },
+    {
+      "resolution": 128,
+      "spherical_samples": 16384,
+      "reya_alignment_seconds": 0.010212415989371948,
+      "crane_correlation_seconds": 0.5391108750045532,
+      "speedup": 52.7897488278587,
+      "reya_rotation_frobenius_error": 4.980152398788154e-16,
+      "reya_candidate_margin": 0.04703831585365055,
+      "crane_reported_signal_error": 0.000159684
+    },
+    {
+      "resolution": 256,
+      "spherical_samples": 65536,
+      "reya_alignment_seconds": 0.03490258299279958,
+      "crane_correlation_seconds": 8.547995417000493,
+      "speedup": 244.91010933958523,
+      "reya_rotation_frobenius_error": 5.490832841915245e-16,
+      "reya_candidate_margin": 0.047006442348791325,
+      "crane_reported_signal_error": 4.28485e-05
+    }
+  ]
+}

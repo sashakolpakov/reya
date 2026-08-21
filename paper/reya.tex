@@ -1,0 +1,521 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\Sph}{\mathbb S^2}
+\newcommand{\Ball}{\mathbb B^3}
+\newcommand{\SO}{\mathrm{SO}(3)}
+\newcommand{\Wone}{W_1}
+\newcommand{\opnorm}[1]{\left\lVert#1\right\rVert_2}
+
+\begin{document}
+\title{REYA: Hyperbolic Inertia Initialization for\\
+Fast Non-Rigid Surface Correspondence}
+\author{Alexander Kolpakov}
+\maketitle
+
+\begin{abstract}
+We propose a fast initialization method for dense correspondence between
+unlabelled, non-rigidly posed genus-zero surfaces. An orientation-preserving
+conformal parameterization maps each surface to the unit sphere. The conformal
+barycenter removes the non-compact part of the M\"obius gauge. Under an exact
+intrinsic isometry, the two balanced spherical area measures differ only by a
+rotation. As in ellipsoid initialization for rigid point clouds, diagonalizing
+their second-moment matrices reduces this rotation to four proper axis-sign
+choices. Weighted third- and fourth-order moments select a candidate in linear
+time, without rasterizing a spherical signal or evaluating a Fourier transform
+over the rotation group. Original surface-area weights encode local conformal
+density and make the continuum construction invariant to sampling density. We
+prove exact recovery for generic isometric surfaces, identify unavoidable
+symmetric cases, and derive perturbation bounds in terms of
+conformal-barycenter stiffness, inertia eigengap, missing area, and
+parameterization error. A fail-closed implementation checks the numerical
+conditions needed to prevent a collapsed spherical map. On a controlled
+same-machine residual-rotation benchmark, the moment stage is $52.8\times$
+faster than the authors' M\"obius Registration executable at grid resolution
+128 and $244.9\times$ faster at 256. Complete-shape benchmarks remain in
+progress and no state-of-the-art dense-correspondence claim is made.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Non-rigid registration, surface correspondence, conformal geometry, M\"obius
+transformations, point clouds, initialization.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Dense non-rigid correspondence seeks a map between two unlabelled observations
+of a deformable object. The difficult part is global initialization: local
+refinement methods work well after corresponding limbs and features are close,
+but can converge to an entirely wrong permutation from a generic pose.
+
+For rigid point clouds, E--Init~\cite{kolpakov2023einit} removes translation by
+centering, matches covariance ellipsoids, and tests a finite set of principal
+half-axis signs. This paper develops the analogous reduction for intrinsic,
+non-rigid surface alignment.
+
+Uniformization maps a closed genus-zero surface conformally to $\Sph$, but the
+map is defined only up to the six-dimensional M\"obius group. Previous work
+optimizes all M\"obius degrees of freedom~\cite{koehl2014automatic}, or first
+centers the map and then correlates rasterized spherical signals using an FFT
+over $\SO$~\cite{baden2018mobius}. The latter correlation costs $O(N^4)$ for an
+$N\times N$ grid. Our observation is that the conformal barycenter plays
+exactly the role of Euclidean centering in E--Init. After it is removed, the
+remaining gauge is $\SO$, and area-weighted inertia reduces this gauge to four
+candidates.
+
+Our contributions are:
+\begin{itemize}
+  \item an exact reduction from isometric genus-zero correspondence to four
+  proper rotations;
+  \item direct use of pushed-forward surface area, encoding conformal density
+  without a spherical grid;
+  \item constant-size third- and fourth-moment signatures selecting the sign
+  candidate after one linear pass;
+  \item explicit conditioning diagnostics and robustness bounds; and
+  \item a numerical contract rejecting collapsed, flipped, unstable, or
+  topologically invalid spherical maps.
+\end{itemize}
+
+REYA is intended as a global initializer. Conformality alone cannot perfectly
+align strongly non-isometric local deformations, but a fast global map can
+initialize functional-map, deformation, or non-rigid ICP refinement.
+
+\section{Background and related work}
+
+The uniformization theorem gives an orientation-preserving conformal
+diffeomorphism from any closed oriented genus-zero Riemannian surface to
+$\Sph$. Practical discrete alternatives include conformalized mean-curvature
+flow~\cite{kazhdan2012cmcf} and globally bijective discrete conformal
+equivalence~\cite{gillespie2021dce}. REYA is agnostic to the parameterizer,
+provided it supplies a bijective map and quadrature weights.
+
+Koehl and Hass~\cite{koehl2014automatic} optimize a M\"obius transformation by
+an elastic objective. Baden, Crane, and Kazhdan~\cite{baden2018mobius} provide
+a clean canonical centering and use spherical correlation for rotational
+alignment. Their work is our closest baseline. REYA instead keeps an irregular
+weighted measure and applies the finite-candidate ellipsoid principle.
+
+The conformal barycenter was introduced by Douady and
+Earle~\cite{douady1986extension}. Efficient globally convergent numerical
+methods are studied by Cantarella and Schumacher~\cite{cantarella2022barycenter};
+Springborn proves a centering result for finite spherical
+configurations~\cite{springborn2005unique}.
+
+\section{Main algorithm}
+
+\subsection{Spherical area measures}
+
+Let $(M,g)$ be a closed oriented genus-zero surface, let
+$u_M:M\rightarrow\Sph$ be an orientation-preserving conformal diffeomorphism,
+and let
+\begin{equation}
+ a_M=\frac{dA_g}{A_g(M)}
+\end{equation}
+be normalized surface area. Represent the spherical parameterization by
+\begin{equation}
+ \mu_M=(u_M)_\#a_M.
+\end{equation}
+Uniform weights on mesh vertices represent the mesher; $\mu_M$ represents the
+surface. Its density relative to spherical area is the conformal area scale.
+
+For $c\in\Ball$, define the boundary action of a hyperbolic translation by
+\begin{equation}\label{eq:mobius}
+ \eta_c(x)=(1-\lVert c\rVert^2)\frac{x+c}{\lVert x+c\rVert^2}+c.
+\end{equation}
+Every accepted $c$ lies strictly inside $\Ball$, so $\eta_c$ is a conformal
+diffeomorphism rather than a collapse.
+
+At a balanced measure, the first spherical moment vanishes. The derivative of
+the first moment under~\eqref{eq:mobius} at $c=0$ is
+\begin{equation}\label{eq:center-jacobian}
+ J_\mu=2\int_{\Sph}(I-xx^\top)\,d\mu(x)=2(I-E_\mu),
+\end{equation}
+where
+\begin{equation}\label{eq:inertia}
+ E_\mu=\int_{\Sph}xx^\top\,d\mu(x).
+\end{equation}
+We use damped Newton steps in the Poincar\'e metric with backtracking. This is
+a three-variable, linear-time operation.
+
+\subsection{Four rotation candidates}
+
+Let $E_\mu=U_\mu\Lambda_\mu U_\mu^\top$ and
+$E_\nu=U_\nu\Lambda_\nu U_\nu^\top$, with eigenvalues in the same strict order.
+There are four diagonal sign matrices $D$ for which
+\begin{equation}\label{eq:candidates}
+ R_D=U_\nu D U_\mu^\top
+\end{equation}
+has determinant $+1$.
+
+To select $D$, define moment tensors
+\begin{equation}
+ T_k(\mu)=\int_{\Sph}x^{\otimes k}\,d\mu(x),\qquad k=3,4,
+\end{equation}
+and compare $D^{\otimes k}T_k(\widetilde\mu)$ with
+$T_k(\widetilde\nu)$ in the respective inertia eigenframes. Symmetry leaves
+only $\binom{k+2}{2}$ unique entries: ten for $k=3$ and fifteen for $k=4$.
+Under diagonal signs, each entry is merely multiplied by
+$s_1^as_2^bs_3^c$. Candidate scoring therefore has constant cost after the
+moments are accumulated.
+
+\begin{algorithm}[t]
+\caption{REYA initialization}\label{alg:reya}
+\begin{algorithmic}[1]
+\Require Genus-zero surfaces $M,N$
+\State $u_M\gets\operatorname{Uniformize}(M)$,
+       $u_N\gets\operatorname{Uniformize}(N)$
+\State $\mu\gets(u_M)_\#a_M$, $\nu\gets(u_N)_\#a_N$
+\State $\mu\gets\operatorname{HyperbolicCenter}(\mu)$
+\State $\nu\gets\operatorname{HyperbolicCenter}(\nu)$
+\State eigendecompose $E_\mu$ and $E_\nu$
+\State $D^*\gets\arg\min_D\sum_{k=3,4}
+ \lVert D^{\otimes k}T_k(\widetilde\mu)-T_k(\widetilde\nu)\rVert_F^2$
+\State $R\gets U_\nu D^*U_\mu^\top$
+\State locate $Ru_M(p)$ in the target sphere for each $p\in M$
+\State \Return the induced map $M\rightarrow N$
+\end{algorithmic}
+\end{algorithm}
+
+For quadrature sizes $n,m$ and $I$ centering iterations, centering costs
+$O(I(n+m))$ with $3\times3$ solves. Inertia and fixed-order moments cost
+$O(n+m)$. The four comparisons are constant size. Dense nearest-neighbour
+diagnostics add $O((n+m)\log m)$. Surface transfer uses a target face-center
+tree followed by adjacency walks and barycentric interpolation; its observed
+cost is near $O((n+m)\log m)$ on regular meshes.
+
+\section{Exact correctness}
+
+\begin{theorem}[Gauge reduction]\label{thm:gauge}
+Let $F:M\rightarrow N$ be an orientation-preserving isometry between closed
+oriented genus-zero surfaces. Let $\widehat u_M,\widehat u_N$ be conformal
+parameterizations whose pushed normalized area measures have conformal
+barycenter zero. Then there exists $R\in\SO$ such that
+\[
+ \widehat u_N\circ F=R\circ\widehat u_M.
+\]
+\end{theorem}
+
+\begin{proof}
+The composition $h=u_N\circ F\circ u_M^{-1}$ is an orientation-preserving
+conformal automorphism of $\Sph$, hence M\"obius. Since $F$ preserves normalized
+area, $\mu_N=h_\#\mu_M$. The conformal barycenter is M\"obius-equivariant.
+After both barycenters are sent to the origin, the residual M\"obius map fixes
+the origin of $\Ball$. Its stabilizer is exactly $\SO$.
+\end{proof}
+
+\begin{theorem}[Four-candidate recovery]\label{thm:four}
+Under Theorem~\ref{thm:gauge}, suppose $E_{\mu_M}$ has simple spectrum. The
+rotation $R$ belongs to the four-element set~\eqref{eq:candidates}. If the
+balanced measure has no nontrivial rotational symmetry and the moment
+signature distinguishes the candidates, Algorithm~\ref{alg:reya} recovers
+$F$ exactly.
+\end{theorem}
+
+\begin{proof}
+Theorem~\ref{thm:gauge} gives $E_{\mu_N}=RE_{\mu_M}R^\top$. Ordered simple
+eigenspaces are one-dimensional, so corresponding unit eigenvectors agree up
+to signs. Orientation leaves four choices. Equivariance gives
+$T_k(R_\#\mu)=R^{\otimes k}T_k(\mu)$, so the true candidate has zero score.
+Signature uniqueness selects it, and the spherical composition equals $F$.
+\end{proof}
+
+\begin{proposition}[Generic identifiability]
+For a finite spherical measure whose atom positions and positive weights are
+drawn from distributions with densities, simple inertia spectrum and distinct
+four-candidate moment signatures hold with probability one.
+\end{proposition}
+
+\begin{proof}
+Repeated eigenvalues and equal signatures are zeros of polynomial expressions
+in atom coordinates and weights. These polynomials are not identically zero,
+as an asymmetric configuration witnesses. Their zero sets have measure zero.
+\end{proof}
+
+Symmetric surfaces necessarily admit multiple equally valid correspondences.
+REYA reports a small eigengap or candidate margin rather than manufacturing
+certainty.
+
+\section{Non-collapse and stability}
+
+Uniformization is a diffeomorphism, and~\eqref{eq:mobius} is a diffeomorphism
+for $\lVert c\rVert<1$. Their continuum composition cannot collapse. For an
+atomic measure, stability requires that no atom carry at least half the mass.
+
+The implementation maps a Newton vector $v$ to a bounded Poincar\'e
+displacement and backtracks until the first-moment norm decreases. Every trial
+center stays in the open ball.
+
+The dependency-light implementation currently uses conformalized
+mean-curvature flow. Since CMCF does not itself supply an unconditional
+injectivity theorem, the implementation rejects a result unless: the input is
+a connected closed edge-manifold of Euler characteristic two; all input faces
+have positive area; radial flow converges; every spherical face has positive
+oriented solid angle; total signed area is $4\pi$; the measure is stable; and
+M\"obius centering converges. A globally bijective discrete conformal backend
+such as~\cite{gillespie2021dce} can satisfy the same interface with a formal
+end-to-end guarantee.
+
+\section{Robustness}\label{sec:robustness}
+
+The natural error metric after spherical mapping is the $1$-Wasserstein
+distance. It permits different cardinalities and controls the moment
+integrands.
+
+\begin{lemma}[Moment perturbation]\label{lem:moments}
+For probability measures $\mu,\nu$ on $\Sph$,
+\begin{align}
+ \left\lVert\int x\,d\mu-\int x\,d\nu\right\rVert
+     &\leq \Wone(\mu,\nu),\\
+ \opnorm{E_\mu-E_\nu}&\leq2\Wone(\mu,\nu),\\
+ \lVert T_k(\mu)-T_k(\nu)\rVert_F&\leq k\Wone(\mu,\nu).
+\end{align}
+\end{lemma}
+
+\begin{proof}
+The first statement follows from Kantorovich--Rubinstein duality. For unit
+$x,y$, $\opnorm{xx^\top-yy^\top}\leq2\lVert x-y\rVert$.
+The tensor bound follows by telescoping $x^{\otimes k}-y^{\otimes k}$ into
+$k$ terms. Integrate over an optimal coupling.
+\end{proof}
+
+Define barycenter stiffness and inertia eigengap by
+\begin{align}
+ \kappa(\mu)&=\lambda_{\min}(J_\mu)
+ =2\lambda_{\min}(I-E_\mu),\\
+ \gamma(\mu)&=\min\{\lambda_2-\lambda_1,\lambda_3-\lambda_2\}.
+\end{align}
+
+\begin{proposition}[Local centering stability]\label{prop:center}
+Let $\mu$ be balanced with $\kappa(\mu)>0$. For sufficiently small $\delta$,
+if $\Wone(\mu,\nu)\leq\delta$, the nearby centering parameter of $\nu$ satisfies
+\[
+ \lVert c_\nu\rVert\leq\frac{\delta}{\kappa(\mu)}+O(\delta^2),
+\]
+and its induced displacement on $\Sph$ is at most
+$2\delta/\kappa(\mu)+O(\delta^2)$.
+\end{proposition}
+
+\begin{proof}
+At $(\mu,0)$ the barycenter equation has invertible derivative $J_\mu$.
+Lemma~\ref{lem:moments} bounds the perturbed residual by $\delta$. The
+implicit-function theorem gives the first bound. Differentiating
+\eqref{eq:mobius} at zero gives $2(I-xx^\top)c$, giving the second.
+\end{proof}
+
+\begin{corollary}[Rotation robustness]\label{cor:rotation}
+Suppose the ideal balanced target is $R_\#\mu$ and the computed balanced
+measures have total $\Wone$ error $\varepsilon$. Away from the unstable
+centering locus, the principal-axis error obeys
+\[
+ \sin\angle(\widehat U,U)=
+ O\left(\frac{\varepsilon(1+\kappa^{-1})}{\gamma}\right).
+\]
+If every candidate-score perturbation is smaller than half the ideal
+best-to-second-best margin $\rho$, the selected sign is unchanged.
+\end{corollary}
+
+\begin{proof}
+Combine Proposition~\ref{prop:center} and Lemma~\ref{lem:moments} with
+Davis--Kahan~\cite{davis1970rotation}. Apply the order-$k$ bound to the score;
+a minimum separated by $\rho$ is stable below $\rho/2$.
+\end{proof}
+
+Thus $\kappa,\gamma,\rho$ are observable condition numbers returned by the
+software.
+
+\subsection{Discretization, missing area, and error superposition}
+
+If spherical face mass is assigned to an atom no farther than $h$ from any
+point of the face, transporting each face to its atom proves
+$\Wone(\mu_h,\mu)\leq h$. Splitting an atom into coincident atoms with the same
+total weight changes all moments exactly by zero.
+
+Removing and renormalizing area fraction $\alpha$ perturbs unit-bounded
+moments by $O(\alpha)$. A contiguous hole also changes topology and requires an
+explicit completion policy; REYA must not silently treat a punctured mesh as
+closed.
+
+Let $\varepsilon_u,\varepsilon_h,\varepsilon_o$ denote parameterization,
+quadrature, and missing/outlier errors in a common transport bound. Then
+\[
+ \varepsilon\leq\varepsilon_u+\varepsilon_h+\varepsilon_o.
+\]
+Substitution in Corollary~\ref{cor:rotation} parallels E--Init's
+noise/occlusion analysis. Ambient coordinate noise requires a stability result
+for the chosen uniformization backend and is not assumed for free.
+
+\section{Implementation}
+
+For a triangle mesh, we use lumped original face area as vertex quadrature
+weight. Weights remain fixed during M\"obius centering. The trace of $E_\mu$ is
+one, making eigengaps dimensionless. Global scale disappears under normalized
+area.
+
+The default moment orders are three and four. An optional log conformal-scale
+feature augments signatures on coarse meshes. A trimmed nearest-neighbor score
+is an ablation, not the linear-time default. After rotation, the mesh API
+locates each source direction in the target spherical triangulation, intersects
+the corresponding planar triangle, and returns its face index and barycentric
+coordinates. Target vertex counts and connectivity may therefore differ.
+
+\section{Experiments}\label{sec:experiments}
+
+Every number below is generated by a script in the artifact. Raw JSON, system
+versions, Sphinx tables, and vector figures are checked in. The test machine is
+Apple Silicon running macOS 26.4.1, Python 3.14.6, NumPy 2.4.4, and SciPy
+1.17.1. Times are medians after a warm-up. These are implementation
+measurements, not hardware-independent constants.
+
+\subsection{Exactness and scaling}
+
+We sample an asymmetric positive measure on $\Sph$, apply a rotation, a
+nontrivial M\"obius transformation, and a random permutation, then center and
+register the two measures. Table~\ref{tab:core} separates the three principal
+costs. Paired angular error remains below $6\times10^{-13}$ radians. The
+moment alignment is 0.084 seconds for 100,000 atoms in the current NumPy
+implementation.
+
+\begin{table}[t]
+\centering
+\caption{REYA core scaling; time in milliseconds, median of seven runs.}
+\label{tab:core}
+\begin{tabular}{rrrrr}
+\toprule
+atoms & center & align & lookup & total\\
+\midrule
+1,000   & 2.23 & 1.19 & 0.84 & 4.48\\
+10,000  & 24.37 & 7.70 & 12.18 & 48.47\\
+100,000 & 216.21 & 83.78 & 176.67 & 475.30\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/core_scaling.pdf}
+\caption{Measured centering, four-candidate alignment, optional vertex lookup,
+and total time. The axes are logarithmic.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Residual rotation against M\"obius Registration}
+
+We compiled the public \texttt{mkazhdan/MoebiusRegistration} code with
+Homebrew GCC 16.1, OpenMP, and FFTW 3.3.11. The reference executable receives
+an analytic asymmetric scalar signal in its native \texttt{.sgrid} format.
+REYA receives the corresponding positive quadrature-weighted density. Source
+and target are identical, so the ground-truth rotation is the identity. This
+isolates residual $\SO$ alignment after spherical parameterization; it is not
+a complete non-rigid benchmark.
+
+\begin{table}[t]
+\centering
+\caption{Same-machine residual alignment. Time is milliseconds, median of
+three runs. Reference process startup is included and OpenMP is enabled.}
+\label{tab:crane}
+\begin{tabular}{rrrrr}
+\toprule
+grid & samples & REYA & correlation & speedup\\
+\midrule
+32  & 1,024  & 1.22 & 37.50   & $30.8\times$\\
+64  & 4,096  & 3.02 & 68.13   & $22.6\times$\\
+128 & 16,384 & 10.21 & 539.11 & $52.8\times$\\
+256 & 65,536 & 34.90 & 8548.00 & $244.9\times$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+REYA's Frobenius rotation error is below $8\times10^{-16}$ at every
+resolution. The reference program reports scalar correlation residuals from
+$2.17\times10^{-3}$ at resolution 32 to $4.28\times10^{-5}$ at 256; its
+command-line interface does not print the recovered matrix. The
+representations and objectives differ, so Table~\ref{tab:crane} supports the
+narrow claim that finite-candidate moment alignment is much faster on this
+controlled problem.
+
+\subsection{Controlled perturbation}
+
+We add independent tangent noise to 20,000 paired target directions, re-center,
+and repeat twenty trials at each noise level. Figure~\ref{fig:robustness} shows
+median rotation error, interquartile range, and paired angular error. The
+diagnostics remain safely separated in this experiment:
+$\kappa\approx1.258$, $\gamma\approx0.0236$, and $\rho\approx0.19$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/robustness.pdf}
+\caption{Controlled spherical-map noise. Rotation error remains below the
+injected angular noise across the tested range; shading is the interquartile
+range over twenty trials.}
+\label{fig:robustness}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Median controlled-noise results, in radians.}
+\label{tab:noise}
+\begin{tabular}{rrr}
+\toprule
+noise $\sigma$ & rotation error & paired error\\
+\midrule
+$10^{-4}$ & $5.62\times10^{-5}$ & $9.20\times10^{-5}$\\
+$10^{-3}$ & $5.28\times10^{-4}$ & $9.09\times10^{-4}$\\
+$10^{-2}$ & $2.88\times10^{-3}$ & $8.19\times10^{-3}$\\
+$3\times10^{-2}$ & $1.34\times10^{-2}$ & $2.60\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Registered next experiments}
+
+Controlled tests still required vary remeshing, triangle quality, missing area,
+coordinate noise, eigengap, and barycenter stiffness. Established evaluation
+will use FAUST, SCAPE, TOSCA, SHREC'20, and full/partial BeCoS
+protocols~\cite{bogo2014faust,anguelov2005scape,bronstein2008tosca,
+dyke2020shrec,ehm2025becos}. Baselines include M\"obius Registration,
+MatchSurface, a strong classical functional-map pipeline, a current
+unsupervised functional-map method, and a current deformation-based point-cloud
+method. We will report normalized geodesic error, PCK, bijectivity, rejection
+rate, CPU wall time, and peak memory, separating initialization from identical
+refinement.
+
+Required ablations are: uniform versus area weights; no, Euclidean, and
+conformal centering; nearest-neighbor versus moment scores; moment orders;
+conformal-scale feature; parameterization backend; and four signs versus all
+24 proper signed permutations under eigenvalue crossings. No state-of-the-art
+claim is made until these experiments and current baselines are complete.
+
+\section{Limitations}
+
+The exact theorem assumes closed oriented genus-zero surfaces and
+orientation-preserving isometries. Raw point clouds do not determine topology
+without sampling and reconstruction assumptions. Partial observations have
+boundary and need completion or a different canonical domain. Strongly
+non-isometric deformations are only approximately rotational after conformal
+centering. Symmetry, small eigengap, small barycenter stiffness, and small
+candidate margin are genuine identifiability problems. Finally, the current
+CMCF backend is validated after the fact rather than globally injective by
+construction.
+
+\section{Conclusion}
+
+REYA transfers ellipsoid initialization from Euclidean rigid registration to
+spherical non-rigid correspondence. Hyperbolic centering removes the
+non-compact M\"obius gauge; area-weighted inertia reduces the remaining
+rotation to four choices; and two tiny higher-moment tensors select among them.
+The empirical question is sharply falsifiable: whether this linear,
+irregular-measure initializer gives a better accuracy--runtime frontier than
+spherical rasterization and general-purpose non-rigid initialization.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
