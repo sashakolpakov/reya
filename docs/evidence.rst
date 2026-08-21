@@ -34,9 +34,9 @@ surface points), the graph metric first assigns the output to its nearest
 target vertex. That approximation is stated in the JSON and should not be
 confused with an exact polyhedral geodesic.
 
-The density-aware map cuts median Euclidean error by 5.2x and 3.3x on the two
-pairs, and cuts median edge-geodesic error by 5.4x and 3.3x. In this rerun,
-cold-pair wall time is 4.2--4.3x lower. The sphere-only and smooth ablations lose on the harder
+The density-aware map cuts median Euclidean error by 5.3x and 3.3x on the two
+pairs, and cuts median edge-geodesic error by 5.4x and 3.2x. In this rerun,
+cold-pair wall time is 3.4--4.2x lower. The sphere-only and smooth ablations lose on the harder
 wolf0--wolf2 Euclidean metric; the density feature is therefore causal, not a
 decorative extra.
 
@@ -129,6 +129,76 @@ Controlled spherical perturbations
 The bound is intentionally conservative. Its job is to expose bad conditioning,
 not to fit the mean error with a tuned constant.
 
+Controlled failure surface
+--------------------------
+
+The wolf result is one operating point. This sweep instead varies one known
+input condition at a time on deterministic genus-zero meshes: subdivision
+level, axis elongation, dumbbell neck radius, Möbius sampling concentration,
+one-edge sliver severity, boundary size, and non-manifold corruption. Every run
+records triangle quality, axis ratio, area-distribution statistics, runtime,
+and the first gate that rejected it. Both FLASH and CMCF are run with the same
+80-iteration budget.
+
+.. image:: _static/failure_surface.svg
+   :alt: Parameterization pass-fail phase diagram and known-index synthetic correspondence errors
+   :width: 100%
+
+.. include:: generated/failure_surface_table.rst
+
+``triangle quality`` is :math:`4\sqrt{3}A/(a^2+b^2+c^2)`; one is equilateral
+and zero is collapsed. Accepted values are the literal sweep parameters, not
+scores. The open and non-manifold controls are supposed to fail. Under the
+registered boundary policy only the smallest polar hole is completed.
+
+FLASH certifies 24 of 31 operating points; CMCF certifies 15. FLASH's internal
+failures begin at axis ratio 8, while it survives neck radius 0.0625, sampling
+concentration 0.99, and edge remaining fraction 0.003. CMCF fails earlier on
+elongation, neck pinching, and sampling concentration. These are synthetic
+boundaries, not a claim that passing them predicts semantic correspondence.
+
+Continuous charge versus vertex lumping
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Vertex-lumped centering treats each vertex area as an atom. ``triangle-3``
+instead applies a positive three-point quadrature rule on every original
+triangle, solves once for the conformal barycenter of that area charge, and
+evaluates the resulting analytic Möbius composition at mesh vertices. The
+certified pre-centering mesh is retained for inverse surface lookup; transformed
+curved edges are never replaced by straight great-circle edges.
+
+.. include:: generated/charge_ablation_table.rst
+
+The pass counts are identical. This is expected but important: a Möbius
+diffeomorphism cannot remove a fold that already exists. Before the analytic
+composition fix, re-triangulating transformed endpoints produced two spurious
+failures at sampling concentrations 0.95 and 0.99. Continuous evaluation removes
+those representation artifacts, while leaving true pre-centering failures
+unchanged.
+
+Known-index deformation tests
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The second half of the experiment uses fifteen identical-connectivity pairs and declares
+vertex :math:`i\mapsto i` as ground truth. ``exact`` is the fraction assigned
+that exact vertex. ``E med`` is median 3D target error divided by the square root
+of target area. ``PCK@.05`` is the fraction with that normalized error at most
+0.05. A completed run is not automatically a good correspondence.
+
+.. include:: generated/failure_correspondence_table.rst
+
+Both backends recover the rigid control exactly. The sweeps expose sharp
+boundaries. FLASH drops from 0.903 PCK at twist 0.10 to 0.004 at 0.25; CMCF
+stays at 0.829 through 0.50 and drops to zero at 0.75. Radial deformation
+degrades progressively through 0.25 and becomes a global failure at 0.50.
+Anisotropic stretch is already partial at 1.10 and globally wrong at 1.25.
+Thus the current bottleneck is not only spherical injectivity. Approximate
+conformality and the four-candidate decision also need explicit diagnostics or
+refinement. In particular, :math:`\rho` measures stability *within* the
+four-rotation model; it does not test that the source and target charges are
+actually related by a rotation. FLASH at twist 0.25 is wrong despite
+:math:`\rho=0.353`.
+
 Evidence ledger
 ---------------
 
@@ -156,6 +226,14 @@ Evidence ledger
      - ``tosca_scope_audit.json``
      - Seven-family fail-closed audit
      - Certified high-resolution uniformizer
+   * - Controlled parameterization operating envelope
+     - ``failure_surface.json``
+     - 31 conditions x 2 backends x 2 charge rules
+     - More mesh generators and independent uniformizers
+   * - Known-index non-rigid synthetic correspondence
+     - ``failure_surface.json``
+     - Rigid pass; deformation-dependent failures exposed
+     - Near-isometric articulation families and refinement
    * - Linear moment-stage scaling
      - ``core_scaling.json``
      - Preliminary pass

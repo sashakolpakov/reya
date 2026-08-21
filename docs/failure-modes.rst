@@ -5,6 +5,15 @@ REYA does not turn every closed mesh pair into a trustworthy correspondence.
 It returns diagnostics for the assumptions the analysis needs and raises an
 error when the discrete map violates its safety contract.
 
+The spherical triangulation is certified *before* hyperbolic centering.
+Centering is stored as an analytic composition of Möbius diffeomorphisms and
+evaluated at requested points. REYA does not connect the transformed endpoints
+with new great-circle edges: a Möbius map sends a great circle to a circle, not
+generally to another great circle. The inverse analytic composition maps
+surface-transfer queries back to the certified pre-centering triangulation.
+This distinction removes representation-induced flips without weakening the
+pre-centering face certificate.
+
 .. list-table:: Observable conditions
    :header-rows: 1
    :widths: 18 23 27 32
@@ -70,6 +79,12 @@ about :math:`3\times10^{-16}`. The package records this severe compression
 instead of calling it either a collapse or a healthy chart. A globally
 bijective discrete conformal backend remains the route to a construction-level
 guarantee.
+
+The default conformal centroid uses three positive quadrature points per
+triangle, weighted by original triangle area. Seven-point quadrature is an
+available convergence check and vertex lumping is retained as an ablation.
+All determine one global transform and then evaluate it at vertices; none can
+unfold an invalid pre-centering parameterization.
 
 ``cap_boundary_loops`` is deliberately separate from parameterization. It
 refuses non-manifold edges, accepts only disjoint oriented loops, bounds total

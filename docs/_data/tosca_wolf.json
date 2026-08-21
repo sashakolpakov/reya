@@ -73,6 +73,7 @@
   "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
   "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
   "crane_grid_resolution": 128,
+  "centering_measure": "triangle-3",
   "geodesic_note": "Exact shortest paths on target mesh edges for the recorded deterministic vertex sample; continuous surface outputs are assigned to their nearest target vertex before scoring.",
   "records": [
     {
@@ -93,15 +94,15 @@
         "ground_truth_type": "unambiguous shared canonical labels"
       },
       "boundary_completion": null,
-      "reya_cold_pair_seconds": 2.986960708978586,
+      "reya_cold_pair_seconds": 3.8740864580031484,
       "crane_timing": {
-        "source_parameterization_seconds": 5.559191084001213,
-        "target_parameterization_seconds": 5.72761770800571,
-        "registration_seconds": 1.3949676670017652,
-        "cold_pair_seconds": 12.681776459008688,
-        "stdout": "Tessellated: 0.53(s)\nCorrelated 0.57(s)\t Error: 0.00573827\n"
+        "source_parameterization_seconds": 5.911675916984677,
+        "target_parameterization_seconds": 5.8330047499912325,
+        "registration_seconds": 1.4108030420029536,
+        "cold_pair_seconds": 13.155483708978863,
+        "stdout": "Tessellated: 0.52(s)\nCorrelated 0.59(s)\t Error: 0.00573827\n"
       },
-      "geodesic_matrix_seconds": 6.308013415982714,
+      "geodesic_matrix_seconds": 6.054281958000502,
       "geodesic_evaluation": {
         "policy": "all unambiguous pairs",
         "sample_count": 4344,
@@ -109,81 +110,81 @@
         "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
       },
       "diagnostics": {
-        "source_min_spherical_face_area": 2.7138232361071025e-16,
-        "target_min_spherical_face_area": 2.938283658407043e-16,
-        "source_centering_kappa": 0.4087181025856941,
-        "target_centering_kappa": 0.4096026710514576,
-        "source_inertia_gamma": 0.025029116104935002,
-        "target_inertia_gamma": 0.024407208511995543,
-        "candidate_margin_rho": 0.15993059847652327
+        "source_min_spherical_face_area": 2.982056839433872e-16,
+        "target_min_spherical_face_area": 2.8617744996155744e-16,
+        "source_centering_kappa": 0.40900964386186583,
+        "target_centering_kappa": 0.409488247472893,
+        "source_inertia_gamma": 0.024691600995519748,
+        "target_inertia_gamma": 0.02411349050966873,
+        "candidate_margin_rho": 0.16763004410608154
       },
       "methods": {
         "reya_density_vertex": {
           "normalized_euclidean": {
-            "mean": 0.029715366555599594,
-            "median": 0.019243820572541016,
-            "p75": 0.05046805777287476,
-            "p90": 0.07613805073880976,
-            "p95": 0.0884719603203466,
+            "mean": 0.029683917368067296,
+            "median": 0.019060435477124375,
+            "p75": 0.05024539124716042,
+            "p90": 0.07615018690052922,
+            "p95": 0.0884765811783332,
             "p99": 0.15273737911610533,
-            "pck_0.05": 0.7470073664825047,
-            "pck_0.10": 0.9737569060773481
+            "pck_0.05": 0.7476979742173112,
+            "pck_0.10": 0.9732965009208103
           },
-          "exact_vertex_fraction": 0.35957642725598526,
+          "exact_vertex_fraction": 0.36095764272559855,
           "normalized_edge_geodesic": {
-            "mean": 0.09205597425649166,
-            "median": 0.04580483544399064,
+            "mean": 0.0919828823153895,
+            "median": 0.04573105142573307,
             "p75": 0.14577239282771692,
-            "p90": 0.26159239273864826,
+            "p90": 0.261890308673715,
             "p95": 0.367467294868949,
             "p99": 0.4494428493629677,
-            "pck_0.05": 0.5119705340699816,
+            "pck_0.05": 0.5128913443830571,
             "pck_0.10": 0.6500920810313076
           }
         },
         "reya_spherical_vertex": {
           "normalized_euclidean": {
-            "mean": 0.08874385089803839,
-            "median": 0.07275448713317263,
+            "mean": 0.08885977887222402,
+            "median": 0.0728300194319056,
             "p75": 0.16838816668452097,
             "p90": 0.2183093041846995,
             "p95": 0.22629120298422514,
             "p99": 0.2693729368167362,
-            "pck_0.05": 0.39226519337016574,
-            "pck_0.10": 0.6328268876611418
+            "pck_0.05": 0.39157458563535913,
+            "pck_0.10": 0.6296040515653776
           },
-          "exact_vertex_fraction": 0.2785451197053407,
+          "exact_vertex_fraction": 0.27808471454880296,
           "normalized_edge_geodesic": {
-            "mean": 0.20926078128823308,
-            "median": 0.19046033166435167,
+            "mean": 0.20937625773586344,
+            "median": 0.1909001895046504,
             "p75": 0.3719288904158129,
             "p90": 0.4811284863939363,
             "p95": 0.511149440612893,
             "p99": 0.5908905809896603,
             "pck_0.05": 0.3241252302025783,
-            "pck_0.10": 0.3662523020257827
+            "pck_0.10": 0.3660220994475138
           }
         },
         "reya_smooth_transfer": {
           "normalized_euclidean": {
-            "mean": 0.09071490645398583,
-            "median": 0.07284447281300571,
-            "p75": 0.17140669765919994,
-            "p90": 0.22049961336272508,
-            "p95": 0.22876114304339729,
-            "p99": 0.2648397140164699,
-            "pck_0.05": 0.39111418047882135,
-            "pck_0.10": 0.6277624309392266
+            "mean": 0.09080599885483134,
+            "median": 0.07310939482531226,
+            "p75": 0.17146307419324486,
+            "p90": 0.22052419584816216,
+            "p95": 0.22887640424701952,
+            "p99": 0.264906897965279,
+            "pck_0.05": 0.39042357274401474,
+            "pck_0.10": 0.6254604051565378
           },
           "normalized_edge_geodesic": {
-            "mean": 0.20968152775255494,
-            "median": 0.19033896935834277,
-            "p75": 0.3716275857275127,
-            "p90": 0.4825368484854426,
-            "p95": 0.512527724181194,
+            "mean": 0.20921338175583645,
+            "median": 0.19080769455312566,
+            "p75": 0.37142765292362306,
+            "p90": 0.4811284863939363,
+            "p95": 0.511149440612893,
             "p99": 0.5908905809896603,
             "pck_0.05": 0.322744014732965,
-            "pck_0.10": 0.36671270718232046
+            "pck_0.10": 0.3664825046040516
           }
         },
         "crane_mobius_registration": {
@@ -228,15 +229,15 @@
         "ground_truth_type": "unambiguous shared canonical labels"
       },
       "boundary_completion": null,
-      "reya_cold_pair_seconds": 2.9466044169967063,
+      "reya_cold_pair_seconds": 2.9191143339849077,
       "crane_timing": {
-        "source_parameterization_seconds": 5.796684249973623,
-        "target_parameterization_seconds": 5.6325225830078125,
-        "registration_seconds": 1.270554833987262,
-        "cold_pair_seconds": 12.699761666968698,
-        "stdout": "Tessellated: 0.56(s)\nCorrelated 0.59(s)\t Error: 0.0237913\n"
+        "source_parameterization_seconds": 5.543745000002673,
+        "target_parameterization_seconds": 5.420524207991548,
+        "registration_seconds": 1.328526041994337,
+        "cold_pair_seconds": 12.292795249988558,
+        "stdout": "Tessellated: 0.58(s)\nCorrelated 0.61(s)\t Error: 0.0237913\n"
       },
-      "geodesic_matrix_seconds": 6.3289388330013026,
+      "geodesic_matrix_seconds": 5.9804977500170935,
       "geodesic_evaluation": {
         "policy": "all unambiguous pairs",
         "sample_count": 4344,
@@ -244,81 +245,81 @@
         "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
       },
       "diagnostics": {
-        "source_min_spherical_face_area": 2.7138232361071025e-16,
-        "target_min_spherical_face_area": 3.2341802090440625e-16,
-        "source_centering_kappa": 0.4087181025856941,
-        "target_centering_kappa": 0.4160578503665281,
-        "source_inertia_gamma": 0.025029116104935002,
-        "target_inertia_gamma": 0.02481572680436193,
-        "candidate_margin_rho": 0.11365098949795942
+        "source_min_spherical_face_area": 2.982056839433872e-16,
+        "target_min_spherical_face_area": 2.248325005471751e-16,
+        "source_centering_kappa": 0.40900964386186583,
+        "target_centering_kappa": 0.4168227180227841,
+        "source_inertia_gamma": 0.024691600995519748,
+        "target_inertia_gamma": 0.024539920058770984,
+        "candidate_margin_rho": 0.1172277470539036
       },
       "methods": {
         "reya_density_vertex": {
           "normalized_euclidean": {
-            "mean": 0.03963125425074201,
-            "median": 0.030705644858647987,
-            "p75": 0.05453616880393007,
-            "p90": 0.09177863215654318,
-            "p95": 0.11916991184126795,
-            "p99": 0.16640442498116695,
-            "pck_0.05": 0.7138581952117864,
-            "pck_0.10": 0.9203499079189686
+            "mean": 0.03982247368852581,
+            "median": 0.030974145881287198,
+            "p75": 0.0547456602342624,
+            "p90": 0.0923100906492286,
+            "p95": 0.11969426996637324,
+            "p99": 0.16682307059510354,
+            "pck_0.05": 0.7140883977900553,
+            "pck_0.10": 0.9189686924493554
           },
-          "exact_vertex_fraction": 0.15561694290976058,
+          "exact_vertex_fraction": 0.15239410681399632,
           "normalized_edge_geodesic": {
-            "mean": 0.11342257969647347,
-            "median": 0.07661840142726126,
-            "p75": 0.159132567159309,
-            "p90": 0.2955158099720762,
-            "p95": 0.38698686561067525,
-            "p99": 0.45130347293334677,
-            "pck_0.05": 0.378683241252302,
-            "pck_0.10": 0.5936924493554327
+            "mean": 0.11386193015921109,
+            "median": 0.07765727919024715,
+            "p75": 0.15910361012041113,
+            "p90": 0.29636248755133604,
+            "p95": 0.38745374854210823,
+            "p99": 0.45161874130678126,
+            "pck_0.05": 0.3779926335174954,
+            "pck_0.10": 0.5923112338858195
           }
         },
         "reya_spherical_vertex": {
           "normalized_euclidean": {
-            "mean": 0.14059415856155388,
-            "median": 0.14756577781718533,
-            "p75": 0.22345240947994616,
-            "p90": 0.27186271191385825,
-            "p95": 0.2810054091327568,
+            "mean": 0.1385104839297914,
+            "median": 0.14817546712853782,
+            "p75": 0.2130614571190573,
+            "p90": 0.2688821974643084,
+            "p95": 0.2806500724920329,
             "p99": 0.2967058237710823,
-            "pck_0.05": 0.2852209944751381,
-            "pck_0.10": 0.3614180478821363
+            "pck_0.05": 0.28499079189686927,
+            "pck_0.10": 0.3611878453038674
           },
           "exact_vertex_fraction": 0.07159300184162062,
           "normalized_edge_geodesic": {
-            "mean": 0.3261499802490439,
-            "median": 0.35994497449264584,
-            "p75": 0.5117724245041796,
-            "p90": 0.5925191851956405,
-            "p95": 0.6201355926648848,
+            "mean": 0.3220782534162155,
+            "median": 0.36384994847593044,
+            "p75": 0.5014896792970005,
+            "p90": 0.5772899013973533,
+            "p95": 0.6140882796391768,
             "p99": 0.6574030221817274,
-            "pck_0.05": 0.15423572744014732,
-            "pck_0.10": 0.24930939226519336
+            "pck_0.05": 0.15377532228360957,
+            "pck_0.10": 0.24861878453038674
           }
         },
         "reya_smooth_transfer": {
           "normalized_euclidean": {
-            "mean": 0.13921859949837778,
-            "median": 0.1481232990618349,
-            "p75": 0.21842782867222166,
-            "p90": 0.2665338945505701,
-            "p95": 0.2774578262854699,
-            "p99": 0.2934864332300709,
-            "pck_0.05": 0.2889042357274402,
-            "pck_0.10": 0.35980662983425415
+            "mean": 0.13943020274846418,
+            "median": 0.14887888507892394,
+            "p75": 0.21829701982765976,
+            "p90": 0.266547342108973,
+            "p95": 0.2773010845280587,
+            "p99": 0.2938660667325158,
+            "pck_0.05": 0.2875230202578269,
+            "pck_0.10": 0.35865561694290976
           },
           "normalized_edge_geodesic": {
-            "mean": 0.32746415086698427,
-            "median": 0.36664195871004235,
-            "p75": 0.5119625031465885,
-            "p90": 0.5927994927699328,
-            "p95": 0.6201355926648848,
+            "mean": 0.32260441639954845,
+            "median": 0.366299375159518,
+            "p75": 0.5013420649233415,
+            "p90": 0.5772899013973533,
+            "p95": 0.6140882796391768,
             "p99": 0.6574030221817274,
-            "pck_0.05": 0.1526243093922652,
-            "pck_0.10": 0.2502302025782689
+            "pck_0.05": 0.15400552486187846,
+            "pck_0.10": 0.24930939226519336
           }
         },
         "crane_mobius_registration": {

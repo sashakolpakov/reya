@@ -1,8 +1,14 @@
 import numpy as np
 import pytest
 
-from reya import locate_spherical_points, register_nonrigid, spherical_parameterize
-from reya.parameterization import _mean_value_laplacian
+from reya import (
+    apply_mobius_sequence,
+    locate_spherical_points,
+    mobius_transform,
+    register_nonrigid,
+    spherical_parameterize,
+)
+from reya.parameterization import _mean_value_laplacian, _signed_spherical_areas
 
 from ._meshes import asymmetric_surface, octasphere, rotation
 
@@ -101,3 +107,41 @@ def test_mean_value_initializer_has_a_discrete_maximum_principle():
     assert np.all(off_diagonal.data <= 0.0)
     assert np.all(operator.diagonal() > 0.0)
     assert np.allclose(np.asarray(operator.sum(axis=1)).ravel(), 0.0, atol=1e-12)
+
+
+@pytest.mark.parametrize("rule,samples_per_face", [("triangle-3", 3), ("triangle-7", 7)])
+def test_continuous_area_charge_centers_one_map_then_transports_vertices(
+    rule, samples_per_face
+):
+    vertices, faces = asymmetric_surface()
+
+    result = spherical_parameterize(vertices, faces, centering_measure=rule)
+
+    assert result.centering_measure == rule
+    assert result.centering_samples == samples_per_face * len(faces)
+    assert result.centering.transported_points is not None
+    assert np.allclose(result.sphere_vertices, result.centering.transported_points)
+    assert result.charge_points.shape == (samples_per_face * len(faces), 3)
+    assert result.charge_weights.shape == (samples_per_face * len(faces),)
+    assert result.charge_features.shape == (samples_per_face * len(faces),)
+    assert result.centering.residual < 1e-9
+    assert result.min_spherical_face_area > 0.0
+    assert abs(result.sphere_area - 4.0 * np.pi) < 1e-9
+
+
+def test_analytic_centering_does_not_retriangulate_curved_mobius_edges():
+    vertices, faces = octasphere(3)
+    concentrated = mobius_transform(vertices, np.array([0.0, 0.0, 0.95]))
+
+    result = spherical_parameterize(concentrated, faces, centering_measure="triangle-3")
+    restored, _ = apply_mobius_sequence(
+        result.sphere_vertices,
+        result.centering.transform_centers,
+        inverse=True,
+    )
+
+    assert np.all(_signed_spherical_areas(result.precenter_sphere_vertices, result.faces) > 0)
+    # The transformed endpoint triangulation is not the analytic image: this
+    # exact stress case would have been spuriously rejected before that split.
+    assert np.any(_signed_spherical_areas(result.sphere_vertices, result.faces) <= 0)
+    assert np.allclose(restored, result.precenter_sphere_vertices, atol=1e-11)

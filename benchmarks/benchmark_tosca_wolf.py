@@ -370,6 +370,11 @@ def main() -> None:
     parser.add_argument("data", type=Path, help="directory created by fetch_tosca_wolf.py")
     parser.add_argument("--crane-bin", type=Path)
     parser.add_argument("--resolution", type=int, default=128)
+    parser.add_argument(
+        "--centering-measure",
+        choices=("vertex-lumped", "triangle-3", "triangle-7"),
+        default="triangle-3",
+    )
     parser.add_argument("--skip-geodesic", action="store_true")
     parser.add_argument(
         "--cap-boundaries",
@@ -447,7 +452,11 @@ def main() -> None:
         area_scale = float(np.sqrt(triangle_areas(target, target_faces).sum()))
         started = time.perf_counter()
         result = register_nonrigid(
-            source, source_faces, target, target_faces
+            source,
+            source_faces,
+            target,
+            target_faces,
+            centering_measure=args.centering_measure,
         )
         reya_seconds = time.perf_counter() - started
         methods: dict[str, dict] = {}
@@ -564,6 +573,7 @@ def main() -> None:
         "python": sys.version,
         "platform": platform.platform(),
         "crane_grid_resolution": args.resolution if args.crane_bin else None,
+        "centering_measure": args.centering_measure,
         "geodesic_note": (
             "Exact shortest paths on target mesh edges for the recorded deterministic "
             "vertex sample; continuous surface outputs are assigned to their nearest "

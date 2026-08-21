@@ -22,18 +22,22 @@ Algorithm
    then a positive mean-value initializer only if the first chart fails; CMCF
    remains available for ablation. Reject any result with a flipped,
    collapsed, uncovered, or multiply covered spherical triangle.
-#. Push normalized original surface area to the sphere. This keeps the method
-   invariant to sampling density in the continuum limit.
-#. Move the conformal barycenter of each measure to the origin with an
-   open-ball Möbius transformation.
+#. Push normalized original surface area to the sphere as a continuous charge,
+   approximated by a positive three-point rule on each triangle. This does not
+   treat mesh vertices as equal-mass observations.
+#. Move the conformal barycenter of each charge to the origin with a sequence
+   of open-ball Möbius transformations. Retain that sequence analytically and
+   evaluate it at vertices only after solving for the charge transform.
 #. Diagonalize the weighted spherical inertia
    :math:`E=\int_{S^2}xx^\mathsf{T}\,d\mu(x)`.
 #. Ordered eigenvectors leave four determinant-positive sign choices. Compare
    those four choices using weighted moments of orders three and four.
 #. Rotate the source spherical map. For a pointwise map, query a KD tree in
    ``(sphere position, standardized log conformal density)``. In parallel,
-   locate every direction in the target spherical triangulation to obtain a
-   smooth barycentric transfer.
+   apply the inverse target Möbius composition, then locate every direction in
+   the certified pre-centering target triangulation to obtain a smooth
+   barycentric transfer. This avoids replacing curved Möbius-image edges by
+   straight great-circle edges.
 
 Work and stored state
 ---------------------
@@ -47,8 +51,8 @@ Work and stored state
      - Extra state
      - Dominant operation
    * - Möbius centering
-     - :math:`O(nI)`
-     - :math:`O(n)`
+     - :math:`O(qfI)`
+     - :math:`O(qf)`
      - A few weighted first and second moments
    * - Inertia frame
      - :math:`O(n)`

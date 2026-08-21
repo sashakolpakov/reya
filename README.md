@@ -29,15 +29,18 @@ separately validated point-cloud uniformization backend.
 For the normalized surface-area measure pushed to the sphere:
 
 1. compute a certified spherical conformal parameterization (linear FLASH by default);
-2. apply damped hyperbolic translations until its weighted first moment is zero;
+2. integrate the original-area charge with positive triangle quadrature and
+   apply damped hyperbolic translations until its first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
 4. score the four proper axis-sign choices with weighted moments of orders 3 and 4;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
 
 Area weights are essential. They encode the conformal density directly and make
-the continuum algorithm independent of vertex sampling density. Uniform vertex
-weights do not have that property.
+the continuum algorithm independent of vertex sampling density. The default
+uses three positive samples per triangle; seven samples and vertex lumping are
+auditable ablations. The resulting Möbius composition is evaluated at vertices
+analytically. It is not re-triangulated after centering.
 
 ## Non-collapse policy
 
@@ -47,7 +50,7 @@ positive mean-value initializer only when the cotangent chart fails. CMCF
 remains available with `parameterization_method="cmcf"` for ablation. `reya`
 rejects the input or
 result unless it verifies topology, finite positive input triangle area,
-positive spherical area for every face, total spherical area `4π`, stable
+positive spherical area for every pre-centering face, total spherical area `4π`, stable
 conformal-barycenter mass, a center strictly inside the Poincaré ball, and
 centering convergence. Very small positive face areas are reported as a
 conditioning warning; they are not mislabeled as topological collapse.
@@ -60,8 +63,8 @@ contract. The alignment algorithm is independent of that choice.
 
 This is a research prototype, not a finished state-of-the-art claim. On the two
 public TOSCA wolf pairs, the density-aware vertex map reduces median normalized
-Euclidean error by 5.2x and 3.3x against the authors' unmodified Möbius
-Registration pipeline, while cold-pair wall time is 4.2--4.3x lower in the
+Euclidean error by 5.3x and 3.3x against the authors' unmodified Möbius
+Registration pipeline, while cold-pair wall time is 3.4--4.2x lower in the
 checked rerun. The sphere-only ablation is much weaker, which is why both
 outputs are recorded.
 Separately, the residual-rotation stage is 52.8x faster at grid resolution 128
@@ -74,6 +77,13 @@ boundary completion; none currently passes the strict spherical-face
 certificate, including the two already-closed families. No correspondence
 scores are reported for rejected maps. This isolates globally bijective
 high-resolution uniformization as the next engineering target.
+
+A checked 31-condition failure surface now sweeps resolution, elongation,
+neck pinching, sampling concentration, slivers, holes, and topology corruption
+for both FLASH and CMCF. Fifteen known-index pose pairs locate downstream
+failure thresholds: FLASH fails between twist 0.10 and 0.25, CMCF between 0.50
+and 0.75, and both fail anisotropic stretch by 1.25. These negative results are
+part of the artifact.
 
 The manuscript is in [`paper/reya.tex`](paper/reya.tex). The Sphinx report
 contains the assumptions, generated figures and tables, raw-data provenance,
@@ -97,6 +107,14 @@ Audit the pinned original high-resolution TOSCA meshes with:
 ```bash
 python benchmarks/fetch_tosca_off.py /tmp/reya-tosca-off
 python benchmarks/audit_tosca_off.py /tmp/reya-tosca-off
+```
+
+Reproduce the controlled failure surface with:
+
+```bash
+python benchmarks/benchmark_failure_surface.py --profile full \
+  --methods flash cmcf --centering-measures vertex-lumped triangle-3 \
+  --output docs/_data/failure_surface.json
 ```
 
 Build the full report with:

@@ -74,6 +74,18 @@ def table(headers: list[str], rows: list[list[str]], source: str, digest: str) -
     return "\n".join(lines)
 
 
+def list_table(headers: list[str], rows: list[list[str]], source: str, digest: str) -> str:
+    lines = [".. list-table::", "   :header-rows: 1", ""]
+    for row_index, row in enumerate([headers, *rows]):
+        for column_index, value in enumerate(row):
+            prefix = "   * - " if column_index == 0 else "     - "
+            lines.append(prefix + value)
+    lines.extend(
+        ["", f"Source: ``docs/_data/{source}`` (SHA-256 prefix ``{digest}``).", ""]
+    )
+    return "\n".join(lines)
+
+
 def core_assets() -> None:
     payload, digest = load("core_scaling.json")
     records = payload["records"]
@@ -416,6 +428,148 @@ def tosca_scope_assets() -> None:
     )
 
 
+def failure_surface_assets() -> None:
+    payload, digest = load("failure_surface.json")
+    parameterization = payload["parameterization_records"]
+    correspondence = payload["correspondence_records"]
+    measure = "triangle-3"
+    methods = ("flash", "cmcf")
+    method_labels = {"flash": "FLASH", "cmcf": "CMCF"}
+    cases = []
+    for record in parameterization:
+        if record["centering_measure"] == measure and record["case"] not in cases:
+            cases.append(record["case"])
+
+    phase = np.zeros((len(methods), len(cases)))
+    for method_index, method in enumerate(methods):
+        indexed = {
+            record["case"]: record
+            for record in parameterization
+            if record["method"] == method and record["centering_measure"] == measure
+        }
+        phase[method_index] = [
+            1.0 if indexed[case]["status"] == "certified" else 0.0 for case in cases
+        ]
+
+    selected_correspondence = [
+        record for record in correspondence if record["centering_measure"] == measure
+    ]
+    corr_cases = []
+    for record in selected_correspondence:
+        if record["case"] not in corr_cases:
+            corr_cases.append(record["case"])
+    x = np.arange(len(corr_cases), dtype=float)
+    width = 0.35
+    figure, axes = plt.subplots(3, 1, figsize=(10.2, 8.8), height_ratios=(1.1, 1.7, 1.7))
+    axes[0].imshow(phase, cmap=matplotlib.colors.ListedColormap(["#a65353", "#1e7a5c"]), aspect="auto", vmin=0, vmax=1)
+    axes[0].set_yticks(range(len(methods)), [method_labels[method] for method in methods])
+    axes[0].set_xticks(range(len(cases)), cases, rotation=65, ha="right", fontsize=7)
+    axes[0].set_title("Certified operating points (green) and registered rejection (red)")
+    for method_index, method in enumerate(methods):
+        records = {
+            record["case"]: record
+            for record in selected_correspondence
+            if record["method"] == method
+        }
+        offset = (method_index - 0.5) * width
+        exact = [records[case].get("density_exact_vertex_fraction", 0.0) for case in corr_cases]
+        error = [records[case].get("density_median_normalized_euclidean", np.nan) for case in corr_cases]
+        axes[1].bar(x + offset, exact, width, label=method_labels[method])
+        axes[2].bar(x + offset, error, width, label=method_labels[method])
+    for axis in axes[1:]:
+        axis.set_xticks(x, corr_cases, rotation=20, ha="right")
+        axis.grid(True, axis="y", alpha=0.25)
+        axis.legend(frameon=False)
+    axes[1].set_ylabel("known-index exact fraction")
+    axes[1].set_ylim(0.0, 1.05)
+    axes[1].set_title("Correspondence identity recovery")
+    axes[2].set_ylabel(r"median 3D error / $\sqrt{A}$")
+    axes[2].set_title("Correspondence error (lower is better)")
+    save_figure(figure, "failure_surface.svg")
+
+    rows = []
+    families = []
+    for record in parameterization:
+        if record["family"] not in families:
+            families.append(record["family"])
+    for family in families:
+        for method in methods:
+            group = [
+                record
+                for record in parameterization
+                if record["family"] == family
+                and record["method"] == method
+                and record["centering_measure"] == measure
+            ]
+            accepted = [str(record["value"]) for record in group if record["status"] == "certified"]
+            rejected = [record["failure_class"] for record in group if record["status"] == "rejected"]
+            rows.append(
+                [
+                    family,
+                    method_labels[method],
+                    f"{len(accepted)}/{len(group)}",
+                    ", ".join(accepted) if accepted else "none",
+                    ", ".join(sorted(set(rejected))) if rejected else "none",
+                ]
+            )
+    (GENERATED / "failure_surface_table.rst").write_text(
+        list_table(
+            ["family", "backend", "certified", "accepted values", "rejection classes"],
+            rows,
+            "failure_surface.json",
+            digest,
+        )
+    )
+
+    rows = []
+    for record in selected_correspondence:
+        rows.append(
+            [
+                record["case"],
+                method_labels[record["method"]],
+                f'{record.get("density_exact_vertex_fraction", float("nan")):.3f}',
+                f'{record.get("density_median_normalized_euclidean", float("nan")):.3f}',
+                f'{record.get("smooth_median_normalized_euclidean", float("nan")):.3f}',
+                f'{record.get("density_pck_0.05", float("nan")):.3f}',
+                f'{record.get("candidate_margin", float("nan")):.3f}',
+            ]
+        )
+    (GENERATED / "failure_correspondence_table.rst").write_text(
+        list_table(
+            ["deformation", "backend", "exact", "vertex E med", "smooth E med", "PCK@.05", "rho"],
+            rows,
+            "failure_surface.json",
+            digest,
+        )
+    )
+
+    rows = []
+    for method in methods:
+        for centering_measure in payload["settings"]["centering_measures"]:
+            group = [
+                record
+                for record in parameterization
+                if record["method"] == method
+                and record["centering_measure"] == centering_measure
+            ]
+            rows.append(
+                [
+                    method_labels[method],
+                    centering_measure,
+                    f'{sum(record["status"] == "certified" for record in group)}/{len(group)}',
+                    str(sum(record["failure_class"] in {"flash_all_anchors", "cmcf_convergence"} for record in group if record["status"] == "rejected")),
+                ]
+            )
+    (GENERATED / "charge_ablation_table.rst").write_text(
+        list_table(
+            ["backend", "centering charge", "certified", "backend failures"],
+            rows,
+            "failure_surface.json",
+            digest,
+        )
+    )
+
+
 def main() -> None:
     STATIC.mkdir(parents=True, exist_ok=True)
     GENERATED.mkdir(parents=True, exist_ok=True)
@@ -434,6 +588,7 @@ def main() -> None:
     robustness_assets()
     tosca_assets()
     tosca_scope_assets()
+    failure_surface_assets()
     print("generated Sphinx tables and SVG figures from docs/_data")
 
 

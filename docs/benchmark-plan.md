@@ -19,10 +19,18 @@ moment-stage scaling. Symmetric cases must be reported as ambiguous.
 
 ## 2. Controlled robustness surfaces
 
+Status: a first deterministic failure surface is checked in. It contains 31
+parameterization conditions across resolution, elongation, neck radius,
+sampling concentration, sliver severity, holes, and topology corruption, plus
+15 known-index deformation pairs. FLASH and CMCF are both run with vertex
+lumping and continuous triangle-charge centering. It exposes sharp twist,
+radial, and anisotropic failure thresholds. Independent remeshing, random
+missing-area sweeps, and coordinate/normal noise remain open.
+
 Use known correspondences and independently sweep:
 
 - spherical-map perturbation in chordal and angular units;
-- random vertex remeshing and triangle-quality degradation;
+- random vertex remeshing (triangle-quality degradation is now covered);
 - missing surface area from 0% to 50%, both random and contiguous;
 - additive coordinate noise and normal noise;
 - conformal and non-conformal deformation;

@@ -28,6 +28,17 @@ REYA measurements
        --atoms 20000 --sigma 0 0.0001 0.0003 0.001 0.003 0.01 0.03 \
        --trials 20 --output docs/_data/robustness.json
 
+The deterministic parameterization and known-index correspondence failure
+surface is::
+
+   .venv/bin/python benchmarks/benchmark_failure_surface.py \
+       --profile full --methods flash cmcf \
+       --centering-measures vertex-lumped triangle-3 \
+       --output docs/_data/failure_surface.json
+
+This produces 124 parameterization runs and 60 correspondence runs. The JSON
+defines every metric and records the first rejecting gate.
+
 Public TOSCA wolf benchmark
 ---------------------------
 

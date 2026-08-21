@@ -40,9 +40,9 @@ conformal-barycenter stiffness, inertia eigengap, missing area, and
 parameterization error. A fail-closed implementation checks the numerical
 conditions needed to reject an invalid spherical map. On two public full-shape
 TOSCA wolf pairs, a density-aware vertex query reduces median normalized
-Euclidean error by $5.2\times$ and $3.3\times$ relative to the authors'
-M\"obius Registration executable while reducing cold-pair time by $4.2\times$
-and $4.3\times$. The corresponding sphere-only and smooth-transfer ablations
+Euclidean error by $5.3\times$ and $3.3\times$ relative to the authors'
+M\"obius Registration executable while reducing cold-pair time by $3.4\times$
+and $4.2\times$. The corresponding sphere-only and smooth-transfer ablations
 are reported and are weaker on the harder pair. On a controlled
 residual-rotation benchmark, the moment stage is $52.8\times$ faster at grid
 resolution 128 and $244.9\times$ faster at 256. These results support a narrow
@@ -81,7 +81,9 @@ Our contributions are:
   \item an exact reduction from isometric genus-zero correspondence to four
   proper rotations;
   \item direct use of pushed-forward surface area, encoding conformal density
-  without a spherical grid;
+  without a spherical grid, using positive per-triangle quadrature;
+  \item analytic storage of the hyperbolic-centering composition, avoiding
+  spurious folds from re-triangulating transformed circular arcs;
   \item constant-size third- and fourth-moment signatures selecting the sign
   candidate after one linear pass;
   \item explicit conditioning diagnostics and robustness bounds;
@@ -294,6 +296,22 @@ Uniformization is a diffeomorphism, and~\eqref{eq:mobius} is a diffeomorphism
 for $\lVert c\rVert<1$. Their continuum composition cannot collapse. For an
 atomic measure, stability requires that no atom carry at least half the mass.
 
+\begin{proposition}[Analytic centering preserves injectivity]
+Let $u_h:M_h\to\Sph$ be the certified piecewise spherical homeomorphism and
+let $\Phi$ be the finite composition of accepted maps~\eqref{eq:mobius}. Then
+$\Phi\circ u_h$ is a homeomorphism. Its inverse is evaluated by applying the
+negated translation centers in reverse order. Reconnecting only the points
+$\Phi(u_h(v_i))$ by new great-circle edges need not represent
+$\Phi\circ u_h$ and is not used for certification or inverse transfer.
+\end{proposition}
+
+\begin{proof}
+Each factor of $\Phi$ is a sphere diffeomorphism, hence the composition with
+$u_h$ is a homeomorphism. The inverse formula follows from
+$\eta_c^{-1}=\eta_{-c}$. M\"obius maps preserve circles but do not generally
+preserve the subclass of great circles, proving the final warning.
+\end{proof}
+
 The implementation maps a Newton vector $v$ to a bounded Poincar\'e
 displacement and backtracks until the first-moment norm decreases. Every trial
 center stays in the open ball.
@@ -414,17 +432,21 @@ for the chosen uniformization backend and is not assumed for free.
 
 \section{Implementation}
 
-For a triangle mesh, we use lumped original face area as vertex quadrature
-weight. Weights remain fixed during M\"obius centering. The trace of $E_\mu$ is
-one, making eigengaps dimensionless. Global scale disappears under normalized
-area.
+For a triangle mesh, the default uses a positive three-point quadrature rule
+on every face, weighted by original face area. Seven-point quadrature and
+vertex lumping are ablations. Quadrature masses remain fixed during M\"obius
+centering. One analytic transform is solved from the charge and then evaluated
+at mesh vertices. Its spherical area Jacobian updates log-density features.
+The trace of $E_\mu$ is one, making eigengaps dimensionless. Global scale
+disappears under normalized area.
 
 The default parameterizer is the dependency-light FLASH construction described
 above, with CMCF available by an explicit flag. The default moment orders are
 three and four. Log conformal scale augments both the candidate signature and
 the final vertex query. A trimmed nearest-neighbor candidate score is an
-ablation, not the linear-time default. After rotation, the mesh API also
-locates each source direction in the target spherical triangulation, intersects
+ablation, not the linear-time default. After rotation, the mesh API applies the
+inverse target-centering composition, then locates each source direction in the
+certified pre-centering target spherical triangulation, intersects
 the corresponding planar triangle, and returns its face index and barycentric
 coordinates. Target vertex counts and connectivity may therefore differ for
 the smooth output.
@@ -542,15 +564,15 @@ time divided by REYA cold time.}
 \toprule
 pair & E density & E sphere & E smooth & E MR & G density & G MR & speedup\\
 \midrule
-wolf0--wolf1 & .019 & .073 & .073 & .101 & .046 & .248 & $4.2\times$\\
-wolf0--wolf2 & .031 & .148 & .148 & .102 & .077 & .251 & $4.3\times$\\
+wolf0--wolf1 & .019 & .073 & .073 & .101 & .046 & .248 & $3.4\times$\\
+wolf0--wolf2 & .031 & .148 & .149 & .102 & .078 & .251 & $4.2\times$\\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 The density-aware vertex output wins both pairs: its Euclidean median is
-$5.2\times$ and $3.3\times$ lower than MR, and its edge-graph median is
-$5.4\times$ and $3.3\times$ lower. PCK at normalized Euclidean error 0.10 is
+$5.3\times$ and $3.3\times$ lower than MR, and its edge-graph median is
+$5.4\times$ and $3.2\times$ lower. PCK at normalized Euclidean error 0.10 is
 0.974 and 0.920; exact-vertex recovery is 0.360 and 0.156. The sphere-only and
 smooth maps lose to MR on wolf0--wolf2, which makes the density coordinate a
 causal ablation rather than decorative metadata. The minimum positive
@@ -587,6 +609,68 @@ area $-7.39\times10^{-9}$, although its summary reports zero overlaps. The
 audit turns a broad but invalid benchmark table into a precise engineering
 target: a globally bijective high-resolution uniformizer.
 
+\subsection{Controlled failure surface}
+
+Wolf is one successful operating point, not an engineering characterization.
+We therefore generate 31 deterministic genus-zero conditions spanning mesh
+subdivision, axis elongation, dumbbell neck radius, M\"obius sampling
+concentration, one-edge slivers, polar holes, and deliberate non-manifold
+corruption. Each run records
+$4\sqrt3A/(a^2+b^2+c^2)$ triangle quality, axis ratio, area concentration,
+runtime, and the first rejecting gate. We run FLASH and CMCF with both vertex
+lumping and three-point continuous-charge centering, for 124 parameterization
+runs in total.
+
+With the continuous charge, FLASH certifies 24/31 conditions and CMCF 15/31.
+The open and non-manifold controls, and three holes exceeding the declared cap
+policy, are intended rejections. FLASH's intrinsic backend failures begin at
+axis ratio 8; CMCF fails earlier under elongation, neck pinching, and sampling
+concentration. Both charge discretizations give identical pass counts. This
+separates two facts: continuous charge is the correct sampling-independent
+centroid, but no post-composed M\"obius diffeomorphism can unfold an invalid
+pre-centering map.
+
+We also test fifteen same-connectivity pairs with known identity correspondence.
+Table~\ref{tab:failure-correspondence} gives representative rows and defines E as median target-space error
+divided by $\sqrt A$. Both backends recover the rigid control. CMCF handles the
+moderate twist substantially better: FLASH fails between twist 0.10 and 0.25,
+whereas CMCF fails between 0.50 and 0.75. Both fail anisotropic stretch by
+1.25, while radial deformation degrades progressively before failing at 0.50.
+A certified spherical map is therefore necessary but not sufficient for useful
+semantic correspondence. Nor is a large $\rho$ sufficient outside the
+rotation model: FLASH is wrong at twist 0.25 despite $\rho=0.353$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/failure_surface.pdf}
+\caption{Controlled failure surface with three-point continuous area charge.
+Top: parameterization certificate. Middle and bottom: known-index recovery and
+normalized Euclidean error. Green certification is not an accuracy claim.}
+\label{fig:failure-surface}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Known-index synthetic correspondence with continuous charge.}
+\label{tab:failure-correspondence}
+\begin{tabular}{llrrr}
+\toprule
+deformation & backend & exact & E median & PCK@.05\\
+\midrule
+rigid & FLASH & 1.000 & .000 & 1.000\\
+rigid & CMCF & 1.000 & .000 & 1.000\\
+twist .5 & FLASH & .004 & .474 & .004\\
+twist .5 & CMCF & .655 & .000 & .829\\
+twist 1.5 & FLASH & .000 & .453 & .000\\
+twist 1.5 & CMCF & .000 & .463 & .000\\
+radial .25 & FLASH & .221 & .057 & .399\\
+radial .25 & CMCF & .159 & .060 & .326\\
+anisotropic 2 & FLASH & .004 & .402 & .016\\
+anisotropic 2 & CMCF & .004 & .403 & .008\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Controlled perturbation}
 
 We add independent tangent noise to 20,000 paired target directions, re-center,
@@ -622,7 +706,9 @@ $3\times10^{-2}$ & $1.34\times10^{-2}$ & $2.60\times10^{-2}$\\
 
 \subsection{Registered next experiments}
 
-Controlled tests still required vary remeshing, triangle quality, missing area,
+The controlled failure surface now covers resolution, triangle quality,
+elongation, neck pinching, sampling concentration, and bounded holes. Tests
+still required vary independent remeshing, articulated near-isometries,
 coordinate noise, eigengap, and barycenter stiffness. The high-resolution
 TOSCA audit must first be converted from fail-closed coverage to valid
 correspondence using a bijective backend, then extended to FAUST, SCAPE, SHREC'20, and
@@ -667,10 +753,11 @@ non-compact M\"obius gauge; area-weighted inertia reduces the remaining
 rotation to four choices; and two tiny higher-moment tensors select among them.
 The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
-four times faster than M\"obius Registration on two TOSCA wolf pairs. It also
+three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
 shows where that result stops: sphere-only and smooth transfer can be worse,
 and a seven-family high-resolution audit is rejected at the parameterization
-gate. Broader valid datasets and current baselines remain open. This separation of
+gate, while controlled deformations expose failures after that gate. Broader
+valid datasets and current baselines remain open. This separation of
 theorem, certificate, pointwise gain, and limitation is the basis for the next
 evaluation campaign.
 

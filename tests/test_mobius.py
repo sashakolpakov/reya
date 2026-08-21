@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from reya import mobius_center, mobius_transform
+from reya import apply_mobius_sequence, mobius_center, mobius_transform
 
 
 def random_measure(seed: int = 4, count: int = 200):
@@ -46,3 +46,22 @@ def test_noncollapse_guards_reject_boundary_and_unstable_measure():
     with pytest.raises(ValueError, match="unstable"):
         mobius_center(points, weights)
 
+
+def test_centering_can_transport_evaluation_points_with_the_same_map():
+    points, weights = random_measure()
+    distorted = mobius_transform(points, np.array([0.31, -0.12, 0.08]))
+
+    result = mobius_center(
+        distorted,
+        weights,
+        transport_points=distorted,
+    )
+
+    assert result.transported_points is not None
+    assert np.allclose(result.transported_points, result.points, atol=1e-13)
+
+    restored, log_inverse_area = apply_mobius_sequence(
+        result.points, result.transform_centers, inverse=True
+    )
+    assert np.allclose(restored, distorted, atol=1e-12)
+    assert np.allclose(result.log_area_scale + log_inverse_area, 0.0, atol=1e-11)

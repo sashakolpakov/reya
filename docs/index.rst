@@ -18,6 +18,14 @@ performed.
    about five times lower cold-pair wall time. This is a real complete-shape
    result, but it is one class with two targets—not a state-of-the-art claim.
 
+.. important::
+
+   The checked engineering campaign now contains 124 controlled
+   parameterization runs and 60 known-index correspondence runs. It locates
+   backend and deformation breakpoints, and it verifies that continuous charge
+   centering removes representation artifacts but cannot repair a fold that
+   precedes centering.
+
 .. toctree::
    :maxdepth: 2
    :caption: Method

@@ -144,6 +144,15 @@ At continuum level, uniformization is a diffeomorphism and a Möbius map with
 ball center norm below one is a diffeomorphism, so their composition cannot
 collapse.
 
+The implementation respects that composition literally. A positive triangle
+quadrature approximates the continuous pushed-forward area charge, hyperbolic
+Newton solves for one Möbius composition, and that composition is evaluated at
+mesh vertices. For inverse surface lookup, queries are mapped back through the
+inverse composition to the certified pre-centering spherical mesh. Connecting
+transformed endpoints by fresh great-circle segments would discretize a
+different map because Möbius transformations map circles to circles, not great
+circles to great circles.
+
 At discrete level, the default linear FLASH backend tries several well-shaped
 anchor triangles with cotangent weights, then makes one positive mean-value
 retry if the cotangent chart collapses. REYA accepts a result only when every spherical face has

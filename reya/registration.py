@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from .inertia import InertiaAlignment, register_weighted_sphere
-from .mobius import mobius_center
+from .mobius import apply_mobius_sequence, mobius_center
 from .parameterization import ParameterizationResult, spherical_parameterize
 from .transfer import SurfaceTransfer, locate_spherical_points
 
@@ -22,6 +22,10 @@ class RegistrationResult:
     ``surface_transfer`` is the smooth, piecewise-barycentric target-surface
     map and is therefore deliberately independent of the discrete density
     tie-breaker.
+
+    By default, positive three-point triangle quadrature determines both
+    hyperbolic centering and moment alignment. The resulting global transform
+    is then evaluated at vertices; vertex pairs do not drive alignment.
     """
 
     rotation: np.ndarray
@@ -211,6 +215,7 @@ def register_nonrigid(
     trim_fraction: float = 1.0,
     parameterization_method: str = "flash",
     flash_anchor_trials: int = 8,
+    centering_measure: str = "triangle-3",
 ) -> RegistrationResult:
     """Register two closed genus-zero triangle meshes.
 
@@ -226,6 +231,7 @@ def register_nonrigid(
         step_size=step_size,
         method=parameterization_method,
         flash_anchor_trials=flash_anchor_trials,
+        centering_measure=centering_measure,
     )
     target = spherical_parameterize(
         dst_vertices,
@@ -234,15 +240,27 @@ def register_nonrigid(
         step_size=step_size,
         method=parameterization_method,
         flash_anchor_trials=flash_anchor_trials,
+        centering_measure=centering_measure,
     )
 
+    if (
+        source.charge_points is None
+        or source.charge_weights is None
+        or source.charge_features is None
+        or target.charge_points is None
+        or target.charge_weights is None
+        or target.charge_features is None
+    ):
+        raise RuntimeError("parameterization did not return its alignment charge")
+    # The charge determines one global alignment. Correspondences are evaluated
+    # only after that solve, at the original mesh vertices below.
     alignment = _align(
-        source.sphere_vertices,
-        target.sphere_vertices,
-        source_weights=source.original_vertex_weights,
-        target_weights=target.original_vertex_weights,
-        src_features=source.vertex_log_scale[:, None],
-        dst_features=target.vertex_log_scale[:, None],
+        source.charge_points,
+        target.charge_points,
+        source_weights=source.charge_weights,
+        target_weights=target.charge_weights,
+        src_features=source.charge_features[:, None],
+        dst_features=target.charge_features[:, None],
         feature_weight=feature_weight,
         trim_fraction=trim_fraction,
     )
@@ -255,10 +273,18 @@ def register_nonrigid(
         target.vertex_log_scale[:, None],
         correspondence_feature_weight,
     )
+    if target.precenter_sphere_vertices is None:
+        raise RuntimeError("target parameterization omitted its certified base mesh")
+    centered_queries = source.sphere_vertices @ rotation.T
+    precenter_queries, _ = apply_mobius_sequence(
+        centered_queries,
+        target.centering.transform_centers,
+        inverse=True,
+    )
     transfer = locate_spherical_points(
-        target.sphere_vertices,
+        target.precenter_sphere_vertices,
         target.faces,
-        source.sphere_vertices @ rotation.T,
+        precenter_queries,
         surface_vertices=np.asarray(dst_vertices, dtype=float),
     )
     return RegistrationResult(

@@ -14,6 +14,10 @@ class CenteringResult:
     residual: float
     converged: bool
     min_jacobian_eigenvalue: float
+    transported_points: np.ndarray | None = None
+    transform_centers: tuple[np.ndarray, ...] = ()
+    log_area_scale: np.ndarray | None = None
+    transported_log_area_scale: np.ndarray | None = None
 
 
 def _unit_points(points: np.ndarray) -> np.ndarray:
@@ -70,6 +74,36 @@ def mobius_transform(points: np.ndarray, center: np.ndarray) -> np.ndarray:
     return result / np.linalg.norm(result, axis=1)[:, None]
 
 
+def _log_area_scale(points: np.ndarray, center: np.ndarray) -> np.ndarray:
+    """Logarithm of the spherical area Jacobian of one ball translation."""
+    c2 = float(center @ center)
+    shifted = points + center
+    denominator = np.einsum("ij,ij->i", shifted, shifted)
+    return 2.0 * (np.log1p(-c2) - np.log(denominator))
+
+
+def apply_mobius_sequence(
+    points: np.ndarray,
+    centers: tuple[np.ndarray, ...],
+    *,
+    inverse: bool = False,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Evaluate a stored Möbius composition and its log area Jacobian.
+
+    The inverse is obtained by reversing the accepted translations and
+    negating each ball center. This is used to query the certified, uncentered
+    spherical triangulation without replacing curved Möbius image edges by
+    straight great-circle edges.
+    """
+    result = _unit_points(points)
+    log_area = np.zeros(len(result), dtype=float)
+    sequence = tuple(-center for center in reversed(centers)) if inverse else centers
+    for center in sequence:
+        log_area += _log_area_scale(result, center)
+        result = mobius_transform(result, center)
+    return result, log_area
+
+
 def _moments(points: np.ndarray, weights: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     mean = np.einsum("i,ij->j", weights, points)
     second = np.einsum("i,ij,ik->jk", weights, points, points)
@@ -81,6 +115,7 @@ def mobius_center(
     points: np.ndarray,
     weights: np.ndarray | None = None,
     *,
+    transport_points: np.ndarray | None = None,
     tolerance: float = 1e-10,
     max_iterations: int = 64,
     max_hyperbolic_step: float = 2.0,
@@ -91,7 +126,10 @@ def mobius_center(
     A damped Gauss--Newton step is interpreted in the Poincaré metric and then
     backtracked until the first spherical moment decreases. Every accepted
     transform has a center norm below one, so each intermediate map remains a
-    Möbius diffeomorphism.
+    Möbius diffeomorphism. If ``transport_points`` is supplied, the identical
+    composition of accepted Möbius maps is applied to those evaluation points.
+    This permits a continuous measure to determine one transform that is then
+    evaluated at mesh vertices without treating the vertices as the measure.
     """
     if tolerance <= 0 or max_iterations < 1:
         raise ValueError("tolerance must be positive and max_iterations >= 1")
@@ -99,6 +137,14 @@ def mobius_center(
         raise ValueError("step limits must be positive")
 
     x = _unit_points(points)
+    transported = (
+        None if transport_points is None else _unit_points(transport_points)
+    )
+    log_area = np.zeros(len(x), dtype=float)
+    transported_log_area = (
+        None if transported is None else np.zeros(len(transported), dtype=float)
+    )
+    accepted_centers: list[np.ndarray] = []
     w = _weights(weights, len(x))
     min_eigenvalue = np.inf
 
@@ -108,7 +154,17 @@ def mobius_center(
         eigenvalues = np.linalg.eigvalsh(jacobian)
         min_eigenvalue = min(min_eigenvalue, float(eigenvalues[0]))
         if residual <= tolerance:
-            return CenteringResult(x, iteration, residual, True, min_eigenvalue)
+            return CenteringResult(
+                x,
+                iteration,
+                residual,
+                True,
+                min_eigenvalue,
+                transported,
+                tuple(accepted_centers),
+                log_area,
+                transported_log_area,
+            )
         if iteration == max_iterations:
             break
         if eigenvalues[0] <= 128 * np.finfo(float).eps:
@@ -130,7 +186,14 @@ def mobius_center(
             trial_mean, _ = _moments(trial, w)
             trial_residual = float(np.linalg.norm(trial_mean))
             if trial_residual < residual * (1.0 - 1e-4 * scale):
+                log_area += _log_area_scale(x, trial_center)
                 x = trial
+                if transported is not None:
+                    transported_log_area += _log_area_scale(
+                        transported, trial_center
+                    )
+                    transported = mobius_transform(transported, trial_center)
+                accepted_centers.append(trial_center.copy())
                 accepted = True
                 break
             scale *= 0.5
@@ -144,4 +207,8 @@ def mobius_center(
         float(np.linalg.norm(mean)),
         False,
         min_eigenvalue,
+        transported,
+        tuple(accepted_centers),
+        log_area,
+        transported_log_area,
     )
