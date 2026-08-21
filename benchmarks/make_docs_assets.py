@@ -61,8 +61,15 @@ def save_figure(figure: plt.Figure, name: str) -> None:
 def table(headers: list[str], rows: list[list[str]], source: str, digest: str) -> str:
     widths = [max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(len(headers))]
     separator = " ".join("=" * width for width in widths)
-    lines = [separator, " ".join(value.ljust(widths[i]) for i, value in enumerate(headers)), separator]
-    lines.extend(" ".join(value.ljust(widths[i]) for i, value in enumerate(row)) for row in rows)
+    lines = [
+        separator,
+        " ".join(value.ljust(widths[i]) for i, value in enumerate(headers)).rstrip(),
+        separator,
+    ]
+    lines.extend(
+        " ".join(value.ljust(widths[i]) for i, value in enumerate(row)).rstrip()
+        for row in rows
+    )
     lines.extend([separator, "", f"Source: ``docs/_data/{source}`` (SHA-256 prefix ``{digest}``).", ""])
     return "\n".join(lines)
 
@@ -340,6 +347,75 @@ def tosca_assets() -> None:
     )
 
 
+def tosca_scope_assets() -> None:
+    payload, digest = load("tosca_scope_audit.json")
+    records = payload["records"]
+    x = np.arange(len(records), dtype=float)
+    width = 0.24
+    figure, axis = plt.subplots(figsize=(8.4, 4.2))
+    axis.bar(
+        x - width,
+        [2 if record["raw_closed"] else 0 for record in records],
+        width,
+        label="raw closed topology",
+        color="#6f93b5",
+    )
+    axis.bar(
+        x,
+        [2 if record["completion_accepted"] else 0 for record in records],
+        width,
+        label="completion certified",
+        color="#d39b45",
+    )
+    axis.bar(
+        x + width,
+        [record["certified_poses"] for record in records],
+        width,
+        label="spherical map certified",
+        color="#1e7a5c",
+    )
+    axis.set_xticks(x, [record["family"] for record in records], rotation=25)
+    axis.set_yticks((0, 1, 2))
+    axis.set_ylim(0, 2.25)
+    axis.set_ylabel("poses passing gate (of 2)")
+    axis.set_title("High-resolution TOSCA scope audit")
+    axis.grid(True, axis="y", alpha=0.25)
+    axis.legend(frameon=False, ncol=3, fontsize=8)
+    save_figure(figure, "tosca_scope_audit.svg")
+
+    rows = []
+    for record in records:
+        rows.append(
+            [
+                record["family"],
+                f'{record["vertices"]:,}',
+                str(record["boundary_edges"]),
+                f'{record["boundary_length_fraction_max"]:.3f}',
+                "yes" if record["raw_closed"] else "no",
+                "yes" if record["completion_accepted"] else "no",
+                f'{record["certified_poses"]}/{record["poses"]}',
+                record["failure_class"],
+            ]
+        )
+    (GENERATED / "tosca_scope_table.rst").write_text(
+        table(
+            [
+                "family",
+                "vertices",
+                "boundary",
+                "length/sqrt(A)",
+                "raw closed",
+                "cap accepted",
+                "maps",
+                "failure",
+            ],
+            rows,
+            "tosca_scope_audit.json",
+            digest,
+        )
+    )
+
+
 def main() -> None:
     STATIC.mkdir(parents=True, exist_ok=True)
     GENERATED.mkdir(parents=True, exist_ok=True)
@@ -357,6 +433,7 @@ def main() -> None:
     crane_assets()
     robustness_assets()
     tosca_assets()
+    tosca_scope_assets()
     print("generated Sphinx tables and SVG figures from docs/_data")
 
 

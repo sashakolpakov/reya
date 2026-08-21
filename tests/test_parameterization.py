@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from reya import locate_spherical_points, register_nonrigid, spherical_parameterize
+from reya.parameterization import _mean_value_laplacian
 
 from ._meshes import asymmetric_surface, octasphere, rotation
 
@@ -18,6 +19,7 @@ def test_parameterization_certifies_sphere_and_balance():
     assert result.flow_iterations < 40
     assert result.method == "flash"
     assert result.anchor_attempts >= 1
+    assert result.flash_initializer in {"cotangent", "mean-value fallback"}
 
 
 def test_parameterization_uses_the_best_flow_iterate():
@@ -87,3 +89,15 @@ def test_open_mesh_is_rejected_instead_of_returning_a_collapsed_map():
     vertices, faces = octasphere(1)
     with pytest.raises(ValueError, match="closed"):
         spherical_parameterize(vertices, faces[:-1], flow_iterations=5)
+
+
+def test_mean_value_initializer_has_a_discrete_maximum_principle():
+    vertices, faces = asymmetric_surface()
+    operator = _mean_value_laplacian(vertices, faces)
+    off_diagonal = operator.copy()
+    off_diagonal.setdiag(0.0)
+    off_diagonal.eliminate_zeros()
+
+    assert np.all(off_diagonal.data <= 0.0)
+    assert np.all(operator.diagonal() > 0.0)
+    assert np.allclose(np.asarray(operator.sum(axis=1)).ravel(), 0.0, atol=1e-12)

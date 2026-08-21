@@ -42,8 +42,8 @@ error when the discrete map violates its safety contract.
      - Current behavior
      - Reason
    * - Boundary or partial surface
-     - Reject
-     - Sphere uniformization needs an explicit completion policy
+     - Reject by default; opt-in small-loop cap
+     - Completion changes the domain and must be bounded, recorded, and certified
    * - Nonzero genus
      - Reject
      - The residual conformal group and canonical domain change
@@ -57,8 +57,12 @@ error when the discrete map violates its safety contract.
      - Not accepted yet
      - A topology-preserving spherical map must first be constructed
 
-The default FLASH backend retries well-shaped anchor faces deterministically;
-the CMCF backend is retained as an explicit ablation. Neither proves global
+The default FLASH backend first uses the standard cotangent initializer and
+retries well-shaped anchor faces deterministically. If that chart collapses,
+it makes one registered retry with positive mean-value weights, whose discrete
+maximum principle avoids negative harmonic weights. The fallback does not
+weaken the output contract. The CMCF backend is retained as an explicit
+ablation. Neither proves global
 injectivity before computation. REYA therefore accepts only a facewise
 orientation-consistent map with total signed area :math:`4\pi`. TOSCA wolf is
 an important edge case: all faces remain positive, but the minimum area is only
@@ -66,3 +70,10 @@ about :math:`3\times10^{-16}`. The package records this severe compression
 instead of calling it either a collapse or a healthy chart. A globally
 bijective discrete conformal backend remains the route to a construction-level
 guarantee.
+
+``cap_boundary_loops`` is deliberately separate from parameterization. It
+refuses non-manifold edges, accepts only disjoint oriented loops, bounds total
+boundary length by :math:`\sqrt{A}` and edge count, adds one recorded centroid
+fan per loop, and reruns the closed-genus-zero check. Passing this topology gate
+does not imply the subsequent spherical map will pass; the high-resolution
+TOSCA audit demonstrates that distinction.

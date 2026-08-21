@@ -18,9 +18,10 @@ Algorithm
 ---------
 
 #. Compute a spherical conformal map. The default is the linear FLASH
-   construction with deterministic anchor retries; CMCF remains available for
-   ablation. Reject any result with a flipped, collapsed, uncovered, or
-   multiply covered spherical triangle.
+   construction with deterministic anchor retries. It tries cotangent weights,
+   then a positive mean-value initializer only if the first chart fails; CMCF
+   remains available for ablation. Reject any result with a flipped,
+   collapsed, uncovered, or multiply covered spherical triangle.
 #. Push normalized original surface area to the sphere. This keeps the method
    invariant to sampling density in the continuum limit.
 #. Move the conformal barycenter of each measure to the origin with an

@@ -1,5 +1,5 @@
 {
-  "benchmark": "TOSCA full wolf, ground truth vertex i -> i",
+  "benchmark": "TOSCA complete shapes with unambiguous shared canonical labels",
   "dataset_provenance": {
     "source_url": "https://cvg.cit.tum.de/_media/data/datasets/partial_ascii.zip",
     "archive_bytes": 295294136,
@@ -73,22 +73,41 @@
   "python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
   "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
   "crane_grid_resolution": 128,
-  "geodesic_note": "Shortest paths on target mesh edges; continuous surface outputs are assigned to their nearest target vertex before scoring.",
+  "geodesic_note": "Exact shortest paths on target mesh edges for the recorded deterministic vertex sample; continuous surface outputs are assigned to their nearest target vertex before scoring.",
   "records": [
     {
       "pair": "wolf0-wolf1",
-      "vertices": 4344,
-      "faces": 8684,
+      "source_vertices": 4344,
+      "target_vertices": 4344,
+      "source_faces": 8684,
+      "target_faces": 8684,
       "normalization": "sqrt(target surface area)",
-      "reya_cold_pair_seconds": 1.8705672919750214,
-      "crane_timing": {
-        "source_parameterization_seconds": 4.242871541995555,
-        "target_parameterization_seconds": 4.3589062499813735,
-        "registration_seconds": 0.9721904580073897,
-        "cold_pair_seconds": 9.573968249984318,
-        "stdout": "Tessellated: 0.36(s)\nCorrelated 0.37(s)\t Error: 0.00573827\n"
+      "ground_truth_evaluation": {
+        "source_vertices": 4344,
+        "target_vertices": 4344,
+        "source_unique_labels": 4344,
+        "target_unique_labels": 4344,
+        "unambiguous_shared_labels": 4344,
+        "source_evaluation_fraction": 1.0,
+        "shared_triangulation": true,
+        "ground_truth_type": "unambiguous shared canonical labels"
       },
-      "geodesic_matrix_seconds": 4.226293290994363,
+      "boundary_completion": null,
+      "reya_cold_pair_seconds": 2.986960708978586,
+      "crane_timing": {
+        "source_parameterization_seconds": 5.559191084001213,
+        "target_parameterization_seconds": 5.72761770800571,
+        "registration_seconds": 1.3949676670017652,
+        "cold_pair_seconds": 12.681776459008688,
+        "stdout": "Tessellated: 0.53(s)\nCorrelated 0.57(s)\t Error: 0.00573827\n"
+      },
+      "geodesic_matrix_seconds": 6.308013415982714,
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 4344,
+        "population_count": 4344,
+        "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+      },
       "diagnostics": {
         "source_min_spherical_face_area": 2.7138232361071025e-16,
         "target_min_spherical_face_area": 2.938283658407043e-16,
@@ -193,18 +212,37 @@
     },
     {
       "pair": "wolf0-wolf2",
-      "vertices": 4344,
-      "faces": 8684,
+      "source_vertices": 4344,
+      "target_vertices": 4344,
+      "source_faces": 8684,
+      "target_faces": 8684,
       "normalization": "sqrt(target surface area)",
-      "reya_cold_pair_seconds": 2.0845152080000844,
-      "crane_timing": {
-        "source_parameterization_seconds": 4.452782540989574,
-        "target_parameterization_seconds": 4.352467250020709,
-        "registration_seconds": 0.818841500004055,
-        "cold_pair_seconds": 9.624091291014338,
-        "stdout": "Tessellated: 0.35(s)\nCorrelated 0.37(s)\t Error: 0.0237913\n"
+      "ground_truth_evaluation": {
+        "source_vertices": 4344,
+        "target_vertices": 4344,
+        "source_unique_labels": 4344,
+        "target_unique_labels": 4344,
+        "unambiguous_shared_labels": 4344,
+        "source_evaluation_fraction": 1.0,
+        "shared_triangulation": true,
+        "ground_truth_type": "unambiguous shared canonical labels"
       },
-      "geodesic_matrix_seconds": 4.156989249982871,
+      "boundary_completion": null,
+      "reya_cold_pair_seconds": 2.9466044169967063,
+      "crane_timing": {
+        "source_parameterization_seconds": 5.796684249973623,
+        "target_parameterization_seconds": 5.6325225830078125,
+        "registration_seconds": 1.270554833987262,
+        "cold_pair_seconds": 12.699761666968698,
+        "stdout": "Tessellated: 0.56(s)\nCorrelated 0.59(s)\t Error: 0.0237913\n"
+      },
+      "geodesic_matrix_seconds": 6.3289388330013026,
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 4344,
+        "population_count": 4344,
+        "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+      },
       "diagnostics": {
         "source_min_spherical_face_area": 2.7138232361071025e-16,
         "target_min_spherical_face_area": 3.2341802090440625e-16,

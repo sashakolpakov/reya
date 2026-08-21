@@ -42,7 +42,13 @@ unmodified Möbius Registration executable, full pipeline wall time, Euclidean
 error, and edge-graph geodesic error are all recorded in
 `docs/_data/tosca_wolf.json`. REYA wins both pairs only when log conformal
 density is used in the final vertex query; the sphere-only ablation is much
-weaker. The remaining classes and baselines below are still required.
+weaker.
+
+Seven other original TOSCA families have now passed through the input-scope
+audit. Five require a bounded boundary completion, and all fourteen poses are
+rejected by the strict spherical-map certificate. They are therefore not
+correspondence results. A globally bijective high-resolution uniformizer is a
+gate for the remaining classes and baselines below.
 
 - FAUST and SCAPE for articulated humans.
 - TOSCA for multiple articulated animal classes.
@@ -95,6 +101,7 @@ negligible.
 
 “Beats Möbius Registration on TOSCA wolf” is now supported by two full-shape
 pairs at grid resolution 128. A general “beats Möbius Registration” claim still
-requires all public classes and matched settings.
+requires all public classes and matched settings; the checked-in scope audit
+shows that the current parameterizer does not yet admit them.
 “State of the art” requires the current benchmark suite and current baselines.
 Until then, README and manuscript language stays at “proposed” and “designed to.”

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Fetch the four small TOSCA wolf members used by the public benchmark.
+"""Range-fetch selected complete-shape pairs from the public TOSCA archive.
 
 The official TUM archive is about 295 MB.  This script reads its ZIP directory
-and selected members with HTTP byte ranges, so a benchmark download is about
-one megabyte and the original dataset is never redistributed with REYA.
+and only the requested members with HTTP byte ranges.  With no ``--pair``
+arguments it preserves the original wolf0/wolf1/wolf2 reproduction slice.
+The original dataset is never redistributed with REYA.
 """
 
 from __future__ import annotations
@@ -14,17 +15,35 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
 from urllib.request import Request, urlopen
 import zlib
 
 
 URL = "https://cvg.cit.tum.de/_media/data/datasets/partial_ascii.zip"
-MEMBERS = tuple(
-    f"SGP_dataset_ascii/null/wolf{index}.{suffix}"
-    for index in range(3)
-    for suffix in ("gt", "tri", "xyz")
-)
+DEFAULT_PAIRS = (("wolf0", "wolf1"), ("wolf0", "wolf2"))
+POSE_PATTERN = re.compile(r"[A-Za-z]+[0-9]+")
+
+
+def _pair(value: str) -> tuple[str, str]:
+    fields = value.split(":")
+    if len(fields) != 2 or any(POSE_PATTERN.fullmatch(field) is None for field in fields):
+        raise argparse.ArgumentTypeError("pairs must have the form source:target, e.g. cat0:cat10")
+    source_class = re.match(r"[A-Za-z]+", fields[0]).group(0).lower()
+    target_class = re.match(r"[A-Za-z]+", fields[1]).group(0).lower()
+    if source_class != target_class:
+        raise argparse.ArgumentTypeError("source and target must belong to the same TOSCA class")
+    return fields[0].lower(), fields[1].lower()
+
+
+def _members(pairs: list[tuple[str, str]]) -> tuple[str, ...]:
+    poses = sorted({pose for pair in pairs for pose in pair})
+    return tuple(
+        f"SGP_dataset_ascii/null/{pose}.{suffix}"
+        for pose in poses
+        for suffix in ("gt", "tri", "xyz")
+    )
 
 
 def _archive_size(url: str) -> int:
@@ -96,18 +115,27 @@ def _member(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("output", type=Path, help="directory for wolf0.tri and wolf*.xyz")
+    parser.add_argument("output", type=Path, help="directory for selected TOSCA members")
     parser.add_argument("--url", default=URL)
+    parser.add_argument(
+        "--pair",
+        action="append",
+        type=_pair,
+        metavar="SOURCE:TARGET",
+        help="complete-shape pair to fetch; repeat for more pairs",
+    )
     args = parser.parse_args()
+    pairs = DEFAULT_PAIRS if args.pair is None else tuple(args.pair)
+    members = _members(list(pairs))
 
     size = _archive_size(args.url)
     entries = _directory(args.url, size)
-    missing = sorted(set(MEMBERS) - entries.keys())
+    missing = sorted(set(members) - entries.keys())
     if missing:
         raise RuntimeError(f"dataset archive is missing: {', '.join(missing)}")
     args.output.mkdir(parents=True, exist_ok=True)
     records = []
-    for name in MEMBERS:
+    for name in members:
         payload, crc = _member(args.url, entries[name])
         destination = args.output / Path(name).name
         destination.write_bytes(payload)
@@ -124,6 +152,7 @@ def main() -> None:
         "source_url": args.url,
         "archive_bytes": size,
         "retrieved_utc": datetime.now(timezone.utc).isoformat(),
+        "requested_pairs": [f"{source}:{target}" for source, target in pairs],
         "members": records,
     }
     (args.output / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")

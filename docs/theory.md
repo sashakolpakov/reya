@@ -145,7 +145,8 @@ ball center norm below one is a diffeomorphism, so their composition cannot
 collapse.
 
 At discrete level, the default linear FLASH backend tries several well-shaped
-anchor triangles. REYA accepts a result only when every spherical face has
+anchor triangles with cotangent weights, then makes one positive mean-value
+retry if the cotangent chart collapses. REYA accepts a result only when every spherical face has
 positive oriented solid angle and the total signed area is `4π`; CMCF satisfies
 the same result contract when explicitly requested. Together with closed
 genus-zero topology, positivity establishes a degree-one piecewise spherical
@@ -158,3 +159,8 @@ wolf reaches roughly `3e-16`, and the report treats that number as a serious
 conditioning warning rather than hiding it behind a pass/fail label. A globally
 bijective exact-discrete-conformal construction would strengthen the numerical
 story but would not remove genuine conformal compression.
+
+The high-resolution TOSCA audit shows why the certificate is substantive:
+topology completion succeeds on five punctured families, yet none of fourteen
+pose maps passes facewise orientation. No theorem below is applied to those
+rejected arrays.

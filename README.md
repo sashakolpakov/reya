@@ -42,8 +42,10 @@ weights do not have that property.
 ## Non-collapse policy
 
 The default parameterizer is a dependency-light linear FLASH implementation
-with deterministic anchor retries. CMCF remains available with
-`parameterization_method="cmcf"` for ablation. `reya` rejects the input or
+with deterministic anchor retries. It uses cotangent weights first and a
+positive mean-value initializer only when the cotangent chart fails. CMCF
+remains available with `parameterization_method="cmcf"` for ablation. `reya`
+rejects the input or
 result unless it verifies topology, finite positive input triangle area,
 positive spherical area for every face, total spherical area `4π`, stable
 conformal-barycenter mass, a center strictly inside the Poincaré ball, and
@@ -59,11 +61,19 @@ contract. The alignment algorithm is independent of that choice.
 This is a research prototype, not a finished state-of-the-art claim. On the two
 public TOSCA wolf pairs, the density-aware vertex map reduces median normalized
 Euclidean error by 5.2x and 3.3x against the authors' unmodified Möbius
-Registration pipeline, while cold-pair wall time is 4.6--5.1x lower. The
-sphere-only ablation is much weaker, which is why both outputs are recorded.
+Registration pipeline, while cold-pair wall time is 4.2--4.3x lower in the
+checked rerun. The sphere-only ablation is much weaker, which is why both
+outputs are recorded.
 Separately, the residual-rotation stage is 52.8x faster at grid resolution 128
 and 244.9x faster at 256. More shape classes and current baselines are required
 before any state-of-the-art claim.
+
+The reproducibility report also includes a seven-family, fourteen-pose
+high-resolution TOSCA scope audit. Five families require an explicit bounded
+boundary completion; none currently passes the strict spherical-face
+certificate, including the two already-closed families. No correspondence
+scores are reported for rejected maps. This isolates globally bijective
+high-resolution uniformization as the next engineering target.
 
 The manuscript is in [`paper/reya.tex`](paper/reya.tex). The Sphinx report
 contains the assumptions, generated figures and tables, raw-data provenance,
@@ -80,6 +90,13 @@ Fetch and run the public TOSCA slice without downloading the full archive:
 ```bash
 python benchmarks/fetch_tosca_wolf.py /tmp/reya-tosca-wolf
 python benchmarks/benchmark_tosca_wolf.py /tmp/reya-tosca-wolf
+```
+
+Audit the pinned original high-resolution TOSCA meshes with:
+
+```bash
+python benchmarks/fetch_tosca_off.py /tmp/reya-tosca-off
+python benchmarks/audit_tosca_off.py /tmp/reya-tosca-off
 ```
 
 Build the full report with:

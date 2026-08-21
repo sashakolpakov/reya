@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""End-to-end TOSCA wolf benchmark against Möbius Registration.
+"""End-to-end complete-shape TOSCA benchmark against Möbius Registration.
 
-TOSCA supplies compatible vertex numbering within each class, so vertex i is
-the ground truth mate of vertex i.  Errors are normalized by sqrt(target area).
-The graph-geodesic metric uses shortest paths on target mesh edges; continuous
-surface outputs are assigned to their nearest target vertex and explicitly
-labeled.
+TOSCA supplies canonical-label ground-truth files across independently
+triangulated poses within each class. Errors are normalized by sqrt(target
+area). Graph-geodesic errors use
+exact shortest paths on target mesh edges for either all vertices (small
+meshes) or a deterministic, explicitly recorded vertex sample (large meshes).
+Continuous surface outputs are assigned to their nearest target vertex for
+that metric only.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import platform
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,37 +30,172 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from reya import register_nonrigid
+from reya import cap_boundary_loops, register_nonrigid
 from reya._validation import triangle_areas
 
 
-def load_tosca(root: Path) -> tuple[np.ndarray, list[np.ndarray]]:
-    face_sets = [
-        np.loadtxt(root / f"wolf{index}.tri", dtype=np.int64) - 1
-        for index in range(3)
-    ]
-    faces = face_sets[0]
-    poses = [np.loadtxt(root / f"wolf{index}.xyz") for index in range(3)]
-    ground_truth = [
-        np.loadtxt(root / f"wolf{index}.gt", dtype=np.int64)
-        for index in range(3)
-    ]
-    if faces.shape != (8684, 3) or any(pose.shape != (4344, 3) for pose in poses):
-        raise ValueError("unexpected TOSCA wolf dimensions")
-    if faces.min() != 0 or faces.max() != 4343:
-        raise ValueError("TOSCA wolf face indices are not the expected 1-based topology")
-    if any(not np.array_equal(candidate, faces) for candidate in face_sets[1:]):
-        raise ValueError("TOSCA wolf poses do not share the expected triangulation")
-    expected = np.arange(len(poses[0]))
-    for index, mapping in enumerate(ground_truth):
-        values = np.asarray(mapping).reshape(-1)
-        if values.shape != expected.shape:
-            raise ValueError(f"wolf{index}.gt has an unexpected size")
-        if np.array_equal(values, expected + 1):
-            values = values - 1
-        if not np.array_equal(values, expected):
-            raise ValueError(f"wolf{index}.gt is not the expected identity mapping")
-    return faces, poses
+DEFAULT_PAIRS = (("wolf0", "wolf1"), ("wolf0", "wolf2"))
+POSE_PATTERN = re.compile(r"[A-Za-z]+[0-9]+")
+
+
+def parse_pair(value: str) -> tuple[str, str]:
+    fields = value.split(":")
+    if len(fields) != 2 or any(POSE_PATTERN.fullmatch(field) is None for field in fields):
+        raise argparse.ArgumentTypeError("pairs must have the form source:target, e.g. cat0:cat10")
+    classes = [re.match(r"[A-Za-z]+", field).group(0).lower() for field in fields]
+    if classes[0] != classes[1]:
+        raise argparse.ArgumentTypeError("source and target must belong to the same TOSCA class")
+    return fields[0].lower(), fields[1].lower()
+
+
+def _faces(path: Path, vertex_count: int) -> np.ndarray:
+    faces = np.loadtxt(path, dtype=np.int64)
+    if faces.ndim != 2 or faces.shape[1] != 3:
+        raise ValueError(f"{path.name} is not a triangle array")
+    if faces.min() == 1 and faces.max() == vertex_count:
+        faces = faces - 1
+    if faces.min() != 0 or faces.max() != vertex_count - 1:
+        raise ValueError(f"{path.name} has invalid vertex indices")
+    return faces
+
+
+def _off(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    with path.open() as stream:
+        if stream.readline().strip() != "OFF":
+            raise ValueError(f"{path.name} is not an ASCII OFF mesh")
+        counts = stream.readline().split()
+        if len(counts) != 3:
+            raise ValueError(f"{path.name} has a malformed OFF count line")
+        vertex_count, face_count, _ = map(int, counts)
+        vertices = np.loadtxt(stream, max_rows=vertex_count)
+        rows = np.loadtxt(stream, dtype=np.int64, max_rows=face_count)
+    if rows.ndim != 2 or rows.shape[1] != 4 or np.any(rows[:, 0] != 3):
+        raise ValueError(f"{path.name} must contain only triangles")
+    return vertices, _faces_from_array(rows[:, 1:], len(vertices), path.name)
+
+
+def _faces_from_array(
+    faces: np.ndarray, vertex_count: int, name: str
+) -> np.ndarray:
+    faces = np.asarray(faces, dtype=np.int64)
+    if faces.ndim != 2 or faces.shape[1] != 3:
+        raise ValueError(f"{name} is not a triangle array")
+    if faces.min() < 0 or faces.max() >= vertex_count:
+        raise ValueError(f"{name} has invalid vertex indices")
+    return faces
+
+
+def _ground_truth(path: Path, vertex_count: int) -> np.ndarray:
+    values = np.asarray(np.loadtxt(path, dtype=np.int64)).reshape(-1)
+    if values.shape != (vertex_count,) or np.any(values < 0):
+        raise ValueError(f"{path.name} has invalid canonical labels")
+    return values
+
+
+def unique_ground_truth_pairs(
+    source_labels: np.ndarray, target_labels: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, dict]:
+    """Return unambiguous source/target pairs sharing one canonical label."""
+    source_values, source_inverse, source_counts = np.unique(
+        source_labels, return_inverse=True, return_counts=True
+    )
+    del source_values
+    target_values, target_first, target_counts = np.unique(
+        target_labels, return_index=True, return_counts=True
+    )
+    target_unique = target_counts == 1
+    labels = target_values[target_unique]
+    target_indices = target_first[target_unique]
+    source_candidates = np.flatnonzero(source_counts[source_inverse] == 1)
+    positions = np.searchsorted(labels, source_labels[source_candidates])
+    present = positions < len(labels)
+    present[present] &= labels[positions[present]] == source_labels[source_candidates[present]]
+    source_indices = source_candidates[present]
+    truth_indices = target_indices[positions[present]]
+    if len(source_indices) == 0:
+        raise ValueError("source and target have no unambiguous shared ground-truth labels")
+    metadata = {
+        "source_vertices": len(source_labels),
+        "target_vertices": len(target_labels),
+        "source_unique_labels": int(np.count_nonzero(source_counts == 1)),
+        "target_unique_labels": int(np.count_nonzero(target_counts == 1)),
+        "unambiguous_shared_labels": len(source_indices),
+        "source_evaluation_fraction": float(len(source_indices) / len(source_labels)),
+    }
+    return source_indices, truth_indices, metadata
+
+
+def load_pair(
+    root: Path, source_name: str, target_name: str
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    dict,
+]:
+    source_off = root / f"{source_name}.off"
+    target_off = root / f"{target_name}.off"
+    if source_off.is_file() or target_off.is_file():
+        if not source_off.is_file() or not target_off.is_file():
+            raise ValueError("both poses must use the same mesh format")
+        source, source_faces = _off(source_off)
+        target, target_faces = _off(target_off)
+        if source.shape != target.shape:
+            raise ValueError("compatible TOSCA ground truth requires equal vertex counts")
+        if not np.array_equal(source_faces, target_faces):
+            raise ValueError("original TOSCA pair does not have compatible triangulation")
+        source_indices = np.arange(len(source), dtype=np.int64)
+        truth_indices = source_indices.copy()
+        metadata = {
+            "ground_truth_type": "compatible original TOSCA vertex numbering",
+            "source_vertices": len(source),
+            "target_vertices": len(target),
+            "source_unique_labels": len(source),
+            "target_unique_labels": len(target),
+            "unambiguous_shared_labels": len(source),
+            "source_evaluation_fraction": 1.0,
+            "shared_triangulation": True,
+        }
+        return (
+            source_faces,
+            target_faces,
+            source,
+            target,
+            source_indices,
+            truth_indices,
+            metadata,
+        )
+
+    source = np.loadtxt(root / f"{source_name}.xyz")
+    target = np.loadtxt(root / f"{target_name}.xyz")
+    if (
+        source.ndim != 2
+        or target.ndim != 2
+        or source.shape[1] != 3
+        or target.shape[1] != 3
+    ):
+        raise ValueError(f"{source_name} and {target_name} have invalid coordinates")
+    source_faces = _faces(root / f"{source_name}.tri", len(source))
+    target_faces = _faces(root / f"{target_name}.tri", len(target))
+    source_labels = _ground_truth(root / f"{source_name}.gt", len(source))
+    target_labels = _ground_truth(root / f"{target_name}.gt", len(target))
+    source_indices, truth_indices, metadata = unique_ground_truth_pairs(
+        source_labels, target_labels
+    )
+    metadata["shared_triangulation"] = bool(np.array_equal(source_faces, target_faces))
+    metadata["ground_truth_type"] = "unambiguous shared canonical labels"
+    return (
+        source_faces,
+        target_faces,
+        source,
+        target,
+        source_indices,
+        truth_indices,
+        metadata,
+    )
 
 
 def summary(values: np.ndarray) -> dict[str, float]:
@@ -72,7 +211,7 @@ def summary(values: np.ndarray) -> dict[str, float]:
     }
 
 
-def edge_geodesics(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray:
+def edge_graph(vertices: np.ndarray, faces: np.ndarray) -> sparse.csr_matrix:
     edges = np.vstack((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
     lengths = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
     rows = np.concatenate((edges[:, 0], edges[:, 1]))
@@ -81,7 +220,56 @@ def edge_geodesics(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray:
     graph = sparse.coo_matrix(
         (values, (rows, cols)), shape=(len(vertices), len(vertices))
     ).tocsr()
-    return dijkstra(graph, directed=False)
+    return graph
+
+
+def geodesic_sample(pair_count: int, requested: int) -> np.ndarray:
+    """Return all small-mesh vertices or a deterministic large-mesh sample."""
+    if requested < 0:
+        raise ValueError("--geodesic-samples must be non-negative")
+    if requested == 0 or pair_count <= 5_000 or requested >= pair_count:
+        return np.arange(pair_count, dtype=np.int64)
+    return np.unique(
+        np.linspace(0, pair_count - 1, requested, dtype=np.int64)
+    )
+
+
+def add_edge_geodesic_metrics(
+    methods: dict[str, dict],
+    index_maps: dict[str, np.ndarray],
+    vertices: np.ndarray,
+    faces: np.ndarray,
+    source_indices: np.ndarray,
+    truth_indices: np.ndarray,
+    area_scale: float,
+    requested_samples: int,
+) -> tuple[float, dict]:
+    sample = geodesic_sample(len(source_indices), requested_samples)
+    sampled_source = source_indices[sample]
+    sampled_truth = truth_indices[sample]
+    started = time.perf_counter()
+    distances = dijkstra(
+        edge_graph(vertices, faces), directed=False, indices=sampled_truth
+    )
+    elapsed = time.perf_counter() - started
+    rows = np.arange(len(sample))
+    for name, prediction in index_maps.items():
+        values = distances[rows, prediction[sampled_source]] / area_scale
+        if not np.all(np.isfinite(values)):
+            raise RuntimeError("target edge graph is disconnected")
+        methods[name]["normalized_edge_geodesic"] = summary(values)
+    policy = (
+        "all unambiguous pairs"
+        if len(sample) == len(source_indices)
+        else "index-stratified pair sample"
+    )
+    metadata = {
+        "policy": policy,
+        "sample_count": len(sample),
+        "population_count": len(source_indices),
+        "sample_pair_index_sha256": hashlib.sha256(sample.tobytes()).hexdigest(),
+    }
+    return elapsed, metadata
 
 
 def write_ply(path: Path, vertices: np.ndarray, faces: np.ndarray) -> None:
@@ -129,7 +317,8 @@ def run_command(command: list[str]) -> tuple[float, str]:
 def crane_pair(
     source: np.ndarray,
     target: np.ndarray,
-    faces: np.ndarray,
+    source_faces: np.ndarray,
+    target_faces: np.ndarray,
     bin_dir: Path,
     resolution: int,
     scratch: Path,
@@ -141,8 +330,8 @@ def crane_pair(
     source_input, target_input = scratch / "source.ply", scratch / "target.ply"
     source_sphere, target_sphere = scratch / "source-sphere.ply", scratch / "target-sphere.ply"
     output = scratch / "correspondence.ply"
-    write_ply(source_input, source, faces)
-    write_ply(target_input, target, faces)
+    write_ply(source_input, source, source_faces)
+    write_ply(target_input, target, target_faces)
     source_seconds, source_log = run_command(
         [str(sphere_map), "--in", str(source_input), "--out", str(source_sphere)]
     )
@@ -167,10 +356,13 @@ def crane_pair(
 
 def evaluate_points(
     points: np.ndarray,
-    target: np.ndarray,
+    source_indices: np.ndarray,
+    target_truth: np.ndarray,
     area_scale: float,
 ) -> dict[str, float]:
-    return summary(np.linalg.norm(points - target, axis=1) / area_scale)
+    return summary(
+        np.linalg.norm(points[source_indices] - target_truth, axis=1) / area_scale
+    )
 
 
 def main() -> None:
@@ -179,37 +371,117 @@ def main() -> None:
     parser.add_argument("--crane-bin", type=Path)
     parser.add_argument("--resolution", type=int, default=128)
     parser.add_argument("--skip-geodesic", action="store_true")
+    parser.add_argument(
+        "--cap-boundaries",
+        action="store_true",
+        help="explicitly cap small manifold boundary loops before registration",
+    )
+    parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
+    parser.add_argument("--max-boundary-edges", type=int, default=512)
+    parser.add_argument(
+        "--geodesic-samples",
+        type=int,
+        default=512,
+        help="large-mesh vertex sample; 0 forces all vertices (small meshes always use all)",
+    )
+    parser.add_argument(
+        "--pair",
+        action="append",
+        type=parse_pair,
+        metavar="SOURCE:TARGET",
+        help="complete-shape pair to evaluate; repeat for more pairs",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    pairs = DEFAULT_PAIRS if args.pair is None else tuple(args.pair)
 
-    faces, poses = load_tosca(args.data)
     records = []
-    for target_index in (1, 2):
-        source, target = poses[0], poses[target_index]
-        area_scale = float(np.sqrt(triangle_areas(target, faces).sum()))
+    for source_name, target_name in pairs:
+        (
+            source_faces,
+            target_faces,
+            source,
+            target,
+            evaluation_source,
+            evaluation_truth,
+            ground_truth_metadata,
+        ) = load_pair(args.data, source_name, target_name)
+        completion_metadata = None
+        if args.cap_boundaries:
+            source_completion = cap_boundary_loops(
+                source,
+                source_faces,
+                max_boundary_length_fraction=args.max_boundary_length_fraction,
+                max_boundary_edges=args.max_boundary_edges,
+            )
+            target_completion = cap_boundary_loops(
+                target,
+                target_faces,
+                max_boundary_length_fraction=args.max_boundary_length_fraction,
+                max_boundary_edges=args.max_boundary_edges,
+            )
+            source, source_faces = source_completion.vertices, source_completion.faces
+            target, target_faces = target_completion.vertices, target_completion.faces
+            completion_metadata = {
+                "policy": "one centroid fan per oriented boundary loop",
+                "max_boundary_length_fraction": args.max_boundary_length_fraction,
+                "max_boundary_edges": args.max_boundary_edges,
+                "source": {
+                    "boundary_edges": source_completion.boundary_edges,
+                    "boundary_loops": source_completion.boundary_loops,
+                    "added_vertices": source_completion.added_vertices,
+                    "added_faces": source_completion.added_faces,
+                    "boundary_length_fraction": source_completion.boundary_length_fraction,
+                    "max_loop_length": source_completion.max_loop_length,
+                },
+                "target": {
+                    "boundary_edges": target_completion.boundary_edges,
+                    "boundary_loops": target_completion.boundary_loops,
+                    "added_vertices": target_completion.added_vertices,
+                    "added_faces": target_completion.added_faces,
+                    "boundary_length_fraction": target_completion.boundary_length_fraction,
+                    "max_loop_length": target_completion.max_loop_length,
+                },
+            }
+        target_truth = target[evaluation_truth]
+        area_scale = float(np.sqrt(triangle_areas(target, target_faces).sum()))
         started = time.perf_counter()
-        result = register_nonrigid(source, faces, target, faces)
+        result = register_nonrigid(
+            source, source_faces, target, target_faces
+        )
         reya_seconds = time.perf_counter() - started
         methods: dict[str, dict] = {}
         methods["reya_density_vertex"] = {
             "normalized_euclidean": evaluate_points(
-                target[result.src_to_dst], target, area_scale
+                target[result.src_to_dst],
+                evaluation_source,
+                target_truth,
+                area_scale,
             ),
             "exact_vertex_fraction": float(
-                np.mean(result.src_to_dst == np.arange(len(source)))
+                np.mean(result.src_to_dst[evaluation_source] == evaluation_truth)
             ),
         }
         methods["reya_spherical_vertex"] = {
             "normalized_euclidean": evaluate_points(
-                target[result.geometric_src_to_dst], target, area_scale
+                target[result.geometric_src_to_dst],
+                evaluation_source,
+                target_truth,
+                area_scale,
             ),
             "exact_vertex_fraction": float(
-                np.mean(result.geometric_src_to_dst == np.arange(len(source)))
+                np.mean(
+                    result.geometric_src_to_dst[evaluation_source]
+                    == evaluation_truth
+                )
             ),
         }
         methods["reya_smooth_transfer"] = {
             "normalized_euclidean": evaluate_points(
-                result.surface_transfer.surface_points, target, area_scale
+                result.surface_transfer.surface_points,
+                evaluation_source,
+                target_truth,
+                area_scale,
             )
         }
         crane_points = None
@@ -219,23 +491,24 @@ def main() -> None:
                 crane_points, crane_timing = crane_pair(
                     source,
                     target,
-                    faces,
+                    source_faces,
+                    target_faces,
                     args.crane_bin,
                     args.resolution,
                     Path(directory),
                 )
             methods["crane_mobius_registration"] = {
                 "normalized_euclidean": evaluate_points(
-                    crane_points, target, area_scale
+                    crane_points,
+                    evaluation_source,
+                    target_truth,
+                    area_scale,
                 )
             }
 
         geodesic_seconds = None
+        geodesic_evaluation = None
         if not args.skip_geodesic:
-            geodesic_started = time.perf_counter()
-            distances = edge_geodesics(target, faces) / area_scale
-            geodesic_seconds = time.perf_counter() - geodesic_started
-            truth = np.arange(len(target))
             index_maps = {
                 "reya_density_vertex": result.src_to_dst,
                 "reya_spherical_vertex": result.geometric_src_to_dst,
@@ -247,20 +520,31 @@ def main() -> None:
                 index_maps["crane_mobius_registration"] = cKDTree(target).query(
                     crane_points
                 )[1]
-            for name, prediction in index_maps.items():
-                methods[name]["normalized_edge_geodesic"] = summary(
-                    distances[truth, prediction]
-                )
+            geodesic_seconds, geodesic_evaluation = add_edge_geodesic_metrics(
+                methods,
+                index_maps,
+                target,
+                target_faces,
+                evaluation_source,
+                evaluation_truth,
+                area_scale,
+                args.geodesic_samples,
+            )
 
         records.append(
             {
-                "pair": f"wolf0-wolf{target_index}",
-                "vertices": len(source),
-                "faces": len(faces),
+                "pair": f"{source_name}-{target_name}",
+                "source_vertices": len(source),
+                "target_vertices": len(target),
+                "source_faces": len(source_faces),
+                "target_faces": len(target_faces),
                 "normalization": "sqrt(target surface area)",
+                "ground_truth_evaluation": ground_truth_metadata,
+                "boundary_completion": completion_metadata,
                 "reya_cold_pair_seconds": reya_seconds,
                 "crane_timing": crane_timing,
                 "geodesic_matrix_seconds": geodesic_seconds,
+                "geodesic_evaluation": geodesic_evaluation,
                 "diagnostics": {
                     "source_min_spherical_face_area": result.source_parameterization.min_spherical_face_area,
                     "target_min_spherical_face_area": result.target_parameterization.min_spherical_face_area,
@@ -275,14 +559,15 @@ def main() -> None:
         )
 
     payload = {
-        "benchmark": "TOSCA full wolf, ground truth vertex i -> i",
+        "benchmark": "TOSCA complete shapes with unambiguous shared canonical labels",
         "dataset_provenance": json.loads((args.data / "provenance.json").read_text()),
         "python": sys.version,
         "platform": platform.platform(),
         "crane_grid_resolution": args.resolution if args.crane_bin else None,
         "geodesic_note": (
-            "Shortest paths on target mesh edges; continuous surface outputs are "
-            "assigned to their nearest target vertex before scoring."
+            "Exact shortest paths on target mesh edges for the recorded deterministic "
+            "vertex sample; continuous surface outputs are assigned to their nearest "
+            "target vertex before scoring."
         ),
         "records": records,
     }

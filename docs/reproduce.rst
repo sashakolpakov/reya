@@ -50,6 +50,23 @@ Use ``--skip-geodesic`` for a quick smoke run. The checked JSON stores every
 downloaded member hash, metric definition, conditioning diagnostic, and the
 reference program's captured timing output.
 
+High-resolution TOSCA scope audit
+---------------------------------
+
+Fetch fourteen original OFF meshes from a pinned commit of the public BeCoS
+artifact, then reproduce the topology/completion/parameterization audit::
+
+   .venv/bin/python benchmarks/fetch_tosca_off.py /tmp/reya-tosca-off
+   .venv/bin/python benchmarks/audit_tosca_off.py \
+       /tmp/reya-tosca-off \
+       --output /tmp/reya-tosca-off-audit.json
+
+The fetch manifest records the commit, URL, byte count, mesh dimensions, and
+SHA-256 of every OFF file. The audit records both poses independently. Its
+checked-in compact summary is ``docs/_data/tosca_scope_audit.json``; the full
+JSON remains an external run artifact because it repeats all fourteen download
+records and exact solver exception strings.
+
 Authors' Möbius Registration executable
 ---------------------------------------
 

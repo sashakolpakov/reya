@@ -41,8 +41,8 @@ parameterization error. A fail-closed implementation checks the numerical
 conditions needed to reject an invalid spherical map. On two public full-shape
 TOSCA wolf pairs, a density-aware vertex query reduces median normalized
 Euclidean error by $5.2\times$ and $3.3\times$ relative to the authors'
-M\"obius Registration executable while reducing cold-pair time by $5.1\times$
-and $4.6\times$. The corresponding sphere-only and smooth-transfer ablations
+M\"obius Registration executable while reducing cold-pair time by $4.2\times$
+and $4.3\times$. The corresponding sphere-only and smooth-transfer ablations
 are reported and are weaker on the harder pair. On a controlled
 residual-rotation benchmark, the moment stage is $52.8\times$ faster at grid
 resolution 128 and $244.9\times$ faster at 256. These results support a narrow
@@ -88,7 +88,9 @@ Our contributions are:
   \item a numerical contract rejecting collapsed, flipped, unstable, or
   topologically invalid spherical maps; and
   \item a public, hash-checked full-shape experiment separating density-aware
-  vertex correspondence, sphere-only lookup, and smooth surface transfer.
+  vertex correspondence, sphere-only lookup, and smooth surface transfer; and
+  \item a seven-family high-resolution TOSCA scope audit that reports rejected
+  maps instead of scoring invalid correspondences.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -299,7 +301,10 @@ center stays in the open ball.
 The dependency-light default uses the two-chart linear FLASH
 construction~\cite{choi2015flash}: a harmonic planar map is stereographically
 projected, then a second chart corrects the Beltrami distortion. Deterministic
-well-shaped anchor retries avoid making one arbitrary pole decisive. CMCF is
+well-shaped anchor retries avoid making one arbitrary pole decisive. The
+standard cotangent solve is attempted first. If it collapses, positive
+mean-value weights provide a single maximum-principle fallback; the same
+Beltrami correction and output tests still apply. CMCF is
 retained as an explicit ablation. Neither discrete backend supplies an
 unconditional injectivity theorem in this implementation, so the program
 rejects a result unless: the input is a connected closed edge-manifold of Euler
@@ -310,6 +315,12 @@ conformal backend such as~\cite{gillespie2021dce} can satisfy the same
 interface with a formal end-to-end guarantee. A tiny but positive face passes
 the topological certificate and separately raises a conditioning warning; the
 two notions must not be conflated.
+
+Boundary completion is a separate opt-in gate. It refuses non-manifold edges,
+accepts only disjoint consistently oriented loops, bounds total boundary length
+relative to $\sqrt{A}$ and the number of boundary edges, adds one centroid fan
+per loop, and repeats the closed-genus-zero test. Passing completion does not
+imply that parameterization will pass.
 
 \section{Robustness}\label{sec:robustness}
 
@@ -531,8 +542,8 @@ time divided by REYA cold time.}
 \toprule
 pair & E density & E sphere & E smooth & E MR & G density & G MR & speedup\\
 \midrule
-wolf0--wolf1 & .019 & .073 & .073 & .101 & .046 & .248 & $5.1\times$\\
-wolf0--wolf2 & .031 & .148 & .148 & .102 & .077 & .251 & $4.6\times$\\
+wolf0--wolf1 & .019 & .073 & .073 & .101 & .046 & .248 & $4.2\times$\\
+wolf0--wolf2 & .031 & .148 & .148 & .102 & .077 & .251 & $4.3\times$\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -549,6 +560,32 @@ pass orientation and coverage checks but exhibit severe local compression.
 This experiment supports the narrow claim that REYA is better and faster than
 M\"obius Registration on TOSCA wolf, not superiority on other classes, partial
 shapes, remeshings, or current learned systems.
+
+\subsection{High-resolution TOSCA scope audit}
+
+We next fetch two original poses from each of seven TOSCA families from BeCoS's
+pinned public artifact~\cite{ehm2025becos}. Vertex numbering and triangulation
+are compatible within each pair. Cat, dog, David, Michael, and Victoria have
+boundary loops; centaur and horse are closed. The registered completion gate
+accepts all five punctured families, with total boundary length between 0.127
+and 0.196 times $\sqrt{A}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/tosca_scope_audit.pdf}
+\caption{High-resolution TOSCA scope audit. Completion can certify topology
+without certifying the subsequent spherical map. Bars count poses out of two.}
+\label{fig:tosca-scope}
+\end{figure}
+
+None of the fourteen poses passes the final spherical-face certificate:
+cotangent FLASH and the mean-value fallback return collapsed or flipped faces.
+We therefore publish no correspondence error for these pairs. This is not
+merely a Python-solver discrepancy. On closed centaur0, the unmodified MR
+\texttt{SphereMap} writes 1,329 nonpositive spherical faces, with minimum signed
+area $-7.39\times10^{-9}$, although its summary reports zero overlaps. The
+audit turns a broad but invalid benchmark table into a precise engineering
+target: a globally bijective high-resolution uniformizer.
 
 \subsection{Controlled perturbation}
 
@@ -586,8 +623,9 @@ $3\times10^{-2}$ & $1.34\times10^{-2}$ & $2.60\times10^{-2}$\\
 \subsection{Registered next experiments}
 
 Controlled tests still required vary remeshing, triangle quality, missing area,
-coordinate noise, eigengap, and barycenter stiffness. The TOSCA wolf result
-must be extended to other TOSCA classes and to FAUST, SCAPE, SHREC'20, and
+coordinate noise, eigengap, and barycenter stiffness. The high-resolution
+TOSCA audit must first be converted from fail-closed coverage to valid
+correspondence using a bijective backend, then extended to FAUST, SCAPE, SHREC'20, and
 full/partial BeCoS protocols~\cite{bogo2014faust,anguelov2005scape,
 bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
@@ -616,7 +654,10 @@ bijective, or tessellation-independent; the smooth barycentric output is
 weaker on the harder reported wolf pair. Finally, both the default FLASH
 backend and the optional CMCF backend are certified after the fact rather than
 globally injective by construction. The very small positive spherical faces on
-TOSCA wolf make this numerical limitation visible.
+TOSCA wolf and the fourteen rejected high-resolution maps make this numerical
+limitation visible. The explicit completion adapter changes the domain and is
+appropriate only when its recorded boundary-size policy is scientifically
+defensible.
 
 \section{Conclusion}
 
@@ -625,10 +666,11 @@ spherical non-rigid correspondence. Hyperbolic centering removes the
 non-compact M\"obius gauge; area-weighted inertia reduces the remaining
 rotation to four choices; and two tiny higher-moment tensors select among them.
 The public artifact now establishes one concrete point on the
-accuracy--runtime frontier: density-aware REYA is more accurate and roughly
-five times faster than M\"obius Registration on two TOSCA wolf pairs. It also
+accuracy--runtime frontier: density-aware REYA is more accurate and more than
+four times faster than M\"obius Registration on two TOSCA wolf pairs. It also
 shows where that result stops: sphere-only and smooth transfer can be worse,
-and broader datasets and current baselines remain open. This separation of
+and a seven-family high-resolution audit is rejected at the parameterization
+gate. Broader valid datasets and current baselines remain open. This separation of
 theorem, certificate, pointwise gain, and limitation is the basis for the next
 evaluation campaign.
 

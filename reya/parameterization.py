@@ -35,6 +35,7 @@ class ParameterizationResult:
     centering: CenteringResult
     method: str = "cmcf"
     anchor_attempts: int = 0
+    flash_initializer: str | None = None
 
 
 def _cotangent_laplacian(vertices: np.ndarray, faces: np.ndarray) -> sparse.csr_matrix:
@@ -55,6 +56,44 @@ def _cotangent_laplacian(vertices: np.ndarray, faces: np.ndarray) -> sparse.csr_
         i = faces[:, (corner + 1) % 3]
         j = faces[:, (corner + 2) % 3]
         weight = 0.5 * cotangents[:, corner]
+        rows.extend((i, j, i, j))
+        cols.extend((i, j, j, i))
+        values.extend((weight, weight, -weight, -weight))
+    return sparse.coo_matrix(
+        (np.concatenate(values), (np.concatenate(rows), np.concatenate(cols))),
+        shape=(len(vertices), len(vertices)),
+    ).tocsr()
+
+
+def _mean_value_laplacian(
+    vertices: np.ndarray, faces: np.ndarray
+) -> sparse.csr_matrix:
+    """Return the positive mean-value Laplacian used by FLASH's disk solve.
+
+    Cutting away the anchor triangle turns the sphere into a topological disk.
+    Positive mean-value weights put every free vertex at a strict convex
+    combination of its neighbours.  With the anchor on a convex triangle this
+    is the discrete maximum-principle property needed by the planar initializer;
+    cotangent weights lose it as soon as the input contains an obtuse triangle.
+    """
+    tri = vertices[faces]
+    rows: list[np.ndarray] = []
+    cols: list[np.ndarray] = []
+    values: list[np.ndarray] = []
+    for corner in range(3):
+        u = tri[:, (corner + 1) % 3] - tri[:, corner]
+        v = tri[:, (corner + 2) % 3] - tri[:, corner]
+        cross_norm = np.linalg.norm(np.cross(u, v), axis=1)
+        norm_product = np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1)
+        denominator = norm_product + np.einsum("ij,ij->i", u, v)
+        edge_length = np.linalg.norm(u - v, axis=1)
+        if np.any(cross_norm <= 64 * np.finfo(float).eps * norm_product):
+            raise ValueError("mesh contains a numerically degenerate triangle")
+        if np.any(denominator <= 0.0) or np.any(edge_length <= 0.0):
+            raise ValueError("mesh contains an invalid triangle angle or edge")
+        weight = (cross_norm / denominator) / edge_length
+        i = faces[:, (corner + 1) % 3]
+        j = faces[:, (corner + 2) % 3]
         rows.extend((i, j, i, j))
         cols.extend((i, j, j, i))
         values.extend((weight, weight, -weight, -weight))
@@ -160,14 +199,36 @@ def spherical_parameterize(
         raise ValueError("mesh contains a collapsed or near-collapsed triangle")
     original_vertex_weights = vertex_area_weights(v, f, original_areas)
 
-    laplacian = _cotangent_laplacian(v, f)
     if method == "flash":
-        x, anchor_attempts = flash_spherical_map(
-            v, f, laplacian, anchor_trials=flash_anchor_trials
-        )
+        # Cotangent weights give the conformal FLASH initializer on ordinary
+        # meshes.  If an obtuse triangulation makes that chart collapse, retry
+        # with positive mean-value weights and their discrete maximum principle.
+        flash_initializer = "cotangent"
+        try:
+            x, anchor_attempts = flash_spherical_map(
+                v,
+                f,
+                _cotangent_laplacian(v, f),
+                anchor_trials=flash_anchor_trials,
+            )
+        except RuntimeError as cotangent_error:
+            flash_initializer = "mean-value fallback"
+            try:
+                x, anchor_attempts = flash_spherical_map(
+                    v,
+                    f,
+                    _mean_value_laplacian(v, f),
+                    anchor_trials=flash_anchor_trials,
+                )
+            except RuntimeError as mean_value_error:
+                raise RuntimeError(
+                    "FLASH cotangent and mean-value initializers both failed; "
+                    f"cotangent: {cotangent_error}; mean-value: {mean_value_error}"
+                ) from mean_value_error
         performed_iterations = 0
         radial_deviation = 0.0
     else:
+        flash_initializer = None
         anchor_attempts = 0
         x = _normalize_pose(v.copy(), f)
         laplacian = _cotangent_laplacian(x, f)
@@ -279,4 +340,5 @@ def spherical_parameterize(
         centering=centering,
         method=method,
         anchor_attempts=anchor_attempts,
+        flash_initializer=flash_initializer,
     )

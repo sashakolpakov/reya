@@ -35,8 +35,8 @@ target vertex. That approximation is stated in the JSON and should not be
 confused with an exact polyhedral geodesic.
 
 The density-aware map cuts median Euclidean error by 5.2x and 3.3x on the two
-pairs, and cuts median edge-geodesic error by 5.4x and 3.3x. Cold-pair wall time
-is 4.6--5.1x lower. The sphere-only and smooth ablations lose on the harder
+pairs, and cuts median edge-geodesic error by 5.4x and 3.3x. In this rerun,
+cold-pair wall time is 4.2--4.3x lower. The sphere-only and smooth ablations lose on the harder
 wolf0--wolf2 Euclidean metric; the density feature is therefore causal, not a
 decorative extra.
 
@@ -47,6 +47,41 @@ face is flipped and total area remains :math:`4\pi`, but this diagnostic rules
 out describing the chart as uniformly well-conditioned. These two pairs
 support a narrow claim—better and faster than Möbius Registration on TOSCA
 wolf—not a broad state-of-the-art claim.
+
+High-resolution TOSCA scope audit
+---------------------------------
+
+We also ran the registered parameterization contract on seven original TOSCA
+families from the pinned `BeCoS artifact
+<https://github.com/NafieAmrani/becos-code>`_. This is a scope audit, not a
+correspondence benchmark: a pair enters the latter only if both spherical maps
+pass. Cat, dog, David, Michael, and Victoria contain boundary loops; centaur
+and horse are already closed. The opt-in completion adapter accepts all five
+punctured families under its predeclared size limits, then rechecks closed
+genus-zero topology.
+
+.. image:: _static/tosca_scope_audit.svg
+   :alt: Raw topology, explicit completion, and spherical-map certification on high-resolution TOSCA
+   :width: 92%
+
+.. include:: generated/tosca_scope_table.rst
+
+None of the fourteen high-resolution poses passes the final facewise spherical
+certificate. Cotangent FLASH and its positive mean-value fallback either
+collapse a pole-chart face numerically or return an orientation reversal. We
+therefore report no correspondence numbers for these pairs. This is stricter
+than accepting a finite array: on centaur0, for example, the unmodified
+Möbius Registration ``SphereMap`` writes a unit-sphere array with 1,329
+nonpositive spherical faces (minimum signed area
+:math:`-7.39\times10^{-9}`), despite its summary reporting zero overlaps.
+
+The official TUM ``null`` challenge remeshes were audited separately. They
+provide canonical labels but are not interchangeable with the originals:
+their triangulations differ and their labels map to the high-resolution
+meshes. The sampled cat remesh has 60 boundary and 12 non-manifold edges, so
+REYA rejects it before completion. These negative results identify the present
+bottleneck—a globally bijective high-resolution spherical uniformizer—without
+contaminating the valid wolf comparison.
 
 Core scaling
 ------------
@@ -116,7 +151,11 @@ Evidence ledger
    * - Better complete-shape correspondence on TOSCA wolf
      - ``tosca_wolf.json``
      - Two-pair pass
-     - Remaining TOSCA classes and remeshed pairs
+     - Globally bijective backend, then remaining classes
+   * - High-resolution TOSCA input scope
+     - ``tosca_scope_audit.json``
+     - Seven-family fail-closed audit
+     - Certified high-resolution uniformizer
    * - Linear moment-stage scaling
      - ``core_scaling.json``
      - Preliminary pass

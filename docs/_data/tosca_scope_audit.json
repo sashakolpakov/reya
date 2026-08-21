@@ -1,0 +1,96 @@
+{
+  "audit": "Original high-resolution TOSCA topology and certified-map scope",
+  "source_repository": "https://github.com/NafieAmrani/becos-code",
+  "source_commit": "9fe938335458d92a03c43db7604fc5ef9c7c7570",
+  "completion_policy": {
+    "type": "one centroid fan per oriented boundary loop",
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512
+  },
+  "records": [
+    {
+      "family": "cat",
+      "pair": "cat0-cat10",
+      "vertices": 27894,
+      "boundary_edges": 76,
+      "boundary_length_fraction_max": 0.15665190504474502,
+      "raw_closed": false,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "flipped spherical faces"
+    },
+    {
+      "family": "centaur",
+      "pair": "centaur0-centaur5",
+      "vertices": 15768,
+      "boundary_edges": 0,
+      "boundary_length_fraction_max": 0.0,
+      "raw_closed": true,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "collapsed or flipped spherical faces"
+    },
+    {
+      "family": "dog",
+      "pair": "dog0-dog10",
+      "vertices": 25290,
+      "boundary_edges": 52,
+      "boundary_length_fraction_max": 0.15238690607394104,
+      "raw_closed": false,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "flipped spherical faces"
+    },
+    {
+      "family": "horse",
+      "pair": "horse0-horse17",
+      "vertices": 19248,
+      "boundary_edges": 0,
+      "boundary_length_fraction_max": 0.0,
+      "raw_closed": true,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "collapsed spherical faces"
+    },
+    {
+      "family": "david",
+      "pair": "david0-david13",
+      "vertices": 52565,
+      "boundary_edges": 100,
+      "boundary_length_fraction_max": 0.13769179010583604,
+      "raw_closed": false,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "collapsed spherical faces"
+    },
+    {
+      "family": "michael",
+      "pair": "michael0-michael19",
+      "vertices": 52565,
+      "boundary_edges": 100,
+      "boundary_length_fraction_max": 0.1273294371920256,
+      "raw_closed": false,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "collapsed spherical faces"
+    },
+    {
+      "family": "victoria",
+      "pair": "victoria0-victoria25",
+      "vertices": 45659,
+      "boundary_edges": 112,
+      "boundary_length_fraction_max": 0.19561606560392997,
+      "raw_closed": false,
+      "completion_accepted": true,
+      "certified_poses": 0,
+      "poses": 2,
+      "failure_class": "collapsed spherical faces"
+    }
+  ]
+}
