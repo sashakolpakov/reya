@@ -349,6 +349,7 @@ def run_parameterization_case(
                 "seconds": time.perf_counter() - started,
                 "initializer": result.flash_initializer,
                 "anchor_attempts": result.anchor_attempts,
+                "fixed_fraction": result.flash_fixed_fraction,
                 "flow_iterations": result.flow_iterations,
                 "minimum_spherical_face_area": result.min_spherical_face_area,
                 "sphere_area_error": abs(result.sphere_area - 4.0 * np.pi),

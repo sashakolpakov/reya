@@ -1,5 +1,8 @@
 import numpy as np
 import pytest
+from scipy import sparse
+
+import reya.conformal as conformal
 
 from reya import (
     apply_mobius_sequence,
@@ -9,6 +12,10 @@ from reya import (
     spherical_parameterize,
 )
 from reya.parameterization import _mean_value_laplacian, _signed_spherical_areas
+from reya.conformal import (
+    _FLASH_FALLBACK_FIXED_FRACTIONS,
+    _FLASH_FIXED_FRACTIONS,
+)
 
 from ._meshes import asymmetric_surface, octasphere, rotation
 
@@ -26,6 +33,7 @@ def test_parameterization_certifies_sphere_and_balance():
     assert result.method == "flash"
     assert result.anchor_attempts >= 1
     assert result.flash_initializer in {"cotangent", "mean-value fallback"}
+    assert result.flash_fixed_fraction in _FLASH_FIXED_FRACTIONS
 
 
 def test_parameterization_uses_the_best_flow_iterate():
@@ -107,6 +115,78 @@ def test_mean_value_initializer_has_a_discrete_maximum_principle():
     assert np.all(off_diagonal.data <= 0.0)
     assert np.all(operator.diagonal() > 0.0)
     assert np.allclose(np.asarray(operator.sum(axis=1)).ravel(), 0.0, atol=1e-12)
+
+
+def test_spherical_area_sign_is_stable_for_nearly_coincident_vertices():
+    base = np.ones(3)
+    base /= np.linalg.norm(base)
+    first_tangent = np.array([1.0, -1.0, 0.0])
+    first_tangent /= np.linalg.norm(first_tangent)
+    second_tangent = np.cross(base, first_tangent)
+    epsilon = 3e-9
+    points = np.array(
+        [
+            base,
+            (base + epsilon * first_tangent)
+            / np.linalg.norm(base + epsilon * first_tangent),
+            (base + epsilon * second_tangent)
+            / np.linalg.norm(base + epsilon * second_tangent),
+        ]
+    )
+
+    area = _signed_spherical_areas(points, np.array([[0, 1, 2]]))[0]
+
+    assert area > 0.0
+    assert area == pytest.approx(0.5 * epsilon**2, rel=1e-6)
+
+
+def test_flash_continuation_includes_the_registered_cat_fraction():
+    assert _FLASH_FIXED_FRACTIONS == (0.1, 0.2, 0.5, 0.6)
+    assert _FLASH_FALLBACK_FIXED_FRACTIONS == (0.7, 0.8)
+
+
+@pytest.mark.parametrize("accepted_fraction", [0.5, 0.8])
+def test_flash_fallback_is_staged_and_reports_the_selected_fraction(
+    monkeypatch, accepted_fraction
+):
+    vertices = np.zeros((4, 3))
+    faces = np.array([[0, 1, 2], [0, 1, 3]])
+    calls = []
+
+    monkeypatch.setattr(
+        conformal, "_triangle_quality", lambda _v, _f: np.array([2.0, 1.0])
+    )
+
+    def fake_flash(_v, _f, _laplacian, _anchor, fixed_fraction):
+        calls.append(fixed_fraction)
+        return np.full((4, 3), fixed_fraction)
+
+    def fake_areas(sphere, _faces):
+        if sphere[0, 0] == accepted_fraction:
+            return np.full(2, 2.0 * np.pi)
+        return np.array([-1.0, 1.0])
+
+    monkeypatch.setattr(conformal, "_flash_with_anchor", fake_flash)
+    monkeypatch.setattr(conformal, "_signed_spherical_areas", fake_areas)
+
+    sphere, attempt, fixed_fraction = conformal.flash_spherical_map(
+        vertices, faces, sparse.eye(4), anchor_trials=2
+    )
+
+    assert attempt == 1
+    assert fixed_fraction == accepted_fraction
+    assert np.all(sphere == accepted_fraction)
+    if accepted_fraction == 0.5:
+        assert not set(calls).intersection(_FLASH_FALLBACK_FIXED_FRACTIONS)
+    else:
+        first_fallback = next(
+            index
+            for index, value in enumerate(calls)
+            if value in _FLASH_FALLBACK_FIXED_FRACTIONS
+        )
+        assert all(
+            value in _FLASH_FIXED_FRACTIONS for value in calls[:first_fallback]
+        )
 
 
 @pytest.mark.parametrize("rule,samples_per_face", [("triangle-3", 3), ("triangle-7", 7)])

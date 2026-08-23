@@ -20,6 +20,15 @@
     "cap_boundaries": {
       "max_boundary_length_fraction": 0.25,
       "max_boundary_edges": 512
+    },
+    "normalize_vertex_links": {
+      "max_split_vertices": 1,
+      "max_link_components": 2
+    },
+    "compress_handles": {
+      "max_handles": 1,
+      "max_generator_cycle_edges": 16,
+      "max_cut_boundary_length_fraction": 0.1
     }
   },
   "metric_policy": {

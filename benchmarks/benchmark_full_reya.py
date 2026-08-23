@@ -36,12 +36,22 @@ from benchmarks.benchmark_tosca_wolf import (
     add_edge_geodesic_metrics,
     evaluate_points,
 )
-from reya import cap_boundary_loops, register_parameterizations, spherical_parameterize
+from reya import (
+    cap_boundary_loops,
+    compress_handles,
+    normalize_vertex_links,
+    register_parameterizations,
+    spherical_parameterize,
+)
 from reya._validation import triangle_areas, validate_closed_genus_zero
 
 
 ROOT = Path(__file__).resolve().parents[1]
-IMPLEMENTED_REPAIRS = {"cap_boundaries"}
+IMPLEMENTED_REPAIRS = {
+    "cap_boundaries",
+    "compress_handles",
+    "normalize_vertex_links",
+}
 
 
 class UnsupportedRepairError(RuntimeError):
@@ -259,15 +269,116 @@ def repair_mesh(
         started = time.perf_counter()
         if operation not in IMPLEMENTED_REPAIRS:
             raise UnsupportedRepairError(operation)
-        limits = repair_policy["cap_boundaries"]
-        completion = cap_boundary_loops(
-            current_vertices,
-            current_faces,
-            max_boundary_length_fraction=limits["max_boundary_length_fraction"],
-            max_boundary_edges=limits["max_boundary_edges"],
-        )
-        current_vertices = completion.vertices
-        current_faces = completion.faces
+        if operation == "cap_boundaries":
+            limits = repair_policy[operation]
+            completion = cap_boundary_loops(
+                current_vertices,
+                current_faces,
+                max_boundary_length_fraction=limits[
+                    "max_boundary_length_fraction"
+                ],
+                max_boundary_edges=limits["max_boundary_edges"],
+            )
+            current_vertices = completion.vertices
+            current_faces = completion.faces
+            details = {
+                "algorithm": "centroid-boundary-fans-v1",
+                "counts": {
+                    "boundary_edges": completion.boundary_edges,
+                    "boundary_loops": completion.boundary_loops,
+                    "added_vertices": completion.added_vertices,
+                    "added_faces": completion.added_faces,
+                },
+                "geometry": {
+                    "boundary_length_fraction": completion.boundary_length_fraction,
+                    "max_loop_length": completion.max_loop_length,
+                },
+            }
+        elif operation == "normalize_vertex_links":
+            limits = repair_policy[operation]
+            normalization = normalize_vertex_links(
+                current_vertices,
+                current_faces,
+                max_split_vertices=limits["max_split_vertices"],
+                max_link_components=limits["max_link_components"],
+            )
+            current_vertices = normalization.vertices
+            current_faces = normalization.faces
+            details = {
+                "algorithm": "split-disconnected-link-components-v1",
+                "counts": {
+                    "affected_original_vertices": len(
+                        {split.original_vertex for split in normalization.splits}
+                    ),
+                    "added_vertices": len(normalization.splits),
+                    "reassigned_face_corners": sum(
+                        len(split.incident_faces) for split in normalization.splits
+                    ),
+                    "added_faces": 0,
+                    "removed_faces": 0,
+                },
+                "splits": [
+                    {
+                        "original_vertex": split.original_vertex,
+                        "repaired_vertex": split.repaired_vertex,
+                        "incident_faces": list(split.incident_faces),
+                        "link_neighbors": list(split.link_neighbors),
+                    }
+                    for split in normalization.splits
+                ],
+            }
+        elif operation == "compress_handles":
+            limits = repair_policy[operation]
+            compression = compress_handles(
+                current_vertices,
+                current_faces,
+                max_handles=limits["max_handles"],
+                max_generator_cycle_edges=limits[
+                    "max_generator_cycle_edges"
+                ],
+                max_cut_boundary_length_fraction=limits[
+                    "max_cut_boundary_length_fraction"
+                ],
+            )
+            current_vertices = compression.vertices
+            current_faces = compression.faces
+            details = {
+                "algorithm": "tree-cotree-cut-and-cap-v1",
+                "tree_root_vertex": 0,
+                "generator_candidates": [
+                    {
+                        "generator_edge": list(candidate.generator_edge),
+                        "cycle_vertices": list(candidate.vertices),
+                        "cycle_edges": len(candidate.vertices),
+                        "cycle_length": candidate.length,
+                    }
+                    for candidate in compression.generator_candidates
+                ],
+                "selected_cycle": {
+                    "generator_edge": list(
+                        compression.selected_cycle.generator_edge
+                    ),
+                    "vertices": list(compression.selected_cycle.vertices),
+                    "edges": len(compression.selected_cycle.vertices),
+                    "length": compression.selected_cycle.length,
+                    "duplicated_vertices": list(
+                        compression.duplicated_cycle_vertices
+                    ),
+                },
+                "counts": {
+                    "cut_boundary_edges": compression.cut_boundary_edges,
+                    "cut_boundary_loops": compression.cut_boundary_loops,
+                    "added_vertices": compression.added_vertices,
+                    "added_faces": compression.added_faces,
+                },
+                "geometry": {
+                    "cut_boundary_length_fraction": (
+                        compression.cut_boundary_length_fraction
+                    )
+                },
+            }
+        else:  # IMPLEMENTED_REPAIRS and manifest validation make this unreachable.
+            raise UnsupportedRepairError(operation)
         original_indices_preserved = np.array_equal(
             current_vertices[: len(original_vertices)], original_vertices
         )
@@ -281,16 +392,7 @@ def repair_mesh(
                 "original_indices_preserved": True,
                 "before": before,
                 "after": after,
-                "counts": {
-                    "boundary_edges": completion.boundary_edges,
-                    "boundary_loops": completion.boundary_loops,
-                    "added_vertices": completion.added_vertices,
-                    "added_faces": completion.added_faces,
-                },
-                "geometry": {
-                    "boundary_length_fraction": completion.boundary_length_fraction,
-                    "max_loop_length": completion.max_loop_length,
-                },
+                **details,
             }
         )
     validate_closed_genus_zero(current_vertices, current_faces)
@@ -317,6 +419,7 @@ def _parameterization_diagnostics(parameterization: Any) -> dict:
         "covers_sphere_once": coverage_error <= 2e-3 * 4.0 * np.pi,
         "anchor_attempts": parameterization.anchor_attempts,
         "flash_initializer": parameterization.flash_initializer,
+        "flash_fixed_fraction": parameterization.flash_fixed_fraction,
     }
 
 
@@ -502,6 +605,12 @@ def run_pair(
             source, source_faces, **parameterization_options
         )
         source_uniformization_seconds = time.perf_counter() - uniformization_started
+        record.setdefault("timing", {})[
+            "source_uniformization_seconds"
+        ] = source_uniformization_seconds
+        record.setdefault("diagnostics", {})[
+            "source_parameterization"
+        ] = _parameterization_diagnostics(source_parameterization)
 
         stage = "target_uniformization"
         uniformization_started = time.perf_counter()
@@ -509,6 +618,12 @@ def run_pair(
             target, target_faces, **parameterization_options
         )
         target_uniformization_seconds = time.perf_counter() - uniformization_started
+        record["timing"][
+            "target_uniformization_seconds"
+        ] = target_uniformization_seconds
+        record["diagnostics"][
+            "target_parameterization"
+        ] = _parameterization_diagnostics(target_parameterization)
 
         stage = "registration"
         registration_started = time.perf_counter()
@@ -539,49 +654,45 @@ def run_pair(
         if alignment is None:
             raise RuntimeError("registration omitted global alignment diagnostics")
         candidate_scores = alignment.candidate_scores
+        record["timing"].update(
+            {
+                "registration_seconds": registration_seconds,
+                "edge_geodesic_seconds": geodesic_seconds,
+                "pair_elapsed_seconds": time.perf_counter() - started,
+            }
+        )
+        record["diagnostics"].update(
+            {
+                "alignment": {
+                    "orientation_preserving": bool(np.linalg.det(result.rotation) > 0.0),
+                    "rotation_determinant": float(np.linalg.det(result.rotation)),
+                    "selected_candidate_index": int(np.argmin(candidate_scores)),
+                    "candidate_scores": candidate_scores.tolist(),
+                    "candidate_margin": alignment.candidate_margin,
+                    "source_eigengap": alignment.source_eigengap,
+                    "target_eigengap": alignment.target_eigengap,
+                },
+                "surface_transfer": {
+                    "queries_located": len(result.surface_transfer.face_indices),
+                    "minimum_barycentric_coordinate": float(
+                        np.min(result.surface_transfer.barycentric)
+                    ),
+                    "maximum_barycentric_sum_error": float(
+                        np.max(
+                            np.abs(
+                                result.surface_transfer.barycentric.sum(axis=1) - 1.0
+                            )
+                        )
+                    ),
+                },
+            }
+        )
         record.update(
             {
                 "status": "completed",
-                "timing": {
-                    "source_uniformization_seconds": source_uniformization_seconds,
-                    "target_uniformization_seconds": target_uniformization_seconds,
-                    "registration_seconds": registration_seconds,
-                    "edge_geodesic_seconds": geodesic_seconds,
-                    "pair_elapsed_seconds": time.perf_counter() - started,
-                },
                 "peak_memory": {
                     "process_peak_rss_bytes": _process_peak_rss_bytes(),
                     "scope": "runner process cumulative maximum through this pair",
-                },
-                "diagnostics": {
-                    "source_parameterization": _parameterization_diagnostics(
-                        source_parameterization
-                    ),
-                    "target_parameterization": _parameterization_diagnostics(
-                        target_parameterization
-                    ),
-                    "alignment": {
-                        "orientation_preserving": bool(np.linalg.det(result.rotation) > 0.0),
-                        "rotation_determinant": float(np.linalg.det(result.rotation)),
-                        "selected_candidate_index": int(np.argmin(candidate_scores)),
-                        "candidate_scores": candidate_scores.tolist(),
-                        "candidate_margin": alignment.candidate_margin,
-                        "source_eigengap": alignment.source_eigengap,
-                        "target_eigengap": alignment.target_eigengap,
-                    },
-                    "surface_transfer": {
-                        "queries_located": len(result.surface_transfer.face_indices),
-                        "minimum_barycentric_coordinate": float(
-                            np.min(result.surface_transfer.barycentric)
-                        ),
-                        "maximum_barycentric_sum_error": float(
-                            np.max(
-                                np.abs(
-                                    result.surface_transfer.barycentric.sum(axis=1) - 1.0
-                                )
-                            )
-                        ),
-                    },
                 },
                 "normalization": "sqrt(raw target surface area)",
                 "geodesic_evaluation": geodesic_policy,
@@ -600,7 +711,10 @@ def run_pair(
         }
         if isinstance(error, UnsupportedRepairError):
             record["failure"]["unsupported_repair"] = error.operation
-        record["timing"] = {"pair_elapsed_seconds": time.perf_counter() - started}
+        timing = record.setdefault("timing", {})
+        if stage in {"source_uniformization", "target_uniformization"}:
+            timing[f"{stage}_seconds"] = time.perf_counter() - uniformization_started
+        timing["pair_elapsed_seconds"] = time.perf_counter() - started
         record["peak_memory"] = {
             "process_peak_rss_bytes": _process_peak_rss_bytes(),
             "scope": "runner process cumulative maximum through this pair",

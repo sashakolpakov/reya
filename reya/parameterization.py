@@ -8,7 +8,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
-from .conformal import flash_spherical_map
+from .conformal import _signed_spherical_areas, flash_spherical_map
 from ._validation import (
     as_faces,
     as_points,
@@ -44,6 +44,7 @@ class ParameterizationResult:
     method: str = "cmcf"
     anchor_attempts: int = 0
     flash_initializer: str | None = None
+    flash_fixed_fraction: float | None = None
     centering_measure: str = "triangle-3"
     centering_samples: int = 0
     charge_points: np.ndarray | None = None
@@ -134,17 +135,6 @@ def _radial_deviation(vertices: np.ndarray, weights: np.ndarray) -> float:
     mean = float(np.dot(weights, radii) / weights.sum())
     variance = float(np.dot(weights, (radii - mean) ** 2) / weights.sum())
     return np.sqrt(max(variance, 0.0)) / max(mean, np.finfo(float).tiny)
-
-
-def _signed_spherical_areas(points: np.ndarray, faces: np.ndarray) -> np.ndarray:
-    tri = points[faces]
-    determinant = np.einsum(
-        "ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])
-    )
-    denominator = 1.0 + np.einsum("ij,ij->i", tri[:, 0], tri[:, 1])
-    denominator += np.einsum("ij,ij->i", tri[:, 1], tri[:, 2])
-    denominator += np.einsum("ij,ij->i", tri[:, 2], tri[:, 0])
-    return 2.0 * np.arctan2(determinant, denominator)
 
 
 def _face_log_scale(
@@ -284,7 +274,7 @@ def spherical_parameterize(
         # with positive mean-value weights and their discrete maximum principle.
         flash_initializer = "cotangent"
         try:
-            x, anchor_attempts = flash_spherical_map(
+            x, anchor_attempts, flash_fixed_fraction = flash_spherical_map(
                 v,
                 f,
                 _cotangent_laplacian(v, f),
@@ -293,7 +283,7 @@ def spherical_parameterize(
         except RuntimeError as cotangent_error:
             flash_initializer = "mean-value fallback"
             try:
-                x, anchor_attempts = flash_spherical_map(
+                x, anchor_attempts, flash_fixed_fraction = flash_spherical_map(
                     v,
                     f,
                     _mean_value_laplacian(v, f),
@@ -308,6 +298,7 @@ def spherical_parameterize(
         radial_deviation = 0.0
     else:
         flash_initializer = None
+        flash_fixed_fraction = None
         anchor_attempts = 0
         x = _normalize_pose(v.copy(), f)
         laplacian = _cotangent_laplacian(x, f)
@@ -470,6 +461,7 @@ def spherical_parameterize(
         method=method,
         anchor_attempts=anchor_attempts,
         flash_initializer=flash_initializer,
+        flash_fixed_fraction=flash_fixed_fraction,
         centering_measure=centering_measure,
         centering_samples=centering_samples,
         charge_points=charge_points,

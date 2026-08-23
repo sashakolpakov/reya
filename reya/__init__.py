@@ -16,6 +16,14 @@ from .registration import (
     register_spherical_maps,
 )
 from .transfer import SurfaceTransfer, locate_spherical_points
+from .topology_repair import (
+    GeneratorCycle,
+    HandleCompression,
+    VertexLinkNormalization,
+    VertexLinkSplit,
+    compress_handles,
+    normalize_vertex_links,
+)
 
 __all__ = [
     "CenteringResult",
@@ -24,13 +32,19 @@ __all__ = [
     "ParameterizationResult",
     "RegistrationResult",
     "SurfaceTransfer",
+    "GeneratorCycle",
+    "HandleCompression",
+    "VertexLinkNormalization",
+    "VertexLinkSplit",
     "mobius_center",
     "mobius_transform",
     "apply_mobius_sequence",
     "cap_boundary_loops",
+    "compress_handles",
     "locate_spherical_points",
     "register_weighted_sphere",
     "register_nonrigid",
+    "normalize_vertex_links",
     "register_parameterizations",
     "register_spherical_maps",
     "spherical_parameterize",

@@ -49,6 +49,27 @@ EXPECTED_METRIC_POLICY = {
     ),
     "pck_thresholds": [0.05, 0.1],
 }
+EXPECTED_REPAIR_POLICY = {
+    "operation_order": list(REPAIR_OPERATIONS),
+    "re_audit_after_each_operation": True,
+    "original_vertex_index_policy": (
+        "preserve the prefix [0, original_vertex_count) exactly; append repair "
+        "vertices only"
+    ),
+    "cap_boundaries": {
+        "max_boundary_length_fraction": 0.25,
+        "max_boundary_edges": 512,
+    },
+    "normalize_vertex_links": {
+        "max_split_vertices": 1,
+        "max_link_components": 2,
+    },
+    "compress_handles": {
+        "max_handles": 1,
+        "max_generator_cycle_edges": 16,
+        "max_cut_boundary_length_fraction": 0.1,
+    },
+}
 EXPECTED_PAIR_PROTOCOL = {
     "tosca-wolf0-to-wolf1": {
         "panel_stratum": "clean_closed_genus_zero",
@@ -167,13 +188,10 @@ def validate_manifest(manifest: dict) -> None:
              "metric policy changed without a new panel_id")
 
     policy = manifest.get("repair_policy")
-    _require(isinstance(policy, dict), "repair_policy must be an object")
-    _require(policy.get("operation_order") == list(REPAIR_OPERATIONS),
-             "repair operation order changed")
-    _require(policy.get("re_audit_after_each_operation") is True,
-             "repairs must be re-audited")
-    _require("[0, original_vertex_count)" in policy.get("original_vertex_index_policy", ""),
-             "original vertex preservation is not declared")
+    _require(
+        policy == EXPECTED_REPAIR_POLICY,
+        "repair policy changed without a new panel_id",
+    )
 
     meshes = manifest.get("meshes")
     _require(isinstance(meshes, dict) and len(meshes) == 9,

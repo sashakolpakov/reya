@@ -54,6 +54,11 @@ def test_committed_manifest_pins_the_declared_five_pair_panel() -> None:
     assert manifest["meshes"]["shrec07-5"]["repair_operations"] == [
         "compress_handles"
     ]
+    assert manifest["repair_policy"]["compress_handles"] == {
+        "max_handles": 1,
+        "max_generator_cycle_edges": 16,
+        "max_cut_boundary_length_fraction": 0.1,
+    }
     assert manifest["meshes"]["scape-mesh000"]["raw_topology"][
         "repair_requirements"
     ]["compression_disc_surgery"] is None
@@ -160,13 +165,13 @@ def test_boundary_repair_has_separate_receipt_and_preserves_original_indices() -
     assert topology["closed_genus_zero"] is True
 
 
-def test_unimplemented_topology_repairs_fail_closed() -> None:
+def test_undeclared_topology_repairs_fail_closed() -> None:
     vertices, faces = octasphere(1)
-    with pytest.raises(UnsupportedRepairError, match="compress_handles"):
+    with pytest.raises(UnsupportedRepairError, match="future_repair"):
         repair_mesh(
             vertices,
             faces,
-            ["compress_handles"],
+            ["future_repair"],
             {"cap_boundaries": {}},
         )
 

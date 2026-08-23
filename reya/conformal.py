@@ -14,6 +14,10 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 
+_FLASH_FIXED_FRACTIONS = (0.1, 0.2, 0.5, 0.6)
+_FLASH_FALLBACK_FIXED_FRACTIONS = (0.7, 0.8)
+
+
 def _inverse_stereographic(planar: np.ndarray) -> np.ndarray:
     values = np.asarray(planar)
     if np.iscomplexobj(values):
@@ -33,8 +37,14 @@ def _inverse_stereographic(planar: np.ndarray) -> np.ndarray:
 
 def _signed_spherical_areas(points: np.ndarray, faces: np.ndarray) -> np.ndarray:
     tri = points[faces]
+    # The translated triple product is algebraically identical to
+    # a dot (b cross c), but avoids catastrophic cancellation when all three
+    # unit vectors are nearly coincident.  The sign is a certification
+    # predicate, so a cancellation-prone form can falsely reject valid faces.
     determinant = np.einsum(
-        "ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])
+        "ij,ij->i",
+        tri[:, 0],
+        np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]),
     )
     denominator = 1.0 + np.einsum("ij,ij->i", tri[:, 0], tri[:, 1])
     denominator += np.einsum("ij,ij->i", tri[:, 1], tri[:, 2])
@@ -225,7 +235,7 @@ def flash_spherical_map(
     laplacian: sparse.spmatrix,
     *,
     anchor_trials: int = 8,
-) -> tuple[np.ndarray, int]:
+) -> tuple[np.ndarray, int, float]:
     """Return a FLASH spherical conformal map and the number of anchor attempts.
 
     Several high-quality anchor triangles are tried deterministically.  A trial
@@ -236,30 +246,55 @@ def flash_spherical_map(
         raise ValueError("anchor_trials must be positive")
     quality_order = np.argsort(_triangle_quality(vertices, faces))[::-1]
     candidate_count = min(anchor_trials, len(quality_order))
-    best: tuple[float, np.ndarray, int] | None = None
     errors: list[str] = []
-    for attempt, anchor_index in enumerate(quality_order[:candidate_count], start=1):
-        for fixed_fraction in (0.1, 0.2, 0.5):
-            try:
-                sphere = _flash_with_anchor(
-                    vertices, faces, laplacian, int(anchor_index), fixed_fraction
-                )
-                areas = _signed_spherical_areas(sphere, faces)
-                if np.median(areas) < 0.0:
-                    sphere = -sphere
-                    areas = -areas
-                if np.any(areas <= 0.0):
-                    continue
-                area_error = abs(float(areas.sum()) - 4.0 * np.pi)
-                if area_error > 1e-6 * 4.0 * np.pi:
-                    continue
-                score = float(np.quantile(areas, 0.001))
-                if best is None or score > best[0]:
-                    best = (score, sphere, attempt)
-                break
-            except (RuntimeError, ValueError) as error:
-                errors.append(str(error))
+    orientation_rejections = 0
+    coverage_rejections = 0
+
+    def search(
+        fractions: tuple[float, ...],
+    ) -> tuple[float, np.ndarray, int, float] | None:
+        nonlocal orientation_rejections, coverage_rejections
+        best: tuple[float, np.ndarray, int, float] | None = None
+        for attempt, anchor_index in enumerate(
+            quality_order[:candidate_count], start=1
+        ):
+            for fixed_fraction in fractions:
+                try:
+                    sphere = _flash_with_anchor(
+                        vertices, faces, laplacian, int(anchor_index), fixed_fraction
+                    )
+                    areas = _signed_spherical_areas(sphere, faces)
+                    if np.median(areas) < 0.0:
+                        sphere = -sphere
+                        areas = -areas
+                    if np.any(areas <= 0.0):
+                        orientation_rejections += 1
+                        continue
+                    area_error = abs(float(areas.sum()) - 4.0 * np.pi)
+                    if area_error > 1e-6 * 4.0 * np.pi:
+                        coverage_rejections += 1
+                        continue
+                    score = float(np.quantile(areas, 0.001))
+                    if best is None or score > best[0]:
+                        best = (score, sphere, attempt, fixed_fraction)
+                    break
+                except (RuntimeError, ValueError) as error:
+                    errors.append(str(error))
+        return best
+
+    best = search(_FLASH_FIXED_FRACTIONS)
     if best is None:
-        detail = errors[-1] if errors else "all candidates contained flipped faces"
+        # Preserve every map accepted by the registered schedule.  These extra
+        # continuation values are a deterministic last resort for otherwise
+        # rejected inputs, rather than new candidates that could silently
+        # replace an already reproducible result.
+        best = search(_FLASH_FALLBACK_FIXED_FRACTIONS)
+    if best is None:
+        detail = (
+            f"orientation rejects={orientation_rejections}, "
+            f"coverage rejects={coverage_rejections}"
+        )
+        if errors:
+            detail += f", last chart error: {errors[-1]}"
         raise RuntimeError(f"FLASH failed all {candidate_count} anchor trials: {detail}")
-    return best[1], best[2]
+    return best[1], best[2], best[3]

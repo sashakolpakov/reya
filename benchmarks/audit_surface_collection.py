@@ -395,6 +395,7 @@ def audit_one(
             "certified": True,
             "seconds": time.perf_counter() - parameterization_started,
             "anchor_attempts": result.anchor_attempts,
+            "flash_fixed_fraction": result.flash_fixed_fraction,
             "minimum_spherical_face_area": result.min_spherical_face_area,
             "sphere_area": result.sphere_area,
             "centering_residual": result.centering.residual,
