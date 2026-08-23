@@ -1,0 +1,448 @@
+# REYA development and benchmark plan
+
+This file is the restart contract for REYA development. Read it before changing
+the uniformizer, registration policy, topology repair, benchmark protocol, or
+branch structure.
+
+The immediate objective is simple:
+
+> Full REYA must complete the assembled benchmark without silently degrading
+> correspondence quality. Certification and fast-kernel experiments remain
+> isolated until the Full REYA baseline is established.
+
+The repository is `/Users/sasha/reya`, separate from `einit`. Do not implement
+REYA work in `/Users/sasha/einit`.
+
+## Branch ownership
+
+Three long-lived branches have deliberately different jobs.
+
+| Branch | Purpose | Algorithm baseline before this document |
+|---|---|---|
+| `main` | Full REYA: production correspondence pipeline and authoritative quality baseline | `58d2746` |
+| `experiment/rivin-certified-v8` | Native binary512/certificate experiment | `c002aa3` |
+| `experiment/rivin-fast-correspondence` | Uncertified C++ fast uniformizer and downstream alignment experiments | `386c56d` |
+
+Rules:
+
+1. Full REYA behavior changes land on `main` first.
+2. Never merge either experiment branch wholesale into `main`.
+3. Shared fixes move by small reviewed commits or cherry-picks, followed by the
+   complete target-branch test stage.
+4. Certification receipts never substitute for correspondence accuracy.
+5. Fast output is explicitly uncertified. It cannot become the default merely
+   because it is fast.
+6. Use separate build directories and caches for every branch. A cache key must
+   bind the executable hash, input hash, solver options, runner hash, and metric
+   policy.
+7. Do not stage unrelated documentation, paper, or benchmark-assembly work when
+   committing a branch-specific algorithm change.
+
+Useful branch checks:
+
+```sh
+cd /Users/sasha/reya
+git branch --show-current
+git branch --verbose --no-abbrev
+git worktree list
+git status --short
+```
+
+If a recorded worktree disappeared after a reboot, run `git worktree prune`
+and recreate it from the branch. Prefer persistent sibling worktrees:
+
+```sh
+git worktree add /Users/sasha/reya-main main
+git worktree add /Users/sasha/reya-certified-v8 experiment/rivin-certified-v8
+```
+
+The original `/Users/sasha/reya` worktree currently carries the fast branch and
+also contains preserved, unrelated dirty documentation/benchmark work. Do not
+delete, reset, or accidentally commit that work.
+
+## Definitions
+
+### Full REYA
+
+Full REYA means the production end-to-end correspondence pipeline on `main`:
+
+1. topology validation and the declared repair policy;
+2. spherical uniformization;
+3. continuous area-charge centering;
+4. global alignment candidate selection;
+5. density-aware correspondence query;
+6. ground-truth evaluation.
+
+The checked-in direct comparison against Crane is
+`docs/_data/tosca_wolf.json`. Its important medians are:
+
+| Pair | Full REYA Euclidean | Full REYA edge-geodesic | PCK@0.10 | Crane Euclidean | Crane edge-geodesic |
+|---|---:|---:|---:|---:|---:|
+| `wolf0 -> wolf1` | 0.01906 | 0.04573 | 0.97330 | 0.10087 | 0.24781 |
+| `wolf0 -> wolf2` | 0.03097 | 0.07766 | 0.91897 | 0.10207 | 0.25140 |
+
+These are the first no-regression targets. They use the same original TOSCA
+meshes, identity ground truth, normalization, evaluator, and machine as Crane.
+
+### Certified-v8 experiment
+
+The certification branch studies the native Rivin/Penner path, exact carriers,
+common refinement, and proof receipts. Its native CTest is self-contained.
+
+Do **not** call the current Python native-registration output “Full REYA.” The
+adapter requests only exported sphere vertices, a certificate, and scale
+factors. It does not consume the authoritative factorized map/common-refinement
+carrier or call native `evaluate`. It then constructs straight endpoint
+triangle charges. A result with `dense_surface_map_certified: false` is a
+vertex/scale-shadow diagnostic, not an authoritative Full REYA correspondence.
+
+The certification branch's older Python registration adapter also expects the
+newer inertia/scoring API that is committed on the fast branch. Until that
+dependency is deliberately resolved on the certification branch, only its
+native build and CTest are release gates.
+
+### Fast experiment
+
+The fast branch runs optimizer plus one direct C++ development and skips fixed
+polish, wide arithmetic, projective conditioning, common refinement, continuous
+density certification, and the v8 sidecar. It must report
+`experimental_fast_uncertified=true`, exactly one development call, and false
+certificate/injectivity/carrier/density flags.
+
+Fast proof metrics can look terrible while correspondence remains useful, but
+the cancellation hypothesis is not universal:
+
+| Pair | Fast `1e-6` Euclidean median | Edge-geodesic median | PCK@0.10 |
+|---|---:|---:|---:|
+| `wolf0 -> wolf1` | 0.04012 | 0.09894 | 0.89042 |
+| `wolf0 -> wolf2` | 0.24560 | 0.69487 | 0.02141 |
+| `centaur0 -> centaur1` | 0.08457 | 0.19212 | 0.57547 |
+
+Therefore fast REYA remains an experiment until the complete benchmark matrix
+shows acceptable quality.
+
+## Dataset inventory and topology strata
+
+The assembled Surface Correspondence Benchmark contains 551 meshes:
+
+| Stratum | Meshes | Collection |
+|---|---:|---|
+| clean, closed genus zero | 357 | 341 SHREC07 + 16 TOSCA |
+| positive genus requiring compression discs | 59 | SHREC07 |
+| disconnected/nonmanifold vertex-link surgery | 71 | SCAPE |
+| boundary surgery | 64 | TOSCA |
+
+The expected extracted data root is:
+
+```text
+/tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data
+```
+
+Because `/tmp` is not durable, reacquire the data using `docs/reproduce.rst` if
+that path is missing. Do not silently substitute another dataset revision.
+
+The broad topology audit and acquisition helpers currently exist as preserved
+benchmark-assembly work in the dirty `/Users/sasha/reya` worktree, not in clean
+`main`. The first benchmark-infrastructure commit must deliberately review and
+land these files on `main`:
+
+```text
+benchmarks/audit_surface_collection.py
+benchmarks/data_catalog.json
+benchmarks/fetch_benchmarks.py
+benchmarks/make_manifest.py
+benchmarks/prepare_hf_mirror.py
+tests/test_benchmark_acquisition.py
+tests/test_surface_collection_audit.py
+```
+
+After they are on `main`, regenerate rather than trust a stale `/tmp` receipt:
+
+```sh
+python3 benchmarks/audit_surface_collection.py \
+  /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data \
+  --topology-only --workers 8 \
+  --output /tmp/reya-broad-topology.json \
+  --strata-directory /tmp/reya-strata
+```
+
+Expected counts are exactly 357, 59, 71, and 64 as listed above. Any mismatch is
+a dataset/protocol failure and stops testing.
+
+## Dedicated correspondence smoke panel
+
+The former prose-only “38-mesh smoke set” is not a reproducible benchmark: it
+has no manifest, hashes, command, or receipt. Replace it with a committed,
+hash-pinned smoke manifest.
+
+The minimum correspondence panel is:
+
+| Stratum | Pair | Ground truth | Reason |
+|---|---|---|---|
+| clean genus zero | TOSCA `wolf0 -> wolf1` | dense identity, 4,344 vertices | direct Crane baseline |
+| clean genus zero hard alignment | TOSCA `wolf0 -> wolf2` | dense identity, 4,344 vertices | catches the known fast/native-shadow failure |
+| positive genus | SHREC07 `5 -> 6` | official query, 36 manual landmarks | lowest-ID genus-one source with an official outgoing query |
+| vertex-link defect | SCAPE `mesh000 -> mesh001` | dense compatible numbering | deterministic first SCAPE pair; both have one bad vertex link |
+| boundary repair | TOSCA `cat0 -> cat1` | dense compatible numbering | exercises a repair class distinct from SCAPE surgery |
+
+The manifest must record collection, paths, SHA256 values, topology facts,
+repair policy, ground-truth policy, and expected population. SHREC smoke must
+validate that `5 -> 6` appears in the pinned official query; never invent dense
+identity ground truth for SHREC.
+
+## Testing stages
+
+Do not skip stages. Stop at the first failed stage, preserve its receipt, and
+fix or classify it before broadening the run.
+
+### Stage 0: repository and environment
+
+```sh
+git status --short
+git branch --show-current
+git rev-parse HEAD
+python3 --version
+cmake --version
+```
+
+Create an isolated Python environment when needed:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[test]'
+```
+
+Record OS, architecture, compiler, Python, NumPy, SciPy, executable SHA256, and
+dataset SHA256 in every aggregate result.
+
+### Stage 1: branch-local unit and native tests
+
+Main / Full REYA:
+
+```sh
+cd /Users/sasha/reya-main
+.venv/bin/python -m pytest -q
+```
+
+Expected current baseline: 27 tests pass.
+
+Certified-v8:
+
+```sh
+cd /Users/sasha/reya-certified-v8
+cmake -S native -B /tmp/reya-certified-build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/reya-certified-build -j4
+ctest --test-dir /tmp/reya-certified-build --output-on-failure
+```
+
+Fast:
+
+```sh
+cd /Users/sasha/reya
+cmake -S native -B /tmp/reya-fast-build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/reya-fast-build -j4
+ctest --test-dir /tmp/reya-fast-build --output-on-failure
+.venv/bin/python -m pytest -q tests/test_inertia.py
+```
+
+Expected current baselines: certified CTest 1/1; fast CTest 1/1 and ten committed
+inertia tests.
+
+### Stage 2: topology-policy smoke
+
+For every smoke endpoint, verify before uniformization:
+
+- exact input SHA256;
+- connected components and orientability;
+- boundary edges/components;
+- nonmanifold edges and vertex links;
+- inferred genus when defined;
+- declared repair operations;
+- preservation of original vertex indices after repair.
+
+The raw-input and repaired-input receipts are separate. Never report a repaired
+mesh as though its original topology was genus zero.
+
+### Stage 3: Full REYA correspondence smoke on `main`
+
+This is the primary gate. Run the committed five-pair manifest with no
+experimental fast or certification flags.
+
+For every pair record:
+
+- pipeline completion/rejection and exact stage;
+- source and target uniformization times;
+- registration time and peak memory;
+- mean, median, p75, p90, p95, and p99 normalized Euclidean error;
+- mean/median edge-geodesic error;
+- PCK@0.05 and PCK@0.10;
+- exact-vertex fraction where meaningful;
+- selected alignment candidate, candidate margin, and all candidate scores;
+- topology repair counts;
+- orientation, injectivity, and coverage diagnostics.
+
+Initial no-regression gates for the two direct wolf pairs:
+
+- `wolf0 -> wolf1`: Euclidean median <= 0.025 and PCK@0.10 >= 0.95;
+- `wolf0 -> wolf2`: Euclidean median <= 0.040 and PCK@0.10 >= 0.88.
+
+These allow normal implementation noise while catching the observed 0.246
+failure. Do not weaken these gates to accommodate an experimental map.
+
+For SHREC and SCAPE, establish the first committed Full REYA baseline from the
+smoke run, inspect correspondence plots and error tails, then freeze explicit
+numeric gates before starting the full suite.
+
+### Stage 4: direct Crane comparison
+
+Use the authors' unmodified `SphereMap` and `Register` binaries and the same
+mesh files, ground truth, normalization, and evaluator.
+
+Crane is directly comparable on raw closed genus-zero inputs. For positive
+genus, boundary, or vertex-link defects, report raw rejection as such. A run in
+which REYA first repairs the mesh for Crane is an **assisted Crane** baseline and
+must be labeled separately; it is not the raw method.
+
+Required direct rows initially are `wolf0 -> wolf1` and `wolf0 -> wolf2` at the
+checked grid resolution 128. Preserve stdout, executable hashes, and separate
+parameterization/registration timing.
+
+### Stage 5: certified-v8 smoke
+
+First fix the registration boundary: request the factorized map, parse the
+authoritative carrier, and evaluate the same triangle-interior charge and query
+points through native `evaluate`. Add a regression that fails if the runner
+falls back to exported vertex triangles or emits
+`dense_surface_map_certified: false` for a claimed authoritative run.
+
+Also make the certification branch's Python scoring dependency self-contained
+and add a single-official-pair filter to the SHREC adapter.
+
+Only after those fixes should the certified branch run the five smoke pairs.
+Compare its final correspondences to Full REYA; proof receipts are secondary to
+the same quality metrics.
+
+### Stage 6: fast smoke and tolerance matrix
+
+Run `1e-6`, `1e-5`, and `1e-4` only on the smoke panel. Select a tolerance from
+correspondence quality and runtime, not seam residual alone.
+
+Every row must confirm explicit uncertified mode, one development call, finite
+unit vertices, and false certificate flags. Preserve reversed/collapsed counts
+as diagnostics but do not mistake them for final correspondence quality.
+
+Fast cannot advance if either wolf pair violates the Full REYA-relative quality
+budget. The current `wolf0 -> wolf2` result fails by a wide margin.
+
+### Stage 7: modern baselines
+
+Published numbers are context, not a head-to-head comparison. The closest
+modern TOSCA result uses remeshed TOSCA_r, different pairs, and mean Princeton
+geodesic error. Do not compare it as though it used the original wolf protocol.
+
+The fair order is:
+
+1. exact-input DiffuMatch outputs scored by the REYA evaluator;
+2. ZoomOut and BCICP with a declared identical initializer;
+3. BeCoS full-to-full for the broad mixed-topology benchmark;
+4. appropriate nonmanifold/partial baselines for defect strata.
+
+Until those runs exist, the only direct local baseline is Crane. Do not claim
+state of the art.
+
+### Stage 8: stratum sweeps
+
+After all smoke rows pass, run Full REYA by topology stratum in this order:
+
+1. clean closed genus zero;
+2. positive genus with compression discs;
+3. boundary surgery;
+4. vertex-link/nonmanifold surgery.
+
+Use deterministic waves, checkpoints, and a hard per-mesh timeout. Stop at a
+timeout, process failure, schema failure, nonfinite output, or the second
+repetition of the same `(collection, family, status, failure_stage)` signature.
+At most one wave may be beyond the stop decision.
+
+Do not average rejected or timed-out inputs into successful accuracy rows.
+Report success fraction over the entire declared population.
+
+### Stage 9: full benchmark
+
+The complete target is:
+
+- 551 topology/uniformization inputs;
+- 71 dense TOSCA reference-to-pose pairs;
+- 70 dense SCAPE reference-to-pose pairs;
+- 218 official sparse SHREC directed queries;
+- 359 correspondence pairs total.
+
+Only ten official SHREC queries touch a positive-genus endpoint. Uniformizer
+coverage therefore includes all 59 positive-genus meshes, while correspondence
+accuracy is limited to available official ground truth. State that limitation
+explicitly.
+
+Final acceptance requires:
+
+- every intended input represented exactly once;
+- no missing schema fields or nonfinite values;
+- source hashes matching the manifest;
+- deterministic checkpoint recovery;
+- all failures and timeouts included in the denominator;
+- per-stratum and per-family quality tables;
+- Full REYA wolf no-regression gates still passing;
+- exact commands, branch SHA, executable SHA, dataset SHA, runtime, and memory;
+- before/after hash equality for every frozen executable.
+
+Only after Full REYA passes the full suite may certification or fast-path
+changes be considered for `main`.
+
+## Artifact and cache policy
+
+Never reuse anonymous files such as `result.json`. Use names containing branch,
+Git SHA, method, dataset slice, and policy, for example:
+
+```text
+results/full-reya-58d2746-smoke.json
+results/cert-v8-c002aa3-smoke.json
+results/fast-386c56d-tol1e-6-smoke.json
+```
+
+Each aggregate JSON must carry its run contract and each checkpoint line must
+carry the run key. A changed executable, runner, option, schema, or dataset hash
+invalidates cache recovery.
+
+Do not commit large generated maps, downloaded datasets, or caches. Commit
+small manifests, schemas, summaries, and scripts needed to reproduce them.
+
+## Known blockers at the time of branch split
+
+1. No committed topology-stratified correspondence smoke manifest exists.
+2. Broad topology/acquisition scripts are preserved but not yet committed on
+   clean `main`.
+3. Certified-v8 Python registration does not consume the authoritative carrier.
+4. Certified-v8's Python runner has an unresolved scoring API dependency.
+5. The SHREC adapter currently forces all 218 queries instead of allowing one
+   validated official pair.
+6. Fast `wolf0 -> wolf2` correspondence is unacceptable; all 24 signed-axis
+   candidates do not fix selection or reach Crane quality.
+7. ZoomOut, BCICP, DiffuMatch, and BeCoS have no exact-protocol local receipts.
+
+Resolve these in order. Do not restart wide-carrier redesign or optimize proof
+latency before Full REYA smoke and full-set correspondence quality are secured.
+
+## Session restart checklist
+
+At the start of a new session:
+
+1. `cd /Users/sasha/reya` and read this file completely.
+2. Inspect branches, worktrees, and dirty files; do not reset them.
+3. Recreate missing persistent worktrees for `main` and certification.
+4. Verify the algorithm baseline commits listed above remain ancestors of their
+   branches.
+5. Run Stage 1 on the branch being changed.
+6. Confirm or reacquire the dataset and regenerate the topology receipt.
+7. Resume at the first incomplete stage, preserving all prior valid receipts.
+
+The next concrete task is to codify the five-pair smoke manifest and shared
+Full REYA benchmark runner on `main`, then run Stage 3 before any full sweep.
