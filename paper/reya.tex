@@ -46,7 +46,12 @@ and $4.2\times$. The corresponding sphere-only and smooth-transfer ablations
 are reported and are weaker on the harder pair. On a controlled
 residual-rotation benchmark, the moment stage is $52.8\times$ faster at grid
 resolution 128 and $244.9\times$ faster at 256. These results support a narrow
-TOSCA-wolf claim, not a general state-of-the-art claim.
+TOSCA-wolf claim, not a general state-of-the-art claim. A separate hash-pinned
+five-pair smoke manifest completes both wolf rows and passes their registered
+quality gates, but rejects SHREC, SCAPE, and cat at the first unsupported or
+invalid stage. Its overall receipt is 2/5 with \texttt{passed=false}; it
+therefore validates benchmark plumbing and fail-closed behavior, not broad
+dataset coverage.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -92,7 +97,11 @@ Our contributions are:
   \item a public, hash-checked full-shape experiment separating density-aware
   vertex correspondence, sphere-only lookup, and smooth surface transfer; and
   \item a seven-family high-resolution TOSCA scope audit that reports rejected
-  maps instead of scoring invalid correspondences.
+  maps instead of scoring invalid correspondences; and
+  \item a hash-pinned five-pair smoke protocol spanning dense-numbered and
+  official-landmark correspondence, with checkpointed stage receipts that
+  report the first rejection instead of assigning an error score to an
+  incomplete run.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -583,6 +592,59 @@ This experiment supports the narrow claim that REYA is better and faster than
 M\"obius Registration on TOSCA wolf, not superiority on other classes, partial
 shapes, remeshings, or current learned systems.
 
+\subsection{Hash-pinned five-pair Full REYA smoke}
+
+We separately assemble a versioned smoke manifest from exact public OFF files.
+It contains two dense-identity TOSCA wolf pairs, the official 36-landmark
+SHREC'07 pair 5--6, the dense-numbered SCAPE pair mesh000--mesh001, and the
+dense-numbered TOSCA cat pair cat0--cat1. The runner rechecks every input hash,
+records topology inspection and repair, times both parameterizations and
+registration separately, checkpoints each completed pair, and evaluates a row
+only after all prerequisite stages succeed. This receipt is distinct from the
+direct M\"obius Registration comparison in Table~\ref{tab:tosca}; it exercises
+the assembled protocol and is not used to revise that comparison.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/full_reya_smoke.pdf}
+\caption{Stage status for the hash-pinned five-pair smoke protocol. Green
+cells are reached and accepted, red marks the first rejection, and gray stages
+are not reached. A rejected pair is never plotted as zero correspondence
+error.}
+\label{fig:full-reya-smoke}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Hash-pinned Full REYA smoke receipt. E and G are median normalized
+Euclidean and edge-graph errors; PCK uses normalized Euclidean error 0.10.
+Dashes denote metrics that were correctly not evaluated.}
+\label{tab:full-reya-smoke}
+\begin{tabular}{lllrrrl}
+\toprule
+pair & supervision & outcome & E & PCK & G & first incomplete stage\\
+\midrule
+wolf0--wolf1 & dense identity & complete & .02008 & .97836 & .04648 & none\\
+wolf0--wolf2 & dense identity & complete & .03974 & .89296 & .09926 & none\\
+SHREC 5--6 & 36 landmarks & rejected & -- & -- & -- & source repair: \texttt{compress\_handles}\\
+SCAPE 000--001 & dense numbering & rejected & -- & -- & -- & source repair: \texttt{normalize\_vertex\_links}\\
+cat0--cat1 & dense numbering & rejected & -- & -- & -- & source FLASH uniformization after caps\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The preregistered wolf gates require median E at most .025 and PCK at least
+.95 for wolf0--wolf1, and median E at most .040 and PCK at least .88 for
+wolf0--wolf2. Both rows pass. SHREC requires handle compression and SCAPE
+requires vertex-link normalization, neither of which the current repair layer
+implements. For cat, both boundary caps are accepted and preserve all original
+vertex identifiers, but the source FLASH solve rejects both its cotangent and
+mean-value initializers. Thus no pair fails a quality gate, but the aggregate
+receipt is still \texttt{passed=false}: only 2/5 pairs complete and three
+correctly fail closed. Figure~\ref{fig:full-reya-smoke} and
+Table~\ref{tab:full-reya-smoke} are a blocker inventory, not evidence of broad
+accuracy.
+
 \subsection{High-resolution TOSCA scope audit}
 
 We next fetch two original poses from each of seven TOSCA families from BeCoS's
@@ -711,8 +773,12 @@ elongation, neck pinching, sampling concentration, and bounded holes. Tests
 still required vary independent remeshing, articulated near-isometries,
 coordinate noise, eigengap, and barycenter stiffness. The high-resolution
 TOSCA audit must first be converted from fail-closed coverage to valid
-correspondence using a bijective backend, then extended to FAUST, SCAPE, SHREC'20, and
-full/partial BeCoS protocols~\cite{bogo2014faust,anguelov2005scape,
+correspondence using a bijective backend. The assembled smoke receipt makes
+the immediate sequence more specific: implement and certify handle compression
+for SHREC, normalize vertex links for SCAPE, and replace or repair the failing
+cat uniformization before interpreting any correspondence metrics for those
+rows. The resulting valid protocol can then be extended to FAUST, broader
+SCAPE, SHREC'20, and full/partial BeCoS protocols~\cite{bogo2014faust,anguelov2005scape,
 bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
 unsupervised functional-map method, and a current deformation-based
@@ -743,7 +809,12 @@ globally injective by construction. The very small positive spherical faces on
 TOSCA wolf and the fourteen rejected high-resolution maps make this numerical
 limitation visible. The explicit completion adapter changes the domain and is
 appropriate only when its recorded boundary-size policy is scientifically
-defensible.
+defensible. In the current five-pair runner, capping is the only implemented
+topology repair: handle compression and vertex-link normalization are declared
+but unsupported. Moreover, successful topology repair is not sufficient---the
+cat row accepts both caps while FLASH still rejects the source spherical map.
+The 2/5 aggregate receipt therefore measures executable coverage, not expected
+accuracy on the three rejected strata.
 
 \section{Conclusion}
 
@@ -756,10 +827,13 @@ accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
 shows where that result stops: sphere-only and smooth transfer can be worse,
 and a seven-family high-resolution audit is rejected at the parameterization
-gate, while controlled deformations expose failures after that gate. Broader
-valid datasets and current baselines remain open. This separation of
-theorem, certificate, pointwise gain, and limitation is the basis for the next
-evaluation campaign.
+gate, while controlled deformations expose failures after that gate. The new
+hash-pinned smoke protocol makes that boundary executable: both wolf rows pass
+their registered gates, while unsupported SHREC and SCAPE repairs and a failed
+cat uniformization leave the honest aggregate at 2/5 and
+\texttt{passed=false}. Broader valid datasets and current baselines remain
+open. This separation of theorem, certificate, pointwise gain, and limitation
+is the basis for the next evaluation campaign.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -35,6 +35,9 @@ non-rigid spherical correspondence.
    * - Complete-shape result
      - Density-aware pointwise map and smooth transfer
      - ``benchmark_tosca_wolf.py`` and ``tosca_wolf.json``
+   * - Broad production smoke protocol
+     - Hash-pinned preprocessing, uniformization, registration, and gated evaluation
+     - ``benchmark_full_reya.py`` and ``full_reya_smoke_v1.json``
 
 The PDF may be built with ``latexmk`` as shown on the reproduction page. Tables
 whose complete benchmark data are not yet available remain visibly marked as

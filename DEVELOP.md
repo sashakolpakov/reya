@@ -141,10 +141,8 @@ The expected extracted data root is:
 Because `/tmp` is not durable, reacquire the data using `docs/reproduce.rst` if
 that path is missing. Do not silently substitute another dataset revision.
 
-The broad topology audit and acquisition helpers currently exist as preserved
-benchmark-assembly work in the dirty `/Users/sasha/reya` worktree, not in clean
-`main`. The first benchmark-infrastructure commit must deliberately review and
-land these files on `main`:
+The acquisition catalog, safe fetcher, broad topology audit, manifest helper,
+mirror helper, and their tests are now committed benchmark infrastructure:
 
 ```text
 benchmarks/audit_surface_collection.py
@@ -156,7 +154,7 @@ tests/test_benchmark_acquisition.py
 tests/test_surface_collection_audit.py
 ```
 
-After they are on `main`, regenerate rather than trust a stale `/tmp` receipt:
+Regenerate rather than trust a stale `/tmp` receipt:
 
 ```sh
 python3 benchmarks/audit_surface_collection.py \
@@ -171,9 +169,13 @@ a dataset/protocol failure and stops testing.
 
 ## Dedicated correspondence smoke panel
 
-The former prose-only “38-mesh smoke set” is not a reproducible benchmark: it
-has no manifest, hashes, command, or receipt. Replace it with a committed,
-hash-pinned smoke manifest.
+The former prose-only “38-mesh smoke set” has been replaced by
+`benchmarks/manifests/full_reya_smoke_v1.json` and
+`benchmarks/benchmark_full_reya.py`. The manifest pins the dataset archive,
+nine meshes, three protocol assets, topology facts, repair policy, ground-truth
+policy, and expected populations. The runner verifies every hash again when it
+loads an asset, binds checkpoints to its complete run contract, and writes
+rejections into the aggregate rather than dropping them.
 
 The minimum correspondence panel is:
 
@@ -185,10 +187,23 @@ The minimum correspondence panel is:
 | vertex-link defect | SCAPE `mesh000 -> mesh001` | dense compatible numbering | deterministic first SCAPE pair; both have one bad vertex link |
 | boundary repair | TOSCA `cat0 -> cat1` | dense compatible numbering | exercises a repair class distinct from SCAPE surgery |
 
-The manifest must record collection, paths, SHA256 values, topology facts,
-repair policy, ground-truth policy, and expected population. SHREC smoke must
-validate that `5 -> 6` appears in the pinned official query; never invent dense
-identity ground truth for SHREC.
+SHREC smoke validates that `5 -> 6` appears exactly once in the pinned official
+query and uses its 36 landmark rows; never invent dense identity ground truth
+for SHREC.
+
+The current Stage 3 receipt is deliberately a failing aggregate: two pairs
+complete, three pairs reject, and `summary.passed` is `false`.
+
+| Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | First failure |
+|---|---|---:|---:|---:|---|
+| `wolf0 -> wolf1` | completed; gates pass | 0.0200826606 | 0.978360958 | 0.0464761 | -- |
+| `wolf0 -> wolf2` | completed; gates pass | 0.0397420935 | 0.892955801 | 0.0992622 | -- |
+| SHREC07 `5 -> 6` | rejected | -- | -- | -- | source topology repair: `compress_handles` unsupported |
+| SCAPE `mesh000 -> mesh001` | rejected | -- | -- | -- | source topology repair: `normalize_vertex_links` unsupported |
+| TOSCA `cat0 -> cat1` | rejected | -- | -- | -- | source FLASH uniformization after both boundary caps succeed |
+
+Both cat endpoints preserve all original vertex IDs during capping. Repaired or
+rejected inputs do not contribute zero errors to the completed-pair metrics.
 
 ## Testing stages
 
@@ -224,7 +239,8 @@ cd /Users/sasha/reya-main
 .venv/bin/python -m pytest -q
 ```
 
-Expected current baseline: 27 tests pass.
+Expected current baseline after landing the benchmark infrastructure, smoke
+runner, and checked-result manifest: 50 tests pass.
 
 Certified-v8:
 
@@ -268,6 +284,17 @@ mesh as though its original topology was genus zero.
 This is the primary gate. Run the committed five-pair manifest with no
 experimental fast or certification flags.
 
+```sh
+python3 benchmarks/benchmark_full_reya.py \
+  /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+  --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+  --output /tmp/full-reya-smoke-v1.json
+```
+
+The current implementation exits nonzero after writing the complete receipt
+because three declared pairs reject. That is the expected honest gate result,
+not a runner crash or permission to omit those rows.
+
 For every pair record:
 
 - pipeline completion/rejection and exact stage;
@@ -289,9 +316,9 @@ Initial no-regression gates for the two direct wolf pairs:
 These allow normal implementation noise while catching the observed 0.246
 failure. Do not weaken these gates to accommodate an experimental map.
 
-For SHREC and SCAPE, establish the first committed Full REYA baseline from the
-smoke run, inspect correspondence plots and error tails, then freeze explicit
-numeric gates before starting the full suite.
+After the required SHREC and SCAPE topology repairs are implemented, establish
+their first committed Full REYA baselines, inspect correspondence plots and
+error tails, then freeze explicit numeric gates before starting the full suite.
 
 ### Stage 4: direct Crane comparison
 
@@ -415,21 +442,33 @@ invalidates cache recovery.
 Do not commit large generated maps, downloaded datasets, or caches. Commit
 small manifests, schemas, summaries, and scripts needed to reproduce them.
 
-## Known blockers at the time of branch split
+## Current blockers
 
-1. No committed topology-stratified correspondence smoke manifest exists.
-2. Broad topology/acquisition scripts are preserved but not yet committed on
-   clean `main`.
-3. Certified-v8 Python registration does not consume the authoritative carrier.
-4. Certified-v8's Python runner has an unresolved scoring API dependency.
-5. The SHREC adapter currently forces all 218 queries instead of allowing one
-   validated official pair.
+1. Full REYA does not implement the manifest's deterministic
+   `compress_handles` operation, so SHREC07 `5 -> 6` rejects at source topology
+   repair.
+2. Full REYA does not implement `normalize_vertex_links`, so SCAPE
+   `mesh000 -> mesh001` rejects at source topology repair.
+3. Boundary capping succeeds for both cat endpoints and preserves original
+   vertex IDs, but FLASH rejects the capped `cat0` source with both cotangent
+   and mean-value initializers.
+4. Certified-v8 Python registration does not consume the authoritative carrier.
+5. Certified-v8's Python runner has an unresolved scoring API dependency.
 6. Fast `wolf0 -> wolf2` correspondence is unacceptable; all 24 signed-axis
    candidates do not fix selection or reach Crane quality.
 7. ZoomOut, BCICP, DiffuMatch, and BeCoS have no exact-protocol local receipts.
 
 Resolve these in order. Do not restart wide-carrier redesign or optimize proof
 latency before Full REYA smoke and full-set correspondence quality are secured.
+
+## Three-iteration development discipline
+
+Do not spend more than three inspect/change/verify iterations on one task or
+failure signature in a session. At the third unsuccessful iteration, preserve
+the command and receipt, classify the remaining blocker, update this restart
+contract, and move to the next independent task. A new iteration budget starts
+only when new evidence changes the failure signature; repeating a parameter
+sweep or cosmetic variant does not reset it.
 
 ## Session restart checklist
 
@@ -444,5 +483,7 @@ At the start of a new session:
 6. Confirm or reacquire the dataset and regenerate the topology receipt.
 7. Resume at the first incomplete stage, preserving all prior valid receipts.
 
-The next concrete task is to codify the five-pair smoke manifest and shared
-Full REYA benchmark runner on `main`, then run Stage 3 before any full sweep.
+The next concrete tasks are the two missing topology operations
+(`compress_handles`, then `normalize_vertex_links`) and a bounded diagnosis of
+the capped-cat FLASH failure. Re-run the five-pair Stage 3 gate after each
+landed fix; do not begin a full stratum sweep until all five rows complete.

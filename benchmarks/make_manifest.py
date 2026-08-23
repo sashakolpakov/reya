@@ -17,6 +17,10 @@ COMMANDS = {
     "core_scaling.json": "python benchmarks/benchmark_core.py",
     "crane_same_machine.json": "python benchmarks/benchmark_crane.py --crane-bin <path>",
     "failure_surface.json": "python benchmarks/benchmark_failure_surface.py",
+    "full_reya_smoke_v1.json": (
+        "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> "
+        "--checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json"
+    ),
     "robustness.json": "python benchmarks/benchmark_robustness.py",
     "tosca_scope_audit.json": "python benchmarks/audit_tosca_off.py <data directory>",
     "tosca_wolf.json": "python benchmarks/benchmark_tosca_wolf.py <data directory>",

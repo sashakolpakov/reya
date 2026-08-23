@@ -6,6 +6,8 @@ High-level registration
 
 .. autofunction:: reya.register_nonrigid
 
+.. autofunction:: reya.register_parameterizations
+
 .. autoclass:: reya.RegistrationResult
    :members:
 

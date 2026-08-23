@@ -14,6 +14,19 @@ each source vertex, and a smooth target-surface location represented by a face
 and barycentric coordinates. Matching vertex counts or connectivity are not
 required by the algorithm.
 
+Benchmark preprocessing boundary
+--------------------------------
+
+The hash-pinned Full REYA smoke runner may receive raw benchmark meshes outside
+that core domain, but it does not silently relax the domain contract. Its
+manifest declares the exact preprocessing operation required for each stratum,
+records topology before and after any operation, and preserves original vertex
+IDs needed by ground truth. On current main, only ``cap_boundaries`` is
+implemented. ``compress_handles`` and ``normalize_vertex_links`` fail closed as
+unsupported operations. A successful cap is only a topology transition, not a
+parameterization certificate: the high-resolution cat pair caps both endpoints
+and still stops when source FLASH uniformization fails.
+
 Algorithm
 ---------
 

@@ -39,6 +39,38 @@ surface is::
 This produces 124 parameterization runs and 60 correspondence runs. The JSON
 defines every metric and records the first rejecting gate.
 
+Hash-pinned Full REYA smoke panel
+---------------------------------
+
+Acquire and hash-check the public surface-correspondence archive. Downloads,
+extracted data, and acquisition provenance remain outside the repository::
+
+   .venv/bin/python benchmarks/fetch_benchmarks.py \
+       /tmp/reya-benchmarks surface-correspondence
+
+Verify all mesh and protocol-asset hashes in the five-pair manifest before
+running any solver::
+
+   .venv/bin/python benchmarks/benchmark_full_reya.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+       --verify-only \
+       --output /tmp/full-reya-smoke-verification.json
+
+Run the complete panel with resumable, checksummed JSON-lines checkpoints::
+
+   .venv/bin/python benchmarks/benchmark_full_reya.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+       --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+       --output docs/_data/full_reya_smoke_v1.json
+
+At the current implementation state, the full command intentionally exits
+nonzero *after* writing a valid aggregate receipt: two wolf pairs complete and
+pass their quality gates, while three pairs are rejected at recorded stages.
+That exit status is a failed Stage 3 gate, not a corrupt or missing result.
+Delete or choose a new checkpoint only when changing the run contract; the
+runner refuses records whose run key, pair identity, checksum, or finite-value
+contract does not match.
+
 Public TOSCA wolf benchmark
 ---------------------------
 

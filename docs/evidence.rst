@@ -4,6 +4,38 @@ Measured evidence
 All plots and tables on this page are generated from JSON files in ``docs/_data``.
 Run ``python benchmarks/make_docs_assets.py`` to regenerate them.
 
+Hash-pinned five-pair Full REYA smoke
+-------------------------------------
+
+The broad smoke runner binds its manifest, every selected input mesh and
+ground-truth asset, the transitive algorithm source tree, and the runtime
+versions into one run key. It then runs the production Python correspondence
+pipeline on five predeclared pairs spanning clean, positive-genus,
+vertex-link-defect, and boundary-repair strata. Rejected pairs remain explicit
+rejections; they are never converted to zero-valued measurements.
+
+.. image:: _static/full_reya_smoke.svg
+   :alt: Reached, passed, failed, and not-reached stages in the five-pair Full REYA smoke panel
+   :width: 100%
+
+.. include:: generated/full_reya_smoke_status_table.rst
+
+The checked receipt reports 2 completed and 3 rejected pairs, so the aggregate
+Stage 3 result is ``passed=false``. TOSCA wolf0--wolf1 has normalized Euclidean
+median 0.0200826606, PCK@.10 0.978360958, and edge-geodesic median 0.0464761.
+The harder wolf0--wolf2 pair has 0.0397420935, 0.892955801, and 0.0992622,
+respectively. Both meet their pair-specific Euclidean-median and PCK gates.
+
+.. include:: generated/full_reya_smoke_wolf_table.rst
+
+SHREC07 5--6 stops at source topology repair because ``compress_handles`` is
+declared by the protocol but not implemented. SCAPE mesh000--mesh001 stops at
+the analogous ``normalize_vertex_links`` repair. For TOSCA cat0--cat1, the
+registered boundary adapter caps both endpoints while preserving all original
+vertex IDs; source FLASH uniformization then rejects both its cotangent and
+mean-value initializers. These failures identify the next implementation work
+without weakening the core closed-genus-zero contract.
+
 Complete TOSCA wolf correspondence
 ----------------------------------
 
@@ -222,6 +254,10 @@ Evidence ledger
      - ``tosca_wolf.json``
      - Two-pair pass
      - Globally bijective backend, then remaining classes
+   * - Hash-pinned Full REYA production smoke panel
+     - ``full_reya_smoke_v1.json``
+     - 2 completed; 3 rejected; aggregate fail
+     - Handle compression, vertex-link normalization, and robust cat uniformization
    * - High-resolution TOSCA input scope
      - ``tosca_scope_audit.json``
      - Seven-family fail-closed audit

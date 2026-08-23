@@ -428,6 +428,179 @@ def tosca_scope_assets() -> None:
     )
 
 
+def full_reya_smoke_assets() -> None:
+    """Render the fail-closed five-pair smoke receipt without hiding rejections."""
+
+    source = "full_reya_smoke_v1.json"
+    payload, digest = load(source)
+    records = payload["records"]
+    pair_labels = {
+        "tosca-wolf0-to-wolf1": "wolf0->wolf1",
+        "tosca-wolf0-to-wolf2": "wolf0->wolf2",
+        "shrec07-5-to-6": "SHREC 5->6",
+        "scape-mesh000-to-mesh001": "SCAPE 000->001",
+        "tosca-cat0-to-cat1": "cat0->cat1",
+    }
+
+    status_rows = []
+    wolf_rows = []
+    for record in records:
+        label = pair_labels[record["pair_id"]]
+        if record["status"] == "completed":
+            method = record["methods"]["full_reya_density_vertex"]
+            euclidean = method["normalized_euclidean"]
+            edge = method["normalized_edge_geodesic"]
+            failure = "none"
+            status_rows.append(
+                [
+                    label,
+                    record["panel_stratum"],
+                    "completed",
+                    f'{euclidean["median"]:.4f}',
+                    f'{euclidean["pck_0.10"]:.4f}',
+                    f'{edge["median"]:.4f}',
+                    failure,
+                ]
+            )
+            checks = {
+                check["metric"]: check for check in record["quality_gates"]["checks"]
+            }
+            if {
+                "normalized_euclidean_median_max",
+                "pck_0.10_min",
+            } <= checks.keys():
+                median_gate = checks["normalized_euclidean_median_max"]
+                pck_gate = checks["pck_0.10_min"]
+                wolf_rows.append(
+                    [
+                        label,
+                        f'{median_gate["observed"]:.6f}',
+                        f'<= {median_gate["threshold"]:.3f}',
+                        f'{pck_gate["observed"]:.6f}',
+                        f'>= {pck_gate["threshold"]:.2f}',
+                        f'{edge["median"]:.6f}',
+                        "pass" if record["quality_gates"]["passed"] else "fail",
+                    ]
+                )
+        else:
+            repair = record.get("failure", {}).get("unsupported_repair")
+            failure = record["failure_stage"].replace("_", " ")
+            if repair:
+                failure += f" ({repair} unsupported)"
+            elif record["failure_stage"] == "source_uniformization":
+                failure += " (FLASH rejected both initializers)"
+            status_rows.append(
+                [
+                    label,
+                    record["panel_stratum"],
+                    "rejected",
+                    "--",
+                    "--",
+                    "--",
+                    failure,
+                ]
+            )
+
+    (GENERATED / "full_reya_smoke_status_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "panel stratum",
+                "outcome",
+                "E median",
+                "PCK@.10",
+                "edge median",
+                "first failed stage",
+            ],
+            status_rows,
+            source,
+            digest,
+        )
+    )
+    (GENERATED / "full_reya_smoke_wolf_table.rst").write_text(
+        table(
+            ["pair", "E median", "E gate", "PCK@.10", "PCK gate", "edge median", "result"],
+            wolf_rows,
+            source,
+            digest,
+        )
+    )
+
+    stages = (
+        "topology repair",
+        "source map",
+        "target map",
+        "alignment",
+        "evaluation",
+        "quality gates",
+    )
+    failed_stage = {
+        "source_topology_repair": 0,
+        "target_topology_repair": 0,
+        "source_uniformization": 1,
+        "target_uniformization": 2,
+        "registration": 3,
+        "evaluation": 4,
+        "quality_gates": 5,
+    }
+    phase = np.zeros((len(records), len(stages)), dtype=int)
+    for row, record in enumerate(records):
+        if record["status"] == "completed":
+            phase[row, :] = 2
+            if not record["quality_gates"]["passed"]:
+                phase[row, -1] = 1
+        else:
+            column = failed_stage[record["failure_stage"]]
+            phase[row, :column] = 2
+            phase[row, column] = 1
+
+    figure, axes = plt.subplots(1, 2, figsize=(11.2, 4.4), gridspec_kw={"width_ratios": (1.7, 1.0)})
+    axes[0].imshow(
+        phase,
+        cmap=matplotlib.colors.ListedColormap(["#d9dde2", "#a65353", "#1e7a5c"]),
+        aspect="auto",
+        vmin=0,
+        vmax=2,
+    )
+    axes[0].set_xticks(range(len(stages)), stages, rotation=35, ha="right")
+    axes[0].set_yticks(
+        range(len(records)), [pair_labels[record["pair_id"]] for record in records]
+    )
+    axes[0].set_title("Stage reached: pass, first rejection, not reached")
+    axes[0].tick_params(length=0)
+
+    wolf_records = [
+        record
+        for record in records
+        if record["status"] == "completed"
+        and record.get("quality_gates", {}).get("checks")
+    ]
+    x = np.arange(len(wolf_records), dtype=float)
+    width = 0.34
+    median_ratios = []
+    pck_ratios = []
+    for record in wolf_records:
+        checks = {
+            check["metric"]: check for check in record["quality_gates"]["checks"]
+        }
+        median_gate = checks["normalized_euclidean_median_max"]
+        pck_gate = checks["pck_0.10_min"]
+        median_ratios.append(median_gate["observed"] / median_gate["threshold"])
+        pck_ratios.append(pck_gate["threshold"] / pck_gate["observed"])
+    axes[1].bar(x - width / 2, median_ratios, width, label="E median / maximum", color="#325d88")
+    axes[1].bar(x + width / 2, pck_ratios, width, label="PCK minimum / observed", color="#1e7a5c")
+    axes[1].axhline(1.0, linestyle="--", linewidth=1.2, color="#a65353", label="gate boundary")
+    axes[1].set_xticks(
+        x, [pair_labels[record["pair_id"]] for record in wolf_records], rotation=15
+    )
+    axes[1].set_ylim(0.0, 1.08)
+    axes[1].set_ylabel("gate utilization (<= 1 passes)")
+    axes[1].set_title("Passing wolf quality gates")
+    axes[1].grid(True, axis="y", alpha=0.25)
+    axes[1].legend(frameon=False, fontsize=8)
+    save_figure(figure, "full_reya_smoke.svg")
+
+
 def failure_surface_assets() -> None:
     payload, digest = load("failure_surface.json")
     parameterization = payload["parameterization_records"]
@@ -588,6 +761,7 @@ def main() -> None:
     robustness_assets()
     tosca_assets()
     tosca_scope_assets()
+    full_reya_smoke_assets()
     failure_surface_assets()
     print("generated Sphinx tables and SVG figures from docs/_data")
 

@@ -42,7 +42,34 @@ predicted quantities `epsilon/(kappa*gamma)` and candidate margin `rho`.
 Pass condition: empirical errors track the predicted conditioning; failures are
 flagged by diagnostics before catastrophic correspondence.
 
-## 3. Established complete-shape benchmarks
+## 3. Hash-pinned Full REYA smoke gate
+
+Status: acquisition, the 551-mesh topology audit, the five-pair manifest, and
+the checkpointed Full REYA runner are checked in. The manifest binds the
+archive, every mesh and protocol asset, topology/repair facts, ground-truth
+policy, and expected populations. The runner rehashes inputs when loading them,
+retains rejected rows, and binds checkpoint recovery to the complete run
+contract.
+
+The current full-panel receipt has two completed pairs, three rejected pairs,
+no wolf quality-gate failures, and overall `passed: false`:
+
+| Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Blocker |
+|---|---|---:|---:|---:|---|
+| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.0200826606 | 0.978360958 | 0.0464761 | -- |
+| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.0397420935 | 0.892955801 | 0.0992622 | -- |
+| SHREC07 `5 -> 6` | rejected | -- | -- | -- | source `compress_handles` unsupported |
+| SCAPE `mesh000 -> mesh001` | rejected | -- | -- | -- | source `normalize_vertex_links` unsupported |
+| TOSCA `cat0 -> cat1` | rejected | -- | -- | -- | source FLASH uniformization after successful caps |
+
+The cat repair preserves every original vertex ID on both endpoints. Missing
+repair implementations and failed uniformization remain failures, not absent
+data or zero-valued metrics. Next, implement `compress_handles`, implement
+`normalize_vertex_links`, and diagnose the capped-cat map in bounded passes;
+rerun this gate after each landed change and do not start a full sweep until all
+five rows complete.
+
+## 4. Established complete-shape benchmarks
 
 Status: the first public slice is complete. On TOSCA wolf0→wolf1 and
 wolf0→wolf2, the range-fetched official meshes, identity ground truth, authors'
@@ -67,7 +94,7 @@ Metrics: mean and median geodesic error normalized by geodesic diameter, PCK
 curves, bijectivity, orientation preservation, runtime, and memory. Evaluate
 REYA both alone and as initialization for a standard refinement method.
 
-## 4. Partiality and topological noise
+## 5. Partiality and topological noise
 
 Use BeCoS full-to-full first, then partial-to-full and partial-to-partial. A
 closed-sphere method cannot honestly consume a surface with boundary without a
@@ -79,7 +106,7 @@ hole-completion policy, so results must separate:
 
 Do not average rejected inputs into successful runs.
 
-## 5. Baselines
+## 6. Baselines
 
 At minimum:
 
@@ -95,7 +122,7 @@ matching.” REYA's intended win is the Pareto frontier: CPU-only, no training,
 tiny state, theoretical diagnostics, and an initialization fast enough to be
 negligible.
 
-## 6. Ablations
+## 7. Ablations
 
 - unweighted versus original-area-weighted moments;
 - no centering, Euclidean first-moment centering, and conformal centering;
@@ -110,6 +137,7 @@ negligible.
 “Beats Möbius Registration on TOSCA wolf” is now supported by two full-shape
 pairs at grid resolution 128. A general “beats Möbius Registration” claim still
 requires all public classes and matched settings; the checked-in scope audit
-shows that the current parameterizer does not yet admit them.
+and the failed three rows of the Full REYA smoke gate show that the current
+topology-repair and parameterization stack does not yet admit them.
 “State of the art” requires the current benchmark suite and current baselines.
 Until then, README and manuscript language stays at “proposed” and “designed to.”

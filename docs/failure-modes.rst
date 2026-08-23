@@ -54,8 +54,11 @@ pre-centering face certificate.
      - Reject by default; opt-in small-loop cap
      - Completion changes the domain and must be bounded, recorded, and certified
    * - Nonzero genus
-     - Reject
-     - The residual conformal group and canonical domain change
+     - Core rejects; smoke runner records ``compress_handles`` as unsupported
+     - The residual conformal group and canonical domain change, so repair must be explicit
+   * - Vertex-link or non-manifold defect
+     - Core rejects; smoke runner records ``normalize_vertex_links`` as unsupported
+     - Changing connectivity must preserve and report the benchmark label map
    * - Exact bilateral or rotational symmetry
      - Report ambiguity
      - No intrinsic method can select an unmarked symmetric copy
@@ -92,3 +95,12 @@ boundary length by :math:`\sqrt{A}` and edge count, adds one recorded centroid
 fan per loop, and reruns the closed-genus-zero check. Passing this topology gate
 does not imply the subsequent spherical map will pass; the high-resolution
 TOSCA audit demonstrates that distinction.
+
+The hash-pinned five-pair production smoke receipt makes the current blockers
+concrete. SHREC07 5--6 rejects at source topology repair because
+``compress_handles`` is unavailable, and SCAPE mesh000--mesh001 rejects because
+``normalize_vertex_links`` is unavailable. TOSCA cat0--cat1 successfully caps
+both endpoints without renumbering original vertices, but source FLASH then
+rejects both the cotangent and positive mean-value initializers. Consequently
+only the two wolf pairs complete, even though both of those completed rows pass
+their quality gates; the aggregate panel remains ``passed=false``.

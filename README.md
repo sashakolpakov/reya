@@ -78,6 +78,23 @@ certificate, including the two already-closed families. No correspondence
 scores are reported for rejected maps. This isolates globally bijective
 high-resolution uniformization as the next engineering target.
 
+A separate hash-pinned Full REYA smoke gate now spans all four topology strata
+in the assembled 551-mesh Surface Correspondence Benchmark. The current gate
+is intentionally red: two of five pairs complete, three reject, and the
+aggregate reports `passed: false`.
+
+| Pair | Result | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic |
+|---|---|---:|---:|---:|
+| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.0200826606 | 0.978360958 | 0.0464761 |
+| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.0397420935 | 0.892955801 | 0.0992622 |
+| SHREC07 `5 -> 6` | rejected: `compress_handles` unsupported | -- | -- | -- |
+| SCAPE `mesh000 -> mesh001` | rejected: `normalize_vertex_links` unsupported | -- | -- | -- |
+| TOSCA `cat0 -> cat1` | rejected: source FLASH uniformization | -- | -- | -- |
+
+Both cat boundary caps succeed and preserve original vertex IDs before the
+source uniformizer rejects. Rejected rows are retained in the denominator and
+are never represented as zero error.
+
 A checked 31-condition failure surface now sweeps resolution, elongation,
 neck pinching, sampling concentration, slivers, holes, and topology corruption
 for both FLASH and CMCF. Fifteen known-index pose pairs locate downstream
@@ -108,6 +125,34 @@ Audit the pinned original high-resolution TOSCA meshes with:
 python benchmarks/fetch_tosca_off.py /tmp/reya-tosca-off
 python benchmarks/audit_tosca_off.py /tmp/reya-tosca-off
 ```
+
+Acquire and audit the assembled Surface Correspondence Benchmark with:
+
+```bash
+python benchmarks/fetch_benchmarks.py /tmp/reya-benchmarks \
+  surface-correspondence
+python benchmarks/audit_surface_collection.py \
+  /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data \
+  --topology-only --workers 8 \
+  --output /tmp/reya-broad-topology.json \
+  --strata-directory /tmp/reya-strata
+```
+
+Verify all smoke inputs, then run the checkpointed five-pair gate:
+
+```bash
+python benchmarks/benchmark_full_reya.py \
+  /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+  --verify-only --output /tmp/full-reya-smoke-verification.json
+python benchmarks/benchmark_full_reya.py \
+  /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+  --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+  --output /tmp/full-reya-smoke-v1.json
+```
+
+The second command currently exits nonzero after writing its valid aggregate,
+because the three rejections make this a failed Stage 3 gate. Its manifest is
+`benchmarks/manifests/full_reya_smoke_v1.json`.
 
 Reproduce the controlled failure surface with:
 
