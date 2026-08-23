@@ -12,6 +12,7 @@ from .parameterization import ParameterizationResult, spherical_parameterize
 from .registration import (
     RegistrationResult,
     register_nonrigid,
+    register_parameterizations,
     register_spherical_maps,
 )
 from .transfer import SurfaceTransfer, locate_spherical_points
@@ -30,6 +31,7 @@ __all__ = [
     "locate_spherical_points",
     "register_weighted_sphere",
     "register_nonrigid",
+    "register_parameterizations",
     "register_spherical_maps",
     "spherical_parameterize",
     "weighted_inertia",

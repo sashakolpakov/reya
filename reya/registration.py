@@ -202,47 +202,25 @@ def register_spherical_maps(
     )
 
 
-def register_nonrigid(
-    src_vertices: np.ndarray,
-    src_faces: np.ndarray,
+def register_parameterizations(
+    source: ParameterizationResult,
+    target: ParameterizationResult,
     dst_vertices: np.ndarray,
-    dst_faces: np.ndarray,
     *,
-    flow_iterations: int = 80,
-    step_size: float = 0.1,
     feature_weight: float = 0.25,
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
-    parameterization_method: str = "flash",
-    flash_anchor_trials: int = 8,
-    centering_measure: str = "triangle-3",
 ) -> RegistrationResult:
-    """Register two closed genus-zero triangle meshes.
+    """Register two already-computed Full REYA parameterizations.
 
     The returned ``src_to_dst`` uses spherical position and standardized log
     conformal scale. ``surface_transfer`` is instead a smooth barycentric map
     induced solely by the aligned spherical triangulation. Keeping both makes
     the pointwise density gain and the continuous-map limitation auditable.
-    """
-    source = spherical_parameterize(
-        src_vertices,
-        src_faces,
-        flow_iterations=flow_iterations,
-        step_size=step_size,
-        method=parameterization_method,
-        flash_anchor_trials=flash_anchor_trials,
-        centering_measure=centering_measure,
-    )
-    target = spherical_parameterize(
-        dst_vertices,
-        dst_faces,
-        flow_iterations=flow_iterations,
-        step_size=step_size,
-        method=parameterization_method,
-        flash_anchor_trials=flash_anchor_trials,
-        centering_measure=centering_measure,
-    )
 
+    This boundary keeps uniformization timing separate from registration in
+    reproducibility runners without duplicating any correspondence logic.
+    """
     if (
         source.charge_points is None
         or source.charge_weights is None
@@ -298,4 +276,48 @@ def register_nonrigid(
         alignment=alignment,
         surface_transfer=transfer,
         geometric_src_to_dst=geometric,
+    )
+
+
+def register_nonrigid(
+    src_vertices: np.ndarray,
+    src_faces: np.ndarray,
+    dst_vertices: np.ndarray,
+    dst_faces: np.ndarray,
+    *,
+    flow_iterations: int = 80,
+    step_size: float = 0.1,
+    feature_weight: float = 0.25,
+    correspondence_feature_weight: float = 1.0,
+    trim_fraction: float = 1.0,
+    parameterization_method: str = "flash",
+    flash_anchor_trials: int = 8,
+    centering_measure: str = "triangle-3",
+) -> RegistrationResult:
+    """Parameterize and register two closed genus-zero triangle meshes."""
+    source = spherical_parameterize(
+        src_vertices,
+        src_faces,
+        flow_iterations=flow_iterations,
+        step_size=step_size,
+        method=parameterization_method,
+        flash_anchor_trials=flash_anchor_trials,
+        centering_measure=centering_measure,
+    )
+    target = spherical_parameterize(
+        dst_vertices,
+        dst_faces,
+        flow_iterations=flow_iterations,
+        step_size=step_size,
+        method=parameterization_method,
+        flash_anchor_trials=flash_anchor_trials,
+        centering_measure=centering_measure,
+    )
+    return register_parameterizations(
+        source,
+        target,
+        dst_vertices,
+        feature_weight=feature_weight,
+        correspondence_feature_weight=correspondence_feature_weight,
+        trim_fraction=trim_fraction,
     )
