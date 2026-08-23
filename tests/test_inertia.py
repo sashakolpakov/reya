@@ -50,6 +50,130 @@ def test_splitting_quadrature_atoms_does_not_change_weighted_inertia_alignment()
     assert np.linalg.norm(result.rotation - expected) < 1e-10
 
 
+def test_experimental_axis_permutations_are_24_unique_proper_rotations():
+    rng = np.random.default_rng(43)
+    source = rng.normal(size=(240, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    weights = np.exp(source[:, 0] - 0.4 * source[:, 1] + 0.2 * source[:, 2])
+
+    default = register_weighted_sphere(source, source, weights, weights)
+    explicit_default = register_weighted_sphere(
+        source,
+        source,
+        weights,
+        weights,
+        experimental_axis_permutation_candidates=False,
+    )
+    expanded = register_weighted_sphere(
+        source,
+        source,
+        weights,
+        weights,
+        experimental_axis_permutation_candidates=True,
+    )
+
+    assert default.candidate_rotations.shape == (4, 3, 3)
+    assert np.array_equal(
+        default.candidate_rotations, explicit_default.candidate_rotations
+    )
+    assert np.array_equal(default.candidate_scores, explicit_default.candidate_scores)
+    assert expanded.candidate_rotations.shape == (24, 3, 3)
+    assert np.allclose(np.linalg.det(expanded.candidate_rotations), 1.0)
+    rounded = np.round(expanded.candidate_rotations.reshape(24, -1), decimals=12)
+    assert len(np.unique(rounded, axis=0)) == 24
+    for rotation_candidate in default.candidate_rotations:
+        assert np.any(
+            np.linalg.norm(
+                expanded.candidate_rotations - rotation_candidate, axis=(1, 2)
+            )
+            < 1e-12
+        )
+
+
+def test_adaptive_scoring_uses_deterministic_nearest_fallback():
+    rng = np.random.default_rng(23)
+    source = rng.normal(size=(200, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    weights = rng.random(200)
+    expected = rotation(0.6)
+    target = source @ expected.T
+    result = register_weighted_sphere(
+        source,
+        target,
+        weights,
+        weights,
+        score_mode="adaptive",
+        adaptive_margin_tolerance=float("inf"),
+        nearest_score_samples=64,
+    )
+    assert result.score_mode_used == "nearest fallback"
+    assert np.linalg.norm(result.rotation - expected) < 1e-10
+
+
+def test_continuous_charge_coverage_selects_the_exact_rotation():
+    rng = np.random.default_rng(29)
+    source = rng.normal(size=(600, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    weights = np.exp(1.4 * source[:, 0] - 0.8 * source[:, 1])
+    expected = rotation(0.73)
+    target = source @ expected.T
+
+    result = register_weighted_sphere(
+        source,
+        target,
+        weights,
+        weights,
+        score_mode="coverage",
+        nearest_score_samples=256,
+    )
+
+    assert result.score_mode_used == "symmetric continuous-charge coverage"
+    assert np.linalg.norm(result.rotation - expected) < 1e-10
+    assert result.candidate_margin > 0.01
+
+
+def test_ambiguous_coverage_uses_deterministic_moment_fallback():
+    rng = np.random.default_rng(37)
+    source = rng.normal(size=(400, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    weights = np.exp(source[:, 0] + 0.4 * source[:, 1] * source[:, 2])
+    expected = rotation(0.41)
+    result = register_weighted_sphere(
+        source,
+        source @ expected.T,
+        weights,
+        weights,
+        score_mode="coverage",
+        coverage_margin_tolerance=float("inf"),
+        moment_fallback_margin_tolerance=0.0,
+    )
+    assert result.score_mode_used == (
+        "confident moments fallback after ambiguous continuous-charge coverage"
+    )
+    assert np.linalg.norm(result.rotation - expected) < 1e-10
+
+
+def test_ambiguous_moment_fallback_retains_charge_coverage():
+    rng = np.random.default_rng(41)
+    source = rng.normal(size=(400, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    weights = np.exp(0.9 * source[:, 0] - 0.3 * source[:, 2])
+    expected = rotation(0.52)
+    result = register_weighted_sphere(
+        source,
+        source @ expected.T,
+        weights,
+        weights,
+        score_mode="coverage",
+        coverage_margin_tolerance=float("inf"),
+        moment_fallback_margin_tolerance=float("inf"),
+    )
+    assert result.score_mode_used == (
+        "continuous-charge coverage retained because both selectors are ambiguous"
+    )
+    assert np.linalg.norm(result.rotation - expected) < 1e-10
+
+
 def test_isotropic_measure_reports_nonidentifiability():
     points = np.vstack((np.eye(3), -np.eye(3)))
     weights = np.full(6, 1 / 6)

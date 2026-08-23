@@ -180,11 +180,20 @@ def run_uniformizer(
     scratch: Path,
     label: str,
     timeout_seconds: float,
+    fast_uncertified: bool,
+    uniformizer_tolerance: float | None,
 ) -> tuple[np.ndarray, dict, np.ndarray]:
+    option_key = (
+        f" --fast-uncertified --uniformizer-tolerance "
+        f"{uniformizer_tolerance:.17g}"
+        if fast_uncertified
+        else ""
+    )
     key_material = (
         sha256(executable)
         + sha256(mesh)
         + "--normalize-vertex-links --cap-boundaries --compress-handles"
+        + option_key
     ).encode()
     key = hashlib.sha256(key_material).hexdigest()[:16]
     sphere = scratch / f"{label}-{key}-sphere.off"
@@ -194,6 +203,18 @@ def run_uniformizer(
         try:
             vertices, _ = read_off(sphere)
             record = json.loads(certificate.read_text())
+            if fast_uncertified and (
+                record.get("experimental_fast_uncertified") is not True
+                or record.get("experimental_fast_output_usable") is not True
+                or record.get("experimental_fast_development_calls") != 1
+                or not np.isclose(
+                    record.get("experimental_fast_uniformizer_tolerance", np.nan),
+                    uniformizer_tolerance,
+                    rtol=0.0,
+                    atol=0.0,
+                )
+            ):
+                raise ValueError("cache entry is not the requested fast experiment")
             scale_receipt = json.loads(scale_factors.read_text())
             scales = np.array(
                 [np.nan if value is None else value for value in scale_receipt],
@@ -223,6 +244,14 @@ def run_uniformizer(
             "--scale-factors",
             str(staged_scales),
         ]
+        if fast_uncertified:
+            command.extend(
+                [
+                    "--fast-uncertified",
+                    "--uniformizer-tolerance",
+                    f"{uniformizer_tolerance:.17g}",
+                ]
+            )
         started = time.perf_counter()
         try:
             completed = subprocess.run(
@@ -249,6 +278,22 @@ def run_uniformizer(
         record["process_wall_seconds"] = elapsed
         record["stdout_tail"] = completed.stdout[-2000:]
         record["stderr_tail"] = completed.stderr[-2000:]
+        if fast_uncertified and (
+            record.get("experimental_fast_uncertified") is not True
+            or record.get("experimental_fast_output_usable") is not True
+            or record.get("experimental_fast_development_calls") != 1
+            or not np.isclose(
+                record.get("experimental_fast_uniformizer_tolerance", np.nan),
+                uniformizer_tolerance,
+                rtol=0.0,
+                atol=0.0,
+            )
+        ):
+            raise UniformizationError(
+                f"native uniformization did not return the requested explicit "
+                f"fast experiment for {label}",
+                record,
+            )
         if completed.returncode != 0:
             raise UniformizationError(
                 f"native uniformization rejected {label} at "
@@ -279,12 +324,30 @@ def main() -> None:
     )
     parser.add_argument("--family", action="append", default=[])
     parser.add_argument("--geodesic-samples", type=int, default=512)
+    parser.add_argument(
+        "--fast-uncertified",
+        action="store_true",
+        help="run the explicit optimizer-plus-development experiment",
+    )
+    parser.add_argument(
+        "--uniformizer-tolerance",
+        type=float,
+        help="positive optimizer tolerance required by --fast-uncertified",
+    )
     parser.add_argument("--skip-geodesic", action="store_true")
     parser.add_argument(
         "--score-mode",
         choices=("moments", "nearest", "hybrid", "adaptive", "coverage", "field", "kernel"),
         default="coverage",
-        help="choose among the four inertia-frame rotations",
+        help="choose among the inertia-frame rotation candidates",
+    )
+    parser.add_argument(
+        "--experimental-axis-permutation-candidates",
+        action="store_true",
+        help=(
+            "score all 24 proper signed axis permutations instead of the "
+            "default four sign-only candidates"
+        ),
     )
     parser.add_argument("--feature-weight", type=float, default=0.25)
     parser.add_argument("--correspondence-feature-weight", type=float, default=0.25)
@@ -331,6 +394,17 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.uniformization_workers < 1:
         parser.error("--uniformization-workers must be positive")
+    if arguments.fast_uncertified and (
+        arguments.uniformizer_tolerance is None
+        or not np.isfinite(arguments.uniformizer_tolerance)
+        or arguments.uniformizer_tolerance <= 0.0
+    ):
+        parser.error(
+            "--fast-uncertified requires a finite positive "
+            "--uniformizer-tolerance"
+        )
+    if not arguments.fast_uncertified and arguments.uniformizer_tolerance is not None:
+        parser.error("--uniformizer-tolerance requires --fast-uncertified")
     if arguments.edge_distortion_margin_tolerance < 0:
         parser.error("--edge-distortion-margin-tolerance must be non-negative")
     if arguments.edge_distortion_reliability_ceiling < 0:
@@ -358,6 +432,9 @@ def main() -> None:
             Path(__file__).resolve().parents[1] / "reya" / "inertia.py"
         ),
         "score_mode": arguments.score_mode,
+        "experimental_axis_permutation_candidates": (
+            arguments.experimental_axis_permutation_candidates
+        ),
         "feature_weight": arguments.feature_weight,
         "correspondence_feature_weight": arguments.correspondence_feature_weight,
         "selector_feature_weight": arguments.selector_feature_weight,
@@ -375,6 +452,8 @@ def main() -> None:
         ),
         "skip_geodesic": arguments.skip_geodesic,
         "geodesic_samples": arguments.geodesic_samples,
+        "fast_uncertified": arguments.fast_uncertified,
+        "uniformizer_tolerance": arguments.uniformizer_tolerance,
     }
     run_key = hashlib.sha256(
         json.dumps(run_contract, sort_keys=True, separators=(",", ":")).encode()
@@ -428,6 +507,8 @@ def main() -> None:
                 scratch,
                 name,
                 arguments.uniformization_timeout_seconds,
+                arguments.fast_uncertified,
+                arguments.uniformizer_tolerance,
             ): name
             for name in pending_mesh_names
         }
@@ -507,6 +588,9 @@ def main() -> None:
             kernel_score_samples=arguments.kernel_score_samples,
             kernel_concentration=arguments.kernel_concentration,
             coverage_coarse_samples=arguments.coverage_coarse_samples,
+            experimental_axis_permutation_candidates=(
+                arguments.experimental_axis_permutation_candidates
+            ),
         )
         density_scale = float(
             np.std(np.concatenate((source_vertex_density, target_vertex_density)))
@@ -698,6 +782,7 @@ def main() -> None:
             candidate_diagnostics.append(
                 {
                     "candidate_index": candidate_index,
+                    "rotation": candidate_rotation.tolist(),
                     "charge_score": float(candidate_score),
                     "selection_score": float(candidate_score),
                     "selected": candidate_index == selected_candidate,
@@ -727,6 +812,12 @@ def main() -> None:
                         evaluation_source,
                         target[evaluation_truth],
                         area_scale,
+                    ),
+                    "posthoc_exact_vertex_fraction": float(
+                        np.mean(
+                            candidate_prediction[evaluation_source]
+                            == evaluation_truth
+                        )
                     ),
                 }
             )
@@ -779,6 +870,10 @@ def main() -> None:
                 "geodesic_matrix_seconds": geodesic_seconds,
                 "geodesic_evaluation": geodesic_evaluation,
                 "alignment": {
+                    "experimental_axis_permutation_candidates": (
+                        arguments.experimental_axis_permutation_candidates
+                    ),
+                    "candidate_count": len(alignment.candidate_rotations),
                     "source_relative_inertia_eigengap": alignment.source_eigengap,
                     "target_relative_inertia_eigengap": alignment.target_eigengap,
                     "candidate_score_margin": candidate_margin,
@@ -833,6 +928,9 @@ def main() -> None:
         "platform": platform.platform(),
         "alignment_measure": "positive three-point quadrature over triangle interiors",
         "candidate_score_mode": arguments.score_mode,
+        "experimental_axis_permutation_candidates": (
+            arguments.experimental_axis_permutation_candidates
+        ),
         "candidate_feature_weight": arguments.feature_weight,
         "correspondence_feature_weight": arguments.correspondence_feature_weight,
         "selector_feature_weight": arguments.selector_feature_weight,

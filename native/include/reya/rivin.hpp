@@ -49,6 +49,7 @@ struct Mesh {
 
 struct Options {
     int pole = -1;
+    bool fast_uncertified = false;
     bool normalize_vertex_links = false;
     bool cap_boundary_loops = false;
     bool compress_handles = false;
@@ -62,6 +63,20 @@ struct Options {
 };
 
 struct Certificate {
+    // Experimental correspondence-only path.  These fields are observations,
+    // never certification receipts; every certified-map flag below remains
+    // false when experimental_fast_uncertified is true.
+    bool experimental_fast_uncertified = false;
+    bool experimental_fast_output_usable = false;
+    double experimental_fast_uniformizer_tolerance = 0.0;
+    double experimental_fast_optimizer_wall_seconds = 0.0;
+    double experimental_fast_development_wall_seconds = 0.0;
+    int experimental_fast_development_calls = 0;
+    int experimental_fast_finite_unit_vertices = 0;
+    int experimental_fast_invalid_sphere_vertices = 0;
+    double experimental_fast_maximum_unit_norm_error = 0.0;
+    int experimental_fast_reversed_chord_faces = 0;
+    int experimental_fast_collapsed_chord_faces = 0;
     bool topology_valid = false;
     bool optimizer_attempted = false;
     std::string topology_warning;

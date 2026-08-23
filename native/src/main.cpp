@@ -15,7 +15,8 @@ int main(int argc, char** argv) {
                          "[--scale-factors SCALE.json] "
                          "[--scale-factor-corrections CORRECTION.json] "
                          "[--pole INDEX] [--normalize-vertex-links] [--cap-boundaries] "
-                         "[--compress-handles]\n";
+                         "[--compress-handles] [--fast-uncertified] "
+                         "[--uniformizer-tolerance X]\n";
             return 2;
         }
         std::string input = argv[1], output, certificate, factorized_map,
@@ -38,10 +39,18 @@ int main(int argc, char** argv) {
                 options.cap_boundary_loops = true;
             else if (argument == "--compress-handles")
                 options.compress_handles = true;
+            else if (argument == "--fast-uncertified")
+                options.fast_uncertified = true;
+            else if (argument == "--uniformizer-tolerance" && i + 1 < argc)
+                options.gradient_tolerance = std::stod(argv[++i]);
             else if (argument == "--maximum-steps" && i + 1 < argc)
                 options.maximum_newton_steps = std::stoi(argv[++i]);
             else throw std::runtime_error("unknown or incomplete option: " + argument);
         }
+        if (!(options.gradient_tolerance > 0.0) ||
+            !std::isfinite(options.gradient_tolerance))
+            throw std::runtime_error(
+                "uniformizer tolerance must be finite and positive");
         const auto result = reya::rivin::uniformize(reya::rivin::read_off(input), options);
         const std::string json = reya::rivin::certificate_json(result.certificate);
         if (!certificate.empty()) {
@@ -84,11 +93,15 @@ int main(int argc, char** argv) {
             stream << "]\n";
         }
         std::cout << json;
-        const bool accepted = result.certificate.optimizer_converged &&
-                              result.certificate.factorized_map_available &&
-                              result.certificate.intrinsic_map_injective &&
-                              result.certificate.spherical_coordinates_usable &&
-                              result.certificate.failure_stage.empty();
+        const bool accepted = options.fast_uncertified
+            ? result.certificate.experimental_fast_uncertified &&
+                  result.certificate.optimizer_converged &&
+                  result.certificate.experimental_fast_output_usable
+            : result.certificate.optimizer_converged &&
+                  result.certificate.factorized_map_available &&
+                  result.certificate.intrinsic_map_injective &&
+                  result.certificate.spherical_coordinates_usable &&
+                  result.certificate.failure_stage.empty();
         if (!output.empty() && !result.spherical_mesh.vertices.empty())
             reya::rivin::write_off(result.spherical_mesh, output);
         return accepted ? 0 : 1;

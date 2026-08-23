@@ -10716,6 +10716,123 @@ void certify_centered_common_refinement(
         certificate.collapsed_common_refinement_triangles == 0;
 }
 
+void finish_experimental_fast_development(
+    Triangulation& tri,int pole,double optimizer_seconds,Result& result) {
+    Certificate& certificate=result.certificate;
+    certificate.experimental_fast_optimizer_wall_seconds=optimizer_seconds;
+    certificate.failure_stage="experimental fast development";
+    certificate.reconstruction_method=
+        "experimental single Twofold intrinsic development";
+    certificate.development_attempted=true;
+
+    std::vector<Twofold> scale;
+    scale.reserve(result.scale_factors.size());
+    for (double value:result.scale_factors) scale.emplace_back(value);
+    result.scale_factor_corrections.assign(result.scale_factors.size(),0.0);
+    certificate.final_scale_representation=
+        "experimental optimizer binary64 promoted once to Twofold";
+
+    const auto development_started=std::chrono::steady_clock::now();
+    double seam=0.0;
+    ++certificate.experimental_fast_development_calls;
+    const PlanarReconstruction reconstruction=
+        develop_planar_to_sphere(tri,scale,pole,seam);
+    certificate.experimental_fast_development_wall_seconds=
+        std::chrono::duration<double>(
+            std::chrono::steady_clock::now()-development_started).count();
+    certificate.reconstruction_edge_residual=seam;
+    certificate.post_conditioning_seam=seam;
+    certificate.maximum_elementary_holonomy=
+        reconstruction.maximum_elementary_holonomy;
+    certificate.maximum_global_holonomy=
+        reconstruction.maximum_global_holonomy;
+    certificate.reconstruction_gate_kind=reconstruction.gate_kind;
+    certificate.reconstruction_gate_face_a=reconstruction.gate_face_a;
+    certificate.reconstruction_gate_face_b=reconstruction.gate_face_b;
+    certificate.reconstruction_gate_vertex=reconstruction.gate_vertex;
+    result.spherical_mesh=
+        tri.connectivity_with_positions(reconstruction.sphere);
+
+    certificate.experimental_fast_finite_unit_vertices=0;
+    certificate.experimental_fast_invalid_sphere_vertices=0;
+    certificate.experimental_fast_maximum_unit_norm_error=0.0;
+    for (const Vec3 vertex:result.spherical_mesh.vertices) {
+        const double radius=norm(vertex);
+        if (!std::isfinite(radius)) {
+            ++certificate.experimental_fast_invalid_sphere_vertices;
+            certificate.experimental_fast_maximum_unit_norm_error=2.0;
+            continue;
+        }
+        const double error=std::abs(radius-1.0);
+        certificate.experimental_fast_maximum_unit_norm_error=std::max(
+            certificate.experimental_fast_maximum_unit_norm_error,error);
+        if (error<=1e-10)
+            ++certificate.experimental_fast_finite_unit_vertices;
+        else
+            ++certificate.experimental_fast_invalid_sphere_vertices;
+    }
+
+    struct ChordFaceObservation {
+        double determinant=0.0;
+        bool collapsed=false;
+    };
+    std::vector<ChordFaceObservation> chord;
+    chord.reserve(result.spherical_mesh.faces.size());
+    double positive=0.0,negative=0.0;
+    for (const auto& face:result.spherical_mesh.faces) {
+        const Vec3 a=result.spherical_mesh.vertices[face[0]];
+        const Vec3 b=result.spherical_mesh.vertices[face[1]];
+        const Vec3 c=result.spherical_mesh.vertices[face[2]];
+        const double area_scale=norm(cross(b-a,c-a));
+        const double determinant=dot(a,cross(b,c));
+        const bool collapsed=!(area_scale>1e-14) ||
+            !std::isfinite(area_scale+determinant);
+        chord.push_back({determinant,collapsed});
+        if (!collapsed) {
+            if (determinant>=0.0) positive+=determinant;
+            else negative-=determinant;
+        }
+    }
+    const double orientation=positive>=negative ? 1.0 : -1.0;
+    for (const ChordFaceObservation observation:chord) {
+        if (observation.collapsed) {
+            ++certificate.experimental_fast_collapsed_chord_faces;
+        } else if (!(orientation*observation.determinant>0.0)) {
+            ++certificate.experimental_fast_reversed_chord_faces;
+        }
+    }
+
+    // This path intentionally produces no proof object.  Keep these flags
+    // false even when the inexpensive observations happen to look perfect.
+    certificate.planar_layout_valid=false;
+    certificate.orientation_valid=false;
+    certificate.convexity_valid=false;
+    certificate.intrinsic_map_injective=false;
+    certificate.factorized_map_available=false;
+    certificate.precenter_intrinsic_orientation_valid=false;
+    certificate.spherical_coordinates_usable=false;
+    certificate.common_refinement_available=false;
+    certificate.projective_scale_certified=false;
+    certificate.projective_radialization_certified=false;
+    certificate.common_refinement_target_carrier_certified=false;
+    certificate.universal_projective_carrier_certified=false;
+    certificate.universal_carrier_blob_certified=false;
+    certificate.continuous_charge_certified=false;
+    certificate.experimental_fast_output_usable=
+        certificate.optimizer_converged &&
+        certificate.experimental_fast_development_calls==1 &&
+        certificate.experimental_fast_invalid_sphere_vertices==0 &&
+        certificate.experimental_fast_finite_unit_vertices==
+            static_cast<int>(result.spherical_mesh.vertices.size());
+    if (certificate.experimental_fast_output_usable) {
+        certificate.failure_stage.clear();
+        certificate.message.clear();
+    } else {
+        certificate.message=
+            "experimental fast development produced a non-finite or non-unit vertex";
+    }
+}
+
 std::string escape_json(const std::string& value) {
     std::string result;
     for (char c : value) {
@@ -10731,7 +10848,15 @@ std::string escape_json(const std::string& value) {
 Result uniformize_once(const Mesh& input, const Options& options) {
     const auto started = std::chrono::steady_clock::now();
     Result result;
+    result.certificate.experimental_fast_uncertified=
+        options.fast_uncertified;
+    result.certificate.experimental_fast_uniformizer_tolerance=
+        options.fast_uncertified ? options.gradient_tolerance : 0.0;
     try {
+        if (!(options.gradient_tolerance>0.0) ||
+            !std::isfinite(options.gradient_tolerance))
+            throw std::runtime_error(
+                "uniformizer tolerance must be finite and positive");
         Mesh working = input;
         if (options.normalize_vertex_links) {
             const LinkNormalization normalization =
@@ -10765,18 +10890,20 @@ Result uniformize_once(const Mesh& input, const Options& options) {
                 density_source.vertices.push_back(
                     working.vertices[density_source.vertices.size()]);
         }
-        result.map.input_face_charge_mass.assign(working.faces.size(),0.0);
-        for (std::size_t fi=0; fi<measured_face.size(); ++fi) {
-            if (!measured_face[fi]) continue;
-            const auto face=working.faces[fi];
-            const Vec3 a=working.vertices[face[0]];
-            const Vec3 b=working.vertices[face[1]];
-            const Vec3 c=working.vertices[face[2]];
-            const double area=0.5*norm(cross(b-a,c-a));
-            if (!(area>0.0) || !std::isfinite(area))
-                throw std::runtime_error(
-                    "measured input face has non-positive physical area");
-            result.map.input_face_charge_mass[fi]=area;
+        if (!options.fast_uncertified) {
+            result.map.input_face_charge_mass.assign(working.faces.size(),0.0);
+            for (std::size_t fi=0; fi<measured_face.size(); ++fi) {
+                if (!measured_face[fi]) continue;
+                const auto face=working.faces[fi];
+                const Vec3 a=working.vertices[face[0]];
+                const Vec3 b=working.vertices[face[1]];
+                const Vec3 c=working.vertices[face[2]];
+                const double area=0.5*norm(cross(b-a,c-a));
+                if (!(area>0.0) || !std::isfinite(area))
+                    throw std::runtime_error(
+                        "measured input face has non-positive physical area");
+                result.map.input_face_charge_mass[fi]=area;
+            }
         }
         Triangulation tri(working, false);
         const long chi = tri.euler_characteristic();
@@ -10799,14 +10926,18 @@ Result uniformize_once(const Mesh& input, const Options& options) {
         result.certificate.pole = pole;
         if (std::getenv("REYA_RIVIN_TRACE"))
             std::cerr << "Rivin uniformization pole=" << pole << '\n';
+        const auto optimizer_started=std::chrono::steady_clock::now();
         std::vector<double> zero(tri.positions.size(), 0.0);
         result.certificate.initial_delaunay_flips = tri.make_delaunay(
             zero, -1, options.delaunay_tolerance, options.maximum_flips_per_evaluation);
-        const Triangulation intermediate_triangulation = tri;
+        std::optional<Triangulation> intermediate_triangulation;
+        if (!options.fast_uncertified)
+            intermediate_triangulation.emplace(tri);
         // From this point onward, track the intermediate Delaunay
         // triangulation over the changing Penner triangulation.  The saved
         // copy above retains the input-over-intermediate normal coordinates.
-        tri.reset_normal_tracking();
+        if (!options.fast_uncertified)
+            tri.reset_normal_tracking();
         result.lower_bounds = construct_bounds(
             tri, pole, options, result.certificate.bound_construction_flips);
         // A uniform finite scale preserves every triangle inequality exactly.
@@ -11039,6 +11170,12 @@ Result uniformize_once(const Mesh& input, const Options& options) {
             result.certificate.optimization_flips += tri.adjust_punctured_faces(
                 result.scale_factors,
                 std::max(1e-6, 100.0 * options.delaunay_tolerance));
+            if (options.fast_uncertified) {
+                const double optimizer_seconds=std::chrono::duration<double>(
+                    std::chrono::steady_clock::now()-optimizer_started).count();
+                finish_experimental_fast_development(
+                    tri,pole,optimizer_seconds,result);
+            } else {
             PolishedMetric polished = polish_metric(
                 tri, result.scale_factors, result.lower_bounds, pole, options);
             result.certificate.pre_polish_kkt_residual = polished.pre_residual;
@@ -11523,14 +11660,14 @@ Result uniformize_once(const Mesh& input, const Options& options) {
                 std::cerr << "common refinement begin\n";
             if (wide_scale.has_value())
                 result.map.common_refinement = build_common_refinement(
-                    working, intermediate_triangulation, tri,
+                    working, *intermediate_triangulation, tri,
                     reconstruction.sphere, *wide_scale,
                     reconstruction.projective_scale,
                     universal_projective_gauge,
                     result.map.universal_carrier,result.certificate);
             else
                 result.map.common_refinement = build_common_refinement(
-                    working, intermediate_triangulation, tri,
+                    working, *intermediate_triangulation, tri,
                     reconstruction.sphere, polished.scale,
                     reconstruction.projective_scale,
                     universal_projective_gauge,
@@ -11609,6 +11746,7 @@ Result uniformize_once(const Mesh& input, const Options& options) {
                 result.certificate.failure_stage = "factorized map certificate";
             else if (!result.certificate.spherical_coordinates_usable)
                 result.certificate.failure_stage = "spherical coordinate reconstruction";
+            }
         }
     } catch (const std::exception& error) {
         if (result.certificate.failure_stage.empty())
@@ -11631,6 +11769,40 @@ Result uniformize(const Mesh& input, const Options& options) {
     }
 
     const std::vector<int> candidates = automatic_pole_candidates(input);
+    if (options.fast_uncertified) {
+        Result best;
+        bool have_best=false;
+        std::vector<int> attempted;
+        double total_wall_seconds=0.0;
+        for (int pole:candidates) {
+            Options trial_options=options;
+            trial_options.pole=pole;
+            Result trial=uniformize_once(input,trial_options);
+            attempted.push_back(pole);
+            total_wall_seconds+=trial.certificate.wall_seconds;
+            const bool improve=!have_best ||
+                (trial.certificate.experimental_fast_output_usable &&
+                 !best.certificate.experimental_fast_output_usable) ||
+                (trial.certificate.experimental_fast_output_usable==
+                     best.certificate.experimental_fast_output_usable &&
+                 trial.certificate.maximum_kkt_residual<
+                     best.certificate.maximum_kkt_residual);
+            if (improve) {
+                best=std::move(trial);
+                have_best=true;
+            }
+            // Deterministic experimental policy: the first finite/unit
+            // optimizer output wins.  It never falls through to certification.
+            if (have_best &&
+                best.certificate.experimental_fast_output_usable)
+                break;
+        }
+        if (!have_best) return uniformize_once(input,options);
+        best.certificate.pole_trials=static_cast<int>(attempted.size());
+        best.certificate.attempted_poles=std::move(attempted);
+        best.certificate.wall_seconds=total_wall_seconds;
+        return best;
+    }
     Result best;
     bool have_best = false;
     std::vector<int> attempted;
@@ -11803,6 +11975,28 @@ std::string certificate_json(const Certificate& c) {
     out << std::setprecision(17) << "{\n"
         << "  \"topology_valid\": " << (c.topology_valid ? "true" : "false") << ",\n"
         << "  \"optimizer_attempted\": " << (c.optimizer_attempted ? "true" : "false") << ",\n"
+        << "  \"experimental_fast_uncertified\": "
+        << (c.experimental_fast_uncertified ? "true" : "false") << ",\n"
+        << "  \"experimental_fast_output_usable\": "
+        << (c.experimental_fast_output_usable ? "true" : "false") << ",\n"
+        << "  \"experimental_fast_uniformizer_tolerance\": "
+        << c.experimental_fast_uniformizer_tolerance << ",\n"
+        << "  \"experimental_fast_optimizer_wall_seconds\": "
+        << c.experimental_fast_optimizer_wall_seconds << ",\n"
+        << "  \"experimental_fast_development_wall_seconds\": "
+        << c.experimental_fast_development_wall_seconds << ",\n"
+        << "  \"experimental_fast_development_calls\": "
+        << c.experimental_fast_development_calls << ",\n"
+        << "  \"experimental_fast_finite_unit_vertices\": "
+        << c.experimental_fast_finite_unit_vertices << ",\n"
+        << "  \"experimental_fast_invalid_sphere_vertices\": "
+        << c.experimental_fast_invalid_sphere_vertices << ",\n"
+        << "  \"experimental_fast_maximum_unit_norm_error\": "
+        << c.experimental_fast_maximum_unit_norm_error << ",\n"
+        << "  \"experimental_fast_reversed_chord_faces\": "
+        << c.experimental_fast_reversed_chord_faces << ",\n"
+        << "  \"experimental_fast_collapsed_chord_faces\": "
+        << c.experimental_fast_collapsed_chord_faces << ",\n"
         << "  \"topology_warning\": \"" << escape_json(c.topology_warning) << "\",\n"
         << "  \"split_nonmanifold_vertices\": " << c.split_nonmanifold_vertices << ",\n"
         << "  \"added_vertex_copies\": " << c.added_vertex_copies << ",\n"
