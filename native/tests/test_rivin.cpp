@@ -1,0 +1,799 @@
+#include "reya/rivin.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+std::vector<std::uint8_t> decode_base64(const std::string& input) {
+    std::array<int,256> value{};
+    value.fill(-1);
+    const std::string alphabet=
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (int index=0;index<64;++index)
+        value[static_cast<unsigned char>(alphabet[index])]=index;
+    std::vector<std::uint8_t> output;
+    std::uint32_t word=0;
+    int bits=0;
+    for (char character:input) {
+        if (character=='=') break;
+        const int digit=value[static_cast<unsigned char>(character)];
+        require(digit>=0,"carrier payload is not valid base64");
+        word=(word<<6)|static_cast<std::uint32_t>(digit);
+        bits+=6;
+        if (bits>=8) {
+            bits-=8;
+            output.push_back(static_cast<std::uint8_t>(word>>bits));
+            word&=(UINT32_C(1)<<bits)-1;
+        }
+    }
+    return output;
+}
+
+std::string fnv1a64_hex(const std::vector<std::uint8_t>& input) {
+    std::uint64_t hash=UINT64_C(14695981039346656037);
+    for (std::uint8_t byte:input) {
+        hash^=byte;
+        hash*=UINT64_C(1099511628211);
+    }
+    const char digit[]="0123456789abcdef";
+    std::string output(16,'0');
+    for (int index=15;index>=0;--index) {
+        output[index]=digit[hash&15];
+        hash>>=4;
+    }
+    return output;
+}
+
+std::int32_t read_big_endian_int32(
+    const std::vector<std::uint8_t>& input,std::size_t offset) {
+    require(offset+4<=input.size(),"carrier int32 exceeds its payload");
+    std::uint32_t bits=0;
+    for (int byte=0;byte<4;++byte)
+        bits=(bits<<8)|input[offset+byte];
+    std::int32_t result=0;
+    std::memcpy(&result,&bits,sizeof(result));
+    return result;
+}
+
+double read_big_endian_double(
+    const std::vector<std::uint8_t>& input,std::size_t offset) {
+    require(offset+8<=input.size(),"carrier double exceeds its payload");
+    std::uint64_t bits=0;
+    for (int byte=0;byte<8;++byte)
+        bits=(bits<<8)|input[offset+byte];
+    double result=0.0;
+    std::memcpy(&result,&bits,sizeof(result));
+    require(std::isfinite(result),"carrier double is not finite");
+    return result;
+}
+
+long double decode_atlas512_record(
+    const std::vector<std::uint8_t>& input,std::size_t offset) {
+    require(offset+69<=input.size(),"carrier scalar exceeds its payload");
+    const int sign=input[offset];
+    if (sign==0) return 0.0L;
+    require(sign==1 || sign==2,"carrier scalar has an invalid sign tag");
+    const int exponent=read_big_endian_int32(input,offset+1);
+    long double fraction=0.0L;
+    for (int item=63;item>=0;--item)
+        fraction=std::ldexp(
+            fraction+static_cast<long double>(input[offset+5+item]),-8);
+    const long double value=std::ldexp(fraction,exponent);
+    return sign==2 ? -value : value;
+}
+
+int main() {
+    using reya::rivin::Mesh;
+    Mesh tetrahedron;
+    const double s = 1.0 / std::sqrt(3.0);
+    tetrahedron.vertices = {{s, s, s}, {-s, -s, s}, {-s, s, -s}, {s, -s, -s}};
+    tetrahedron.faces = {{0, 2, 1}, {0, 1, 3}, {0, 3, 2}, {1, 2, 3}};
+    auto result = reya::rivin::uniformize(tetrahedron);
+    const std::string certificate_json =
+        reya::rivin::certificate_json(result.certificate);
+    std::cout << certificate_json;
+    require(certificate_json.find("\"pre_polish_kkt_residual\"") !=
+                std::string::npos,
+            "certificate serialization omitted the pre-polish residual");
+    require(certificate_json.find("\"post_polish_kkt_residual\"") !=
+                std::string::npos,
+            "certificate serialization omitted the post-polish residual");
+    require(certificate_json.find("\"mixed_precision_polish_iterations\"") !=
+                std::string::npos,
+            "certificate serialization omitted the polish iteration count");
+    require(certificate_json.find("\"maximum_global_holonomy\"") !=
+                std::string::npos,
+            "certificate serialization omitted the global holonomy");
+    require(certificate_json.find("\"worst_fundamental_cycle_vertices\"") !=
+                std::string::npos,
+            "certificate serialization omitted the conditioning region");
+    require(certificate_json.find("\"universal_projective_carrier_certified\"") !=
+                std::string::npos &&
+                certificate_json.find(
+                    "\"wide_common_refinement_roundtrip_certified\"") !=
+                    std::string::npos &&
+                certificate_json.find(
+                    "\"maximum_wide_common_refinement_shadow_residual\"") !=
+                    std::string::npos,
+            "certificate serialization omitted version-8 carrier receipts");
+    require(result.certificate.reconstruction_method ==
+                "deterministic intrinsic flat development",
+            "homogeneous arithmetic changed the direct-method identity");
+    require(result.certificate.topology_valid, "topology rejected");
+    require(result.certificate.optimizer_converged, "optimizer did not converge");
+    require(result.certificate.orientation_valid, "sphere orientation rejected");
+    require(result.certificate.intrinsic_map_injective, "analytic map was not injective");
+    require(result.certificate.spherical_coordinates_usable,
+            "spherical vertex coordinates were not usable");
+    require(result.certificate.factorized_map_available, "factorized map was not recorded");
+    require(result.certificate.common_refinement_available,
+            "common refinement was not certified");
+    require(result.certificate.projective_radialization_certified,
+            "projective target was not certified for radialization");
+    require(result.certificate.projective_scale_certified,
+            "projective vertex scales were not certified");
+    require(result.certificate.projective_conditioning_precision_bits == 512,
+            "projective carrier was not evaluated in binary512");
+    require(result.certificate.maximum_projective_scale_disagreement <= 1e-9 &&
+                result.certificate.maximum_projective_edge_log_relation_residual <=
+                    1e-9 &&
+                result.certificate.maximum_projective_scale_cast_error <= 1e-12,
+            "projective scale equations were inconsistent");
+    require(result.certificate.minimum_projective_edge_ulp_separation >= 64.0,
+            "serialized projective edge lacked a 64-ULP margin");
+    require(result.certificate.minimum_projective_face_sine > 1e-10,
+            "serialized projective face was numerically collapsed");
+    require(result.certificate.common_refinement_target_carrier_certified &&
+                result.certificate.minimum_common_refinement_target_ray_margin >
+                    1e-12 &&
+                result.certificate.minimum_common_refinement_target_ray_sine >
+                    1e-14 &&
+                result.certificate.duplicate_common_refinement_target_edges == 0 &&
+                result.certificate.collapsed_common_refinement_target_triangles ==
+                    0 &&
+                result.certificate.reversed_common_refinement_target_triangles ==
+                    0,
+            "serialized common-refinement target carrier was not injective");
+    require(result.certificate.universal_projective_carrier_certified &&
+                result.certificate.universal_projective_carrier_precision_bits==512 &&
+                result.certificate.minimum_universal_projective_support>0.0 &&
+                result.certificate.maximum_universal_projective_ray_roundtrip_error==0.0 &&
+                result.certificate.maximum_universal_projective_scale_roundtrip_error==0.0,
+            "version-8 universal projective carrier was not certified");
+    require(result.certificate.universal_carrier_blob_certified &&
+                result.certificate.universal_carrier_blob_encoding_version==2 &&
+                result.certificate.universal_carrier_blob_precision_bits==512 &&
+                result.certificate.universal_carrier_blob_value_count>0 &&
+                result.certificate.universal_carrier_blob_byte_count>0 &&
+                result.certificate.universal_carrier_blob_hash.size()==16 &&
+                result.certificate.maximum_universal_carrier_blob_remainder==0.0 &&
+                result.certificate
+                        .maximum_universal_carrier_blob_roundtrip_error==0.0,
+            "version-8 universal carrier blob was not certified");
+    require(result.certificate.wide_common_refinement_roundtrip_certified &&
+                result.certificate.wide_common_refinement_cells==
+                    result.map.common_refinement.size() &&
+                result.certificate
+                        .minimum_wide_common_refinement_source_sigma>0.0 &&
+                result.certificate
+                        .maximum_wide_common_refinement_source_roundtrip_error==
+                    0.0 &&
+                result.certificate
+                        .maximum_wide_common_refinement_source_cast_residual<=
+                    1e-15 &&
+                result.certificate.minimum_wide_common_refinement_gamma>0.0 &&
+                result.certificate.maximum_wide_common_refinement_gamma_roundtrip_error==0.0 &&
+                result.certificate.maximum_wide_common_refinement_shadow_roundtrip_error==0.0 &&
+                result.certificate.minimum_wide_common_refinement_shadow_w>0.0,
+            "version-8 common-refinement carrier did not roundtrip");
+    require(result.certificate.minimum_projective_radialization_margin > 1e-12,
+            "convexifying homogeneous boost lacks a strict face-plane margin");
+    require(result.certificate.continuous_charge_certified,
+            "continuous face charge was not independently certified");
+    require(result.certificate.continuous_charge_binary64_points>0 &&
+                result.certificate.continuous_charge_binary64_identity_points>0,
+            "ordinary and zero-center charge samples did not use binary64");
+    require(result.certificate.continuous_charge_centroid_residual < 1e-9,
+            "continuous face charge was not centered");
+    require(result.map.mobius_translation_centers.size() <= 1 &&
+                result.map.mobius_translation_center_corrections.size() ==
+                    result.map.mobius_translation_centers.size(),
+            "continuous centering was not reduced to one compensated translation");
+    require(result.certificate.continuous_charge_original_translation_moves ==
+                result.map.mobius_original_translation_moves &&
+                result.certificate.continuous_charge_translation_collapse_applied ==
+                    result.map.mobius_translation_collapse_applied,
+            "continuous centering collapse provenance is inconsistent");
+    require(result.certificate.continuous_charge_translation_center_cast_error <=
+                1e-30 &&
+                result.certificate.continuous_charge_translation_action_cast_error <=
+                    1e-13 &&
+                result.certificate.continuous_charge_translation_origin_residual <
+                    1e-20 &&
+                result.certificate.continuous_charge_decomposition_residual <
+                    1e-20 &&
+                result.certificate.continuous_charge_decomposition_replay_error <
+                    1e-20 &&
+                result.certificate
+                        .continuous_charge_decomposition_rotation_orthogonality_error <
+                    1e-20 &&
+                result.certificate.continuous_charge_decomposition_rotation_determinant >
+                    0.0,
+            "canonical Mobius translation decomposition was not certified");
+    require(result.map.homogeneous_convexification_applied ==
+                result.certificate.projective_conditioning_applied,
+            "map and certificate disagree on projective conditioning");
+    require(result.certificate.projective_rotation_orthogonality_residual <=
+                1e-12 &&
+                result.certificate.projective_rotation_determinant > 0.0,
+            "stored projective rotation is not orientation-preserving SO(3)");
+    require(result.certificate.common_refinement_triangles == tetrahedron.faces.size(),
+            "identity common refinement has the wrong triangle count");
+    require(result.certificate.invalid_flip_transitions == 0, "a flip transition is invalid");
+    require(result.map.punctured_planar_vertices.size() == tetrahedron.vertices.size(),
+            "planar chart has the wrong vertex count");
+    require(result.map.final_intrinsic_mesh.faces.size() == tetrahedron.faces.size(),
+            "final intrinsic connectivity has the wrong face count");
+    require(result.map.flip_transitions.size() ==
+                result.certificate.initial_delaunay_flips +
+                    result.certificate.optimization_flips,
+            "flip history does not reproduce the reported transition count");
+    const std::string map_json = reya::rivin::factorized_map_json(result.map);
+    require(result.map.format_version==8,
+            "factorized map did not advertise the version-8 carrier");
+    const auto& carrier=result.map.universal_carrier;
+    const std::vector<std::uint8_t> carrier_bytes=
+        decode_base64(carrier.payload_base64);
+    require(carrier.encoding==
+                "base64-atlas512-global-f64x2-radius-soa-be" &&
+                carrier.encoding_version==2 && carrier.precision_bits==512 &&
+                carrier.scalar_record_bytes==69 &&
+                carrier.expansion_record_bytes==24 &&
+                carrier.vertex_count==result.map.final_intrinsic_mesh.vertices.size() &&
+                carrier.cell_count==result.map.common_refinement.size() &&
+                carrier.source_exponent_count==carrier.cell_count &&
+                carrier.gamma_exponent_count==carrier.cell_count &&
+                carrier.global_value_count==4*carrier.vertex_count+3 &&
+                carrier.decoded_byte_count==carrier_bytes.size() &&
+                carrier.payload_hash==fnv1a64_hex(carrier_bytes) &&
+                carrier.maximum_encoding_remainder==0.0 &&
+                carrier.maximum_roundtrip_error==0.0,
+            "factorized map lost its fixed-width universal carrier sidecar");
+    for (const auto& triangle:result.map.common_refinement) {
+        require(triangle.target_shadow_twofold_error_bound>0.0 &&
+                    std::isfinite(triangle.target_shadow_twofold_error_bound),
+                "paired target shadow lacks its Twofold error bound");
+        for (int corner=0;corner<3;++corner) {
+            require(triangle.target_shadow_high[corner].w+
+                        triangle.target_shadow_correction[corner].w-
+                        triangle.target_shadow_residual[corner].w>0.0,
+                    "paired target shadow left the positive cone");
+        }
+    }
+    require(map_json.find("\"flip_transitions\"") != std::string::npos,
+            "factorized map serialization omitted transitions");
+    require(map_json.find("\"mobius_translation_centers\"") != std::string::npos,
+            "factorized map serialization omitted Mobius factors");
+    require(map_json.find("\"mobius_translation_center_corrections\"") !=
+                std::string::npos &&
+                map_json.find("\"mobius_translation_center_binary512\"") !=
+                    std::string::npos &&
+                map_json.find("\"mobius_discarded_rotation\"") !=
+                    std::string::npos,
+            "factorized map serialization omitted canonical Mobius provenance");
+    require(map_json.find("\"final_log_scale_factors\"") != std::string::npos,
+            "factorized map serialization omitted conformal scales");
+    require(map_json.find("\"final_log_scale_factor_corrections\"") !=
+                std::string::npos,
+            "factorized map serialization omitted conformal-scale corrections");
+    require(map_json.find("\"final_log_scale_factors_binary512\"") !=
+                std::string::npos,
+            "factorized map serialization omitted exact wide scales");
+    require(map_json.find("\"universal_carrier\"") != std::string::npos &&
+                map_json.find("\"payload_hash\"") != std::string::npos &&
+                map_json.find("\"payload\"") != std::string::npos &&
+                map_json.find("\"target_shadow_correction\"") !=
+                    std::string::npos &&
+                map_json.find("\"target_shadow_residual\"") !=
+                    std::string::npos,
+            "factorized map serialization omitted the paired carrier shadow");
+    require(map_json.find("\"source_homogeneous_binary512\"")==
+                std::string::npos &&
+                map_json.find("\"target_base_penner_gamma_binary512\"")==
+                    std::string::npos,
+            "factorized map retained per-cell exact decimal strings");
+    std::cerr << "version-8 factorized-map bytes " << map_json.size() << '\n';
+    require(map_json.find("\"homogeneous_convexification_rotation\"") !=
+                std::string::npos &&
+                map_json.find("\"homogeneous_convexification_bias_exponent\"") !=
+                    std::string::npos,
+            "factorized map serialization omitted conditioning provenance");
+    require(map_json.find("\"common_refinement\"") != std::string::npos,
+            "factorized map serialization omitted the common refinement");
+    require(result.certificate.absolute_sphere_area_error < 1e-6, "sphere area rejected");
+    const auto tetra_center = reya::rivin::evaluate(result.map, 0, {1.0 / 3.0,
+                                                                    1.0 / 3.0,
+                                                                    1.0 / 3.0});
+    require(std::abs(std::sqrt(tetra_center.x * tetra_center.x +
+                               tetra_center.y * tetra_center.y +
+                               tetra_center.z * tetra_center.z) - 1.0) < 1e-12,
+            "triangle-interior evaluator left the unit sphere");
+    int opposite_pole_face = -1;
+    for (int face = 0; face < static_cast<int>(tetrahedron.faces.size()); ++face)
+        if (std::find(tetrahedron.faces[face].begin(),
+                      tetrahedron.faces[face].end(),
+                      result.certificate.pole) == tetrahedron.faces[face].end())
+            opposite_pole_face = face;
+    require(opposite_pole_face >= 0,
+            "regular tetrahedron lacks a face opposite the puncture");
+    const auto opposite_center = reya::rivin::evaluate(
+        result.map, opposite_pole_face, {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0});
+    require(std::isfinite(opposite_center.x + opposite_center.y +
+                          opposite_center.z),
+            "opposite-pole face center hit the old zero spatial ray");
+    require(std::abs(std::sqrt(opposite_center.x * opposite_center.x +
+                               opposite_center.y * opposite_center.y +
+                               opposite_center.z * opposite_center.z) - 1.0) < 1e-12,
+            "opposite-pole face center did not radialize to the sphere");
+    for (int corner = 0; corner < 3; ++corner) {
+        std::array<double, 3> bary{};
+        bary[corner] = 1.0;
+        const auto mapped = reya::rivin::evaluate(result.map, 0, bary);
+        const auto expected = result.spherical_mesh.vertices[tetrahedron.faces[0][corner]];
+        const double error = std::sqrt((mapped.x - expected.x) * (mapped.x - expected.x) +
+                                       (mapped.y - expected.y) * (mapped.y - expected.y) +
+                                       (mapped.z - expected.z) * (mapped.z - expected.z));
+        require(error < 1e-10, "common-refinement evaluator changed an input vertex");
+    }
+
+    // Filtered-action regressions independent of the optimizer.  Three
+    // positive homogeneous rays whose large x terms cancel expose the old
+    // zero-center binary64 interpolation: the exact direction is +x, while
+    // naive left-to-right summation rounds it to +y.
+    reya::rivin::FactorizedMap filtered_map;
+    filtered_map.normalized_input.vertices={{0,0,0},{1,0,0},{0,1,0}};
+    filtered_map.normalized_input.faces={{0,1,2}};
+    reya::rivin::RefinementTriangle filtered_cell;
+    filtered_cell.input_face=0;
+    for (int corner=0;corner<3;++corner)
+        filtered_cell.source_homogeneous[corner][corner]=1.0;
+    filtered_cell.target_shadow_high={
+        reya::rivin::Vec4{1,0,0,1},
+        reya::rivin::Vec4{0,1,0,1},
+        reya::rivin::Vec4{0,0,1,1}};
+    filtered_map.common_refinement={filtered_cell};
+    const auto ordinary_zero_center=reya::rivin::evaluate(
+        filtered_map,0,{0.2,0.3,0.5});
+    const long double ordinary_norm=std::sqrt(
+        0.2L*0.2L+0.3L*0.3L+0.5L*0.5L);
+    const reya::rivin::Vec3 ordinary_oracle{
+        static_cast<double>(0.2L/ordinary_norm),
+        static_cast<double>(0.3L/ordinary_norm),
+        static_cast<double>(0.5L/ordinary_norm)};
+    const double ordinary_error=std::hypot(
+        ordinary_zero_center.x-ordinary_oracle.x,
+        std::hypot(ordinary_zero_center.y-ordinary_oracle.y,
+                   ordinary_zero_center.z-ordinary_oracle.z));
+    require(ordinary_error<=2.5e-11/1024.0,
+            "ordinary zero-center binary64 action escaped its wide oracle");
+
+    // The regular-tetra density receipt above proves that this ordinary
+    // identity-center path actually selects the binary64 tier.  A separate
+    // cancellation case below must instead escalate and still recover the
+    // same finite-rational carrier truth.
+    filtered_cell.target_shadow_high={
+        reya::rivin::Vec4{1,0,0,1},
+        reya::rivin::Vec4{1e-17,1e-30,0,1},
+        reya::rivin::Vec4{-1,0,0,1}};
+    filtered_map.common_refinement={filtered_cell};
+    const auto zero_center_filtered=reya::rivin::evaluate(
+        filtered_map,0,{1.0/3.0,1.0/3.0,1.0/3.0});
+    require(zero_center_filtered.x>0.999999999999 &&
+                std::abs(zero_center_filtered.y)<1e-12,
+            "zero-center public evaluation bypassed compensated ray filtering");
+
+    // Centers at 1-2^-50 and 1-2^-100 force the binary113 and binary512
+    // action tiers respectively.  The antipodal axis is a fixed point, but
+    // the old subtractive numerator became singular there.
+    filtered_cell.target_shadow_high={
+        reya::rivin::Vec4{0,0,-1,1},
+        reya::rivin::Vec4{0,0,-1,1},
+        reya::rivin::Vec4{0,0,-1,1}};
+    filtered_map.common_refinement={filtered_cell};
+    const auto check_near_boundary_center=[&](double high,double low,
+                                               const std::string& exact) {
+        filtered_map.mobius_translation_centers={{0,0,high}};
+        filtered_map.mobius_translation_center_corrections={{0,0,low}};
+        filtered_map.mobius_translation_center_binary512={"0","0",exact};
+        const auto point=reya::rivin::evaluate(
+            filtered_map,0,{1.0/3.0,1.0/3.0,1.0/3.0});
+        require(std::abs(point.x)<1e-13 && std::abs(point.y)<1e-13 &&
+                    point.z<-0.999999999999,
+                "condition-filtered public Mobius action missed its wide oracle");
+    };
+    check_near_boundary_center(
+        1.0-std::ldexp(1.0,-50),0.0,
+        "0.99999999999999911182158029987476766109466552734375");
+    check_near_boundary_center(
+        1.0,-std::ldexp(1.0,-100),
+        "0.9999999999999999999999999999992111390947789881945882714347172137703267935648909769952297210693359375");
+
+    // A deliberately non-Delaunay equatorial edge in this triangular
+    // bipyramid is flipped before the optimization snapshot.  Its two input
+    // triangles and the flipped intermediate triangles have a genuine
+    // nonzero projective crossing.  This locks the Euclidean
+    // input-to-intermediate path, whose crossings intentionally do not carry
+    // the target-only Atlas rho companion.
+    Mesh crossing_bipyramid;
+    crossing_bipyramid.vertices={
+        {0,0.1,0},{-1,0,0},{1,0,0},{0,0,2},{0,-0.1,0}};
+    crossing_bipyramid.faces={
+        {0,1,2},{0,2,3},{0,3,1},
+        {4,2,1},{4,3,2},{4,1,3}};
+    const auto crossing_result=reya::rivin::uniformize(crossing_bipyramid);
+    require(crossing_result.certificate.initial_delaunay_flips>0,
+            "crossing regression did not flip its non-Delaunay input edge");
+    require(crossing_result.certificate.common_refinement_triangles>
+                crossing_bipyramid.faces.size(),
+            "crossing regression did not exercise input-to-intermediate overlay");
+    require(crossing_result.certificate.common_refinement_available,
+            "crossing regression lost its certified common refinement");
+
+    // A distorted triangulated cube leaves three nonzero crossings in the
+    // intermediate-to-final normal trace.  Their light-cone scale span and
+    // the unequal authoritative projective vertex scales make both factors
+    // in H=sum_i (rho*b_i)*exp(-(s_i-g))*(R_i,1) observable: omitting either
+    // trips the production legacy-parity/roundtrip gate on this fixture.
+    Mesh target_crossing_cube;
+    target_crossing_cube.vertices={
+        {-2,-1,-0.5},{0.4,-1,-1},{1.5,0.6,-1.2},{-1,2,-0.8},
+        {-1.2,-0.8,2},{2,-0.5,0.4},{0.6,2,1},{-0.7,0.5,0.7}};
+    target_crossing_cube.faces={
+        {0,2,1},{0,3,2},{4,5,6},{4,6,7},
+        {0,1,5},{0,5,4},{1,2,6},{1,6,5},
+        {2,3,7},{2,7,6},{3,0,4},{3,4,7}};
+    reya::rivin::Options target_crossing_options;
+    target_crossing_options.pole=7;
+    const auto target_crossing_result=reya::rivin::uniformize(
+        target_crossing_cube,target_crossing_options);
+    require(target_crossing_result.certificate
+                    .wide_common_refinement_target_crossings==3 &&
+                target_crossing_result.certificate
+                    .wide_common_refinement_target_log_scale_span>0.1,
+            "target-side fixture lost its unequal light-cone rho crossings");
+    require(target_crossing_result.certificate
+                    .wide_common_refinement_roundtrip_certified &&
+                target_crossing_result.certificate.common_refinement_triangles>
+                    target_crossing_cube.faces.size(),
+            "target-side fixture lost its version-8 Gamma refinement");
+    const auto& crossing_carrier=
+        target_crossing_result.map.universal_carrier;
+    const std::vector<std::uint8_t> crossing_bytes=
+        decode_base64(crossing_carrier.payload_base64);
+    require(crossing_bytes.size()==crossing_carrier.decoded_byte_count &&
+                fnv1a64_hex(crossing_bytes)==crossing_carrier.payload_hash,
+            "target-side fixture lost the carrier blob transport receipt");
+    const std::size_t vertex_count=crossing_carrier.vertex_count;
+    const std::size_t cell_count=crossing_carrier.cell_count;
+    const std::size_t scalar_base=8*cell_count;
+    const auto global_value=[&](std::size_t value_index) {
+        require(value_index<crossing_carrier.global_value_count,
+                "global carrier value index is out of range");
+        return decode_atlas512_record(
+            crossing_bytes,
+            scalar_base+crossing_carrier.scalar_record_bytes*value_index);
+    };
+    const std::size_t expansion_base=scalar_base+
+        crossing_carrier.scalar_record_bytes*
+            crossing_carrier.global_value_count;
+    const std::size_t expansion_group_bytes=3*9*cell_count*8;
+    const auto expansion_value=[&](bool gamma,std::size_t value_index,
+                                    int limb) {
+        require(value_index<9*cell_count && limb>=0 && limb<3,
+                "cell carrier expansion index is out of range");
+        const std::size_t group_base=expansion_base+
+            (gamma ? expansion_group_bytes : 0);
+        return read_big_endian_double(
+            crossing_bytes,
+            group_base+(static_cast<std::size_t>(limb)*9*cell_count+
+                        value_index)*8);
+    };
+    const std::size_t scale_offset=3*vertex_count;
+    long double minimum_projective_scale=
+        std::numeric_limits<long double>::infinity();
+    long double maximum_projective_scale=-
+        std::numeric_limits<long double>::infinity();
+    for (std::size_t vertex=0;vertex<vertex_count;++vertex) {
+        const long double parsed=global_value(scale_offset+vertex);
+        minimum_projective_scale=std::min(minimum_projective_scale,parsed);
+        maximum_projective_scale=std::max(maximum_projective_scale,parsed);
+    }
+    require(maximum_projective_scale-minimum_projective_scale>0.1L,
+            "target-side fixture lost its unequal projective s factors");
+    long double minimum_raw_gamma_sum=
+        std::numeric_limits<long double>::infinity();
+    long double minimum_projective_attenuation=
+        std::numeric_limits<long double>::infinity();
+    long double maximum_serialized_shadow_error=0.0L;
+    for (std::size_t cell_index=0;cell_index<cell_count;++cell_index) {
+        const auto& triangle=
+            target_crossing_result.map.common_refinement[cell_index];
+        const auto face=target_crossing_result.map.final_intrinsic_mesh
+                            .faces[triangle.final_face];
+        long double face_scale=std::numeric_limits<long double>::infinity();
+        std::array<long double,3> scale{};
+        std::array<std::array<long double,3>,3> ray{};
+        for (int basis=0;basis<3;++basis) {
+            scale[basis]=global_value(scale_offset+face[basis]);
+            face_scale=std::min(face_scale,scale[basis]);
+            for (int coordinate=0;coordinate<3;++coordinate)
+                ray[basis][coordinate]=global_value(
+                    coordinate*vertex_count+face[basis]);
+        }
+        const int source_exponent=read_big_endian_int32(
+            crossing_bytes,4*cell_index);
+        const int gamma_exponent=read_big_endian_int32(
+            crossing_bytes,4*cell_count+4*cell_index);
+        for (int corner=0;corner<3;++corner) {
+            long double sigma=0.0L;
+            for (int coordinate=0;coordinate<3;++coordinate) {
+                const std::size_t value_index=
+                    (coordinate*3+corner)*cell_count+cell_index;
+                const long double high=expansion_value(
+                    false,value_index,0);
+                const long double low=expansion_value(
+                    false,value_index,1);
+                const long double radius=expansion_value(
+                    false,value_index,2);
+                require(radius>=0.0L && high+low-radius>=0.0L,
+                        "serialized source interval lost nonnegativity");
+                sigma+=high+low;
+            }
+            require(sigma>0.0L,
+                    "serialized source expansion lost positive sigma");
+            std::array<long double,4> exact_target{};
+            long double raw_gamma_sum=0.0L;
+            long double weighted_gamma_sum=0.0L;
+            for (int basis=0;basis<3;++basis) {
+                const std::size_t value_index=
+                    (basis*3+corner)*cell_count+cell_index;
+                const long double high=expansion_value(
+                    true,value_index,0);
+                const long double low=expansion_value(
+                    true,value_index,1);
+                const long double radius=expansion_value(
+                    true,value_index,2);
+                require(radius>=0.0L && high+low-radius>=0.0L,
+                        "serialized Gamma interval lost nonnegativity");
+                const long double raw_gamma=std::ldexp(
+                    high+low,gamma_exponent);
+                raw_gamma_sum+=raw_gamma;
+                const long double weighted=raw_gamma*std::exp(
+                    -(scale[basis]-face_scale));
+                weighted_gamma_sum+=weighted;
+                for (int coordinate=0;coordinate<3;++coordinate)
+                    exact_target[coordinate]+=weighted*
+                        ray[basis][coordinate];
+                exact_target[3]+=weighted;
+            }
+            require(raw_gamma_sum>0.0L && weighted_gamma_sum>0.0L,
+                    "serialized exact Gamma replay left the positive cone");
+            minimum_raw_gamma_sum=std::min(
+                minimum_raw_gamma_sum,raw_gamma_sum);
+            minimum_projective_attenuation=std::min(
+                minimum_projective_attenuation,
+                weighted_gamma_sum/raw_gamma_sum);
+            const long double common_scale=std::ldexp(
+                1.0L,-source_exponent-gamma_exponent-
+                          triangle.target_shadow_power_of_two_exponent);
+            const std::array<double,4> high{
+                triangle.target_shadow_high[corner].x,
+                triangle.target_shadow_high[corner].y,
+                triangle.target_shadow_high[corner].z,
+                triangle.target_shadow_high[corner].w};
+            const std::array<double,4> correction{
+                triangle.target_shadow_correction[corner].x,
+                triangle.target_shadow_correction[corner].y,
+                triangle.target_shadow_correction[corner].z,
+                triangle.target_shadow_correction[corner].w};
+            const std::array<double,4> residual{
+                triangle.target_shadow_residual[corner].x,
+                triangle.target_shadow_residual[corner].y,
+                triangle.target_shadow_residual[corner].z,
+                triangle.target_shadow_residual[corner].w};
+            for (int coordinate=0;coordinate<4;++coordinate) {
+                const long double expected=
+                    common_scale*exact_target[coordinate]/sigma;
+                const long double observed=
+                    static_cast<long double>(high[coordinate])+
+                    static_cast<long double>(correction[coordinate]);
+                const long double error=std::abs(expected-observed);
+                maximum_serialized_shadow_error=std::max(
+                    maximum_serialized_shadow_error,error);
+                require(error<=static_cast<long double>(residual[coordinate])+
+                                   2e-14L*std::max(1.0L,std::abs(expected)),
+                        "serialized Gamma/source/projective replay escaped "
+                        "the paired target shadow");
+            }
+        }
+    }
+    require(minimum_raw_gamma_sum<0.99L,
+            "target-side fixture no longer observes the light-cone rho factor");
+    require(minimum_projective_attenuation<0.99L,
+            "target-side fixture no longer observes the exp(-s) factor");
+    require(maximum_serialized_shadow_error<1e-13L,
+            "target-side exact carrier replay lost its shadow enclosure");
+
+    // The spherical scale bound is the negative minimal signed horocycle
+    // distance to the pole.  With the wrong sign, this example converges to a
+    // stationary point whose adjusted triangulation contains a positive-length
+    // finite self-edge.  The correct bound makes all three finite vertices the
+    // boundary of the one-triangle disk required by Rivin realizability.
+    Mesh irregular = tetrahedron;
+    irregular.vertices = {
+        {0.0, 0.0, 2.0}, {-2.0, -1.0, -0.5},
+        {1.5, -0.2, -1.0}, {0.1, 2.0, -0.7},
+    };
+    auto irregular_result = reya::rivin::uniformize(irregular);
+    require(irregular_result.certificate.optimizer_converged,
+            "irregular horocycle-bound regression did not converge");
+    require(irregular_result.certificate.intrinsic_map_injective,
+            "irregular horocycle-bound regression was not injective");
+    require(irregular_result.certificate.common_refinement_triangles >= irregular.faces.size(),
+            "forced-flip regression lost input-face coverage");
+    require(irregular_result.certificate.maximum_common_refinement_coverage_error < 1e-12,
+            "forced-flip common refinement does not cover each input face");
+    require(irregular_result.certificate.continuous_charge_certified,
+            "irregular tetrahedron continuous charge was not certified");
+    require(irregular_result.certificate.continuous_charge_centroid_residual < 1e-9,
+            "irregular tetrahedron continuous charge retained a centroid bias");
+
+    // Independent public-interface oracle: uniformly subdivide every measured
+    // input face eight times, evaluate the midpoint of all 4^8 children, and
+    // integrate with independently recomputed physical face areas.  The old
+    // three-vertex atom centering reported machine zero here while this oracle
+    // measured a residual near 1e-1.
+    struct BaryTriangle {
+        std::array<double,3> a{},b{},c{};
+    };
+    std::vector<BaryTriangle> micro{{{{1,0,0}},{{0,1,0}},{{0,0,1}}}};
+    const auto midpoint=[](const std::array<double,3>& a,
+                           const std::array<double,3>& b) {
+        return std::array<double,3>{
+            (a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2};
+    };
+    for (int depth=0; depth<8; ++depth) {
+        std::vector<BaryTriangle> child;
+        child.reserve(4*micro.size());
+        for (const BaryTriangle& triangle : micro) {
+            const auto ab=midpoint(triangle.a,triangle.b);
+            const auto bc=midpoint(triangle.b,triangle.c);
+            const auto ca=midpoint(triangle.c,triangle.a);
+            child.push_back({triangle.a,ab,ca});
+            child.push_back({ab,triangle.b,bc});
+            child.push_back({ca,bc,triangle.c});
+            child.push_back({ab,bc,ca});
+        }
+        micro=std::move(child);
+    }
+    reya::rivin::Vec3 oracle_first{};
+    double oracle_mass=0.0;
+    for (int face=0; face<static_cast<int>(irregular.faces.size()); ++face) {
+        const auto f=irregular.faces[face];
+        const auto a=irregular.vertices[f[0]];
+        const auto b=irregular.vertices[f[1]];
+        const auto c=irregular.vertices[f[2]];
+        const auto cross_value=reya::rivin::Vec3{
+            (b.y-a.y)*(c.z-a.z)-(b.z-a.z)*(c.y-a.y),
+            (b.z-a.z)*(c.x-a.x)-(b.x-a.x)*(c.z-a.z),
+            (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)};
+        const double area=0.5*std::sqrt(
+            cross_value.x*cross_value.x+cross_value.y*cross_value.y+
+            cross_value.z*cross_value.z);
+        const double sample_mass=area/static_cast<double>(micro.size());
+        for (const BaryTriangle& triangle : micro) {
+            const std::array<double,3> bary{
+                (triangle.a[0]+triangle.b[0]+triangle.c[0])/3,
+                (triangle.a[1]+triangle.b[1]+triangle.c[1])/3,
+                (triangle.a[2]+triangle.b[2]+triangle.c[2])/3};
+            const auto point=reya::rivin::evaluate(
+                irregular_result.map,face,bary);
+            oracle_first.x+=sample_mass*point.x;
+            oracle_first.y+=sample_mass*point.y;
+            oracle_first.z+=sample_mass*point.z;
+            oracle_mass+=sample_mass;
+        }
+    }
+    const double oracle_residual=std::sqrt(
+        oracle_first.x*oracle_first.x+oracle_first.y*oracle_first.y+
+        oracle_first.z*oracle_first.z)/oracle_mass;
+    std::cerr << "irregular public-evaluate depth-8 residual "
+              << oracle_residual << '\n';
+    require(oracle_residual<1e-6,
+            "independent uniform microtriangle oracle rejected continuous centering");
+    const int irregular_pole = irregular_result.certificate.pole;
+    int finite_faces = 0;
+    for (const auto& face : irregular_result.map.final_intrinsic_mesh.faces) {
+        bool finite_face = true;
+        for (int corner = 0; corner < 3; ++corner) {
+            const int a = face[corner], b = face[(corner + 1) % 3];
+            if (a != irregular_pole && b != irregular_pole)
+                require(a != b, "adjusted finite subcomplex contains a self-edge");
+            finite_face = finite_face && a != irregular_pole;
+        }
+        if (finite_face) {
+            ++finite_faces;
+            require(face[0] != face[1] && face[1] != face[2] && face[2] != face[0],
+                    "finite Rivin disk has a collapsed triangle");
+        }
+    }
+    require(finite_faces == 1,
+            "irregular tetrahedron finite subcomplex is not the required one-triangle disk");
+
+    Mesh punctured = tetrahedron;
+    punctured.faces.pop_back();
+    reya::rivin::Options repaired_options;
+    repaired_options.cap_boundary_loops = true;
+    auto repaired = reya::rivin::uniformize(punctured, repaired_options);
+    require(repaired.certificate.capped_boundary_loops == 1, "boundary loop was not capped");
+    require(repaired.certificate.added_cap_vertices == 1, "cap vertex was not recorded");
+    require(repaired.certificate.added_cap_faces == 3, "cap faces were not recorded");
+    require(repaired.certificate.optimizer_converged, "capped sphere optimizer did not converge");
+    require(repaired.certificate.intrinsic_map_injective,
+            "capped sphere analytic map was not injective");
+    require(repaired.certificate.continuous_charge_certified,
+            "capped sphere continuous charge was not certified");
+    require(repaired.map.input_face_charge_mass.size()==
+                repaired.map.normalized_input.faces.size(),
+            "capped sphere charge vector is not face aligned");
+    int zero_charge_faces=0;
+    for (double mass : repaired.map.input_face_charge_mass)
+        if (mass==0.0) ++zero_charge_faces;
+        else require(mass>0.0 && std::isfinite(mass),
+                     "measured capped-sphere face has invalid charge");
+    require(zero_charge_faces==repaired.certificate.added_cap_faces,
+            "artificial cap triangles acquired physical charge");
+
+    Mesh torus;
+    constexpr int major_samples = 8, minor_samples = 6;
+    for (int i = 0; i < major_samples; ++i) {
+        const double major_angle = 2.0 * 3.14159265358979323846 * i / major_samples;
+        for (int j = 0; j < minor_samples; ++j) {
+            const double minor_angle = 2.0 * 3.14159265358979323846 * j / minor_samples;
+            const double radius = 2.0 + 0.6 * std::cos(minor_angle);
+            torus.vertices.push_back({radius * std::cos(major_angle),
+                                      radius * std::sin(major_angle),
+                                      0.6 * std::sin(minor_angle)});
+        }
+    }
+    const auto torus_index = [](int i, int j) {
+        return (i % major_samples) * minor_samples + (j % minor_samples);
+    };
+    for (int i = 0; i < major_samples; ++i)
+        for (int j = 0; j < minor_samples; ++j) {
+            const int a = torus_index(i, j), b = torus_index(i + 1, j);
+            const int c = torus_index(i + 1, j + 1), d = torus_index(i, j + 1);
+            torus.faces.push_back({a, b, c});
+            torus.faces.push_back({a, c, d});
+        }
+    reya::rivin::Options compressed_options;
+    compressed_options.compress_handles = true;
+    auto compressed = reya::rivin::uniformize(torus, compressed_options);
+    require(compressed.certificate.compressed_handles == 1,
+            "torus compression disc was not applied");
+    require(compressed.certificate.topology_valid,
+            "compressed torus did not become a sphere");
+    require(compressed.certificate.optimizer_converged,
+            "compressed torus optimizer did not converge");
+}
