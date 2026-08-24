@@ -81,11 +81,15 @@ embedded compression disc. The cat continuous-transfer evidence is limited to
 the evaluated query set because unused spherical faces can remain severely
 compressed.
 
-Next, inspect plots and error tails for the three coverage-only rows and freeze
-justified accuracy gates without weakening the wolf gates. Then begin the
-declared Stage 8 stratum sweeps with the clean closed-genus-zero population,
-checkpoints, and stop rules. Limit each new failure signature to three
-inspect/change/verify iterations before classifying it and moving on.
+A first tail review does not justify scientific gates from the same three
+observed rows. SHREC has only 36 official landmarks; SCAPE and cat use
+512-query graph-geodesic samples, and the density-aware result worsens their
+sampled p90 geodesic tails despite improving Euclidean medians. Next, retain
+checksummed per-query predictions and errors, add spatial diagnostics, repeat
+the pinned pairs on another runtime, and use expanded calibration/held-out
+pairs plus identical-protocol baselines. Only then freeze accuracy gates and
+begin Stage 8. Limit each new failure signature to three inspect/change/verify
+iterations before classifying it and moving on.
 
 ## 4. Established complete-shape benchmarks
 

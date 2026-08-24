@@ -462,9 +462,17 @@ small manifests, schemas, summaries, and scripts needed to reproduce them.
 
 ## Current open work
 
-1. The SHREC, SCAPE, and cat smoke rows are coverage baselines only. Inspect
-   their correspondence plots and error tails, then define and justify numeric
-   accuracy gates without weakening the existing wolf gates.
+1. A first tail review of the SHREC, SCAPE, and cat coverage rows is complete.
+   Do not freeze scientific accuracy gates from these same three observations.
+   SHREC has only 36 landmarks and a small alignment margin; SCAPE and cat use
+   512-query graph-geodesic samples, and their density-aware outputs have worse
+   p90 graph-geodesic tails than both ablations despite better Euclidean
+   medians. The next evaluator revision must retain per-query predictions and
+   E/G errors, spatial failure labels, and repair-choice provenance. Repeat the
+   pinned pairs on a second runtime, add reverse/additional poses, and set
+   thresholds from held-out pair distributions plus identical-protocol
+   baselines. Any interim bounds must be labeled post-hoc software-regression
+   alarms, not accuracy passes.
 2. Stage 8 stratum sweeps and the 359-pair Stage 9 benchmark have not run under
    commit `73d30a2`. Begin with the clean closed-genus-zero stratum after the
    smoke-gate review, preserve all rejections and timeouts, and advance in the
@@ -503,8 +511,10 @@ At the start of a new session:
 6. Confirm or reacquire the dataset and regenerate the topology receipt.
 7. Resume at the first incomplete stage, preserving all prior valid receipts.
 
-The next concrete task is to review plots and error tails for the three
-coverage-only smoke rows and freeze justified accuracy gates. Then start the
-Stage 8 clean closed-genus-zero sweep with checkpoints and the declared stop
-rules. Apply the three-iteration discipline independently to each new failure
-signature; the passing `73d30a2` Stage 3 receipt remains the rollback baseline.
+The next concrete task is to extend the evaluator with checksummed per-query
+detail artifacts and spatial tail diagnostics, then expand calibration and
+held-out pairs before freezing accuracy gates. Start the Stage 8 clean
+closed-genus-zero sweep only under that reviewed measurement contract, with
+checkpoints and the declared stop rules. Apply the three-iteration discipline
+independently to each new failure signature; the passing `73d30a2` Stage 3
+receipt remains the rollback baseline.

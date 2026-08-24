@@ -101,6 +101,14 @@ tree-cotree cut-and-cap, SCAPE splits disconnected vertex-link components, and
 cat uses bounded centroid boundary caps. The complete run, including input
 verification, took 290.3178 seconds.
 
+A first tail review keeps those three rows ungated. SHREC has only 36 official
+landmarks; SCAPE and cat use 512-query graph-geodesic samples, and their
+density-aware graph-geodesic p90 tails are worse than both ablations even where
+Euclidean medians improve. Scientific thresholds therefore require per-query
+artifacts, spatial tail review, repeated runtimes, expanded/held-out pairs, and
+identical-protocol baselines. Post-hoc envelopes may be used only as software
+rollback alarms.
+
 The SHREC cut-and-cap is a combinatorial topology adapter, not a certificate of
 an embedded compression disc. The cat continuous-transfer result is scoped to
 the queries actually evaluated by this receipt; highly compressed unused
@@ -164,9 +172,10 @@ python benchmarks/benchmark_full_reya.py \
 
 At commit `73d30a2` the second command exits zero with five completed pairs and
 zero rejections. Its manifest is
-`benchmarks/manifests/full_reya_smoke_v1.json`. Inspect and freeze justified
-accuracy gates for the three coverage-only rows before beginning the declared
-topology-stratum sweeps.
+`benchmarks/manifests/full_reya_smoke_v1.json`. The next evaluator revision will
+retain checksummed per-query detail artifacts; expanded calibration and
+held-out pairs come before accuracy gates or the declared topology-stratum
+sweeps.
 
 Reproduce the controlled failure surface with:
 

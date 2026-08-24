@@ -36,6 +36,16 @@ cat0--cat1 records 0.101783 and 0.490141. Those values are measurements, not
 passed accuracy claims; their empty gate lists make completion a pipeline and
 contract result only.
 
+.. include:: generated/full_reya_smoke_coverage_tail_table.rst
+
+This tail review is deliberately descriptive. The density-aware output is
+substantially better than both ablations on SHREC's central E and G metrics and
+on cat's E metrics. On SCAPE, however, its sampled G tail is materially worse:
+G p90 is 2.3031 versus 1.5414 for both ablations. Cat has the same warning at
+G p90, 1.0798 versus 0.7372. SHREC contains only 36 landmarks, while SCAPE and
+cat use registered 512-query samples for G. These results do not justify
+post-hoc scientific accuracy thresholds.
+
 The SHREC07 source is converted from genus one by a deterministic tree--cotree
 generator cut and two recorded caps. Each SCAPE endpoint is normalized by
 splitting the two cyclic link components at raw vertex 419. Each cat endpoint

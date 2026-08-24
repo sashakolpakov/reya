@@ -444,6 +444,12 @@ def full_reya_smoke_assets() -> None:
 
     status_rows = []
     wolf_rows = []
+    coverage_tail_rows = []
+    method_labels = {
+        "full_reya_density_vertex": "density vertex",
+        "sphere_nearest_vertex_ablation": "sphere vertex",
+        "continuous_surface_transfer_ablation": "continuous",
+    }
     for record in records:
         label = pair_labels[record["pair_id"]]
         if record["status"] == "completed":
@@ -488,6 +494,24 @@ def full_reya_smoke_assets() -> None:
                         "pass" if record["quality_gates"]["passed"] else "fail",
                     ]
                 )
+            else:
+                for method_key, method_label in method_labels.items():
+                    method = record["methods"][method_key]
+                    euclidean = method["normalized_euclidean"]
+                    edge = method["normalized_edge_geodesic"]
+                    coverage_tail_rows.append(
+                        [
+                            label,
+                            method_label,
+                            f'{euclidean["median"]:.4f}',
+                            f'{euclidean["p90"]:.4f}',
+                            f'{euclidean["p99"]:.4f}',
+                            f'{euclidean["pck_0.10"]:.4f}',
+                            f'{edge["median"]:.4f}',
+                            f'{edge["p90"]:.4f}',
+                            f'{edge["p99"]:.4f}',
+                        ]
+                    )
         else:
             repair = record.get("failure", {}).get("unsupported_repair")
             failure = record["failure_stage"].replace("_", " ")
@@ -527,6 +551,24 @@ def full_reya_smoke_assets() -> None:
         table(
             ["pair", "E median", "E gate", "PCK@.10", "PCK gate", "edge median", "result"],
             wolf_rows,
+            source,
+            digest,
+        )
+    )
+    (GENERATED / "full_reya_smoke_coverage_tail_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "output",
+                "E med",
+                "E p90",
+                "E p99",
+                "E PCK@.10",
+                "G med",
+                "G p90",
+                "G p99",
+            ],
+            coverage_tail_rows,
             source,
             digest,
         )
