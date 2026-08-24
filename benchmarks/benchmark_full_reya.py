@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from benchmarks.audit_surface_collection import stratified_topology
 from benchmarks.benchmark_protocol import (
     MANIFEST_PATH,
+    PANEL_ID,
     asset_path,
     load_ground_truth,
     load_manifest,
@@ -893,7 +894,15 @@ def _quality_gates(pair: dict, euclidean: dict) -> dict:
                 "passed": bool(passed),
             }
         )
-    return {"passed": all(result["passed"] for result in results), "checks": results}
+    if results:
+        scope = pair.get("quality_gate_scope", "registered_accuracy")
+    else:
+        scope = "none"
+    return {
+        "scope": scope,
+        "passed": all(result["passed"] for result in results),
+        "checks": results,
+    }
 
 
 def _evaluate_registration(
@@ -1178,6 +1187,7 @@ def run_pair(
                 "correspondence_feature_weight"
             ],
             trim_fraction=solver_options["trim_fraction"],
+            alignment_score_mode=solver_options["alignment_score_mode"],
         )
         registration_seconds = time.perf_counter() - registration_started
 
@@ -1233,8 +1243,17 @@ def run_pair(
                 "alignment": {
                     "orientation_preserving": bool(np.linalg.det(result.rotation) > 0.0),
                     "rotation_determinant": float(np.linalg.det(result.rotation)),
-                    "selected_candidate_index": int(np.argmin(candidate_scores)),
+                    "score_mode": alignment.score_mode,
+                    "selected_candidate_index": alignment.selected_candidate_index,
                     "candidate_scores": candidate_scores.tolist(),
+                    "moment_candidate_scores": (
+                        alignment.moment_candidate_scores.tolist()
+                    ),
+                    "nearest_candidate_scores": (
+                        None
+                        if alignment.nearest_candidate_scores is None
+                        else alignment.nearest_candidate_scores.tolist()
+                    ),
                     "candidate_margin": alignment.candidate_margin,
                     "source_eigengap": alignment.source_eigengap,
                     "target_eigengap": alignment.target_eigengap,
@@ -1316,6 +1335,12 @@ def main() -> None:
     parser.add_argument("--correspondence-feature-weight", type=float, default=1.0)
     parser.add_argument("--trim-fraction", type=float, default=1.0)
     parser.add_argument(
+        "--alignment-score-mode",
+        choices=("nearest", "moments", "hybrid"),
+        default="nearest",
+        help="score used to select one of the four proper inertia candidates",
+    )
+    parser.add_argument(
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
@@ -1355,7 +1380,7 @@ def main() -> None:
         verification_seconds = time.perf_counter() - verification_started
     except Exception as error:
         payload = {
-            "benchmark": "full-reya-five-pair-smoke-v1",
+            "benchmark": PANEL_ID,
             "created_utc": datetime.now(timezone.utc).isoformat(),
             "run_mode": "preflight",
             "summary": {"passed": False},
@@ -1388,6 +1413,7 @@ def main() -> None:
         "feature_weight": arguments.feature_weight,
         "correspondence_feature_weight": arguments.correspondence_feature_weight,
         "trim_fraction": arguments.trim_fraction,
+        "alignment_score_mode": arguments.alignment_score_mode,
         "parameterization_method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,
         "centering_measure": arguments.centering_measure,

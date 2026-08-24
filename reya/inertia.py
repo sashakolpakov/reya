@@ -13,7 +13,11 @@ from scipy.spatial import cKDTree
 @dataclass(frozen=True)
 class InertiaAlignment:
     rotation: np.ndarray
+    score_mode: str
+    selected_candidate_index: int
     candidate_scores: np.ndarray
+    moment_candidate_scores: np.ndarray
+    nearest_candidate_scores: np.ndarray | None
     source_eigenvalues: np.ndarray
     target_eigenvalues: np.ndarray
     source_eigengap: float
@@ -84,26 +88,41 @@ def _weighted_trimmed_mean(values: np.ndarray, weights: np.ndarray, keep: float)
     return total / max(used, np.finfo(float).tiny)
 
 
+def _augmented_coordinates(
+    points: np.ndarray,
+    features: np.ndarray | None,
+    feature_weight: float,
+) -> np.ndarray:
+    if features is None:
+        return points
+    return np.hstack((points, feature_weight * features))
+
+
 def _score_rotation(
     rotation: np.ndarray,
+    signs: np.ndarray,
     source: np.ndarray,
-    target: np.ndarray,
+    target_canonical: np.ndarray,
     source_weights: np.ndarray,
     target_weights: np.ndarray,
     source_features: np.ndarray | None,
     target_features: np.ndarray | None,
     feature_weight: float,
     trim_fraction: float,
+    target_tree: cKDTree,
+    source_canonical_tree: cKDTree,
 ) -> float:
     aligned = source @ rotation.T
-    if source_features is None:
-        src_query = aligned
-        dst_query = target
-    else:
-        src_query = np.hstack((aligned, feature_weight * source_features))
-        dst_query = np.hstack((target, feature_weight * target_features))
-    forward = cKDTree(dst_query).query(src_query)[0] ** 2
-    reverse = cKDTree(src_query).query(dst_query)[0] ** 2
+    forward_query = _augmented_coordinates(aligned, source_features, feature_weight)
+    # Applying the inverse candidate to target points and then expressing them
+    # in the source inertia frame reduces to this coordinate-wise sign change.
+    reverse_query = _augmented_coordinates(
+        target_canonical * signs,
+        target_features,
+        feature_weight,
+    )
+    forward = target_tree.query(forward_query)[0] ** 2
+    reverse = source_canonical_tree.query(reverse_query)[0] ** 2
     return _weighted_trimmed_mean(forward, source_weights, trim_fraction) + _weighted_trimmed_mean(
         reverse, target_weights, trim_fraction
     )
@@ -242,52 +261,77 @@ def register_weighted_sphere(
     # In eigen-coordinates, each candidate is only a diagonal sign matrix.
     source_canonical = source @ source_axes
     target_canonical = target @ target_axes
-    moment_pairs = (
-        _moment_pairs(
-            source_canonical,
-            target_canonical,
-            sw,
-            tw,
-            sf,
-            tf,
-            feature_weight,
-            moment_orders,
-        )
-        if score_mode in {"moments", "hybrid"}
-        else []
+    # Moment scores are cheap to retain as diagnostics when nearest-charge
+    # scoring selects the candidate.  The converse would add four tree queries
+    # to the linear-time moment policy, so nearest scores remain optional.
+    moment_pairs = _moment_pairs(
+        source_canonical,
+        target_canonical,
+        sw,
+        tw,
+        sf,
+        tf,
+        feature_weight,
+        moment_orders,
     )
+    nearest_trees: tuple[cKDTree, cKDTree] | None = None
+    if score_mode in {"nearest", "hybrid"}:
+        nearest_trees = (
+            cKDTree(_augmented_coordinates(target, tf, feature_weight)),
+            cKDTree(
+                _augmented_coordinates(source_canonical, sf, feature_weight)
+            ),
+        )
     candidates: list[np.ndarray] = []
-    scores: list[float] = []
+    moment_scores: list[float] = []
+    nearest_scores: list[float] = []
     for signs in product((-1.0, 1.0), repeat=3):
         sign_array = np.asarray(signs)
         rotation = target_axes @ np.diag(sign_array) @ source_axes.T
         if np.linalg.det(rotation) <= 0:
             continue
         candidates.append(rotation)
-        score = 0.0
-        if score_mode in {"moments", "hybrid"}:
-            score += _moment_score(sign_array, moment_pairs)
+        moment_scores.append(_moment_score(sign_array, moment_pairs))
         if score_mode in {"nearest", "hybrid"}:
-            score += _score_rotation(
-                rotation,
-                source,
-                target,
-                sw,
-                tw,
-                sf,
-                tf,
-                feature_weight,
-                trim_fraction,
+            assert nearest_trees is not None
+            nearest_scores.append(
+                _score_rotation(
+                    rotation,
+                    sign_array,
+                    source,
+                    target_canonical,
+                    sw,
+                    tw,
+                    sf,
+                    tf,
+                    feature_weight,
+                    trim_fraction,
+                    *nearest_trees,
+                )
             )
-        scores.append(score)
     if len(candidates) != 4 or np.linalg.det(base) == 0:
         raise RuntimeError("failed to construct the four proper E-Init candidates")
-    score_array = np.asarray(scores)
+    moment_score_array = np.asarray(moment_scores)
+    nearest_score_array = (
+        np.asarray(nearest_scores) if score_mode in {"nearest", "hybrid"} else None
+    )
+    if score_mode == "moments":
+        score_array = moment_score_array
+    elif score_mode == "nearest":
+        assert nearest_score_array is not None
+        score_array = nearest_score_array
+    else:
+        assert nearest_score_array is not None
+        score_array = moment_score_array + nearest_score_array
     best = int(np.argmin(score_array))
     ordered_scores = np.sort(score_array)
     return InertiaAlignment(
         rotation=candidates[best],
+        score_mode=score_mode,
+        selected_candidate_index=best,
         candidate_scores=score_array,
+        moment_candidate_scores=moment_score_array,
+        nearest_candidate_scores=nearest_score_array,
         source_eigenvalues=source_eigenvalues,
         target_eigenvalues=target_eigenvalues,
         source_eigengap=source_gap,

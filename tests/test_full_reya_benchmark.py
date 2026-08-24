@@ -277,6 +277,7 @@ def test_precomputed_parameterizations_use_the_same_registration_core() -> None:
 
 def test_quality_gates_report_every_observation() -> None:
     pair = {
+        "quality_gate_scope": "software_no_regression",
         "quality_gates": {
             "normalized_euclidean_median_max": 0.025,
             "pck_0.10_min": 0.95,
@@ -286,10 +287,20 @@ def test_quality_gates_report_every_observation() -> None:
     failing = _quality_gates(pair, {"median": 0.03, "pck_0.10": 0.96})
 
     assert passing["passed"] is True
+    assert passing["scope"] == "software_no_regression"
     assert failing["passed"] is False
     assert {check["metric"] for check in failing["checks"]} == set(
         pair["quality_gates"]
     )
+
+    registered = _quality_gates(
+        {"quality_gates": pair["quality_gates"]},
+        {"median": 0.02, "pck_0.10": 0.96},
+    )
+    assert registered["scope"] == "registered_accuracy"
+
+    ungated = _quality_gates({}, {"median": 0.02, "pck_0.10": 0.96})
+    assert ungated == {"scope": "none", "passed": True, "checks": []}
 
 
 def test_run_key_changes_with_solver_options_and_checkpoints_reject_mismatch(
@@ -303,6 +314,7 @@ def test_run_key_changes_with_solver_options_and_checkpoints_reject_mismatch(
         "feature_weight": 0.25,
         "correspondence_feature_weight": 1.0,
         "trim_fraction": 1.0,
+        "alignment_score_mode": "nearest",
         "parameterization_method": "flash",
         "flash_anchor_trials": 8,
         "centering_measure": "triangle-3",
@@ -314,7 +326,7 @@ def test_run_key_changes_with_solver_options_and_checkpoints_reject_mismatch(
         "edge_geodesic": manifest["metric_policy"]["edge_geodesic"],
     }
     first = build_run_contract(manifest, MANIFEST_PATH, pair_ids, solver, metric)
-    changed_solver = {**solver, "step_size": 0.2}
+    changed_solver = {**solver, "alignment_score_mode": "moments"}
     second = build_run_contract(
         manifest, MANIFEST_PATH, pair_ids, changed_solver, metric
     )

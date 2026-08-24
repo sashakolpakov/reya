@@ -24,8 +24,9 @@ class RegistrationResult:
     tie-breaker.
 
     By default, positive three-point triangle quadrature determines both
-    hyperbolic centering and moment alignment. The resulting global transform
-    is then evaluated at vertices; vertex pairs do not drive alignment.
+    hyperbolic centering and the charge measure used by symmetric
+    nearest-charge candidate scoring. The resulting global transform is then
+    evaluated at vertices; vertex pairs do not drive alignment.
     """
 
     rotation: np.ndarray
@@ -66,6 +67,7 @@ def _align(
     dst_features: np.ndarray | None,
     feature_weight: float,
     trim_fraction: float,
+    alignment_score_mode: str,
 ) -> InertiaAlignment:
     alignment = register_weighted_sphere(
         source,
@@ -76,6 +78,7 @@ def _align(
         target_features=dst_features,
         feature_weight=feature_weight,
         trim_fraction=trim_fraction,
+        score_mode=alignment_score_mode,
     )
     rotation = alignment.rotation
     # Reject any accidental translation/scaling: the residual spherical gauge is SO(3).
@@ -148,6 +151,7 @@ def register_spherical_maps(
     feature_weight: float = 0.25,
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
+    alignment_score_mode: str = "nearest",
     centering_tolerance: float = 1e-10,
 ) -> RegistrationResult:
     """Canonically center and align two point measures on S².
@@ -181,6 +185,7 @@ def register_spherical_maps(
         dst_features=dst_features,
         feature_weight=feature_weight,
         trim_fraction=trim_fraction,
+        alignment_score_mode=alignment_score_mode,
     )
     rotation = alignment.rotation
     indices, angular, geometric = _feature_correspondences(
@@ -210,6 +215,7 @@ def register_parameterizations(
     feature_weight: float = 0.25,
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
+    alignment_score_mode: str = "nearest",
 ) -> RegistrationResult:
     """Register two already-computed Full REYA parameterizations.
 
@@ -241,6 +247,7 @@ def register_parameterizations(
         dst_features=target.charge_features[:, None],
         feature_weight=feature_weight,
         trim_fraction=trim_fraction,
+        alignment_score_mode=alignment_score_mode,
     )
     rotation = alignment.rotation
     indices, angular, geometric = _feature_correspondences(
@@ -290,6 +297,7 @@ def register_nonrigid(
     feature_weight: float = 0.25,
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
+    alignment_score_mode: str = "nearest",
     parameterization_method: str = "flash",
     flash_anchor_trials: int = 8,
     centering_measure: str = "triangle-3",
@@ -320,4 +328,5 @@ def register_nonrigid(
         feature_weight=feature_weight,
         correspondence_feature_weight=correspondence_feature_weight,
         trim_fraction=trim_fraction,
+        alignment_score_mode=alignment_score_mode,
     )

@@ -16,7 +16,16 @@ from benchmarks.benchmark_tosca_wolf import _off
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST_PATH = ROOT / "benchmarks" / "manifests" / "full_reya_smoke_v1.json"
+MANIFEST_PATH = ROOT / "benchmarks" / "manifests" / "full_reya_smoke_v2.json"
+PANEL_ID = "full-reya-five-pair-smoke-v2"
+SOFTWARE_NO_REGRESSION_GATE_SCOPE = "software_no_regression"
+SOFTWARE_NO_REGRESSION_PAIR_IDS = frozenset(
+    {
+        "shrec07-5-to-6",
+        "scape-mesh000-to-mesh001",
+        "tosca-cat0-to-cat1",
+    }
+)
 
 COLLECTION_DIRECTORIES = {
     "TOSCA": "Data/TOSCA/Meshes",
@@ -110,7 +119,12 @@ EXPECTED_PAIR_PROTOCOL = {
             "source_landmarks_asset": "shrec07-5-landmarks",
             "target_landmarks_asset": "shrec07-6-landmarks",
         },
-        "quality_gates": {},
+        # Fixed smoke-observation checks only, not scientific validation gates.
+        "quality_gate_scope": SOFTWARE_NO_REGRESSION_GATE_SCOPE,
+        "quality_gates": {
+            "normalized_euclidean_median_max": 0.10,
+            "pck_0.10_min": 0.60,
+        },
     },
     "scape-mesh000-to-mesh001": {
         "panel_stratum": "vertex_link_or_nonmanifold_surgery",
@@ -120,7 +134,11 @@ EXPECTED_PAIR_PROTOCOL = {
             "policy": "dense_compatible_vertex_numbering",
             "expected_population": 12500,
         },
-        "quality_gates": {},
+        "quality_gate_scope": SOFTWARE_NO_REGRESSION_GATE_SCOPE,
+        "quality_gates": {
+            "normalized_euclidean_median_max": 0.05,
+            "pck_0.10_min": 0.90,
+        },
     },
     "tosca-cat0-to-cat1": {
         "panel_stratum": "boundary_surgery",
@@ -130,7 +148,11 @@ EXPECTED_PAIR_PROTOCOL = {
             "policy": "dense_compatible_vertex_numbering",
             "expected_population": 27894,
         },
-        "quality_gates": {},
+        "quality_gate_scope": SOFTWARE_NO_REGRESSION_GATE_SCOPE,
+        "quality_gates": {
+            "normalized_euclidean_median_max": 0.12,
+            "pck_0.10_min": 0.45,
+        },
     },
 }
 
@@ -175,10 +197,10 @@ def _expected_repairs(topology: dict) -> list[str]:
 
 
 def validate_manifest(manifest: dict) -> None:
-    """Validate the committed five-pair protocol without touching dataset files."""
+    """Validate the committed v2 five-pair protocol without dataset access."""
     _require(isinstance(manifest, dict), "document must be an object")
     _require(manifest.get("schema_version") == 1, "schema_version must be 1")
-    _require(manifest.get("panel_id") == "full-reya-five-pair-smoke-v1",
+    _require(manifest.get("panel_id") == PANEL_ID,
              "unexpected panel_id")
 
     dataset = manifest.get("dataset")
@@ -242,13 +264,34 @@ def validate_manifest(manifest: dict) -> None:
         len(pair_ids) == 5
         and len(set(pair_ids)) == 5
         and set(pair_ids) == set(EXPECTED_PAIR_PROTOCOL),
-        "pair IDs must be the exact version-1 panel",
+        "pair IDs must be the exact version-2 panel",
+    )
+    software_gate_ids = {
+        pair["id"]
+        for pair in pairs
+        if pair.get("quality_gate_scope") == SOFTWARE_NO_REGRESSION_GATE_SCOPE
+    }
+    _require(
+        software_gate_ids == SOFTWARE_NO_REGRESSION_PAIR_IDS,
+        "software no-regression gate scope changed without a new panel_id",
     )
     endpoints: set[tuple[str, str]] = set()
     for pair in pairs:
         pair_id = pair["id"]
         expected_pair = EXPECTED_PAIR_PROTOCOL[pair_id]
-        for field in ("panel_stratum", "source", "target", "ground_truth"):
+        _require(
+            set(pair) == {"id", *expected_pair},
+            f"pair {pair_id} has fields outside the version-2 protocol",
+        )
+        for field in (
+            "panel_stratum",
+            "source",
+            "target",
+            "ground_truth",
+            "quality_gate_scope",
+        ):
+            if field not in expected_pair:
+                continue
             _require(pair.get(field) == expected_pair[field],
                      f"pair {pair_id} {field} changed without a new panel_id")
         _require(pair.get("quality_gates", {}) == expected_pair["quality_gates"],
