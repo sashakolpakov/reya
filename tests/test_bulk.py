@@ -444,7 +444,67 @@ def test_one_round_reducer_rejects_a_complement_existing_diagonal() -> None:
         diagonals=frozenset({(0, 2)}),
     )
 
+    assert bulk_reduction._admissible_proposals(surface, {4: proposal}) == {}
     with pytest.raises(ValueError, match="pre-existing diagonal"):
+        bulk_reduction._validate_selected(surface, (proposal,))
+
+
+def test_one_round_reducer_rejects_a_complement_duplicate_face_before_selection() -> None:
+    vertices = np.asarray(
+        [
+            [1.11, 0.91, 1.03],
+            [-0.97, -1.17, 0.83],
+            [-1.09, 1.23, -0.79],
+            [0.89, -0.73, -1.31],
+        ]
+    )
+    faces = bulk.orient_outward(
+        vertices,
+        np.asarray(
+            [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)],
+            dtype=np.int64,
+        ),
+    )
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    center = 0
+    removed_faces = tuple(
+        index for index, face in enumerate(faces) if center in face
+    )
+    opposite = tuple(int(value) for value in faces[np.all(faces != center, axis=1)][0])
+    proposal = bulk_reduction._StarProposal(
+        center=center,
+        signature=(0,),
+        link=opposite,
+        removed_faces=removed_faces,
+        triangles=(opposite,),
+        diagonals=frozenset(),
+    )
+
+    assert bulk_reduction._admissible_proposals(surface, {center: proposal}) == {}
+
+
+def test_one_round_reducer_rejects_a_degenerate_replacement_before_selection() -> None:
+    vertices, faces = _bipyramid(5)
+    vertices[[0, 2, 4]] = np.asarray(
+        [[-1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
+    )
+    faces = bulk.orient_outward(vertices, faces)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    center = 5
+    link = (0, 1, 2, 3, 4)
+    proposal = bulk_reduction._StarProposal(
+        center=center,
+        signature=(0,),
+        link=link,
+        removed_faces=tuple(
+            index for index, face in enumerate(faces) if center in face
+        ),
+        triangles=bulk_reduction._balanced_triangulation(link),
+        diagonals=frozenset({(0, 2), (2, 4)}),
+    )
+
+    assert bulk_reduction._admissible_proposals(surface, {center: proposal}) == {}
+    with pytest.raises(ValueError, match="degenerate triangle"):
         bulk_reduction._validate_selected(surface, (proposal,))
 
 

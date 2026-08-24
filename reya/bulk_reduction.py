@@ -197,6 +197,56 @@ def _proposals(
     return result
 
 
+def _admissible_proposals(
+    surface: SheetedSurface, proposals: dict[int, _StarProposal]
+) -> dict[int, _StarProposal]:
+    """Keep exactly the stars whose fixed replacement is locally valid.
+
+    This is part of the single construction, not a retry after batch
+    selection.  Because the selector subsequently requires disjoint closed
+    stars, every replacement simplex is supported on vertices disjoint from
+    every other selected replacement.  These local predicates are therefore
+    stable under the complete selected batch.
+    """
+
+    existing_edges = {
+        _edge(int(first), int(second))
+        for face in surface.faces
+        for first, second in (
+            (face[0], face[1]),
+            (face[1], face[2]),
+            (face[2], face[0]),
+        )
+    }
+    existing_faces = {_face_key(face) for face in surface.faces}
+    admitted: dict[int, _StarProposal] = {}
+    for center, proposal in proposals.items():
+        if not proposal.diagonals.isdisjoint(existing_edges):
+            continue
+        replacement_faces = tuple(_face_key(face) for face in proposal.triangles)
+        if (
+            len(set(replacement_faces)) != len(replacement_faces)
+            or not set(replacement_faces).isdisjoint(existing_faces)
+        ):
+            continue
+        geometrically_valid = True
+        for triangle in proposal.triangles:
+            points = surface.vertices[np.asarray(triangle, dtype=np.int64)]
+            edges = (
+                points[1] - points[0],
+                points[2] - points[1],
+                points[0] - points[2],
+            )
+            scale2 = max(float(np.dot(value, value)) for value in edges)
+            doubled_area = float(np.linalg.norm(np.cross(edges[0], -edges[2])))
+            if scale2 <= 0.0 or doubled_area <= _GEOMETRIC_TOLERANCE * scale2:
+                geometrically_valid = False
+                break
+        if geometrically_valid:
+            admitted[center] = proposal
+    return admitted
+
+
 def _independent_set(
     proposals: dict[int, _StarProposal], links: list[tuple[int, ...]]
 ) -> tuple[_StarProposal, ...]:
@@ -551,6 +601,7 @@ def reduce_bulk_one_round(surface: SheetedSurface) -> BulkProxy:
     links, face_after = _oriented_links(surface.faces, len(surface.vertices))
     signatures = _vertex_signatures(surface, links)
     proposals = _proposals(surface, links, face_after, signatures)
-    selected = _independent_set(proposals, links)
+    admitted = _admissible_proposals(surface, proposals)
+    selected = _independent_set(admitted, links)
     _validate_selected(surface, selected)
     return _assemble_proxy(surface, selected)
