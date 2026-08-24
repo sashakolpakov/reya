@@ -14,18 +14,18 @@ performed.
 .. important::
 
    A hash-pinned five-pair Full REYA smoke panel now exercises the production
-   Python pipeline on TOSCA, SHREC07, and SCAPE inputs. The current receipt is
-   deliberately fail-closed: both wolf pairs complete and pass their declared
-   quality gates, while SHREC07 and SCAPE stop at unsupported topology repairs
-   and high-resolution cat stops at spherical uniformization after successful
-   boundary caps. The aggregate result is therefore 2 completed, 3 rejected,
-   and ``passed=false``--not a full benchmark pass.
+   Python pipeline on TOSCA, SHREC07, and SCAPE inputs. The checked Stage 3
+   receipt completes all five pairs with no rejection and reports
+   ``passed=true``. The two wolf rows pass their declared accuracy gates;
+   SHREC07, SCAPE, and cat are ungated coverage rows, so their completion is not
+   an accuracy claim. Deterministic, exact-prefix topology adapters make every
+   repair explicit and auditable.
 
 .. important::
 
    REYA now beats the authors' unmodified Möbius Registration pipeline on both
    public TOSCA wolf pairs tested: lower Euclidean and edge-geodesic error and
-   about five times lower cold-pair wall time. This is a real complete-shape
+   3.4--4.2 times lower cold-pair wall time. This is a real complete-shape
    result, but it is one class with two targets—not a state-of-the-art claim.
 
 .. important::

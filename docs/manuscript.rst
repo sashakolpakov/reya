@@ -29,6 +29,9 @@ non-rigid spherical correspondence.
    * - Dense transfer
      - Spherical face location and barycentric interpolation
      - ``reya/transfer.py``
+   * - Explicit topology adapters
+     - Exact-prefix boundary caps, link splits, and tree--cotree handle compression
+     - ``reya/completion.py`` and ``reya/topology_repair.py``
    * - Efficiency
      - Four candidates and 25 independent moment entries
      - ``benchmark_core.py`` and ``benchmark_crane.py``
@@ -39,6 +42,12 @@ non-rigid spherical correspondence.
      - Hash-pinned preprocessing, uniformization, registration, and gated evaluation
      - ``benchmark_full_reya.py`` and ``full_reya_smoke_v1.json``
 
-The PDF may be built with ``latexmk`` as shown on the reproduction page. Tables
-whose complete benchmark data are not yet available remain visibly marked as
-pending; they are not filled with illustrative numbers.
+The checked broad receipt completes all five production-smoke rows and reports
+``passed=true``. Its meaning is deliberately narrow: the two wolf accuracy
+gates pass, while SHREC07, SCAPE, and cat contribute ungated coverage
+measurements. Exact-prefix adapters preserve raw evaluation IDs but certify a
+topology transition rather than an embedded reconstruction. For cat, the
+continuous transfer covers all 27,896 repaired vertices while reported metrics
+use the 27,894 original queries. The PDF may be built with ``latexmk`` as shown
+on the reproduction page; unavailable benchmark claims remain visibly pending
+rather than being filled with illustrative numbers.

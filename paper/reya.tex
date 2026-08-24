@@ -47,11 +47,13 @@ are reported and are weaker on the harder pair. On a controlled
 residual-rotation benchmark, the moment stage is $52.8\times$ faster at grid
 resolution 128 and $244.9\times$ faster at 256. These results support a narrow
 TOSCA-wolf claim, not a general state-of-the-art claim. A separate hash-pinned
-five-pair smoke manifest completes both wolf rows and passes their registered
-quality gates, but rejects SHREC, SCAPE, and cat at the first unsupported or
-invalid stage. Its overall receipt is 2/5 with \texttt{passed=false}; it
-therefore validates benchmark plumbing and fail-closed behavior, not broad
-dataset coverage.
+five-pair Stage~3 smoke gate completes all five rows and returns
+\texttt{passed=true}. Only the two wolf rows have declared numerical quality
+thresholds, and both pass; SHREC, SCAPE, and cat are ungated execution-coverage
+rows whose errors are reported without promotion to accuracy claims.
+Deterministic, bounded topology adapters make those three rows executable, but
+the repairs and extremely small positive spherical faces remain important
+limitations.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -99,9 +101,9 @@ Our contributions are:
   \item a seven-family high-resolution TOSCA scope audit that reports rejected
   maps instead of scoring invalid correspondences; and
   \item a hash-pinned five-pair smoke protocol spanning dense-numbered and
-  official-landmark correspondence, with checkpointed stage receipts that
-  report the first rejection instead of assigning an error score to an
-  incomplete run.
+  official-landmark correspondence, with deterministic bounded boundary,
+  vertex-link, and handle adapters and checkpointed stage receipts; only
+  preregistered numerical thresholds contribute quality-gate claims.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -330,8 +332,13 @@ construction~\cite{choi2015flash}: a harmonic planar map is stereographically
 projected, then a second chart corrects the Beltrami distortion. Deterministic
 well-shaped anchor retries avoid making one arbitrary pole decisive. The
 standard cotangent solve is attempted first. If it collapses, positive
-mean-value weights provide a single maximum-principle fallback; the same
-Beltrami correction and output tests still apply. CMCF is
+mean-value weights provide a maximum-principle fallback. Both initializers
+first search the registered fixed-domain fractions $0.1,0.2,0.5,0.6$. Only if
+none is accepted do they search the deterministic continuation values $0.7$
+and $0.8$, so a continuation result never displaces a result from the primary
+schedule. The accepted initializer, anchor attempt, and fraction are part of
+each parameterization receipt. The same Beltrami correction and output tests
+still apply. CMCF is
 retained as an explicit ablation. Neither discrete backend supplies an
 unconditional injectivity theorem in this implementation, so the program
 rejects a result unless: the input is a connected closed edge-manifold of Euler
@@ -343,11 +350,24 @@ interface with a formal end-to-end guarantee. A tiny but positive face passes
 the topological certificate and separately raises a conditioning warning; the
 two notions must not be conflated.
 
-Boundary completion is a separate opt-in gate. It refuses non-manifold edges,
-accepts only disjoint consistently oriented loops, bounds total boundary length
-relative to $\sqrt{A}$ and the number of boundary edges, adds one centroid fan
-per loop, and repeats the closed-genus-zero test. Passing completion does not
-imply that parameterization will pass.
+Topology preprocessing is opt-in, deterministic, bounded by the manifest, and
+followed by the full closed-genus-zero and cyclic-link checks. Boundary
+completion refuses non-manifold edges, accepts only disjoint consistently
+oriented loops, bounds total boundary length relative to $\sqrt{A}$ and the
+number of boundary edges, and adds one centroid fan per loop. Vertex-link
+normalization retains the largest cyclic incident-face component and assigns
+each additional cyclic component to a coincident duplicate vertex. Genus-one
+compression constructs primal and dual spanning trees from fixed roots, sorts
+the remaining tree--cotree generator cycles deterministically, cuts along the
+first eligible cycle, and caps the two resulting boundary loops. All original
+vertices remain an exact coordinate-and-index prefix.
+
+These checks certify the repaired complex's combinatorial topology, not its
+fidelity as an embedding of the raw surface. In particular, link splitting
+introduces coincident vertices, and the two seam caps from handle compression
+can overlap in ambient space. A successful adapter therefore neither proves
+that the raw and repaired domains are geometrically equivalent nor guarantees
+that the subsequent parameterization will be well conditioned.
 
 \section{Robustness}\label{sec:robustness}
 
@@ -458,7 +478,10 @@ inverse target-centering composition, then locates each source direction in the
 certified pre-centering target spherical triangulation, intersects
 the corresponding planar triangle, and returns its face index and barycentric
 coordinates. Target vertex counts and connectivity may therefore differ for
-the smooth output.
+the smooth output. The smoke runner records every topology operation and its
+before/after inventory, affected indices, added elements, and registered
+length fraction; it also records the FLASH initializer and fixed-domain
+fraction selected for each side.
 
 \section{Experiments}\label{sec:experiments}
 
@@ -607,10 +630,9 @@ the assembled protocol and is not used to revise that comparison.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/full_reya_smoke.pdf}
-\caption{Stage status for the hash-pinned five-pair smoke protocol. Green
-cells are reached and accepted, red marks the first rejection, and gray stages
-are not reached. A rejected pair is never plotted as zero correspondence
-error.}
+\caption{Stage status for the hash-pinned five-pair Stage~3 protocol. All five
+rows reach and pass every execution stage. This is execution coverage; only
+the two wolf rows have declared numerical quality thresholds.}
 \label{fig:full-reya-smoke}
 \end{figure}
 
@@ -618,41 +640,69 @@ error.}
 \centering
 \caption{Hash-pinned Full REYA smoke receipt. E and G are median normalized
 Euclidean and edge-graph errors; PCK uses normalized Euclidean error 0.10.
-Dashes denote metrics that were correctly not evaluated.}
+Values are rounded to eight decimal places; the JSON receipt retains full
+precision. ``None'' means that no numerical quality threshold was declared.}
 \label{tab:full-reya-smoke}
 \begin{tabular}{lllrrrl}
 \toprule
-pair & supervision & outcome & E & PCK & G & first incomplete stage\\
+pair & supervision & outcome & E & PCK & G & declared gate\\
 \midrule
-wolf0--wolf1 & dense identity & complete & .02008 & .97836 & .04648 & none\\
-wolf0--wolf2 & dense identity & complete & .03974 & .89296 & .09926 & none\\
-SHREC 5--6 & 36 landmarks & rejected & -- & -- & -- & source repair: \texttt{compress\_handles}\\
-SCAPE 000--001 & dense numbering & rejected & -- & -- & -- & source repair: \texttt{normalize\_vertex\_links}\\
-cat0--cat1 & dense numbering & rejected & -- & -- & -- & source FLASH uniformization after caps\\
+wolf0--wolf1 & dense identity & complete & .02006598 & .97836096 & .04629925 & pass\\
+wolf0--wolf2 & dense identity & complete & .03969993 & .89295580 & .09926217 & pass\\
+SHREC 5--6 & 36 landmarks & complete & .08878519 & .61111111 & .20537245 & none\\
+SCAPE 000--001 & dense numbering & complete & .22236909 & .08976000 & .74577456 & none\\
+cat0--cat1 & dense numbering & complete & .10178323 & .49014125 & .22579585 & none\\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 The preregistered wolf gates require median E at most .025 and PCK at least
 .95 for wolf0--wolf1, and median E at most .040 and PCK at least .88 for
-wolf0--wolf2. Both rows pass. SHREC requires handle compression and SCAPE
-requires vertex-link normalization, neither of which the current repair layer
-implements. For cat, both boundary caps are accepted and preserve all original
-vertex identifiers, but the source FLASH solve rejects both its cotangent and
-mean-value initializers. Thus no pair fails a quality gate, but the aggregate
-receipt is still \texttt{passed=false}: only 2/5 pairs complete and three
-correctly fail closed. Figure~\ref{fig:full-reya-smoke} and
-Table~\ref{tab:full-reya-smoke} are a blocker inventory, not evidence of broad
-accuracy.
+wolf0--wolf2. Both rows pass. The Stage~3 receipt completes 5/5 pairs, rejects
+none, reports zero quality-gate failures, and returns \texttt{passed=true}.
+SHREC, SCAPE, and cat deliberately have no declared numerical thresholds, so
+their completion contributes execution coverage but their errors cannot be
+described as passing an accuracy gate. This receipt remains separate from the
+direct Crane-code comparison in Table~\ref{tab:tosca} and does not revise its
+timings or conclusions.
+
+The topology receipts make the preprocessing explicit. SHREC source pose~5 is
+closed genus one; the rooted tree--cotree adapter chooses a five-edge generator
+of length $0.04526110$, cuts it, and caps the two seam loops, adding seven
+vertices and ten faces. Each SCAPE side has two cyclic link components at raw
+vertex 419; its smaller three-face component is assigned to one coincident
+duplicate, adding one vertex and no face. Each cat side has two boundary loops
+with 76 total edges; centroid fans add two vertices and 76 faces. Every
+operation preserves raw vertices as an exact prefix and produces a connected
+closed genus-zero complex. It does not certify that the added caps or
+coincident seams are a faithful embedded continuation of the raw surface.
+
+The parameterization receipt also records the accepted FLASH initializer and
+fixed-domain fraction. Source/target fractions are $.1/.1$ for both wolf rows,
+$.6/.8$ for SHREC, $.1/.8$ for SCAPE, and $.5/.6$ for cat. SHREC, SCAPE, and
+cat use the mean-value fallback on at least one side. Their minimum positive
+spherical face areas range down to $3.46\times10^{-25}$, so completion and
+orientation certification should not be confused with good conditioning.
+
+Table~\ref{tab:full-reya-smoke} uses all 4,344 wolf queries, all 36 official
+SHREC landmarks, and all 12,500 and 27,894 original numbered SCAPE and cat
+queries for E and PCK. G uses all wolf and SHREC queries but registered
+index-stratified samples of 512 queries for SCAPE and cat. For cat, the
+continuous-transfer implementation locates all 27,896 repaired source
+directions. On the 27,894 original numbered queries its continuous ablation
+has median E $.18471777$ and PCK $.15393992$; its median G is $.43756439$ on
+the registered 512-query sample. These query-scoped observations are evidence
+that the transfer path executed, not a proof of a globally bijective map.
 
 \subsection{High-resolution TOSCA scope audit}
 
-We next fetch two original poses from each of seven TOSCA families from BeCoS's
-pinned public artifact~\cite{ehm2025becos}. Vertex numbering and triangulation
-are compatible within each pair. Cat, dog, David, Michael, and Victoria have
-boundary loops; centaur and horse are closed. The registered completion gate
-accepts all five punctured families, with total boundary length between 0.127
-and 0.196 times $\sqrt{A}$.
+In a separate, earlier pinned scope-audit receipt, we fetched two original
+poses from each of seven TOSCA families from BeCoS's public
+artifact~\cite{ehm2025becos}. Vertex numbering and triangulation are compatible
+within each pair. Cat, dog, David, Michael, and Victoria have boundary loops;
+centaur and horse are closed. That receipt's completion gate accepts all five
+punctured families, with total boundary length between 0.127 and 0.196 times
+$\sqrt{A}$.
 
 \begin{figure}[t]
 \centering
@@ -662,14 +712,18 @@ without certifying the subsequent spherical map. Bars count poses out of two.}
 \label{fig:tosca-scope}
 \end{figure}
 
-None of the fourteen poses passes the final spherical-face certificate:
+In that scope-audit receipt, none of the fourteen poses passes the final
+spherical-face certificate:
 cotangent FLASH and the mean-value fallback return collapsed or flipped faces.
 We therefore publish no correspondence error for these pairs. This is not
 merely a Python-solver discrepancy. On closed centaur0, the unmodified MR
 \texttt{SphereMap} writes 1,329 nonpositive spherical faces, with minimum signed
 area $-7.39\times10^{-9}$, although its summary reports zero overlaps. The
 audit turns a broad but invalid benchmark table into a precise engineering
-target: a globally bijective high-resolution uniformizer.
+target: a globally bijective high-resolution uniformizer. Because the
+Stage~3 runner now uses a revised signed-area predicate and fixed-fraction
+schedule, this separate audit must be rerun rather than retroactively
+reinterpreted.
 
 \subsection{Controlled failure surface}
 
@@ -771,13 +825,15 @@ $3\times10^{-2}$ & $1.34\times10^{-2}$ & $2.60\times10^{-2}$\\
 The controlled failure surface now covers resolution, triangle quality,
 elongation, neck pinching, sampling concentration, and bounded holes. Tests
 still required vary independent remeshing, articulated near-isometries,
-coordinate noise, eigengap, and barycenter stiffness. The high-resolution
-TOSCA audit must first be converted from fail-closed coverage to valid
-correspondence using a bijective backend. The assembled smoke receipt makes
-the immediate sequence more specific: implement and certify handle compression
-for SHREC, normalize vertex links for SCAPE, and replace or repair the failing
-cat uniformization before interpreting any correspondence metrics for those
-rows. The resulting valid protocol can then be extended to FAUST, broader
+coordinate noise, eigengap, and barycenter stiffness. The immediate next step
+is not to invent post-hoc gates for the three newly completed rows. Their
+current numbers remain descriptive while numerical thresholds are registered
+for expanded SHREC, SCAPE, and cat panels. We will also vary tree roots and
+eligible generator cycles, link-component choices, and cap geometry to measure
+the sensitivity introduced by topology repair. The separate high-resolution
+TOSCA audit must be rerun with the revised signed-area predicate and
+fixed-fraction schedule, and a bijective backend remains the preferred route
+to valid coverage there. The protocol can then be extended to FAUST, broader
 SCAPE, SHREC'20, and full/partial BeCoS protocols~\cite{bogo2014faust,anguelov2005scape,
 bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
@@ -806,15 +862,22 @@ bijective, or tessellation-independent; the smooth barycentric output is
 weaker on the harder reported wolf pair. Finally, both the default FLASH
 backend and the optional CMCF backend are certified after the fact rather than
 globally injective by construction. The very small positive spherical faces on
-TOSCA wolf and the fourteen rejected high-resolution maps make this numerical
-limitation visible. The explicit completion adapter changes the domain and is
-appropriate only when its recorded boundary-size policy is scientifically
-defensible. In the current five-pair runner, capping is the only implemented
-topology repair: handle compression and vertex-link normalization are declared
-but unsupported. Moreover, successful topology repair is not sufficient---the
-cat row accepts both caps while FLASH still rejects the source spherical map.
-The 2/5 aggregate receipt therefore measures executable coverage, not expected
-accuracy on the three rejected strata.
+TOSCA wolf, the values as small as $3.46\times10^{-25}$ in Stage~3, and the
+fourteen rejected maps in the separate earlier high-resolution audit make this
+numerical limitation visible.
+
+All three topology adapters change the domain. Boundary and seam caps introduce
+new geometry, while vertex-link normalization introduces coincident vertices;
+the tree--cotree choice is deterministic but not canonically dictated by the
+raw embedded shape. Preserving original coordinates and indices as a prefix is
+an auditability property, not a proof that correspondence on the repaired
+complex answers the same scientific question as correspondence on the raw
+surface. In particular, the cat continuous-transfer result covers the stated
+original queries and registered geodesic sample but does not establish global
+bijectivity. Finally, the five-pair Boolean \texttt{passed=true} means that all
+rows completed and all \emph{declared} checks passed. Because only the wolf
+rows declare numerical quality thresholds, it is evidence of executable
+coverage plus two quality-gated results, not five validated accuracy results.
 
 \section{Conclusion}
 
@@ -826,14 +889,16 @@ The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
 shows where that result stops: sphere-only and smooth transfer can be worse,
-and a seven-family high-resolution audit is rejected at the parameterization
-gate, while controlled deformations expose failures after that gate. The new
-hash-pinned smoke protocol makes that boundary executable: both wolf rows pass
-their registered gates, while unsupported SHREC and SCAPE repairs and a failed
-cat uniformization leave the honest aggregate at 2/5 and
-\texttt{passed=false}. Broader valid datasets and current baselines remain
-open. This separation of theorem, certificate, pointwise gain, and limitation
-is the basis for the next evaluation campaign.
+the separate earlier seven-family high-resolution audit rejects every pose at
+the parameterization gate, and controlled deformations expose failures after
+that gate. The hash-pinned Stage~3 protocol now completes 5/5 pairs and returns
+\texttt{passed=true} after deterministic bounded topology preprocessing. The
+two wolf rows pass their registered gates; SHREC, SCAPE, and cat remain ungated
+coverage measurements, and their repaired topology and compressed spherical
+faces preclude a broader claim. Broader valid panels and current baselines
+remain open. This separation of theorem, certificate, pointwise gain,
+execution coverage, and quality-gated evidence is the basis for the next
+evaluation campaign.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

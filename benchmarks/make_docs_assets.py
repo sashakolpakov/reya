@@ -429,7 +429,7 @@ def tosca_scope_assets() -> None:
 
 
 def full_reya_smoke_assets() -> None:
-    """Render the fail-closed five-pair smoke receipt without hiding rejections."""
+    """Render five-pair completion separately from registered accuracy gates."""
 
     source = "full_reya_smoke_v1.json"
     payload, digest = load(source)
@@ -450,7 +450,16 @@ def full_reya_smoke_assets() -> None:
             method = record["methods"]["full_reya_density_vertex"]
             euclidean = method["normalized_euclidean"]
             edge = method["normalized_edge_geodesic"]
-            failure = "none"
+            checks = {
+                check["metric"]: check for check in record["quality_gates"]["checks"]
+            }
+            gate_scope = (
+                "registered: pass"
+                if checks and record["quality_gates"]["passed"]
+                else "registered: fail"
+                if checks
+                else "not declared"
+            )
             status_rows.append(
                 [
                     label,
@@ -459,12 +468,9 @@ def full_reya_smoke_assets() -> None:
                     f'{euclidean["median"]:.4f}',
                     f'{euclidean["pck_0.10"]:.4f}',
                     f'{edge["median"]:.4f}',
-                    failure,
+                    gate_scope,
                 ]
             )
-            checks = {
-                check["metric"]: check for check in record["quality_gates"]["checks"]
-            }
             if {
                 "normalized_euclidean_median_max",
                 "pck_0.10_min",
@@ -497,7 +503,7 @@ def full_reya_smoke_assets() -> None:
                     "--",
                     "--",
                     "--",
-                    failure,
+                    f"not reached ({failure})",
                 ]
             )
 
@@ -510,7 +516,7 @@ def full_reya_smoke_assets() -> None:
                 "E median",
                 "PCK@.10",
                 "edge median",
-                "first failed stage",
+                "accuracy gate",
             ],
             status_rows,
             source,
@@ -546,9 +552,10 @@ def full_reya_smoke_assets() -> None:
     phase = np.zeros((len(records), len(stages)), dtype=int)
     for row, record in enumerate(records):
         if record["status"] == "completed":
-            phase[row, :] = 2
-            if not record["quality_gates"]["passed"]:
-                phase[row, -1] = 1
+            phase[row, :-1] = 2
+            checks = record.get("quality_gates", {}).get("checks", [])
+            if checks:
+                phase[row, -1] = 2 if record["quality_gates"]["passed"] else 1
         else:
             column = failed_stage[record["failure_stage"]]
             phase[row, :column] = 2
@@ -566,7 +573,7 @@ def full_reya_smoke_assets() -> None:
     axes[0].set_yticks(
         range(len(records)), [pair_labels[record["pair_id"]] for record in records]
     )
-    axes[0].set_title("Stage reached: pass, first rejection, not reached")
+    axes[0].set_title("Stage status: passed, rejected, or not declared")
     axes[0].tick_params(length=0)
 
     wolf_records = [

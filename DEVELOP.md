@@ -191,19 +191,34 @@ SHREC smoke validates that `5 -> 6` appears exactly once in the pinned official
 query and uses its 36 landmark rows; never invent dense identity ground truth
 for SHREC.
 
-The current Stage 3 receipt is deliberately a failing aggregate: two pairs
-complete, three pairs reject, and `summary.passed` is `false`.
+The authoritative Stage 3 receipt was produced from commit `73d30a2`. All five
+pairs complete, none reject, both wolf rows pass all four declared quality
+checks, and
+`summary.passed` is `true`. The SHREC, SCAPE, and cat rows have no declared
+accuracy gates yet: they establish measured pipeline coverage, not acceptable
+correspondence quality.
 
-| Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | First failure |
-|---|---|---:|---:|---:|---|
-| `wolf0 -> wolf1` | completed; gates pass | 0.0200826606 | 0.978360958 | 0.0464761 | -- |
-| `wolf0 -> wolf2` | completed; gates pass | 0.0397420935 | 0.892955801 | 0.0992622 | -- |
-| SHREC07 `5 -> 6` | rejected | -- | -- | -- | source topology repair: `compress_handles` unsupported |
-| SCAPE `mesh000 -> mesh001` | rejected | -- | -- | -- | source topology repair: `normalize_vertex_links` unsupported |
-| TOSCA `cat0 -> cat1` | rejected | -- | -- | -- | source FLASH uniformization after both boundary caps succeed |
+| Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Pair elapsed (s) |
+|---|---|---:|---:|---:|---:|
+| `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.04629924748682743 | 12.9576 |
+| `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.09926216521634751 | 13.4237 |
+| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.205372449467904 | 86.6389 |
+| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.7457745584580626 | 50.9641 |
+| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.22579584915716777 | 115.1629 |
 
-Both cat endpoints preserve all original vertex IDs during capping. Repaired or
-rejected inputs do not contribute zero errors to the completed-pair metrics.
+The run took 290.3178 seconds including hash verification. The deterministic
+repair policy preserves the complete original vertex prefix: SHREC07 `5` uses
+a tree-cotree generator cut followed by two caps; each SCAPE endpoint splits
+the smaller disconnected component of vertex 419's link; and each cat endpoint
+caps its two boundary loops with centroid fans. FLASH now tries cotangent
+weights before positive mean-value weights, uses deterministic anchors and the
+registered fixed-fraction schedule, and consults the staged `0.7, 0.8`
+continuation only if the registered schedule produces no certified map.
+The SHREC adapter certifies combinatorial sphere topology, not an embedded
+geometric compression disc: its duplicated seam and coincident cap geometry
+remain an explicit limitation. Likewise, the cat continuous-transfer receipt
+certifies the evaluated queries, not arbitrary queries over every compressed
+spherical face.
 
 ## Testing stages
 
@@ -239,8 +254,8 @@ cd /Users/sasha/reya-main
 .venv/bin/python -m pytest -q
 ```
 
-Expected current baseline after landing the benchmark infrastructure, smoke
-runner, and checked-result manifest: 50 tests pass.
+Expected current baseline after landing deterministic topology repairs and the
+staged FLASH fallback: 59 tests pass.
 
 Certified-v8:
 
@@ -291,9 +306,10 @@ python3 benchmarks/benchmark_full_reya.py \
   --output /tmp/full-reya-smoke-v1.json
 ```
 
-The current implementation exits nonzero after writing the complete receipt
-because three declared pairs reject. That is the expected honest gate result,
-not a runner crash or permission to omit those rows.
+At commit `73d30a2` this command exits zero after writing a complete receipt:
+five pairs complete, zero reject, and both declared wolf gates pass. A later
+rejection must still remain in the aggregate and make the gate fail; it is not
+permission to omit the row.
 
 For every pair record:
 
@@ -316,9 +332,10 @@ Initial no-regression gates for the two direct wolf pairs:
 These allow normal implementation noise while catching the observed 0.246
 failure. Do not weaken these gates to accommodate an experimental map.
 
-After the required SHREC and SCAPE topology repairs are implemented, establish
-their first committed Full REYA baselines, inspect correspondence plots and
-error tails, then freeze explicit numeric gates before starting the full suite.
+The receipt establishes the first SHREC, SCAPE, and cat coverage baselines. It
+does not establish acceptable accuracy for them. Inspect correspondence plots
+and error tails, define and justify explicit gates, and freeze those gates
+before treating the rows as quality validations or starting the full suite.
 
 ### Stage 4: direct Crane comparison
 
@@ -379,7 +396,8 @@ state of the art.
 
 ### Stage 8: stratum sweeps
 
-After all smoke rows pass, run Full REYA by topology stratum in this order:
+After all smoke rows complete, the wolf gates pass, and the three coverage rows
+have reviewed accuracy gates, run Full REYA by topology stratum in this order:
 
 1. clean closed genus zero;
 2. positive genus with compression discs;
@@ -442,24 +460,26 @@ invalidates cache recovery.
 Do not commit large generated maps, downloaded datasets, or caches. Commit
 small manifests, schemas, summaries, and scripts needed to reproduce them.
 
-## Current blockers
+## Current open work
 
-1. Full REYA does not implement the manifest's deterministic
-   `compress_handles` operation, so SHREC07 `5 -> 6` rejects at source topology
-   repair.
-2. Full REYA does not implement `normalize_vertex_links`, so SCAPE
-   `mesh000 -> mesh001` rejects at source topology repair.
-3. Boundary capping succeeds for both cat endpoints and preserves original
-   vertex IDs, but FLASH rejects the capped `cat0` source with both cotangent
-   and mean-value initializers.
+1. The SHREC, SCAPE, and cat smoke rows are coverage baselines only. Inspect
+   their correspondence plots and error tails, then define and justify numeric
+   accuracy gates without weakening the existing wolf gates.
+2. Stage 8 stratum sweeps and the 359-pair Stage 9 benchmark have not run under
+   commit `73d30a2`. Begin with the clean closed-genus-zero stratum after the
+   smoke-gate review, preserve all rejections and timeouts, and advance in the
+   declared stratum order.
+3. The previously checked fourteen-pose high-resolution TOSCA scope audit
+   predates the staged FLASH fallback. Re-run it before classifying any of those
+   parameterization failures as current.
 4. Certified-v8 Python registration does not consume the authoritative carrier.
 5. Certified-v8's Python runner has an unresolved scoring API dependency.
 6. Fast `wolf0 -> wolf2` correspondence is unacceptable; all 24 signed-axis
    candidates do not fix selection or reach Crane quality.
 7. ZoomOut, BCICP, DiffuMatch, and BeCoS have no exact-protocol local receipts.
 
-Resolve these in order. Do not restart wide-carrier redesign or optimize proof
-latency before Full REYA smoke and full-set correspondence quality are secured.
+Keep Full REYA quality review and the stratum sweeps ahead of wide-carrier
+redesign or proof-latency optimization.
 
 ## Three-iteration development discipline
 
@@ -483,7 +503,8 @@ At the start of a new session:
 6. Confirm or reacquire the dataset and regenerate the topology receipt.
 7. Resume at the first incomplete stage, preserving all prior valid receipts.
 
-The next concrete tasks are the two missing topology operations
-(`compress_handles`, then `normalize_vertex_links`) and a bounded diagnosis of
-the capped-cat FLASH failure. Re-run the five-pair Stage 3 gate after each
-landed fix; do not begin a full stratum sweep until all five rows complete.
+The next concrete task is to review plots and error tails for the three
+coverage-only smoke rows and freeze justified accuracy gates. Then start the
+Stage 8 clean closed-genus-zero sweep with checkpoints and the declared stop
+rules. Apply the three-iteration discipline independently to each new failure
+signature; the passing `73d30a2` Stage 3 receipt remains the rollback baseline.

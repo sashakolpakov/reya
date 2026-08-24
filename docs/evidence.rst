@@ -11,8 +11,8 @@ The broad smoke runner binds its manifest, every selected input mesh and
 ground-truth asset, the transitive algorithm source tree, and the runtime
 versions into one run key. It then runs the production Python correspondence
 pipeline on five predeclared pairs spanning clean, positive-genus,
-vertex-link-defect, and boundary-repair strata. Rejected pairs remain explicit
-rejections; they are never converted to zero-valued measurements.
+vertex-link-defect, and boundary-repair strata. Rejected pairs would remain
+explicit rejections; they are never converted to zero-valued measurements.
 
 .. image:: _static/full_reya_smoke.svg
    :alt: Reached, passed, failed, and not-reached stages in the five-pair Full REYA smoke panel
@@ -20,21 +20,39 @@ rejections; they are never converted to zero-valued measurements.
 
 .. include:: generated/full_reya_smoke_status_table.rst
 
-The checked receipt reports 2 completed and 3 rejected pairs, so the aggregate
-Stage 3 result is ``passed=false``. TOSCA wolf0--wolf1 has normalized Euclidean
-median 0.0200826606, PCK@.10 0.978360958, and edge-geodesic median 0.0464761.
-The harder wolf0--wolf2 pair has 0.0397420935, 0.892955801, and 0.0992622,
-respectively. Both meet their pair-specific Euclidean-median and PCK gates.
+The checked receipt reports 5 completed and 0 rejected pairs, no quality-gate
+failure, and aggregate ``passed=true``. TOSCA wolf0--wolf1 has normalized
+Euclidean median 0.0200659756, PCK@.10 0.978360958, and edge-geodesic median
+0.0462992475. The harder wolf0--wolf2 pair has 0.0396999290, 0.892955801, and
+0.0992621652, respectively. Both meet their pair-specific Euclidean-median and
+PCK gates.
 
 .. include:: generated/full_reya_smoke_wolf_table.rst
 
-SHREC07 5--6 stops at source topology repair because ``compress_handles`` is
-declared by the protocol but not implemented. SCAPE mesh000--mesh001 stops at
-the analogous ``normalize_vertex_links`` repair. For TOSCA cat0--cat1, the
-registered boundary adapter caps both endpoints while preserving all original
-vertex IDs; source FLASH uniformization then rejects both its cotangent and
-mean-value initializers. These failures identify the next implementation work
-without weakening the core closed-genus-zero contract.
+Only the two wolf rows declare numerical accuracy gates. The other three are
+coverage rows: SHREC07 5--6 records Euclidean median 0.0887852 and PCK@.10
+0.611111, SCAPE mesh000--mesh001 records 0.222369 and 0.08976, and TOSCA
+cat0--cat1 records 0.101783 and 0.490141. Those values are measurements, not
+passed accuracy claims; their empty gate lists make completion a pipeline and
+contract result only.
+
+The SHREC07 source is converted from genus one by a deterministic tree--cotree
+generator cut and two recorded caps. Each SCAPE endpoint is normalized by
+splitting the two cyclic link components at raw vertex 419. Each cat endpoint
+receives two bounded centroid-fan caps. All three adapters retain the raw
+vertex array as an exact prefix and append any duplicate, seam, or cap vertices,
+so raw ground-truth indices remain valid. They certify the requested
+combinatorial topology transition; they do not prove that coincident seams or
+caps form an embedded geometric reconstruction of the unobserved surface.
+
+FLASH now tries its registered fixed fractions first and uses fractions 0.7 and
+0.8 only as a deterministic last-resort continuation, preserving any map
+accepted by the earlier schedule. The cat maps pass through the mean-value
+initializer but remain severely compressed (minimum positive spherical face
+areas about :math:`3.4\times10^{-24}` and :math:`7.1\times10^{-24}`). For cat,
+the transfer locates all 27,896 repaired source vertices, while correspondence
+metrics are evaluated only on the 27,894 original ground-truth queries. Added
+cap vertices therefore do not enlarge the judged population.
 
 Complete TOSCA wolf correspondence
 ----------------------------------
@@ -98,11 +116,15 @@ genus-zero topology.
 
 .. include:: generated/tosca_scope_table.rst
 
-None of the fourteen high-resolution poses passes the final facewise spherical
-certificate. Cotangent FLASH and its positive mean-value fallback either
-collapse a pole-chart face numerically or return an orientation reversal. We
-therefore report no correspondence numbers for these pairs. This is stricter
-than accepting a finite array: on centaur0, for example, the unmodified
+The checked scope-audit artifact predates the staged fixed-fraction continuation
+used by the Full REYA runner. Under that older registered schedule, none of the
+fourteen poses passed the final facewise spherical certificate: cotangent FLASH
+and its positive mean-value fallback either collapsed a pole-chart face
+numerically or returned an orientation reversal. That historical result is not
+silently reinterpreted. The new pinned cat0--cat1 receipt above is the current
+positive result; the other scope-audit families have not been rerun under the
+new contract. The certificate remains stricter than accepting a finite array:
+on centaur0, for example, the unmodified
 Möbius Registration ``SphereMap`` writes a unit-sphere array with 1,329
 nonpositive spherical faces (minimum signed area
 :math:`-7.39\times10^{-9}`), despite its summary reporting zero overlaps.
@@ -111,9 +133,9 @@ The official TUM ``null`` challenge remeshes were audited separately. They
 provide canonical labels but are not interchangeable with the originals:
 their triangulations differ and their labels map to the high-resolution
 meshes. The sampled cat remesh has 60 boundary and 12 non-manifold edges, so
-REYA rejects it before completion. These negative results identify the present
-bottleneck—a globally bijective high-resolution spherical uniformizer—without
-contaminating the valid wolf comparison.
+REYA rejects it before completion. These historical negative results still
+motivate a construction-level globally bijective high-resolution uniformizer,
+but they do not override the newer hash-pinned cat receipt.
 
 Core scaling
 ------------
@@ -256,8 +278,8 @@ Evidence ledger
      - Globally bijective backend, then remaining classes
    * - Hash-pinned Full REYA production smoke panel
      - ``full_reya_smoke_v1.json``
-     - 2 completed; 3 rejected; aggregate fail
-     - Handle compression, vertex-link normalization, and robust cat uniformization
+     - 5 completed; wolf gates pass; aggregate pass
+     - Accuracy gates and geometric repair validation for SHREC07, SCAPE, and cat
    * - High-resolution TOSCA input scope
      - ``tosca_scope_audit.json``
      - Seven-family fail-closed audit

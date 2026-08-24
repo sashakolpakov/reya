@@ -54,11 +54,11 @@ pre-centering face certificate.
      - Reject by default; opt-in small-loop cap
      - Completion changes the domain and must be bounded, recorded, and certified
    * - Nonzero genus
-     - Core rejects; smoke runner records ``compress_handles`` as unsupported
-     - The residual conformal group and canonical domain change, so repair must be explicit
+     - Core rejects; opt-in runner compresses one bounded, recorded handle
+     - The residual conformal group and canonical domain change, so the tree--cotree cut and caps must be explicit
    * - Vertex-link or non-manifold defect
-     - Core rejects; smoke runner records ``normalize_vertex_links`` as unsupported
-     - Changing connectivity must preserve and report the benchmark label map
+     - Core rejects; opt-in runner splits bounded disconnected cyclic links
+     - Changing connectivity must retain raw IDs and report the repaired-to-raw map
    * - Exact bilateral or rotational symmetry
      - Report ambiguity
      - No intrinsic method can select an unmarked symmetric copy
@@ -70,15 +70,20 @@ pre-centering face certificate.
      - A topology-preserving spherical map must first be constructed
 
 The default FLASH backend first uses the standard cotangent initializer and
-retries well-shaped anchor faces deterministically. If that chart collapses,
-it makes one registered retry with positive mean-value weights, whose discrete
-maximum principle avoids negative harmonic weights. The fallback does not
-weaken the output contract. The CMCF backend is retained as an explicit
-ablation. Neither proves global
+retries well-shaped anchor faces deterministically. It searches registered
+fixed fractions 0.1, 0.2, 0.5, and 0.6 first; fractions 0.7 and 0.8 are a
+separate last-resort stage and cannot replace a result accepted by the earlier
+schedule. If the cotangent chart fails, the same staged search uses positive
+mean-value weights, whose discrete maximum principle avoids negative harmonic
+weights. A translated triple-product predicate avoids cancellation when
+certifying nearly coincident spherical vertices. These fallbacks do not weaken
+the output contract. The CMCF backend is retained as an explicit ablation.
+Neither proves global
 injectivity before computation. REYA therefore accepts only a facewise
 orientation-consistent map with total signed area :math:`4\pi`. TOSCA wolf is
 an important edge case: all faces remain positive, but the minimum area is only
-about :math:`3\times10^{-16}`. The package records this severe compression
+about :math:`2\times10^{-16}`. The cat receipt is more extreme, with minima of
+order :math:`10^{-24}`. The package records this severe compression
 instead of calling it either a collapse or a healthy chart. A globally
 bijective discrete conformal backend remains the route to a construction-level
 guarantee.
@@ -93,14 +98,18 @@ unfold an invalid pre-centering parameterization.
 refuses non-manifold edges, accepts only disjoint oriented loops, bounds total
 boundary length by :math:`\sqrt{A}` and edge count, adds one recorded centroid
 fan per loop, and reruns the closed-genus-zero check. Passing this topology gate
-does not imply the subsequent spherical map will pass; the high-resolution
-TOSCA audit demonstrates that distinction.
+does not imply the subsequent spherical map will pass. The handle and
+vertex-link adapters follow the same boundary: they preserve every raw vertex
+as an exact array prefix, append duplicates or cap centers, and rerun topology
+checks, but coincident cut seams and synthetic disks are not certificates of an
+embedded geometric reconstruction.
 
-The hash-pinned five-pair production smoke receipt makes the current blockers
-concrete. SHREC07 5--6 rejects at source topology repair because
-``compress_handles`` is unavailable, and SCAPE mesh000--mesh001 rejects because
-``normalize_vertex_links`` is unavailable. TOSCA cat0--cat1 successfully caps
-both endpoints without renumbering original vertices, but source FLASH then
-rejects both the cotangent and positive mean-value initializers. Consequently
-only the two wolf pairs complete, even though both of those completed rows pass
-their quality gates; the aggregate panel remains ``passed=false``.
+The hash-pinned five-pair production receipt completes all five rows and reports
+``passed=true``. SHREC07 uses the bounded handle adapter, both SCAPE meshes use
+the vertex-link split, and both cat meshes use boundary caps before certified
+FLASH maps. That aggregate statement has narrow semantics: only the two wolf
+rows have nonempty accuracy gates, and both pass them. SHREC07, SCAPE, and cat
+are ungated coverage measurements, not accuracy successes. Cat's continuous
+transfer locates all 27,896 repaired queries, but metrics use only the 27,894
+original ground-truth queries; appended cap centers cannot improve the reported
+population by adding unevaluated cases.

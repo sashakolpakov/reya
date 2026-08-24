@@ -25,8 +25,8 @@
     },
     {
       "path": "docs/_data/full_reya_smoke_v1.json",
-      "bytes": 45620,
-      "sha256": "32f03744c2555d7a1f9bfb0a4f7b5428b1fcfcf7e1c7fb009763e51c072bdeb0",
+      "bytes": 75541,
+      "sha256": "a7e5e31d5ad31eeeae7d7bb3b43901e332c095524191a0ab6bded90124bbb361",
       "record_count": 5,
       "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json"
     },

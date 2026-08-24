@@ -51,23 +51,41 @@ policy, and expected populations. The runner rehashes inputs when loading them,
 retains rejected rows, and binds checkpoint recovery to the complete run
 contract.
 
-The current full-panel receipt has two completed pairs, three rejected pairs,
-no wolf quality-gate failures, and overall `passed: false`:
+The authoritative full-panel receipt from commit `73d30a2` has five completed
+pairs, zero rejected pairs, no wolf quality-gate failures, and overall
+`passed: true`:
 
-| Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Blocker |
-|---|---|---:|---:|---:|---|
-| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.0200826606 | 0.978360958 | 0.0464761 | -- |
-| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.0397420935 | 0.892955801 | 0.0992622 | -- |
-| SHREC07 `5 -> 6` | rejected | -- | -- | -- | source `compress_handles` unsupported |
-| SCAPE `mesh000 -> mesh001` | rejected | -- | -- | -- | source `normalize_vertex_links` unsupported |
-| TOSCA `cat0 -> cat1` | rejected | -- | -- | -- | source FLASH uniformization after successful caps |
+| Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Elapsed (s) |
+|---|---|---:|---:|---:|---:|
+| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.04629924748682743 | 12.9576 |
+| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.09926216521634751 | 13.4237 |
+| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.205372449467904 | 86.6389 |
+| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.7457745584580626 | 50.9641 |
+| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.22579584915716777 | 115.1629 |
 
-The cat repair preserves every original vertex ID on both endpoints. Missing
-repair implementations and failed uniformization remain failures, not absent
-data or zero-valued metrics. Next, implement `compress_handles`, implement
-`normalize_vertex_links`, and diagnose the capped-cat map in bounded passes;
-rerun this gate after each landed change and do not start a full sweep until all
-five rows complete.
+The total elapsed time is 290.3178 seconds including hash verification. Only
+the two wolf rows have declared numeric accuracy gates. The SHREC, SCAPE, and
+cat rows have empty check lists, so their metrics prove pipeline coverage but
+not acceptable matching quality.
+
+All three topology adapters are deterministic and preserve the original vertex
+prefix. SHREC07 `5` uses a tree-cotree cut along a selected five-edge generator
+and caps the resulting two loops. Each SCAPE endpoint splits the smaller
+disconnected component of vertex 419's link, appending one vertex and
+reassigning three face corners. Each cat endpoint caps two boundary loops with
+centroid fans. FLASH tries cotangent and then positive mean-value weights with
+deterministic anchors; within each initializer it uses the registered
+fixed-fraction schedule before the staged `0.7, 0.8` continuation.
+The handle adapter certifies the repaired combinatorial topology, not an
+embedded compression disc. The cat continuous-transfer evidence is limited to
+the evaluated query set because unused spherical faces can remain severely
+compressed.
+
+Next, inspect plots and error tails for the three coverage-only rows and freeze
+justified accuracy gates without weakening the wolf gates. Then begin the
+declared Stage 8 stratum sweeps with the clean closed-genus-zero population,
+checkpoints, and stop rules. Limit each new failure signature to three
+inspect/change/verify iterations before classifying it and moving on.
 
 ## 4. Established complete-shape benchmarks
 
@@ -79,11 +97,12 @@ error, and edge-graph geodesic error are all recorded in
 density is used in the final vertex query; the sphere-only ablation is much
 weaker.
 
-Seven other original TOSCA families have now passed through the input-scope
-audit. Five require a bounded boundary completion, and all fourteen poses are
-rejected by the strict spherical-map certificate. They are therefore not
-correspondence results. A globally bijective high-resolution uniformizer is a
-gate for the remaining classes and baselines below.
+Seven other original TOSCA families passed through the checked input-scope
+audit. Five require a bounded boundary completion, and the pre-`73d30a2` audit
+rejected all fourteen poses under the strict spherical-map certificate. They
+are therefore not correspondence results. Re-run that scope under the staged
+FLASH fallback before treating those failures as current; a globally
+bijective high-resolution uniformizer remains the intended production backend.
 
 - FAUST and SCAPE for articulated humans.
 - TOSCA for multiple articulated animal classes.
@@ -136,8 +155,8 @@ negligible.
 
 “Beats Möbius Registration on TOSCA wolf” is now supported by two full-shape
 pairs at grid resolution 128. A general “beats Möbius Registration” claim still
-requires all public classes and matched settings; the checked-in scope audit
-and the failed three rows of the Full REYA smoke gate show that the current
-topology-repair and parameterization stack does not yet admit them.
+requires all public classes and matched settings. The five-pair Stage 3 receipt
+demonstrates topology-stratum coverage, but its SHREC, SCAPE, and cat rows have
+no accuracy gates and the broad stratum sweeps have not run.
 “State of the art” requires the current benchmark suite and current baselines.
 Until then, README and manuscript language stays at “proposed” and “designed to.”

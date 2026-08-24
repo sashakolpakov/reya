@@ -63,13 +63,21 @@ Run the complete panel with resumable, checksummed JSON-lines checkpoints::
        --checkpoint /tmp/full-reya-smoke-v1.jsonl \
        --output docs/_data/full_reya_smoke_v1.json
 
-At the current implementation state, the full command intentionally exits
-nonzero *after* writing a valid aggregate receipt: two wolf pairs complete and
-pass their quality gates, while three pairs are rejected at recorded stages.
-That exit status is a failed Stage 3 gate, not a corrupt or missing result.
-Delete or choose a new checkpoint only when changing the run contract; the
-runner refuses records whose run key, pair identity, checksum, or finite-value
-contract does not match.
+The checked command exits zero after all five pairs complete. The aggregate
+receipt reports ``passed=true`` because the two wolf pairs pass their declared
+Euclidean-median and PCK gates and no pair rejects. SHREC07, SCAPE, and cat have
+empty accuracy-gate lists: they exercise the registered production path and
+publish measurements, but their completion must not be described as an
+accuracy pass. Delete or choose a new checkpoint only when changing the run
+contract; the runner refuses records whose run key, pair identity, checksum,
+or finite-value contract does not match.
+
+The repair manifest is part of that run contract. It bounds and records the
+tree--cotree handle compression, disconnected-link split, and boundary caps.
+Each operation preserves raw vertices as an exact prefix, so evaluation remains
+on the declared raw query indices. This is an index and topology guarantee, not
+a claim that an appended cap or coincident cut seam reconstructs missing
+embedded geometry.
 
 Public TOSCA wolf benchmark
 ---------------------------

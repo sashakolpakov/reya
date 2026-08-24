@@ -7,41 +7,41 @@
      - E median
      - PCK@.10
      - edge median
-     - first failed stage
+     - accuracy gate
    * - wolf0->wolf1
      - clean_closed_genus_zero
      - completed
      - 0.0201
      - 0.9784
-     - 0.0465
-     - none
+     - 0.0463
+     - registered: pass
    * - wolf0->wolf2
      - clean_closed_genus_zero_hard_alignment
      - completed
      - 0.0397
      - 0.8930
      - 0.0993
-     - none
+     - registered: pass
    * - SHREC 5->6
      - positive_genus_compression_disc_surgery
-     - rejected
-     - --
-     - --
-     - --
-     - source topology repair (compress_handles unsupported)
+     - completed
+     - 0.0888
+     - 0.6111
+     - 0.2054
+     - not declared
    * - SCAPE 000->001
      - vertex_link_or_nonmanifold_surgery
-     - rejected
-     - --
-     - --
-     - --
-     - source topology repair (normalize_vertex_links unsupported)
+     - completed
+     - 0.2224
+     - 0.0898
+     - 0.7458
+     - not declared
    * - cat0->cat1
      - boundary_surgery
-     - rejected
-     - --
-     - --
-     - --
-     - source uniformization (FLASH rejected both initializers)
+     - completed
+     - 0.1018
+     - 0.4901
+     - 0.2258
+     - not declared
 
-Source: ``docs/_data/full_reya_smoke_v1.json`` (SHA-256 prefix ``32f03744c255``).
+Source: ``docs/_data/full_reya_smoke_v1.json`` (SHA-256 prefix ``a7e5e31d5ad3``).

@@ -20,21 +20,30 @@ Benchmark preprocessing boundary
 The hash-pinned Full REYA smoke runner may receive raw benchmark meshes outside
 that core domain, but it does not silently relax the domain contract. Its
 manifest declares the exact preprocessing operation required for each stratum,
-records topology before and after any operation, and preserves original vertex
-IDs needed by ground truth. On current main, only ``cap_boundaries`` is
-implemented. ``compress_handles`` and ``normalize_vertex_links`` fail closed as
-unsupported operations. A successful cap is only a topology transition, not a
-parameterization certificate: the high-resolution cat pair caps both endpoints
-and still stops when source FLASH uniformization fails.
+records topology before and after every operation, and preserves the raw vertex
+array as an exact prefix. ``cap_boundaries`` adds bounded centroid fans;
+``normalize_vertex_links`` duplicates vertices to separate disconnected cyclic
+links; and ``compress_handles`` chooses a deterministic tree--cotree generator,
+cuts it, and caps the two boundary loops. Registered size and geometry limits
+remain fail-closed.
+
+The exact-prefix guarantee preserves original ground-truth IDs; the link and
+handle result objects also expose ``repaired_to_original`` maps for duplicated
+vertices. It is not an embedding guarantee: a duplicated handle seam or
+synthetic cap may coincide in space and does not reconstruct unobserved
+geometry. Every repaired mesh must still pass the closed-genus-zero topology
+check and the independent spherical-map certificate.
 
 Algorithm
 ---------
 
 #. Compute a spherical conformal map. The default is the linear FLASH
-   construction with deterministic anchor retries. It tries cotangent weights,
-   then a positive mean-value initializer only if the first chart fails; CMCF
-   remains available for ablation. Reject any result with a flipped,
-   collapsed, uncovered, or multiply covered spherical triangle.
+   construction with deterministic anchor retries. Each initializer first uses
+   the registered fixed fractions 0.1, 0.2, 0.5, and 0.6; only if none certifies
+   does it try the last-resort continuation 0.7 and 0.8. Cotangent weights are
+   tried first, then a positive mean-value initializer only if the cotangent
+   chart fails; CMCF remains available for ablation. Reject any result with a
+   flipped, collapsed, uncovered, or multiply covered spherical triangle.
 #. Push normalized original surface area to the sphere as a continuous charge,
    approximated by a positive three-point rule on each triangle. This does not
    treat mesh vertices as equal-mass observations.
@@ -51,6 +60,11 @@ Algorithm
    the certified pre-centering target triangulation to obtain a smooth
    barycentric transfer. This avoids replacing curved Möbius-image edges by
    straight great-circle edges.
+
+Benchmark evaluation remains restricted to the declared raw ground-truth
+queries even when registration also produces values for appended vertices. In
+the checked cat row, for example, transfer succeeds for 27,896 repaired source
+vertices, while the metrics cover the 27,894 original queries.
 
 Work and stored state
 ---------------------

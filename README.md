@@ -46,14 +46,16 @@ analytically. It is not re-triangulated after centering.
 
 The default parameterizer is a dependency-light linear FLASH implementation
 with deterministic anchor retries. It uses cotangent weights first and a
-positive mean-value initializer only when the cotangent chart fails. CMCF
-remains available with `parameterization_method="cmcf"` for ablation. `reya`
-rejects the input or
+positive mean-value initializer only when the cotangent charts fail. Within
+each initializer it exhausts the registered fixed-fraction schedule before a
+staged `0.7, 0.8` continuation, so the fallback cannot silently replace an
+already reproducible accepted map. CMCF remains available with
+`parameterization_method="cmcf"` for ablation. `reya` rejects the input or
 result unless it verifies topology, finite positive input triangle area,
-positive spherical area for every pre-centering face, total spherical area `4π`, stable
-conformal-barycenter mass, a center strictly inside the Poincaré ball, and
-centering convergence. Very small positive face areas are reported as a
-conditioning warning; they are not mislabeled as topological collapse.
+positive spherical area for every pre-centering face, total spherical area
+`4π`, stable conformal-barycenter mass, a center strictly inside the Poincaré
+ball, and centering convergence. Very small positive face areas are reported
+as a conditioning warning; they are not mislabeled as topological collapse.
 
 For a formal end-to-end bijectivity guarantee, the intended production backend
 is a globally bijective discrete conformal mapper implementing the same result
@@ -73,27 +75,37 @@ before any state-of-the-art claim.
 
 The reproducibility report also includes a seven-family, fourteen-pose
 high-resolution TOSCA scope audit. Five families require an explicit bounded
-boundary completion; none currently passes the strict spherical-face
-certificate, including the two already-closed families. No correspondence
-scores are reported for rejected maps. This isolates globally bijective
-high-resolution uniformization as the next engineering target.
+boundary completion, and the checked pre-`73d30a2` audit rejected all fourteen
+poses under the strict spherical-face certificate, including the two
+already-closed families. Those failures must be re-run under the staged FLASH
+fallback before they are classified as current; the old receipt does not
+contain correspondence scores for rejected maps.
 
 A separate hash-pinned Full REYA smoke gate now spans all four topology strata
-in the assembled 551-mesh Surface Correspondence Benchmark. The current gate
-is intentionally red: two of five pairs complete, three reject, and the
-aggregate reports `passed: false`.
+in the assembled 551-mesh Surface Correspondence Benchmark. The authoritative
+receipt from commit `73d30a2` completes all five pairs, rejects none, passes
+the declared wolf gates, and reports `passed: true`.
 
-| Pair | Result | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic |
-|---|---|---:|---:|---:|
-| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.0200826606 | 0.978360958 | 0.0464761 |
-| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.0397420935 | 0.892955801 | 0.0992622 |
-| SHREC07 `5 -> 6` | rejected: `compress_handles` unsupported | -- | -- | -- |
-| SCAPE `mesh000 -> mesh001` | rejected: `normalize_vertex_links` unsupported | -- | -- | -- |
-| TOSCA `cat0 -> cat1` | rejected: source FLASH uniformization | -- | -- | -- |
+| Pair | Result | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic | Elapsed (s) |
+|---|---|---:|---:|---:|---:|
+| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.04629924748682743 | 12.9576 |
+| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.09926216521634751 | 13.4237 |
+| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.205372449467904 | 86.6389 |
+| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.7457745584580626 | 50.9641 |
+| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.22579584915716777 | 115.1629 |
 
-Both cat boundary caps succeed and preserve original vertex IDs before the
-source uniformizer rejects. Rejected rows are retained in the denominator and
-are never represented as zero error.
+Only the wolf rows currently have numeric accuracy gates. The SHREC, SCAPE,
+and cat values are coverage baselines and must not be read as quality passes.
+The deterministic adapters preserve every original vertex index: SHREC uses a
+tree-cotree cut-and-cap, SCAPE splits disconnected vertex-link components, and
+cat uses bounded centroid boundary caps. The complete run, including input
+verification, took 290.3178 seconds.
+
+The SHREC cut-and-cap is a combinatorial topology adapter, not a certificate of
+an embedded compression disc. The cat continuous-transfer result is scoped to
+the queries actually evaluated by this receipt; highly compressed unused
+spherical faces are reported rather than generalized into a global transfer
+claim.
 
 A checked 31-condition failure surface now sweeps resolution, elongation,
 neck pinching, sampling concentration, slivers, holes, and topology corruption
@@ -150,9 +162,11 @@ python benchmarks/benchmark_full_reya.py \
   --output /tmp/full-reya-smoke-v1.json
 ```
 
-The second command currently exits nonzero after writing its valid aggregate,
-because the three rejections make this a failed Stage 3 gate. Its manifest is
-`benchmarks/manifests/full_reya_smoke_v1.json`.
+At commit `73d30a2` the second command exits zero with five completed pairs and
+zero rejections. Its manifest is
+`benchmarks/manifests/full_reya_smoke_v1.json`. Inspect and freeze justified
+accuracy gates for the three coverage-only rows before beginning the declared
+topology-stratum sweeps.
 
 Reproduce the controlled failure surface with:
 
