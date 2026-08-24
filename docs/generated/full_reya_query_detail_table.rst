@@ -50,4 +50,4 @@
      - 0/0
      - 0
 
-Source: ``docs/_data/full_reya_smoke_v1.json`` (SHA-256 prefix ``417e20eed55e``).
+Source: ``docs/_data/full_reya_smoke_v2.json`` (SHA-256 prefix ``d31851c51232``).

@@ -104,12 +104,19 @@ as an exact array prefix, append duplicates or cap centers, and rerun topology
 checks, but coincident cut seams and synthetic disks are not certificates of an
 embedded geometric reconstruction.
 
-The hash-pinned five-pair production receipt completes all five rows and reports
-``passed=true``. SHREC07 uses the bounded handle adapter, both SCAPE meshes use
-the vertex-link split, and both cat meshes use boundary caps before certified
-FLASH maps. That aggregate statement has narrow semantics: only the two wolf
-rows have nonempty accuracy gates, and both pass them. SHREC07, SCAPE, and cat
-are ungated coverage measurements, not accuracy successes. Cat's continuous
-transfer locates all 27,896 repaired queries, but metrics use only the 27,894
-original ground-truth queries; appended cap centers cannot improve the reported
-population by adding unevaluated cases.
+The hash-pinned five-pair v2 production receipt completes all five rows and
+reports ``passed=true``. SHREC07 uses the bounded handle adapter, both SCAPE
+meshes use the vertex-link split, and both cat meshes use boundary caps before
+certified FLASH maps. That aggregate statement has narrow semantics: the two
+wolf rows have registered accuracy gates, while SHREC07, SCAPE, and cat have
+post-hoc ``software_no_regression`` alarms. Passing the latter catches rollback
+but is not a scientific accuracy success. Cat's continuous transfer locates all
+27,896 repaired queries, but metrics use only the 27,894 original ground-truth
+queries; appended cap centers cannot improve the reported population by adding
+unevaluated cases.
+
+Three-iteration reviews stopped without a universal SHREC/cat correction.
+Descriptor and mutual-anchor variants did not safely dominate their controls.
+A fixed weighted-residual excision improved cat but regressed SHREC, so it is a
+recorded lead rather than the default. Continuity can extend a fitted global
+rotation over an omitted patch; it cannot infer that patch's semantic match.

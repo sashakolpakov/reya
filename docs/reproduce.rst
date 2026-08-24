@@ -61,23 +61,24 @@ versioned per-query sidecars::
 
    .venv/bin/python benchmarks/benchmark_full_reya.py \
        /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
-       --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+       --checkpoint /tmp/full-reya-smoke-v2.jsonl \
        --query-details-directory docs/_data/query_details \
-       --output docs/_data/full_reya_smoke_v1.json
+       --output docs/_data/full_reya_smoke_v2.json
 
 The checked command exits zero after all five pairs complete. The aggregate
-receipt reports ``passed=true`` because the two wolf pairs pass their declared
-Euclidean-median and PCK gates and no pair rejects. SHREC07, SCAPE, and cat have
-empty accuracy-gate lists: they exercise the registered production path and
-publish measurements, but their completion must not be described as an
-accuracy pass. Delete or choose a new checkpoint only when changing the run
-contract; the runner refuses records whose run key, pair identity, checksum,
-or finite-value contract does not match.
+receipt reports ``passed=true`` because no pair rejects and all ten checks
+pass. The two wolf pairs have ``registered_accuracy`` Euclidean-median and PCK
+gates. SHREC07, SCAPE, and cat instead carry versioned, post-hoc
+``software_no_regression`` envelopes. Their checks detect rollback but must not
+be described as scientific accuracy validation. Delete or choose a new
+checkpoint only when changing the run contract; the runner refuses records
+whose run key, pair identity, checksum, or finite-value contract does not
+match.
 
 The checked sidecar root is ``docs/_data/query_details``. Its authoritative
 run-key directory is
-``29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731``;
-the five files and their metadata are bound to source commit ``1a7103d``, the
+``3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42``;
+the five files and their metadata are bound to source commit ``c9dccd2``, the
 manifest and input hashes, runtime versions, and the enabled sidecar schema.
 The root path itself is intentionally absent from the run key so that the
 bundle can be relocated.
@@ -88,7 +89,7 @@ validation::
 
    .venv/bin/python benchmarks/benchmark_full_reya.py \
        /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
-       --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+       --checkpoint /tmp/full-reya-smoke-v2.jsonl \
        --query-details-directory docs/_data/query_details \
        --output /tmp/full-reya-smoke-recovered.json
 
@@ -99,10 +100,12 @@ sample, and recomputed E/G summaries. A missing, moved-within-the-root,
 truncated, or inconsistent sidecar makes recovery fail closed. Output and
 checkpoint paths may not overlap the active sidecar directory.
 
-The authoritative run took 302.3550 seconds including 15.3158 seconds of input
-verification. Pair elapsed times in manifest order were 14.3885, 15.0941,
-71.9837, 53.0810, and 132.3517 seconds. The timing environment is recorded in
-the JSON.
+The authoritative run took 481.1415 seconds including 9.9316 seconds of input
+verification. Pair elapsed times in manifest order were 19.0505, 20.7922,
+78.9209, 67.5954, and 284.7102 seconds. The timing environment is recorded in
+the JSON. Cat's 284.7102-second pair is dominated by 174.1988 seconds of exact
+full-charge registration scoring; its two uniformizations take 36.3258 and
+38.2873 seconds and sampled G takes 5.4169 seconds.
 
 The repair manifest is part of that run contract. It bounds and records the
 tree--cotree handle compression, disconnected-link split, and boundary caps.

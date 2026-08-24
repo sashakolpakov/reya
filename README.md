@@ -6,8 +6,10 @@ surfaces.
 `reya` is the spherical, non-rigid analogue of E-Init. A conformal map removes
 the deformation, a conformal barycenter removes the three non-compact Möbius
 degrees of freedom, and an area-weighted inertia tensor reduces the remaining
-rotation to four candidates. Third- and fourth-order moments select a candidate
-without rasterization or an FFT over `SO(3)`.
+rotation to four candidates. The production high-level API selects among them
+with a symmetric nearest-charge mismatch in sphere-plus-log-density space;
+third- and fourth-order moment scores remain recorded diagnostics and the
+backward-compatible low-level default.
 
 ```python
 from reya import register_nonrigid
@@ -32,7 +34,9 @@ For the normalized surface-area measure pushed to the sphere:
 2. integrate the original-area charge with positive triangle quadrature and
    apply damped hyperbolic translations until its first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
-4. score the four proper axis-sign choices with weighted moments of orders 3 and 4;
+4. score the four proper axis-sign choices by symmetric bidirectional
+   nearest-charge mismatch, retaining weighted moments of orders 3 and 4 for
+   audit;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
 
@@ -83,23 +87,32 @@ contain correspondence scores for rejected maps.
 
 A separate hash-pinned Full REYA smoke gate now spans all four topology strata
 in the assembled 551-mesh Surface Correspondence Benchmark. The authoritative
-receipt from commit `1a7103d` completes all five pairs, rejects none, passes
-the declared wolf gates, and reports `passed: true`.
+v2 receipt from commit `c9dccd2` completes all five pairs, rejects none, passes
+all ten declared checks, and reports `passed: true`.
 
 | Pair | Result | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic | Elapsed (s) |
 |---|---|---:|---:|---:|---:|
-| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 14.3885 |
-| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 15.0941 |
-| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 71.9837 |
-| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.3728872792290313 | 53.0810 |
-| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 132.3517 |
+| TOSCA `wolf0 -> wolf1` | completed; accuracy gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 19.0505 |
+| TOSCA `wolf0 -> wolf2` | completed; accuracy gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 20.7922 |
+| SHREC07 `5 -> 6` | completed; software alarm passes | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 78.9209 |
+| SCAPE `mesh000 -> mesh001` | completed; software alarm passes | 0.031159569083622822 | 0.95544 | 0.03480985178744416 | 67.5954 |
+| TOSCA `cat0 -> cat1` | completed; software alarm passes | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 284.7102 |
 
-Only the wolf rows currently have numeric accuracy gates. The SHREC, SCAPE,
-and cat values are coverage baselines and must not be read as quality passes.
+Only the wolf checks are registered accuracy gates. The SHREC, SCAPE, and cat
+checks are explicitly post-hoc `software_no_regression` envelopes; passing
+them is a rollback signal, not scientific validation of those strata.
 The deterministic adapters preserve every original vertex index: SHREC uses a
 tree-cotree cut-and-cap, SCAPE splits disconnected vertex-link components, and
 cat uses bounded centroid boundary caps. The complete run, including input
-verification, took 302.3550 seconds.
+verification, took 481.1415 seconds.
+
+Nearest-charge sign scoring fixes the SCAPE failure: its E median changes from
+0.222369 to 0.031160 and PCK@0.10 from 0.08976 to 0.95544. SHREC and cat retain
+real descriptor/non-rigid limitations after bounded three-iteration reviews.
+A fixed one-pass residual excision improved cat E median to 0.09294 and PCK to
+0.5362 but regressed SHREC to 0.09280 and 0.5833, so it was not promoted.
+Continuity lets the chosen global map be extended over an excised region; it
+does not by itself recover the omitted semantic correspondence.
 
 The current edge-geodesic evaluator constructs one weighted edge for each
 unique undirected target-mesh edge. The legacy COO construction inserted the
@@ -107,10 +120,11 @@ same edge once per incident face and CSR conversion summed those entries. On a
 closed target every edge has two incident faces, so its legacy G values were
 exactly 2x the corrected values. The boundary-bearing cat target does not admit
 that general guarantee, although its reported median also halves in this rerun.
-The correction changes neither Euclidean errors nor PCK, and the declared wolf
-gates remain unchanged.
+The edge-deduplication correction changes neither Euclidean errors nor PCK, and
+the declared wolf gates remain unchanged; SCAPE's v2 E change instead comes
+from the selector fix above.
 
-Run key `29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731`
+Run key `3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42`
 also binds five canonical, uncompressed, checksummed NPZ sidecars under
 `docs/_data/query_details/`. They retain every evaluation query's raw source
 and truth IDs, repaired-target vertex predictions and E errors, the sampled G
@@ -118,13 +132,11 @@ row positions, raw-target predictions and G errors, plus continuous-transfer
 faces, barycentrics, and spatial conditioning diagnostics. The aggregate
 receipt records both file and semantic hashes for each sidecar.
 
-A first tail review keeps those three rows ungated. SHREC has only 36 official
-landmarks; SCAPE and cat use 512-query graph-geodesic samples, and their
-density-aware graph-geodesic p90 tails are worse than both ablations even where
-Euclidean medians improve. The checked per-query artifacts make the spatial
-tail review reproducible, but scientific thresholds still require that review,
-repeated runtimes, expanded/held-out pairs, and identical-protocol baselines.
-Post-hoc envelopes may be used only as software rollback alarms.
+A first tail review supports only the three post-hoc software alarms. SHREC has
+36 official landmarks, while SCAPE and cat use 512-query graph-geodesic
+samples. The checked per-query artifacts make the review reproducible, but
+scientific thresholds still require repeated runtimes, expanded/held-out pairs,
+and identical-protocol baselines.
 
 The SHREC cut-and-cap is a combinatorial topology adapter, not a certificate of
 an embedded compression disc. The cat continuous-transfer result is scoped to
@@ -183,17 +195,17 @@ python benchmarks/benchmark_full_reya.py \
   --verify-only --output /tmp/full-reya-smoke-verification.json
 python benchmarks/benchmark_full_reya.py \
   /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
-  --checkpoint /tmp/full-reya-five-pair-1a7103d-details.jsonl \
+  --checkpoint /tmp/full-reya-five-pair-v2.jsonl \
   --query-details-directory docs/_data/query_details \
-  --output /tmp/full-reya-five-pair-1a7103d-details.json
+  --output /tmp/full-reya-five-pair-v2.json
 ```
 
-At commit `1a7103d` the second command exits zero with five completed pairs and
+At commit `c9dccd2` the second command exits zero with five completed pairs and
 zero rejections. Its manifest is
-`benchmarks/manifests/full_reya_smoke_v1.json`; `--query-details-directory`
+`benchmarks/manifests/full_reya_smoke_v2.json`; `--query-details-directory`
 writes the checked schema-v1 sidecars beneath their run key. Expanded
-calibration and held-out pairs come before accuracy gates or the declared
-topology-stratum sweeps.
+calibration and held-out pairs still come before scientific accuracy claims or
+the declared topology-stratum sweeps.
 
 Reproduce the controlled failure surface with:
 

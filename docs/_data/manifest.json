@@ -1,6 +1,6 @@
 {
   "purpose": "Integrity and command manifest for checked benchmark results",
-  "schema_version": 2,
+  "schema_version": 3,
   "results": [
     {
       "path": "docs/_data/core_scaling.json",
@@ -31,6 +31,13 @@
       "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json --query-details-directory docs/_data/query_details"
     },
     {
+      "path": "docs/_data/full_reya_smoke_v2.json",
+      "bytes": 121906,
+      "sha256": "d31851c5123255055d1f3f19f1caa6a76f95ad4ff2983a797a36788b641bc4fc",
+      "record_count": 5,
+      "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --manifest benchmarks/manifests/full_reya_smoke_v2.json --checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v2.json --query-details-directory docs/_data/query_details"
+    },
+    {
       "path": "docs/_data/robustness.json",
       "bytes": 44985,
       "sha256": "cdebaa6a7278a78d4e9609698f74b69ce95041a442a6e4e0f6397ffae9263457",
@@ -54,6 +61,8 @@
   ],
   "query_details": [
     {
+      "receipt": "docs/_data/full_reya_smoke_v1.json",
+      "run_key": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731",
       "pair_id": "tosca-wolf0-to-wolf1",
       "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-wolf0-to-wolf1.query-details-v1.npz",
       "bytes": 952394,
@@ -62,6 +71,8 @@
       "schema_version": 1
     },
     {
+      "receipt": "docs/_data/full_reya_smoke_v1.json",
+      "run_key": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731",
       "pair_id": "tosca-wolf0-to-wolf2",
       "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-wolf0-to-wolf2.query-details-v1.npz",
       "bytes": 952394,
@@ -70,6 +81,8 @@
       "schema_version": 1
     },
     {
+      "receipt": "docs/_data/full_reya_smoke_v1.json",
+      "run_key": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731",
       "pair_id": "shrec07-5-to-6",
       "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/shrec07-5-to-6.query-details-v1.npz",
       "bytes": 1605677,
@@ -78,6 +91,8 @@
       "schema_version": 1
     },
     {
+      "receipt": "docs/_data/full_reya_smoke_v1.json",
+      "run_key": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731",
       "pair_id": "scape-mesh000-to-mesh001",
       "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/scape-mesh000-to-mesh001.query-details-v1.npz",
       "bytes": 2051027,
@@ -86,11 +101,63 @@
       "schema_version": 1
     },
     {
+      "receipt": "docs/_data/full_reya_smoke_v1.json",
+      "run_key": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731",
       "pair_id": "tosca-cat0-to-cat1",
       "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-cat0-to-cat1.query-details-v1.npz",
       "bytes": 4529560,
       "sha256": "af2f217b953cd075bb1ed7886ef8e6051aa0e719463557e807ca864755f89e88",
       "semantic_sha256": "d14c81a6d00006500fb0464a0f892d365a7bf79e0ed98ae8c50991fcc1d56ed4",
+      "schema_version": 1
+    },
+    {
+      "receipt": "docs/_data/full_reya_smoke_v2.json",
+      "run_key": "3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42",
+      "pair_id": "tosca-wolf0-to-wolf1",
+      "path": "docs/_data/query_details/3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42/tosca-wolf0-to-wolf1.query-details-v1.npz",
+      "bytes": 952394,
+      "sha256": "a886a0fb09999b2fd39918a4abb3feddee6f86b1c32618cd3c2795bd39004628",
+      "semantic_sha256": "f5376734ae2368dbd9c3fabc2f40004bbfc4fe95fba62d96811b26363dfe2da2",
+      "schema_version": 1
+    },
+    {
+      "receipt": "docs/_data/full_reya_smoke_v2.json",
+      "run_key": "3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42",
+      "pair_id": "tosca-wolf0-to-wolf2",
+      "path": "docs/_data/query_details/3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42/tosca-wolf0-to-wolf2.query-details-v1.npz",
+      "bytes": 952394,
+      "sha256": "a916796b37cea069adfd641a2ce16bc863cc60a2fe6b96c5d4b456e3c50514a2",
+      "semantic_sha256": "df978e7ce6a74de56d1f46001bd28507bfccc58978daaca3e86873a57da68872",
+      "schema_version": 1
+    },
+    {
+      "receipt": "docs/_data/full_reya_smoke_v2.json",
+      "run_key": "3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42",
+      "pair_id": "shrec07-5-to-6",
+      "path": "docs/_data/query_details/3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42/shrec07-5-to-6.query-details-v1.npz",
+      "bytes": 1605677,
+      "sha256": "3473fc1e08a9fe9b28a55af352cdb54dd81d314c0785eccea149e9966e7f06ff",
+      "semantic_sha256": "5f08ef1611a7c3102ef4780698cbc229236cae55050df6e863196e0f3c237044",
+      "schema_version": 1
+    },
+    {
+      "receipt": "docs/_data/full_reya_smoke_v2.json",
+      "run_key": "3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42",
+      "pair_id": "scape-mesh000-to-mesh001",
+      "path": "docs/_data/query_details/3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42/scape-mesh000-to-mesh001.query-details-v1.npz",
+      "bytes": 2051027,
+      "sha256": "e7c86557bc6b2aef40222dfbd8b63fb10aa0966f30197baa750053797cb675d0",
+      "semantic_sha256": "ff7f29322ce8d4c1baafa85169b973ec6f5097930d53459143341399fe2ccd12",
+      "schema_version": 1
+    },
+    {
+      "receipt": "docs/_data/full_reya_smoke_v2.json",
+      "run_key": "3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42",
+      "pair_id": "tosca-cat0-to-cat1",
+      "path": "docs/_data/query_details/3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42/tosca-cat0-to-cat1.query-details-v1.npz",
+      "bytes": 4529560,
+      "sha256": "bd53e76c0969faee80ba66e34b02794cbb6a76433ec4840b0aeac0b616ea50a2",
+      "semantic_sha256": "e2bcfcdd43b73324b75bb3380ba7b073e82a0f97a3d37daacbdb15e8e4c8f788",
       "schema_version": 1
     }
   ]

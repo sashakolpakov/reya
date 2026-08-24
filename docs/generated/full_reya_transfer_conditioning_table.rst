@@ -26,11 +26,11 @@
      - 9.975e-01
      - 1.704e-05
    * - SCAPE 000->001
-     - 6.666e-06
-     - 3.727e-09
-     - 5.467e+01
-     - 9.959e-01
-     - 6.263e-09
+     - 2.825e-06
+     - 2.422e-09
+     - 3.061e+02
+     - 9.827e-01
+     - 2.023e-08
    * - cat0->cat1
      - 1.736e-05
      - 9.789e-09
@@ -38,4 +38,4 @@
      - 9.952e-01
      - 4.153e-08
 
-Source: ``docs/_data/full_reya_smoke_v1.json`` (SHA-256 prefix ``417e20eed55e``).
+Source: ``docs/_data/full_reya_smoke_v2.json`` (SHA-256 prefix ``d31851c51232``).

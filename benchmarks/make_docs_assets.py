@@ -115,6 +115,34 @@ def list_table(headers: list[str], rows: list[list[str]], source: str, digest: s
     return "\n".join(lines)
 
 
+def multi_source_table(
+    headers: list[str], rows: list[list[str]], sources: list[tuple[str, str]]
+) -> str:
+    """Render a grid table whose rows intentionally combine checked receipts."""
+
+    widths = [
+        max(len(headers[i]), *(len(row[i]) for row in rows))
+        for i in range(len(headers))
+    ]
+    separator = " ".join("=" * width for width in widths)
+    lines = [
+        separator,
+        " ".join(value.ljust(widths[i]) for i, value in enumerate(headers)).rstrip(),
+        separator,
+    ]
+    lines.extend(
+        " ".join(value.ljust(widths[i]) for i, value in enumerate(row)).rstrip()
+        for row in rows
+    )
+    lines.extend([separator, ""])
+    source_text = "; ".join(
+        f"``docs/_data/{source}`` (SHA-256 prefix ``{digest}``)"
+        for source, digest in sources
+    )
+    lines.extend([f"Sources: {source_text}.", ""])
+    return "\n".join(lines)
+
+
 def core_assets() -> None:
     payload, digest = load("core_scaling.json")
     records = payload["records"]
@@ -471,10 +499,12 @@ def tosca_scope_assets() -> None:
 
 
 def full_reya_smoke_assets() -> None:
-    """Render five-pair completion separately from registered accuracy gates."""
+    """Render v2 completion, scoped gates, selector evidence, and query tails."""
 
-    source = "full_reya_smoke_v1.json"
+    source = "full_reya_smoke_v2.json"
     payload, digest = load(source)
+    legacy_source = "full_reya_smoke_v1.json"
+    legacy_payload, legacy_digest = load(legacy_source)
     records = payload["records"]
     pair_labels = {
         "tosca-wolf0-to-wolf1": "wolf0->wolf1",
@@ -485,10 +515,11 @@ def full_reya_smoke_assets() -> None:
     }
 
     status_rows = []
-    wolf_rows = []
+    gate_rows = []
     coverage_tail_rows = []
     query_detail_rows = []
     transfer_conditioning_rows = []
+    runtime_rows = []
     query_arrays = {}
     method_labels = {
         "full_reya_density_vertex": "density vertex",
@@ -557,10 +588,11 @@ def full_reya_smoke_assets() -> None:
             checks = {
                 check["metric"]: check for check in record["quality_gates"]["checks"]
             }
+            scope = record["quality_gates"].get("scope", "none")
+            scope_label = scope.replace("_", " ")
             gate_scope = (
-                "registered: pass"
-                if checks and record["quality_gates"]["passed"]
-                else "registered: fail"
+                f"{scope_label}: "
+                f"{'pass' if record['quality_gates']['passed'] else 'fail'}"
                 if checks
                 else "not declared"
             )
@@ -581,9 +613,10 @@ def full_reya_smoke_assets() -> None:
             } <= checks.keys():
                 median_gate = checks["normalized_euclidean_median_max"]
                 pck_gate = checks["pck_0.10_min"]
-                wolf_rows.append(
+                gate_rows.append(
                     [
                         label,
+                        scope_label,
                         f'{median_gate["observed"]:.6f}',
                         f'<= {median_gate["threshold"]:.3f}',
                         f'{pck_gate["observed"]:.6f}',
@@ -592,7 +625,7 @@ def full_reya_smoke_assets() -> None:
                         "pass" if record["quality_gates"]["passed"] else "fail",
                     ]
                 )
-            else:
+            if scope == "software_no_regression":
                 for method_key, method_label in method_labels.items():
                     method = record["methods"][method_key]
                     euclidean = method["normalized_euclidean"]
@@ -610,6 +643,20 @@ def full_reya_smoke_assets() -> None:
                             f'{edge["p99"]:.4f}',
                         ]
                     )
+            timing = record["timing"]
+            alignment = record["diagnostics"]["alignment"]
+            runtime_rows.append(
+                [
+                    label,
+                    alignment["score_mode"],
+                    str(alignment["selected_candidate_index"]),
+                    f'{timing["source_uniformization_seconds"]:.6f}',
+                    f'{timing["target_uniformization_seconds"]:.6f}',
+                    f'{timing["registration_seconds"]:.6f}',
+                    f'{timing["edge_geodesic_seconds"]:.6f}',
+                    f'{timing["pair_elapsed_seconds"]:.6f}',
+                ]
+            )
         else:
             repair = record.get("failure", {}).get("unsupported_repair")
             failure = record["failure_stage"].replace("_", " ")
@@ -638,17 +685,45 @@ def full_reya_smoke_assets() -> None:
                 "E median",
                 "PCK@.10",
                 "edge median",
-                "accuracy gate",
+                "gate scope/result",
             ],
             status_rows,
             source,
             digest,
         )
     )
+    gate_table = table(
+        [
+            "pair",
+            "gate scope",
+            "E median",
+            "E gate",
+            "PCK@.10",
+            "PCK gate",
+            "edge median",
+            "result",
+        ],
+        gate_rows,
+        source,
+        digest,
+    )
+    (GENERATED / "full_reya_smoke_gate_table.rst").write_text(gate_table)
+    registered_gate_rows = [
+        row for row in gate_rows if row[1] == "registered accuracy"
+    ]
     (GENERATED / "full_reya_smoke_wolf_table.rst").write_text(
         table(
-            ["pair", "E median", "E gate", "PCK@.10", "PCK gate", "edge median", "result"],
-            wolf_rows,
+            [
+                "pair",
+                "gate scope",
+                "E median",
+                "E gate",
+                "PCK@.10",
+                "PCK gate",
+                "edge median",
+                "result",
+            ],
+            registered_gate_rows,
             source,
             digest,
         )
@@ -704,15 +779,109 @@ def full_reya_smoke_assets() -> None:
         )
     )
 
-    ungated_records = [
+    (GENERATED / "full_reya_runtime_table.rst").write_text(
+        table(
+            [
+                "pair",
+                "selector",
+                "candidate",
+                "source map s",
+                "target map s",
+                "register s",
+                "edge G s",
+                "pair s",
+            ],
+            runtime_rows,
+            source,
+            digest,
+        )
+    )
+
+    scape = next(
+        record for record in records if record["pair_id"] == "scape-mesh000-to-mesh001"
+    )
+    scape_alignment = scape["diagnostics"]["alignment"]
+    nearest_scores = scape_alignment["nearest_candidate_scores"]
+    moment_scores = scape_alignment["moment_candidate_scores"]
+    nearest_choice = int(np.argmin(nearest_scores))
+    moment_choice = int(np.argmin(moment_scores))
+    if nearest_choice != scape_alignment["selected_candidate_index"]:
+        raise RuntimeError("SCAPE receipt did not select its nearest-score minimizer")
+    candidate_rows = []
+    for candidate, (nearest_score, moment_score) in enumerate(
+        zip(nearest_scores, moment_scores, strict=True)
+    ):
+        candidate_rows.append(
+            [
+                str(candidate),
+                f"{nearest_score:.9f}",
+                "selected" if candidate == nearest_choice else "--",
+                f"{moment_score:.9f}",
+                "selected" if candidate == moment_choice else "--",
+            ]
+        )
+    (GENERATED / "full_reya_scape_candidate_table.rst").write_text(
+        table(
+            [
+                "candidate",
+                "nearest score",
+                "nearest decision",
+                "moment score",
+                "moment decision",
+            ],
+            candidate_rows,
+            source,
+            digest,
+        )
+    )
+
+    legacy_scape = next(
+        record
+        for record in legacy_payload["records"]
+        if record["pair_id"] == "scape-mesh000-to-mesh001"
+    )
+    selector_rows = []
+    for selector, record in (("moments (v1)", legacy_scape), ("nearest (v2)", scape)):
+        method = record["methods"]["full_reya_density_vertex"]
+        timing = record["timing"]
+        selector_rows.append(
+            [
+                selector,
+                str(record["diagnostics"]["alignment"]["selected_candidate_index"]),
+                f'{method["normalized_euclidean"]["median"]:.6f}',
+                f'{method["normalized_euclidean"]["pck_0.10"]:.6f}',
+                f'{method["normalized_edge_geodesic"]["median"]:.6f}',
+                f'{timing["registration_seconds"]:.6f}',
+                f'{timing["pair_elapsed_seconds"]:.6f}',
+            ]
+        )
+    (GENERATED / "full_reya_scape_selector_table.rst").write_text(
+        multi_source_table(
+            [
+                "selector",
+                "candidate",
+                "E median",
+                "PCK@.10",
+                "G median",
+                "register s",
+                "pair s",
+            ],
+            selector_rows,
+            [(legacy_source, legacy_digest), (source, digest)],
+        )
+    )
+
+    coverage_records = [
         record
         for record in records
         if record["status"] == "completed"
-        and not record.get("quality_gates", {}).get("checks")
+        and record.get("quality_gates", {}).get("scope")
+        == "software_no_regression"
     ]
-    figure, axes = plt.subplots(1, len(ungated_records), figsize=(11.4, 3.6))
+    figure, axes = plt.subplots(1, len(coverage_records), figsize=(11.4, 3.6))
+    axes = np.atleast_1d(axes)
     colors = ("#1e7a5c", "#6f93b5", "#a65353")
-    for axis, record in zip(axes, ungated_records, strict=True):
+    for axis, record in zip(axes, coverage_records, strict=True):
         details = query_arrays[record["pair_id"]]
         for (method_key, method_label), color in zip(
             method_labels.items(), colors, strict=True
@@ -770,20 +939,20 @@ def full_reya_smoke_assets() -> None:
     axes[0].set_yticks(
         range(len(records)), [pair_labels[record["pair_id"]] for record in records]
     )
-    axes[0].set_title("Stage status: passed, rejected, or not declared")
+    axes[0].set_title("Pipeline and declared gate status")
     axes[0].tick_params(length=0)
 
-    wolf_records = [
+    gated_records = [
         record
         for record in records
         if record["status"] == "completed"
         and record.get("quality_gates", {}).get("checks")
     ]
-    x = np.arange(len(wolf_records), dtype=float)
+    x = np.arange(len(gated_records), dtype=float)
     width = 0.34
     median_ratios = []
     pck_ratios = []
-    for record in wolf_records:
+    for record in gated_records:
         checks = {
             check["metric"]: check for check in record["quality_gates"]["checks"]
         }
@@ -795,11 +964,14 @@ def full_reya_smoke_assets() -> None:
     axes[1].bar(x + width / 2, pck_ratios, width, label="PCK minimum / observed", color="#1e7a5c")
     axes[1].axhline(1.0, linestyle="--", linewidth=1.2, color="#a65353", label="gate boundary")
     axes[1].set_xticks(
-        x, [pair_labels[record["pair_id"]] for record in wolf_records], rotation=15
+        x,
+        [pair_labels[record["pair_id"]] for record in gated_records],
+        rotation=25,
+        ha="right",
     )
     axes[1].set_ylim(0.0, 1.08)
     axes[1].set_ylabel("gate utilization (<= 1 passes)")
-    axes[1].set_title("Passing wolf quality gates")
+    axes[1].set_title("Scoped gate utilization")
     axes[1].grid(True, axis="y", alpha=0.25)
     axes[1].legend(frameon=False, fontsize=8)
     save_figure(figure, "full_reya_smoke.svg")
@@ -849,7 +1021,10 @@ def failure_surface_assets() -> None:
             if record["method"] == method
         }
         offset = (method_index - 0.5) * width
-        exact = [records[case].get("density_exact_vertex_fraction", 0.0) for case in corr_cases]
+        exact = [
+            records[case].get("density_exact_vertex_fraction", np.nan)
+            for case in corr_cases
+        ]
         error = [records[case].get("density_median_normalized_euclidean", np.nan) for case in corr_cases]
         axes[1].bar(x + offset, exact, width, label=method_labels[method])
         axes[2].bar(x + offset, error, width, label=method_labels[method])

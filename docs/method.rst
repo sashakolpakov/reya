@@ -52,8 +52,11 @@ Algorithm
    evaluate it at vertices only after solving for the charge transform.
 #. Diagonalize the weighted spherical inertia
    :math:`E=\int_{S^2}xx^\mathsf{T}\,d\mu(x)`.
-#. Ordered eigenvectors leave four determinant-positive sign choices. Compare
-   those four choices using weighted moments of orders three and four.
+#. Ordered eigenvectors leave four determinant-positive sign choices. The
+   production high-level path compares them by symmetric bidirectional nearest-
+   charge mismatch in standardized ``(sphere, log density)`` space. Weighted
+   moments of orders three and four are retained as diagnostics, and remain the
+   backward-compatible low-level scoring mode.
 #. Rotate the source spherical map. For a pointwise map, query a KD tree in
    ``(sphere position, standardized log conformal density)``. In parallel,
    apply the inverse target Möbius composition, then locate every direction in
@@ -107,11 +110,15 @@ Work and stored state
      - :math:`O(n)`
      - :math:`O(1)`
      - One ``3 x 3`` symmetric eigendecomposition
-   * - Four-candidate score
-     - :math:`O(n)`
+   * - Four-candidate production score
+     - :math:`O((n+m)\log\max(n,m))`
+     - :math:`O(n+m)`
+     - Exact bidirectional nearest-charge queries for four sign choices
+   * - Moment-score diagnostic
+     - :math:`O(n+m)`
      - :math:`O(1)` after reduction
-     - 10 cubic and 15 quartic symmetric moments
-   * - Vertex nearest-neighbour diagnostic
+     - 10 cubic and 15 quartic symmetric moments per charge
+   * - Final vertex nearest-neighbour query
      - :math:`O(n\log m)`
      - :math:`O(m)`
      - Four sphere coordinates plus density features in a KD tree

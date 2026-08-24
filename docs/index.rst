@@ -7,20 +7,23 @@ the assessment record for REYA. It contains the algorithm, assumptions,
 stability argument, executable experiments, raw measurements, and known gaps.
 
 The central calculation is small: balance each spherical area measure, compute
-its weighted ``3 x 3`` inertia, and compare four proper rotations using 25
-independent third- and fourth-order moment entries. No rotational grid search is
-performed.
+its weighted ``3 x 3`` inertia, and compare four proper rotations. The
+production high-level path uses symmetric nearest-charge mismatch in
+sphere-plus-log-density space; 25 independent third- and fourth-order moments
+remain auditable diagnostics. No rotational grid search is performed.
 
 .. important::
 
    A hash-pinned five-pair Full REYA smoke panel now exercises the production
    Python pipeline on TOSCA, SHREC07, and SCAPE inputs. The checked Stage 3
    receipt completes all five pairs with no rejection and reports
-   ``passed=true``. The two wolf rows pass their declared accuracy gates;
-   SHREC07, SCAPE, and cat are ungated coverage rows, so their completion is not
-   an accuracy claim. Deterministic, exact-prefix topology adapters make every
-   repair explicit and auditable. The checked run also retains one
-   schema-validated, checksummed query sidecar per pair under its run key.
+   ``passed=true``. The two wolf rows pass registered accuracy gates. SHREC07,
+   SCAPE, and cat pass versioned post-hoc software no-regression alarms; those
+   checks catch rollback but are not scientific accuracy claims. Nearest-charge
+   sign selection fixes the prior SCAPE mismatch. Deterministic, exact-prefix
+   topology adapters make every repair explicit and auditable. The checked run
+   also retains one schema-validated, checksummed query sidecar per pair under
+   its run key.
 
 .. important::
 

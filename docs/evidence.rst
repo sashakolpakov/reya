@@ -21,7 +21,7 @@ explicit rejections; they are never converted to zero-valued measurements.
 
 .. include:: generated/full_reya_smoke_status_table.rst
 
-The checked receipt reports 5 completed and 0 rejected pairs, no quality-gate
+The checked v2 receipt reports 5 completed and 0 rejected pairs, no gate
 failure, and aggregate ``passed=true``. TOSCA wolf0--wolf1 has normalized
 Euclidean median 0.0200659756, PCK@.10 0.978360958, and edge-geodesic median
 0.0231496237. The harder wolf0--wolf2 pair has 0.0396999290, 0.892955801, and
@@ -30,35 +30,47 @@ PCK gates.
 
 .. include:: generated/full_reya_smoke_wolf_table.rst
 
-Only the two wolf rows declare numerical accuracy gates. The other three are
-coverage rows: SHREC07 5--6 records Euclidean median 0.0887852 and PCK@.10
-0.611111, SCAPE mesh000--mesh001 records 0.222369 and 0.08976, and TOSCA
-cat0--cat1 records 0.101783 and 0.490141. Those values are measurements, not
-passed accuracy claims; their empty gate lists make completion a pipeline and
-contract result only.
+The complete gate table makes the two scopes explicit:
 
-The five pair elapsed times are 14.3885, 15.0941, 71.9837, 53.0810, and
-132.3517 seconds in manifest order. The complete checked process took 302.3550
-seconds, including 15.3158 seconds of dataset verification, and reached
-269,828,096 bytes process peak RSS. These are one-machine measurements, not
-hardware-independent constants.
+.. include:: generated/full_reya_smoke_gate_table.rst
+
+Only the two wolf rows declare registered accuracy gates. The v2 manifest gives
+SHREC07, SCAPE, and cat post-hoc ``software_no_regression`` envelopes. Passing
+them is a versioned rollback result, not scientific validation of the three
+topology strata.
+
+The stage-resolved pair timings are:
+
+.. include:: generated/full_reya_runtime_table.rst
+
+The complete checked process took 481.1415 seconds, including 9.9316 seconds of
+dataset verification, and reached 254,623,744 bytes process peak RSS. These are
+one-machine measurements, not hardware-independent constants. Cat is not
+dominated by uniformization: exact full-charge candidate scoring makes its
+registration stage materially longer than either spherical map or sampled G.
 
 .. include:: generated/full_reya_smoke_coverage_tail_table.rst
 
-This tail review is deliberately descriptive. The density-aware output is
-substantially better than both ablations on SHREC's central E and G metrics and
-on cat's E metrics. On SCAPE, however, its sampled G tail is materially worse:
-G p90 is 1.1515 versus 0.7707 for both ablations. Cat has the same warning at
-G p90, 0.5399 versus 0.3686. SHREC contains only 36 landmarks, while SCAPE and
-cat use registered 512-query samples for G. These results do not justify
-post-hoc scientific accuracy thresholds.
+This tail review is deliberately descriptive. Nearest-charge candidate scoring
+selects SCAPE candidate 0 rather than the moment proxy's candidate 3. The
+candidate objectives and the matched v1/v2 outcomes are retained separately:
+
+.. include:: generated/full_reya_scape_candidate_table.rst
+
+.. include:: generated/full_reya_scape_selector_table.rst
+
+The density-aware output is also substantially better than both
+ablations on SHREC's central E and G metrics. Cat retains a warning at sampled
+G p90, 0.5399 versus 0.3686 for both ablations. SHREC contains only 36
+landmarks, while SCAPE and cat use registered 512-query samples for G. These
+results do not justify scientific accuracy thresholds from these same pairs.
 
 Every current G value above is computed on a symmetric graph built after
 sorting and deduplicating undirected target edges. Thus a closed triangle mesh
 contributes one edge weight, not one copy from each incident face.
 
 .. image:: _static/full_reya_query_error_cdf.svg
-   :alt: Per-query normalized Euclidean error coverage for the three ungated Full REYA rows
+   :alt: Per-query normalized Euclidean error for the three software-alarm Full REYA rows
    :width: 100%
 
 .. include:: generated/full_reya_query_detail_table.rst
@@ -66,7 +78,7 @@ contributes one edge weight, not one copy from each incident face.
 .. include:: generated/full_reya_transfer_conditioning_table.rst
 
 The checked sidecars live at ``docs/_data/query_details`` beneath run key
-``29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731``.
+``3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42``.
 They retain ordered raw source and truth IDs, repaired-vertex predictions,
 per-query normalized E values, deterministic G sample positions, raw-target G
 predictions and values, and the full continuous transfer as target faces and
@@ -75,8 +87,17 @@ per-array hashes bind each deterministic uncompressed NPZ to the pair, run key,
 and JSON record. The runner enforces the version-1 array names, dtypes, shapes,
 index ranges, barycentric constraints, and recomputed metric summaries both
 when writing and when recovering a completed checkpoint. These sidecars make
-the observed distributions auditable; they do not turn the three ungated rows
-into accuracy passes.
+the observed distributions auditable; they do not turn the three software
+alarms into scientific accuracy passes.
+
+The bounded three-iteration review did not produce a safe universal SHREC/cat
+refinement. Fixed HKS, multiscale descriptors, reciprocal matching, and a
+mutual-anchor warp failed to dominate their controls. A single fixed weighted-
+90th-percentile residual excision improved cat E median/PCK from
+0.10178/0.4901 to 0.09294/0.5362, but regressed SHREC from 0.08879/0.6111 to
+0.09280/0.5833. It is therefore a promising cat-specific lead, not the
+production default. Continuity permits extending the fitted global map over an
+excised patch; it does not reconstruct the excluded semantic correspondence.
 
 The SHREC07 source is converted from genus one by a deterministic tree--cotree
 generator cut and two recorded caps. Each SCAPE endpoint is normalized by
@@ -330,9 +351,9 @@ Evidence ledger
      - Two-pair pass
      - Globally bijective backend, then remaining classes
    * - Hash-pinned Full REYA production smoke panel
-     - ``full_reya_smoke_v1.json`` and ``query_details/<run-key>/*.npz``
-     - 5 completed; wolf gates pass; aggregate pass; query arrays retained
-     - Accuracy gates and geometric repair validation for SHREC07, SCAPE, and cat
+     - ``full_reya_smoke_v2.json`` and ``query_details/<run-key>/*.npz``
+     - 5 completed; wolf accuracy gates and three software alarms pass
+     - Held-out scientific gates and geometric repair validation for SHREC07, SCAPE, and cat
    * - High-resolution TOSCA input scope
      - ``tosca_scope_audit.json``
      - Seven-family fail-closed audit

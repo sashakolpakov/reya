@@ -51,22 +51,30 @@ policy, and expected populations. The runner rehashes inputs when loading them,
 retains rejected rows, and binds checkpoint recovery to the complete run
 contract.
 
-The authoritative full-panel receipt from commit `1a7103d` has five completed
-pairs, zero rejected pairs, no wolf quality-gate failures, and overall
+The authoritative v2 full-panel receipt from commit `c9dccd2` has five
+completed pairs, zero rejected pairs, zero gate failures, and overall
 `passed: true`:
 
 | Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Elapsed (s) |
 |---|---|---:|---:|---:|---:|
-| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 14.3885 |
-| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 15.0941 |
-| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 71.9837 |
-| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.3728872792290313 | 53.0810 |
-| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 132.3517 |
+| TOSCA `wolf0 -> wolf1` | completed; accuracy gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 19.0505 |
+| TOSCA `wolf0 -> wolf2` | completed; accuracy gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 20.7922 |
+| SHREC07 `5 -> 6` | completed; software alarm passes | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 78.9209 |
+| SCAPE `mesh000 -> mesh001` | completed; software alarm passes | 0.031159569083622822 | 0.95544 | 0.03480985178744416 | 67.5954 |
+| TOSCA `cat0 -> cat1` | completed; software alarm passes | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 284.7102 |
 
-The total elapsed time is 302.3550 seconds including hash verification. Only
-the two wolf rows have declared numeric accuracy gates. The SHREC, SCAPE, and
-cat rows have empty check lists, so their metrics prove pipeline coverage but
-not acceptable matching quality.
+The total elapsed time is 481.1415 seconds, including 9.9316 seconds of hash
+verification. The wolf rows retain registered accuracy gates. The SHREC,
+SCAPE, and cat bounds are versioned, post-hoc `software_no_regression` alarms:
+respectively E median/PCK@0.10 <=0.10/>=0.60, <=0.05/>=0.90, and
+<=0.12/>=0.45. They detect software rollback but do not establish acceptable
+matching quality across their strata.
+
+The v2 high-level registration path selects the inertia-frame sign by exact
+symmetric bidirectional nearest-charge mismatch in standardized sphere and
+log-density coordinates. On SCAPE it selects candidate 0, where the older
+moment proxy selected candidate 3; E median improves from 0.222369 to 0.031160
+and PCK@0.10 from 0.08976 to 0.95544. Both score vectors remain in the receipt.
 
 These G values use one weighted edge per unique undirected target-mesh edge.
 The legacy COO graph inserted the same edge once for each incident face and
@@ -74,10 +82,11 @@ CSR conversion summed those entries. On the closed raw wolf, SHREC, and SCAPE
 targets, every edge has two incident faces and the legacy G values were exactly
 2x the corrected values. Cat has raw boundary edges, so the factor is not a
 general cat-path guarantee, although its reported median also halves in this
-rerun. E, PCK, and the wolf quality gates are unchanged.
+rerun. The edge-deduplication correction itself leaves E, PCK, and the wolf
+quality gates unchanged; SCAPE's v2 E change comes from the selector fix.
 
 The run key
-`29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731`
+`3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42`
 binds five canonical uncompressed NPZ sidecars checked in under
 `docs/_data/query_details/`. They retain full E rows and repaired-target vertex
 predictions, sampled G row positions and raw-target predictions, and the
@@ -99,15 +108,16 @@ embedded compression disc. The cat continuous-transfer evidence is limited to
 the evaluated query set because unused spherical faces can remain severely
 compressed.
 
-A first tail review does not justify scientific gates from the same three
-observed rows. SHREC has only 36 official landmarks; SCAPE and cat use
-512-query graph-geodesic samples, and the density-aware result worsens their
-sampled p90 geodesic tails despite improving Euclidean medians. Next, use the
-checked per-query predictions, errors, and spatial diagnostics for tail labels,
-repeat the pinned pairs on another runtime, and use expanded
-calibration/held-out pairs plus identical-protocol baselines. Only then freeze
-accuracy gates and begin Stage 8. Limit each new failure signature to three
-inspect/change/verify iterations before classifying it and moving on.
+The bounded three-iteration review leaves SHREC limited by sparse semantic
+descriptor calibration and cat by a compact non-rigid/descriptor-mismatch
+region. Fixed HKS, multiscale descriptors, reciprocal matching, and a
+mutual-anchor warp did not safely dominate controls. One fixed weighted-
+90th-percentile residual excision improved cat E median/PCK from
+0.10178/0.4901 to 0.09294/0.5362, but regressed SHREC from 0.08879/0.6111 to
+0.09280/0.5833. It remains a cat-specific lead, not a universal default:
+continuity supports extending the fitted global map, not reconstructing the
+excluded region's semantics. Move to reverse/additional and held-out pairs
+rather than tuning these same rows further.
 
 ## 4. Established complete-shape benchmarks
 
@@ -178,7 +188,8 @@ negligible.
 “Beats Möbius Registration on TOSCA wolf” is now supported by two full-shape
 pairs at grid resolution 128. A general “beats Möbius Registration” claim still
 requires all public classes and matched settings. The five-pair Stage 3 receipt
-demonstrates topology-stratum coverage, but its SHREC, SCAPE, and cat rows have
-no accuracy gates and the broad stratum sweeps have not run.
+demonstrates topology-stratum coverage. Its SHREC, SCAPE, and cat checks are
+post-hoc software alarms rather than scientific accuracy gates, and the broad
+stratum sweeps have not run.
 “State of the art” requires the current benchmark suite and current baselines.
 Until then, README and manuscript language stays at “proposed” and “designed to.”
