@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
 import os
 import platform
@@ -13,8 +14,10 @@ from pathlib import Path
 import resource
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
+import zipfile
 
 import numpy as np
 import scipy
@@ -34,7 +37,7 @@ from benchmarks.benchmark_protocol import (
 from benchmarks.benchmark_tosca_wolf import (
     _off,
     add_edge_geodesic_metrics,
-    evaluate_points,
+    summary,
 )
 from reya import (
     cap_boundary_loops,
@@ -52,6 +55,20 @@ IMPLEMENTED_REPAIRS = {
     "compress_handles",
     "normalize_vertex_links",
 }
+QUERY_DETAILS_SCHEMA_VERSION = 1
+QUERY_DETAIL_METHODS = (
+    "full_reya_density_vertex",
+    "sphere_nearest_vertex_ablation",
+    "continuous_surface_transfer_ablation",
+)
+QUERY_DETAIL_COUNT_ARRAYS = (
+    "raw_source_vertex_count",
+    "repaired_source_vertex_count",
+    "raw_target_vertex_count",
+    "raw_target_face_count",
+    "repaired_target_vertex_count",
+    "repaired_target_face_count",
+)
 
 
 class UnsupportedRepairError(RuntimeError):
@@ -113,6 +130,437 @@ def _canonical_digest(payload: dict) -> str:
         payload, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode()
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _paths_overlap(first: Path, second: Path) -> bool:
+    first_resolved = first.resolve()
+    second_resolved = second.resolve()
+    return (
+        first_resolved == second_resolved
+        or first_resolved in second_resolved.parents
+        or second_resolved in first_resolved.parents
+    )
+
+
+def _canonical_detail_arrays(values: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    arrays: dict[str, np.ndarray] = {}
+    for name, value in sorted(values.items()):
+        if not name or not all(character.isalnum() or character == "_" for character in name):
+            raise ValueError(f"query-detail array name is invalid: {name!r}")
+        array = np.asarray(value)
+        if array.dtype.kind not in "biuf":
+            raise ValueError(f"query-detail array {name} must be numeric")
+        if array.dtype.kind == "b":
+            array = array.astype(np.uint8)
+        else:
+            array = array.astype(array.dtype.newbyteorder("<"), copy=False)
+        if array.ndim:
+            array = np.ascontiguousarray(array)
+        if array.dtype.kind == "f" and not np.all(np.isfinite(array)):
+            raise ValueError(f"query-detail array {name} contains a nonfinite value")
+        arrays[name] = array
+    return arrays
+
+
+def _query_details_semantic_sha256(arrays: dict[str, np.ndarray]) -> str:
+    digest = hashlib.sha256(b"reya-query-details-v1\0")
+    for name, array in sorted(arrays.items()):
+        digest.update(name.encode())
+        digest.update(b"\0")
+        digest.update(array.dtype.str.encode())
+        digest.update(b"\0")
+        digest.update(np.asarray((array.ndim, *array.shape), dtype="<u8").tobytes())
+        digest.update(array.tobytes(order="C"))
+    return digest.hexdigest()
+
+
+def _write_deterministic_npz(path: Path, arrays: dict[str, np.ndarray]) -> None:
+    descriptor, temporary_name = tempfile.mkstemp(
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED) as archive:
+                for name, array in sorted(arrays.items()):
+                    payload = io.BytesIO()
+                    np.save(payload, array, allow_pickle=False)
+                    info = zipfile.ZipInfo(f"{name}.npy", (1980, 1, 1, 0, 0, 0))
+                    info.compress_type = zipfile.ZIP_STORED
+                    info.create_system = 3
+                    info.external_attr = 0o600 << 16
+                    archive.writestr(info, payload.getvalue())
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+        directory_descriptor = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory_descriptor)
+        finally:
+            os.close(directory_descriptor)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def _query_details_array_metadata(arrays: dict[str, np.ndarray]) -> dict:
+    return {
+        name: {
+            "dtype": array.dtype.str,
+            "shape": list(array.shape),
+            "sha256": hashlib.sha256(array.tobytes(order="C")).hexdigest(),
+        }
+        for name, array in sorted(arrays.items())
+    }
+
+
+def _query_detail_array_schema(
+    query_count: int,
+    transfer_count: int,
+    geodesic_count: int,
+    run_key_bytes: int,
+    pair_id_bytes: int,
+) -> dict[str, tuple[str, tuple[int, ...]]]:
+    schema: dict[str, tuple[str, tuple[int, ...]]] = {
+        "meta_schema_version": ("<u2", ()),
+        "meta_run_key_utf8": ("|u1", (run_key_bytes,)),
+        "meta_pair_id_utf8": ("|u1", (pair_id_bytes,)),
+        "normalization_sqrt_raw_target_area": ("<f8", ()),
+        "q_source_raw_id": ("<i8", (query_count,)),
+        "q_truth_target_raw_id": ("<i8", (query_count,)),
+        "transfer_source_repaired_id": ("<i8", (transfer_count,)),
+        "transfer_target_repaired_face_id": ("<i8", (transfer_count,)),
+        "transfer_target_repaired_face_vertices": ("<i8", (transfer_count, 3)),
+        "transfer_barycentric": ("<f8", (transfer_count, 3)),
+        "transfer_locator_used_global_fallback": ("|u1", (transfer_count,)),
+        "transfer_preclip_min_barycentric": ("<f8", (transfer_count,)),
+        "transfer_selected_face_chord_cross_norm": ("<f8", (transfer_count,)),
+        "transfer_selected_face_gram_condition_number": (
+            "<f8",
+            (transfer_count,),
+        ),
+        "transfer_ray_plane_abs_cosine": ("<f8", (transfer_count,)),
+        "transfer_minimum_oriented_edge_margin": ("<f8", (transfer_count,)),
+        "g_query_position": ("<i8", (geodesic_count,)),
+    }
+    for name in QUERY_DETAIL_COUNT_ARRAYS:
+        schema[name] = ("<i8", ())
+    for method in QUERY_DETAIL_METHODS:
+        schema[f"q_{method}_normalized_euclidean"] = ("<f8", (query_count,))
+        schema[f"g_{method}_target_raw_id"] = ("<i8", (geodesic_count,))
+        schema[f"g_{method}_normalized_edge_geodesic"] = (
+            "<f8",
+            (geodesic_count,),
+        )
+    for method in QUERY_DETAIL_METHODS[:2]:
+        schema[f"q_{method}_target_repaired_id"] = ("<i8", (query_count,))
+    return schema
+
+
+def _validate_query_detail_contents(
+    arrays: dict[str, np.ndarray],
+    metadata: dict,
+    run_key: str,
+    pair_id: str,
+    record: dict | None,
+) -> None:
+    for name in ("query_count", "transfer_query_count", "geodesic_sample_count"):
+        value = metadata.get(name)
+        if type(value) is not int or value < 0:
+            raise ValueError(f"query details for {pair_id} have an invalid {name}")
+    query_count = metadata["query_count"]
+    transfer_count = metadata["transfer_query_count"]
+    geodesic_count = metadata["geodesic_sample_count"]
+    schema = _query_detail_array_schema(
+        query_count,
+        transfer_count,
+        geodesic_count,
+        len(run_key.encode()),
+        len(pair_id.encode()),
+    )
+    if set(arrays) != set(schema):
+        raise ValueError(f"query details for {pair_id} have the wrong array set")
+    for name, (dtype, shape) in schema.items():
+        array = arrays[name]
+        if array.dtype.str != dtype or array.shape != shape or not array.flags.c_contiguous:
+            raise ValueError(
+                f"query details for {pair_id} have invalid {name} encoding"
+            )
+
+    if int(arrays["meta_schema_version"]) != QUERY_DETAILS_SCHEMA_VERSION:
+        raise ValueError(f"query details for {pair_id} have the wrong embedded schema")
+    try:
+        stored_run_key = bytes(arrays["meta_run_key_utf8"]).decode("utf-8")
+        stored_pair_id = bytes(arrays["meta_pair_id_utf8"]).decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ValueError(f"query details for {pair_id} have invalid identity bytes") from error
+    if stored_run_key != run_key or stored_pair_id != pair_id:
+        raise ValueError(f"query details for {pair_id} have the wrong identity")
+
+    counts = {name: int(arrays[name]) for name in QUERY_DETAIL_COUNT_ARRAYS}
+    if any(value <= 0 for value in counts.values()):
+        raise ValueError(f"query details for {pair_id} have nonpositive mesh counts")
+    if counts["repaired_source_vertex_count"] < counts["raw_source_vertex_count"]:
+        raise ValueError(f"query details for {pair_id} shrink the source vertex prefix")
+    if counts["repaired_target_vertex_count"] < counts["raw_target_vertex_count"]:
+        raise ValueError(f"query details for {pair_id} shrink the target vertex prefix")
+    if transfer_count != counts["repaired_source_vertex_count"]:
+        raise ValueError(f"query details for {pair_id} have the wrong transfer population")
+
+    source_ids = arrays["q_source_raw_id"]
+    truth_ids = arrays["q_truth_target_raw_id"]
+    if query_count == 0:
+        raise ValueError(f"query details for {pair_id} have no evaluation queries")
+    if (
+        np.any(source_ids < 0)
+        or np.any(source_ids >= counts["raw_source_vertex_count"])
+        or len(np.unique(source_ids)) != query_count
+    ):
+        raise ValueError(f"query details for {pair_id} have invalid source query IDs")
+    if (
+        np.any(truth_ids < 0)
+        or np.any(truth_ids >= counts["raw_target_vertex_count"])
+        or len(np.unique(truth_ids)) != query_count
+    ):
+        raise ValueError(f"query details for {pair_id} have invalid truth IDs")
+
+    for method in QUERY_DETAIL_METHODS[:2]:
+        predictions = arrays[f"q_{method}_target_repaired_id"]
+        if np.any(predictions < 0) or np.any(
+            predictions >= counts["repaired_target_vertex_count"]
+        ):
+            raise ValueError(
+                f"query details for {pair_id} have invalid repaired predictions"
+            )
+    for method in QUERY_DETAIL_METHODS:
+        if np.any(arrays[f"q_{method}_normalized_euclidean"] < 0.0):
+            raise ValueError(f"query details for {pair_id} have negative errors")
+
+    transfer_source = arrays["transfer_source_repaired_id"]
+    if not np.array_equal(transfer_source, np.arange(transfer_count)):
+        raise ValueError(f"query details for {pair_id} reorder transfer queries")
+    face_ids = arrays["transfer_target_repaired_face_id"]
+    face_vertices = arrays["transfer_target_repaired_face_vertices"]
+    if np.any(face_ids < 0) or np.any(face_ids >= counts["repaired_target_face_count"]):
+        raise ValueError(f"query details for {pair_id} have invalid target face IDs")
+    if np.any(face_vertices < 0) or np.any(
+        face_vertices >= counts["repaired_target_vertex_count"]
+    ):
+        raise ValueError(f"query details for {pair_id} have invalid face vertices")
+    if np.any(
+        (face_vertices[:, 0] == face_vertices[:, 1])
+        | (face_vertices[:, 1] == face_vertices[:, 2])
+        | (face_vertices[:, 2] == face_vertices[:, 0])
+    ):
+        raise ValueError(f"query details for {pair_id} contain collapsed faces")
+    barycentric = arrays["transfer_barycentric"]
+    if np.any(barycentric < 0.0) or not np.allclose(
+        barycentric.sum(axis=1), 1.0, rtol=0.0, atol=1e-12
+    ):
+        raise ValueError(f"query details for {pair_id} have invalid barycentrics")
+    fallback = arrays["transfer_locator_used_global_fallback"]
+    if np.any((fallback != 0) & (fallback != 1)):
+        raise ValueError(f"query details for {pair_id} have invalid fallback flags")
+    if np.any(arrays["transfer_selected_face_chord_cross_norm"] <= 0.0):
+        raise ValueError(f"query details for {pair_id} have collapsed selected faces")
+    if np.any(arrays["transfer_selected_face_gram_condition_number"] < 1.0):
+        raise ValueError(f"query details for {pair_id} have invalid Gram conditioning")
+    ray_cosine = arrays["transfer_ray_plane_abs_cosine"]
+    if np.any(ray_cosine <= 0.0) or np.any(ray_cosine > 1.0 + 1e-12):
+        raise ValueError(f"query details for {pair_id} have invalid ray incidence")
+
+    sample = arrays["g_query_position"]
+    if geodesic_count and (
+        np.any(sample < 0)
+        or np.any(sample >= query_count)
+        or np.any(np.diff(sample) <= 0)
+    ):
+        raise ValueError(f"query details for {pair_id} have invalid geodesic rows")
+    for method in QUERY_DETAIL_METHODS:
+        prediction = arrays[f"g_{method}_target_raw_id"]
+        errors = arrays[f"g_{method}_normalized_edge_geodesic"]
+        if np.any(prediction < 0) or np.any(
+            prediction >= counts["raw_target_vertex_count"]
+        ):
+            raise ValueError(
+                f"query details for {pair_id} have invalid geodesic predictions"
+            )
+        if np.any(errors < 0.0):
+            raise ValueError(f"query details for {pair_id} have negative geodesics")
+
+    normalization = float(arrays["normalization_sqrt_raw_target_area"])
+    if not np.isfinite(normalization) or normalization <= 0.0:
+        raise ValueError(f"query details for {pair_id} have invalid normalization")
+    if record is None:
+        return
+    if record.get("ground_truth", {}).get("expected_population") != query_count:
+        raise ValueError(f"query details for {pair_id} disagree with ground truth")
+    methods = record.get("methods", {})
+    for method in QUERY_DETAIL_METHODS:
+        observed = summary(arrays[f"q_{method}_normalized_euclidean"])
+        if observed != methods.get(method, {}).get("normalized_euclidean"):
+            raise ValueError(f"query details for {pair_id} disagree on Euclidean metrics")
+    for method in QUERY_DETAIL_METHODS[:2]:
+        exact = float(
+            np.mean(arrays[f"q_{method}_target_repaired_id"] == truth_ids)
+        )
+        if exact != methods[method].get("exact_vertex_fraction"):
+            raise ValueError(f"query details for {pair_id} disagree on exact matches")
+    geodesic = record.get("geodesic_evaluation")
+    if geodesic_count == 0:
+        if geodesic is not None:
+            raise ValueError(f"query details for {pair_id} omit declared geodesics")
+        return
+    if not isinstance(geodesic, dict):
+        raise ValueError(f"query details for {pair_id} lack geodesic metadata")
+    if (
+        geodesic.get("sample_count") != geodesic_count
+        or geodesic.get("population_count") != query_count
+        or geodesic.get("sample_pair_index_sha256")
+        != hashlib.sha256(sample.tobytes()).hexdigest()
+    ):
+        raise ValueError(f"query details for {pair_id} disagree on geodesic sampling")
+    for method in QUERY_DETAIL_METHODS:
+        observed = summary(arrays[f"g_{method}_normalized_edge_geodesic"])
+        if observed != methods[method].get("normalized_edge_geodesic"):
+            raise ValueError(f"query details for {pair_id} disagree on geodesic metrics")
+
+
+def _write_query_details(
+    root: Path,
+    run_key: str,
+    pair_id: str,
+    values: dict[str, np.ndarray],
+    record: dict | None = None,
+) -> dict:
+    if len(run_key) != 64 or any(character not in "0123456789abcdef" for character in run_key):
+        raise ValueError("query-detail run key must be a lowercase SHA-256 digest")
+    if not pair_id or any(
+        not (character.isalnum() or character in "-_") for character in pair_id
+    ):
+        raise ValueError("query-detail pair ID is unsafe")
+    arrays = _canonical_detail_arrays(
+        {
+            **values,
+            "meta_schema_version": np.asarray(
+                QUERY_DETAILS_SCHEMA_VERSION, dtype="<u2"
+            ),
+            "meta_run_key_utf8": np.frombuffer(run_key.encode(), dtype=np.uint8),
+            "meta_pair_id_utf8": np.frombuffer(pair_id.encode(), dtype=np.uint8),
+        }
+    )
+    root.mkdir(parents=True, exist_ok=True)
+    resolved_root = root.resolve()
+    run_directory = resolved_root / run_key
+    try:
+        run_directory.mkdir()
+    except FileExistsError:
+        pass
+    if (
+        run_directory.is_symlink()
+        or not run_directory.is_dir()
+        or run_directory.resolve() != run_directory
+    ):
+        raise ValueError("query-detail run directory is unsafe")
+    path = run_directory / f"{pair_id}.query-details-v1.npz"
+    _write_deterministic_npz(path, arrays)
+    metadata = {
+        "schema_version": QUERY_DETAILS_SCHEMA_VERSION,
+        "relative_path": path.relative_to(resolved_root).as_posix(),
+        "bytes": path.stat().st_size,
+        "sha256": sha256(path),
+        "semantic_sha256": _query_details_semantic_sha256(arrays),
+        "query_count": len(arrays["q_source_raw_id"]),
+        "transfer_query_count": len(arrays["transfer_source_repaired_id"]),
+        "geodesic_sample_count": len(arrays["g_query_position"]),
+        "arrays": _query_details_array_metadata(arrays),
+    }
+    _validate_query_details_artifact(
+        resolved_root,
+        metadata,
+        run_key,
+        pair_id,
+        record,
+    )
+    return metadata
+
+
+def _validate_query_details_artifact(
+    root: Path,
+    metadata: dict,
+    run_key: str,
+    pair_id: str,
+    record: dict | None = None,
+) -> None:
+    expected_metadata = {
+        "schema_version",
+        "relative_path",
+        "bytes",
+        "sha256",
+        "semantic_sha256",
+        "query_count",
+        "transfer_query_count",
+        "geodesic_sample_count",
+        "arrays",
+    }
+    if not isinstance(metadata, dict) or set(metadata) != expected_metadata:
+        raise ValueError(f"query details for {pair_id} have invalid metadata")
+    if metadata.get("schema_version") != QUERY_DETAILS_SCHEMA_VERSION:
+        raise ValueError(f"query details for {pair_id} use an unknown schema")
+    relative = Path(metadata.get("relative_path", ""))
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"query details for {pair_id} contain an unsafe path")
+    resolved_root = root.resolve()
+    expected_relative = Path(run_key) / f"{pair_id}.query-details-v1.npz"
+    if relative != expected_relative:
+        raise ValueError(f"query details for {pair_id} have the wrong filename")
+    path = (root / relative).resolve()
+    if path.parent.parent != resolved_root or path.parent.name != run_key:
+        raise ValueError(f"query details for {pair_id} do not match their run directory")
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"query details for {pair_id} are missing: {relative}")
+    if (
+        type(metadata.get("bytes")) is not int
+        or metadata["bytes"] <= 0
+        or path.stat().st_size != metadata["bytes"]
+        or sha256(path) != metadata.get("sha256")
+    ):
+        raise ValueError(f"query details for {pair_id} failed file integrity")
+    try:
+        with zipfile.ZipFile(path) as raw_archive:
+            members = raw_archive.infolist()
+            member_names = [member.filename for member in members]
+            if (
+                len(member_names) != len(set(member_names))
+                or any(
+                    not name.endswith(".npy") or "/" in name or "\\" in name
+                    for name in member_names
+                )
+                or any(member.compress_type != zipfile.ZIP_STORED for member in members)
+            ):
+                raise ValueError("invalid deterministic NPZ members")
+        with np.load(path, allow_pickle=False) as archive:
+            arrays = {name: archive[name] for name in archive.files}
+    except (OSError, ValueError, zipfile.BadZipFile) as error:
+        raise ValueError(f"query details for {pair_id} are unreadable: {error}") from error
+    expected = metadata.get("arrays")
+    if set(arrays) != set(expected or {}):
+        raise ValueError(f"query details for {pair_id} have the wrong array set")
+    canonical = _canonical_detail_arrays(arrays)
+    if any(
+        arrays[name].dtype.str != canonical[name].dtype.str
+        or not arrays[name].flags.c_contiguous
+        for name in arrays
+    ):
+        raise ValueError(f"query details for {pair_id} are not canonically encoded")
+    arrays = canonical
+    if _query_details_array_metadata(arrays) != expected:
+        raise ValueError(f"query details for {pair_id} failed array integrity")
+    if _query_details_semantic_sha256(arrays) != metadata.get("semantic_sha256"):
+        raise ValueError(f"query details for {pair_id} failed semantic integrity")
+    _validate_query_detail_contents(arrays, metadata, run_key, pair_id, record)
 
 
 def build_run_contract(
@@ -450,44 +898,122 @@ def _quality_gates(pair: dict, euclidean: dict) -> dict:
 
 def _evaluate_registration(
     result: Any,
+    raw_source_vertex_count: int,
+    repaired_source_vertex_count: int,
     raw_target: np.ndarray,
     raw_target_faces: np.ndarray,
     repaired_target: np.ndarray,
+    repaired_target_faces: np.ndarray,
     source_indices: np.ndarray,
     target_indices: np.ndarray,
     geodesic_samples: int,
     skip_geodesic: bool,
-) -> tuple[dict, float | None, dict | None]:
+    collect_query_details: bool = False,
+) -> tuple[dict, float | None, dict | None, dict[str, np.ndarray] | None]:
     target_truth = raw_target[target_indices]
     area_scale = float(np.sqrt(triangle_areas(raw_target, raw_target_faces).sum()))
     primary_points = repaired_target[result.src_to_dst]
     geometric_points = repaired_target[result.geometric_src_to_dst]
-    smooth_points = result.surface_transfer.surface_points
+    transfer = result.surface_transfer
+    if transfer is None:
+        raise RuntimeError("registration omitted surface transfer")
+    smooth_points = transfer.surface_points
     if smooth_points is None:
         raise RuntimeError("surface transfer omitted target surface points")
+    euclidean_values = {
+        "full_reya_density_vertex": (
+            np.linalg.norm(primary_points[source_indices] - target_truth, axis=1)
+            / area_scale
+        ),
+        "sphere_nearest_vertex_ablation": (
+            np.linalg.norm(geometric_points[source_indices] - target_truth, axis=1)
+            / area_scale
+        ),
+        "continuous_surface_transfer_ablation": (
+            np.linalg.norm(smooth_points[source_indices] - target_truth, axis=1)
+            / area_scale
+        ),
+    }
     methods = {
         "full_reya_density_vertex": {
-            "normalized_euclidean": evaluate_points(
-                primary_points, source_indices, target_truth, area_scale
+            "normalized_euclidean": summary(
+                euclidean_values["full_reya_density_vertex"]
             ),
             "exact_vertex_fraction": float(
                 np.mean(result.src_to_dst[source_indices] == target_indices)
             ),
         },
         "sphere_nearest_vertex_ablation": {
-            "normalized_euclidean": evaluate_points(
-                geometric_points, source_indices, target_truth, area_scale
+            "normalized_euclidean": summary(
+                euclidean_values["sphere_nearest_vertex_ablation"]
             ),
             "exact_vertex_fraction": float(
                 np.mean(result.geometric_src_to_dst[source_indices] == target_indices)
             ),
         },
         "continuous_surface_transfer_ablation": {
-            "normalized_euclidean": evaluate_points(
-                smooth_points, source_indices, target_truth, area_scale
+            "normalized_euclidean": summary(
+                euclidean_values["continuous_surface_transfer_ablation"]
             )
         },
     }
+    detail_arrays: dict[str, np.ndarray] | None = None
+    if collect_query_details:
+        diagnostic_names = (
+            "locator_used_global_fallback",
+            "preclip_min_barycentric",
+            "selected_face_chord_cross_norm",
+            "selected_face_gram_condition_number",
+            "ray_plane_abs_cosine",
+            "minimum_oriented_edge_margin",
+        )
+        if any(getattr(transfer, name) is None for name in diagnostic_names):
+            raise RuntimeError("surface transfer omitted query-detail diagnostics")
+        transfer_face_ids = np.asarray(transfer.face_indices, dtype=np.int64)
+        detail_arrays = {
+            "normalization_sqrt_raw_target_area": np.asarray(area_scale),
+            "raw_source_vertex_count": np.asarray(
+                raw_source_vertex_count, dtype="<i8"
+            ),
+            "repaired_source_vertex_count": np.asarray(
+                repaired_source_vertex_count, dtype="<i8"
+            ),
+            "raw_target_vertex_count": np.asarray(len(raw_target), dtype="<i8"),
+            "raw_target_face_count": np.asarray(len(raw_target_faces), dtype="<i8"),
+            "repaired_target_vertex_count": np.asarray(
+                len(repaired_target), dtype="<i8"
+            ),
+            "repaired_target_face_count": np.asarray(
+                len(repaired_target_faces), dtype="<i8"
+            ),
+            "q_source_raw_id": np.asarray(source_indices, dtype=np.int64),
+            "q_truth_target_raw_id": np.asarray(target_indices, dtype=np.int64),
+            "q_full_reya_density_vertex_target_repaired_id": np.asarray(
+                result.src_to_dst[source_indices], dtype=np.int64
+            ),
+            "q_sphere_nearest_vertex_ablation_target_repaired_id": np.asarray(
+                result.geometric_src_to_dst[source_indices], dtype=np.int64
+            ),
+            "q_full_reya_density_vertex_normalized_euclidean": euclidean_values[
+                "full_reya_density_vertex"
+            ],
+            "q_sphere_nearest_vertex_ablation_normalized_euclidean": euclidean_values[
+                "sphere_nearest_vertex_ablation"
+            ],
+            "q_continuous_surface_transfer_ablation_normalized_euclidean": euclidean_values[
+                "continuous_surface_transfer_ablation"
+            ],
+            "transfer_source_repaired_id": np.arange(
+                len(transfer_face_ids), dtype=np.int64
+            ),
+            "transfer_target_repaired_face_id": transfer_face_ids,
+            "transfer_target_repaired_face_vertices": np.asarray(
+                repaired_target_faces[transfer_face_ids], dtype=np.int64
+            ),
+            "transfer_barycentric": np.asarray(transfer.barycentric, dtype=float),
+        }
+        for name in diagnostic_names:
+            detail_arrays[f"transfer_{name}"] = np.asarray(getattr(transfer, name))
     geodesic_seconds = None
     geodesic_policy = None
     if not skip_geodesic:
@@ -516,8 +1042,22 @@ def _evaluate_registration(
             target_indices,
             area_scale,
             geodesic_samples,
+            detail_arrays=detail_arrays,
         )
-    return methods, geodesic_seconds, geodesic_policy
+        geodesic_policy.update(
+            {
+                "target_index_space": "raw target mesh vertex IDs",
+                "repair_only_prediction_policy": "nearest raw target vertex",
+            }
+        )
+    elif detail_arrays is not None:
+        detail_arrays["g_query_position"] = np.empty(0, dtype=np.int64)
+        for name in methods:
+            detail_arrays[f"g_{name}_target_raw_id"] = np.empty(0, dtype=np.int64)
+            detail_arrays[f"g_{name}_normalized_edge_geodesic"] = np.empty(
+                0, dtype=float
+            )
+    return methods, geodesic_seconds, geodesic_policy, detail_arrays
 
 
 def _load_pinned_mesh(benchmark_root: Path, mesh_id: str, specification: dict):
@@ -533,6 +1073,8 @@ def run_pair(
     pair: dict,
     solver_options: dict,
     metric_options: dict,
+    query_details_root: Path | None = None,
+    run_key: str | None = None,
 ) -> dict:
     source_spec = manifest["meshes"][pair["source"]]
     target_spec = manifest["meshes"][pair["target"]]
@@ -640,20 +1182,45 @@ def run_pair(
         registration_seconds = time.perf_counter() - registration_started
 
         stage = "evaluation"
-        methods, geodesic_seconds, geodesic_policy = _evaluate_registration(
+        (
+            methods,
+            geodesic_seconds,
+            geodesic_policy,
+            query_detail_arrays,
+        ) = _evaluate_registration(
             result,
+            len(raw_source),
+            len(source),
             raw_target,
             raw_target_faces,
             target,
+            target_faces,
             source_indices,
             target_indices,
             metric_options["geodesic_samples"],
             metric_options["skip_geodesic"],
+            collect_query_details=query_details_root is not None,
         )
         alignment = result.alignment
         if alignment is None:
             raise RuntimeError("registration omitted global alignment diagnostics")
         candidate_scores = alignment.candidate_scores
+        query_details = None
+        if query_details_root is not None:
+            if run_key is None or query_detail_arrays is None:
+                raise RuntimeError("query-detail output omitted its run identity")
+            stage = "query_detail_serialization"
+            query_details = _write_query_details(
+                query_details_root,
+                run_key,
+                pair["id"],
+                query_detail_arrays,
+                {
+                    "ground_truth": ground_truth,
+                    "geodesic_evaluation": geodesic_policy,
+                    "methods": methods,
+                },
+            )
         record["timing"].update(
             {
                 "registration_seconds": registration_seconds,
@@ -696,6 +1263,7 @@ def run_pair(
                 },
                 "normalization": "sqrt(raw target surface area)",
                 "geodesic_evaluation": geodesic_policy,
+                "query_details": query_details,
                 "methods": methods,
                 "quality_gates": _quality_gates(
                     pair,
@@ -735,6 +1303,11 @@ def main() -> None:
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument(
+        "--query-details-directory",
+        type=Path,
+        help="write checksummed per-query NPZ sidecars under the run key",
+    )
     parser.add_argument("--geodesic-samples", type=int, default=512)
     parser.add_argument("--skip-geodesic", action="store_true")
     parser.add_argument("--flow-iterations", type=int, default=80)
@@ -756,6 +1329,8 @@ def main() -> None:
         parser.error("--geodesic-samples must be non-negative")
     if arguments.verify_only and arguments.pair_ids:
         parser.error("--pair cannot be combined with --verify-only")
+    if arguments.verify_only and arguments.query_details_directory is not None:
+        parser.error("--query-details-directory cannot be combined with --verify-only")
     if (
         arguments.output is not None
         and arguments.checkpoint is not None
@@ -822,6 +1397,11 @@ def main() -> None:
         "skip_geodesic": arguments.skip_geodesic,
         "normalization": manifest["metric_policy"]["normalization"],
         "edge_geodesic": manifest["metric_policy"]["edge_geodesic"],
+        "query_details": {
+            "enabled": arguments.query_details_directory is not None,
+            "schema_version": QUERY_DETAILS_SCHEMA_VERSION,
+            "format": "canonical-uncompressed-npz",
+        },
     }
     run_contract = build_run_contract(
         manifest,
@@ -832,7 +1412,53 @@ def main() -> None:
         run_mode,
     )
     run_key = _canonical_digest(run_contract)
-    recovered = _checkpoint_records(arguments.checkpoint, run_key, set(pair_ids))
+    query_details_root = (
+        arguments.query_details_directory.resolve()
+        if arguments.query_details_directory is not None
+        else None
+    )
+    if query_details_root is not None:
+        active_details_directory = query_details_root / run_key
+        for label, path in (
+            ("--output", arguments.output),
+            ("--checkpoint", arguments.checkpoint),
+        ):
+            if path is not None and _paths_overlap(path, active_details_directory):
+                parser.error(
+                    f"{label} cannot overlap the active query-details directory"
+                )
+    try:
+        recovered = _checkpoint_records(
+            arguments.checkpoint, run_key, set(pair_ids)
+        )
+        if query_details_root is not None:
+            for recovered_pair_id, recovered_record in recovered.items():
+                if recovered_record["status"] == "completed":
+                    details = recovered_record.get("query_details")
+                    if not isinstance(details, dict):
+                        raise ValueError(
+                            f"checkpoint record {recovered_pair_id} omitted query details"
+                        )
+                    _validate_query_details_artifact(
+                        query_details_root,
+                        details,
+                        run_key,
+                        recovered_pair_id,
+                        recovered_record,
+                    )
+    except Exception as error:
+        payload = {
+            "benchmark": manifest["panel_id"],
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "run_mode": "preflight",
+            "run_key": run_key,
+            "summary": {"passed": False},
+            "failure_stage": "checkpoint_recovery",
+            "failure": {"type": type(error).__name__, "message": str(error)},
+            "timing": {"total_elapsed_seconds": time.perf_counter() - run_started},
+        }
+        print(_write_json(arguments.output, payload), end="")
+        raise SystemExit(1) from None
     pair_by_id = {pair["id"]: pair for pair in manifest["pairs"]}
     records = []
     for pair_id in pair_ids:
@@ -846,6 +1472,8 @@ def main() -> None:
                 pair_by_id[pair_id],
                 solver_options,
                 metric_options,
+                query_details_root,
+                run_key,
             )
             record["checkpoint_recovered"] = False
             _append_checkpoint(arguments.checkpoint, run_key, record)

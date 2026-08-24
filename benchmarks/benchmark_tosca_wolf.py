@@ -213,6 +213,7 @@ def summary(values: np.ndarray) -> dict[str, float]:
 
 def edge_graph(vertices: np.ndarray, faces: np.ndarray) -> sparse.csr_matrix:
     edges = np.vstack((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
+    edges = np.unique(np.sort(edges, axis=1), axis=0)
     lengths = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
     rows = np.concatenate((edges[:, 0], edges[:, 1]))
     cols = np.concatenate((edges[:, 1], edges[:, 0]))
@@ -243,6 +244,8 @@ def add_edge_geodesic_metrics(
     truth_indices: np.ndarray,
     area_scale: float,
     requested_samples: int,
+    *,
+    detail_arrays: dict[str, np.ndarray] | None = None,
 ) -> tuple[float, dict]:
     sample = geodesic_sample(len(source_indices), requested_samples)
     sampled_source = source_indices[sample]
@@ -253,11 +256,17 @@ def add_edge_geodesic_metrics(
     )
     elapsed = time.perf_counter() - started
     rows = np.arange(len(sample))
+    if detail_arrays is not None:
+        detail_arrays["g_query_position"] = sample
     for name, prediction in index_maps.items():
-        values = distances[rows, prediction[sampled_source]] / area_scale
+        sampled_prediction = prediction[sampled_source]
+        values = distances[rows, sampled_prediction] / area_scale
         if not np.all(np.isfinite(values)):
             raise RuntimeError("target edge graph is disconnected")
         methods[name]["normalized_edge_geodesic"] = summary(values)
+        if detail_arrays is not None:
+            detail_arrays[f"g_{name}_target_raw_id"] = sampled_prediction
+            detail_arrays[f"g_{name}_normalized_edge_geodesic"] = values
     policy = (
         "all unambiguous pairs"
         if len(sample) == len(source_indices)

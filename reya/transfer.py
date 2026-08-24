@@ -18,6 +18,12 @@ class SurfaceTransfer:
     barycentric: np.ndarray
     sphere_points: np.ndarray
     surface_points: np.ndarray | None
+    locator_used_global_fallback: np.ndarray | None = None
+    preclip_min_barycentric: np.ndarray | None = None
+    selected_face_chord_cross_norm: np.ndarray | None = None
+    selected_face_gram_condition_number: np.ndarray | None = None
+    ray_plane_abs_cosine: np.ndarray | None = None
+    minimum_oriented_edge_margin: np.ndarray | None = None
 
 
 def _unit(points: np.ndarray, name: str) -> np.ndarray:
@@ -68,7 +74,7 @@ def _locate_faces(
     queries: np.ndarray,
     *,
     tolerance: float,
-) -> np.ndarray:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     adjacency = _face_adjacency(faces)
     edge_normals = _edge_normals(vertices, faces)
     centers = vertices[faces].sum(axis=1)
@@ -79,6 +85,8 @@ def _locate_faces(
     current = cKDTree(centers).query(queries)[1].astype(np.int64)
 
     located = np.empty(len(queries), dtype=np.int64)
+    used_global_fallback = np.zeros(len(queries), dtype=bool)
+    minimum_oriented_edge_margin = np.empty(len(queries), dtype=float)
     for query_index, point in enumerate(queries):
         face_index = int(current[query_index])
         visited: set[int] = set()
@@ -105,8 +113,12 @@ def _locate_faces(
                     "query could not be located in the spherical triangulation; "
                     "the map may overlap or contain a flipped face"
                 )
+            used_global_fallback[query_index] = True
         located[query_index] = face_index
-    return located
+        minimum_oriented_edge_margin[query_index] = float(
+            np.min(edge_normals[face_index] @ point)
+        )
+    return located, used_global_fallback, minimum_oriented_edge_margin
 
 
 def _ray_barycentric(
@@ -116,10 +128,11 @@ def _ray_barycentric(
     face_indices: np.ndarray,
     *,
     tolerance: float,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]:
     tri = vertices[faces[face_indices]]
     a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
     plane_normals = np.cross(b - a, c - a)
+    chord_cross_norm = np.linalg.norm(plane_normals, axis=1)
     denominators = np.einsum("ij,ij->i", plane_normals, queries)
     numerators = np.einsum("ij,ij->i", plane_normals, a)
     if np.any(np.abs(denominators) <= 1e-15):
@@ -139,12 +152,24 @@ def _ray_barycentric(
     beta = (d11 * d20 - d01 * d21) / denominator
     gamma = (d00 * d21 - d01 * d20) / denominator
     barycentric = np.column_stack((1.0 - beta - gamma, beta, gamma))
+    preclip_min_barycentric = barycentric.min(axis=1)
     if np.any(barycentric < -32.0 * tolerance):
         raise RuntimeError("spherical face location produced an exterior barycentric point")
     barycentric = np.maximum(barycentric, 0.0)
     barycentric /= barycentric.sum(axis=1, keepdims=True)
     intersections = np.einsum("ni,nij->nj", barycentric, tri)
-    return barycentric, intersections
+    trace = d00 + d11
+    discriminant = np.sqrt(np.maximum((d00 - d11) ** 2 + 4.0 * d01**2, 0.0))
+    largest = 0.5 * (trace + discriminant)
+    smallest = denominator / largest
+    gram_condition = largest / smallest
+    diagnostics = {
+        "preclip_min_barycentric": preclip_min_barycentric,
+        "selected_face_chord_cross_norm": chord_cross_norm,
+        "selected_face_gram_condition_number": gram_condition,
+        "ray_plane_abs_cosine": np.abs(denominators) / chord_cross_norm,
+    }
+    return barycentric, intersections, diagnostics
 
 
 def locate_spherical_points(
@@ -172,8 +197,12 @@ def locate_spherical_points(
         if len(target_surface) != len(sphere):
             raise ValueError("surface_vertices and sphere_vertices must have equal length")
 
-    face_indices = _locate_faces(sphere, f, q, tolerance=tolerance)
-    barycentric, sphere_points = _ray_barycentric(
+    (
+        face_indices,
+        used_global_fallback,
+        minimum_oriented_edge_margin,
+    ) = _locate_faces(sphere, f, q, tolerance=tolerance)
+    barycentric, sphere_points, diagnostics = _ray_barycentric(
         sphere, f, q, face_indices, tolerance=tolerance
     )
     surface_points = None
@@ -185,4 +214,7 @@ def locate_spherical_points(
         barycentric=barycentric,
         sphere_points=sphere_points,
         surface_points=surface_points,
+        locator_used_global_fallback=used_global_fallback,
+        minimum_oriented_edge_margin=minimum_oriented_edge_margin,
+        **diagnostics,
     )

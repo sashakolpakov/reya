@@ -97,6 +97,12 @@ def test_surface_transfer_does_not_require_matching_tessellations():
         queries,
         atol=1e-11,
     )
+    assert not np.any(result.locator_used_global_fallback)
+    assert np.all(result.preclip_min_barycentric >= -1e-10)
+    assert np.all(result.selected_face_chord_cross_norm > 0.0)
+    assert np.all(np.isfinite(result.selected_face_gram_condition_number))
+    assert np.all(result.ray_plane_abs_cosine > 0.0)
+    assert np.all(result.minimum_oriented_edge_margin >= -1e-10)
 
 
 def test_open_mesh_is_rejected_instead_of_returning_a_collapsed_map():

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
+import shutil
 
 import numpy as np
 import pytest
@@ -12,11 +14,15 @@ from benchmarks.benchmark_full_reya import (
     _append_checkpoint,
     _canonical_digest,
     _checkpoint_records,
+    _paths_overlap,
     _quality_gates,
+    _validate_query_details_artifact,
+    _write_query_details,
     _write_json,
     build_run_contract,
     repair_mesh,
 )
+from benchmarks.benchmark_tosca_wolf import summary
 from benchmarks.benchmark_protocol import (
     MANIFEST_PATH,
     landmark_indices,
@@ -37,6 +43,79 @@ EXPECTED_PAIRS = {
     "scape-mesh000-to-mesh001",
     "tosca-cat0-to-cat1",
 }
+
+
+def _query_detail_fixture() -> tuple[dict[str, np.ndarray], dict]:
+    errors = {
+        "full_reya_density_vertex": np.array([0.0, 0.5]),
+        "sphere_nearest_vertex_ablation": np.array([0.0, 0.0]),
+        "continuous_surface_transfer_ablation": np.array([0.1, 0.2]),
+    }
+    geodesics = {
+        "full_reya_density_vertex": np.array([0.3]),
+        "sphere_nearest_vertex_ablation": np.array([0.4]),
+        "continuous_surface_transfer_ablation": np.array([0.5]),
+    }
+    values: dict[str, np.ndarray] = {
+        "normalization_sqrt_raw_target_area": np.asarray(2.0, dtype="<f8"),
+        "raw_source_vertex_count": np.asarray(2, dtype="<i8"),
+        "repaired_source_vertex_count": np.asarray(3, dtype="<i8"),
+        "raw_target_vertex_count": np.asarray(3, dtype="<i8"),
+        "raw_target_face_count": np.asarray(1, dtype="<i8"),
+        "repaired_target_vertex_count": np.asarray(4, dtype="<i8"),
+        "repaired_target_face_count": np.asarray(2, dtype="<i8"),
+        "q_source_raw_id": np.array([0, 1], dtype="<i8"),
+        "q_truth_target_raw_id": np.array([1, 2], dtype="<i8"),
+        "q_full_reya_density_vertex_target_repaired_id": np.array(
+            [1, 3], dtype="<i8"
+        ),
+        "q_sphere_nearest_vertex_ablation_target_repaired_id": np.array(
+            [1, 2], dtype="<i8"
+        ),
+        "transfer_source_repaired_id": np.arange(3, dtype="<i8"),
+        "transfer_target_repaired_face_id": np.array([0, 1, 1], dtype="<i8"),
+        "transfer_target_repaired_face_vertices": np.array(
+            [[0, 1, 2], [0, 2, 3], [0, 2, 3]], dtype="<i8"
+        ),
+        "transfer_barycentric": np.array(
+            [[1.0, 0.0, 0.0], [0.2, 0.3, 0.5], [0.1, 0.1, 0.8]],
+            dtype="<f8",
+        ),
+        "transfer_locator_used_global_fallback": np.array([0, 0, 1], dtype="u1"),
+        "transfer_preclip_min_barycentric": np.array([0.0, 0.2, 0.1]),
+        "transfer_selected_face_chord_cross_norm": np.array([1.0, 0.8, 0.8]),
+        "transfer_selected_face_gram_condition_number": np.array([1.0, 2.0, 2.0]),
+        "transfer_ray_plane_abs_cosine": np.array([1.0, 0.8, 0.7]),
+        "transfer_minimum_oriented_edge_margin": np.array([0.0, 0.1, -1e-12]),
+        "g_query_position": np.array([1], dtype="<i8"),
+    }
+    methods = {}
+    target_ids = {
+        "full_reya_density_vertex": np.array([2], dtype="<i8"),
+        "sphere_nearest_vertex_ablation": np.array([1], dtype="<i8"),
+        "continuous_surface_transfer_ablation": np.array([0], dtype="<i8"),
+    }
+    for method in errors:
+        values[f"q_{method}_normalized_euclidean"] = errors[method]
+        values[f"g_{method}_target_raw_id"] = target_ids[method]
+        values[f"g_{method}_normalized_edge_geodesic"] = geodesics[method]
+        methods[method] = {
+            "normalized_euclidean": summary(errors[method]),
+            "normalized_edge_geodesic": summary(geodesics[method]),
+        }
+    methods["full_reya_density_vertex"]["exact_vertex_fraction"] = 0.5
+    methods["sphere_nearest_vertex_ablation"]["exact_vertex_fraction"] = 1.0
+    sample = values["g_query_position"]
+    record = {
+        "ground_truth": {"expected_population": 2},
+        "methods": methods,
+        "geodesic_evaluation": {
+            "sample_count": 1,
+            "population_count": 2,
+            "sample_pair_index_sha256": hashlib.sha256(sample.tobytes()).hexdigest(),
+        },
+    }
+    return values, record
 
 
 def test_committed_manifest_pins_the_declared_five_pair_panel() -> None:
@@ -263,6 +342,99 @@ def test_run_key_changes_with_solver_options_and_checkpoints_reject_mismatch(
     checkpoint.write_text(json.dumps(payload) + "\n")
     with pytest.raises(ValueError, match="identity"):
         _checkpoint_records(checkpoint, first_key, set(pair_ids))
+
+
+def test_query_details_are_deterministic_relocatable_and_record_bound(
+    tmp_path: Path,
+) -> None:
+    values, record = _query_detail_fixture()
+    run_key = "a" * 64
+    pair_id = "fixture-pair"
+    first_root = tmp_path / "first"
+    second_root = tmp_path / "second"
+
+    first = _write_query_details(first_root, run_key, pair_id, values, record)
+    opposite_endian = {}
+    for name, value in reversed(values.items()):
+        array = np.asarray(value)
+        if array.dtype.itemsize > 1:
+            array = array.astype(array.dtype.newbyteorder(">"))
+        opposite_endian[name] = array
+    opposite_endian["transfer_barycentric"] = np.asfortranarray(
+        opposite_endian["transfer_barycentric"]
+    )
+    second = _write_query_details(
+        second_root,
+        run_key,
+        pair_id,
+        opposite_endian,
+        record,
+    )
+
+    assert first["sha256"] == second["sha256"]
+    assert first["semantic_sha256"] == second["semantic_sha256"]
+    assert (first_root / first["relative_path"]).read_bytes() == (
+        second_root / second["relative_path"]
+    ).read_bytes()
+    relocated_root = tmp_path / "relocated"
+    shutil.copytree(first_root / run_key, relocated_root / run_key)
+    _validate_query_details_artifact(
+        relocated_root, first, run_key, pair_id, record
+    )
+
+    mismatched = deepcopy(record)
+    mismatched["methods"]["full_reya_density_vertex"]["normalized_euclidean"][
+        "median"
+    ] = 999.0
+    with pytest.raises(ValueError, match="Euclidean metrics"):
+        _validate_query_details_artifact(
+            relocated_root,
+            first,
+            run_key,
+            pair_id,
+            mismatched,
+        )
+
+
+def test_query_details_reject_incomplete_schema_tampering_and_symlink_escape(
+    tmp_path: Path,
+) -> None:
+    run_key = "b" * 64
+    pair_id = "fixture-pair"
+    incomplete = {
+        "q_source_raw_id": np.array([0], dtype="<i8"),
+        "transfer_source_repaired_id": np.array([0], dtype="<i8"),
+        "g_query_position": np.empty(0, dtype="<i8"),
+    }
+    with pytest.raises(ValueError, match="wrong array set"):
+        _write_query_details(tmp_path / "incomplete", run_key, pair_id, incomplete)
+
+    values, record = _query_detail_fixture()
+    root = tmp_path / "valid"
+    metadata = _write_query_details(root, run_key, pair_id, values, record)
+    path = root / metadata["relative_path"]
+    damaged = bytearray(path.read_bytes())
+    damaged[len(damaged) // 2] ^= 1
+    path.write_bytes(damaged)
+    with pytest.raises(ValueError, match="file integrity"):
+        _validate_query_details_artifact(root, metadata, run_key, pair_id, record)
+
+    safe_root = tmp_path / "safe"
+    outside = tmp_path / "outside"
+    safe_root.mkdir()
+    outside.mkdir()
+    (safe_root / run_key).symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="run directory is unsafe"):
+        _write_query_details(safe_root, run_key, pair_id, values, record)
+    assert not any(outside.iterdir())
+
+
+def test_query_detail_namespace_overlap_is_detected(tmp_path: Path) -> None:
+    active = tmp_path / "details" / ("c" * 64)
+
+    assert _paths_overlap(active / "pair.query-details-v1.npz", active)
+    assert _paths_overlap(tmp_path / "details", active)
+    assert not _paths_overlap(tmp_path / "result.json", active)
 
 
 def test_result_serialization_rejects_nonfinite_values() -> None:
