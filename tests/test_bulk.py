@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 import reya.bulk as bulk
-from reya import cap_boundary_loops, normalize_vertex_links
+import reya.bulk_reduction as bulk_reduction
+from reya import cap_boundary_loops, normalize_vertex_links, reduce_bulk_one_round
 from reya.bulk import (
     BULK_CHARGE_SIZE,
     BulkProxy,
@@ -23,6 +24,29 @@ from reya.bulk import (
 )
 
 from ._meshes import asymmetric_surface, octasphere, rotation
+
+
+def _bipyramid(vertex_count: int) -> tuple[np.ndarray, np.ndarray]:
+    angles = 2.0 * np.pi * np.arange(vertex_count) / vertex_count
+    radii = 1.0 + 0.08 * np.sin(angles + 0.37) + 0.03 * np.cos(2.0 * angles)
+    ring = np.column_stack(
+        (
+            radii * np.cos(angles),
+            radii * np.sin(angles),
+            0.04 * np.sin(3.0 * angles + 0.2),
+        )
+    )
+    vertices = np.vstack(
+        (ring, [0.03, -0.02, 0.16], [-0.07, 0.05, -4.0 * vertex_count])
+    )
+    top, bottom = vertex_count, vertex_count + 1
+    faces = []
+    for index in range(vertex_count):
+        following = (index + 1) % vertex_count
+        faces.append((top, index, following))
+        faces.append((bottom, following, index))
+    faces = bulk.orient_outward(vertices, np.asarray(faces, dtype=np.int64))
+    return vertices, faces
 
 
 def _pinched_sphere() -> tuple[np.ndarray, np.ndarray]:
@@ -218,6 +242,208 @@ def test_boundary_caps_have_zero_raw_mass_but_remain_in_the_carrier() -> None:
         bulk._require_physical_sheet_faces(
             proxy, np.array([len(completion.faces) - 1])
         )
+
+
+@pytest.mark.parametrize("link_size", [3, 4, 7, 64])
+def test_one_round_reducer_removes_general_stars_and_certifies_counts(
+    link_size: int,
+) -> None:
+    vertices, faces = _bipyramid(link_size)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    proxy = reduce_bulk_one_round(surface)
+    certificate = validate_carrier(proxy)
+    removed = len(vertices) - len(proxy.vertices)
+
+    sheet_edges = 3 * len(faces) // 2
+    proxy_edges = 3 * len(proxy.faces) // 2
+    assert removed == 1
+    assert not np.any(
+        np.all(np.isclose(proxy.vertices, vertices[link_size]), axis=1)
+    )
+    assert len(proxy.faces) == len(faces) - 2 * removed
+    assert proxy_edges == sheet_edges - 3 * removed
+    assert certificate.proxy_faces == len(proxy.faces)
+    assert proxy.construction == "independent-balanced-star-overlay-v1"
+
+    rng = np.random.default_rng(101)
+    query_faces = np.repeat(np.arange(len(faces), dtype=np.int64), 3)
+    barycentric = rng.dirichlet(np.ones(3), size=len(query_faces))
+    forward = map_sheet_points_to_proxy(proxy, query_faces, barycentric)
+    reverse = map_proxy_points_to_sheet(
+        proxy, forward.face_indices, forward.barycentric
+    )
+    assert np.array_equal(reverse.face_indices, query_faces)
+    assert np.allclose(reverse.barycentric, barycentric, atol=2e-10)
+
+
+def test_one_round_reducer_selects_simultaneous_stars() -> None:
+    vertices, faces = asymmetric_surface(2)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    proxy = reduce_bulk_one_round(surface)
+    removed = len(vertices) - len(proxy.vertices)
+    adjacency = [set() for _ in vertices]
+    for face in faces:
+        for vertex in face:
+            adjacency[int(vertex)].update(
+                int(other) for other in face if other != vertex
+            )
+    retained = {
+        index
+        for index, point in enumerate(vertices)
+        if np.any(np.all(np.isclose(proxy.vertices, point), axis=1))
+    }
+    removed_ids = sorted(set(range(len(vertices))) - retained)
+
+    assert removed >= 2
+    for position, first in enumerate(removed_ids):
+        first_closed = {first, *adjacency[first]}
+        for second in removed_ids[position + 1 :]:
+            assert first_closed.isdisjoint({second, *adjacency[second]})
+    assert len(proxy.faces) == len(faces) - 2 * removed
+    validate_carrier(proxy)
+
+
+def test_one_round_reducer_resolves_shared_diagonal_conflict_once() -> None:
+    vertices, faces = _bipyramid(4)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    proxy = reduce_bulk_one_round(surface)
+
+    assert len(vertices) - len(proxy.vertices) == 1
+    assert len(faces) - len(proxy.faces) == 2
+    validate_carrier(proxy)
+
+
+@pytest.mark.parametrize("cyclic_shift", [0, 3])
+def test_one_round_reducer_is_rigid_permutation_and_scale_equivariant(
+    cyclic_shift: int,
+) -> None:
+    vertices, faces = _bipyramid(7)
+    source = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    source_proxy = reduce_bulk_one_round(source)
+    rng = np.random.default_rng(103)
+    if cyclic_shift:
+        permutation = np.concatenate(
+            (
+                np.roll(np.arange(7, dtype=np.int64), cyclic_shift),
+                np.arange(7, len(vertices), dtype=np.int64),
+            )
+        )
+    else:
+        permutation = rng.permutation(len(vertices))
+    inverse = np.argsort(permutation)
+    transform = rotation(0.41)
+    scale = 2.7
+    target_vertices = (scale * (vertices @ transform.T))[permutation]
+    target_faces = inverse[faces]
+    target = sheeted_surface_from_repair(
+        target_vertices, target_faces, target_vertices, target_faces
+    )
+    target_proxy = reduce_bulk_one_round(target)
+
+    barycentric = np.full((len(faces), 3), 1.0 / 3.0)
+    face_indices = np.arange(len(faces), dtype=np.int64)
+    source_location = map_sheet_points_to_proxy(
+        source_proxy, face_indices, barycentric
+    )
+    target_location = map_sheet_points_to_proxy(
+        target_proxy, face_indices, barycentric
+    )
+    source_points = np.einsum(
+        "ni,nij->nj",
+        source_location.barycentric,
+        source_proxy.vertices[source_proxy.faces[source_location.face_indices]],
+    )
+    target_points = np.einsum(
+        "ni,nij->nj",
+        target_location.barycentric,
+        target_proxy.vertices[target_proxy.faces[target_location.face_indices]],
+    )
+    assert len(source_proxy.vertices) == len(target_proxy.vertices)
+    assert len(source_proxy.faces) == len(target_proxy.faces)
+    assert np.allclose(target_points, scale * (source_points @ transform.T), atol=2e-10)
+
+
+def test_one_round_reducer_preserves_zero_mass_cap_carrier() -> None:
+    vertices, faces = _bipyramid(4)
+    bottom = len(vertices) - 1
+    raw_faces = faces[np.any(faces == bottom, axis=1)].copy()
+    top = len(vertices) - 2
+    raw_vertices = np.delete(vertices, top, axis=0)
+    raw_faces[raw_faces > top] -= 1
+    completion = cap_boundary_loops(
+        raw_vertices,
+        raw_faces,
+        max_boundary_length_fraction=10.0,
+        max_boundary_edges=100,
+    )
+    surface = sheeted_surface_from_repair(
+        raw_vertices, raw_faces, completion.vertices, completion.faces
+    )
+    proxy = reduce_bulk_one_round(surface)
+    cap_center = len(raw_vertices)
+
+    assert not np.any(np.all(np.isclose(proxy.vertices, completion.vertices[cap_center]), axis=1))
+    assert proxy.face_raw_area.sum() == pytest.approx(
+        surface.sheet_face_raw_area.sum()
+    )
+    cap_cells = proxy.carrier.sheet_face_indices >= len(raw_faces)
+    cell_mass = bulk._carrier_cell_raw_mass(proxy)
+    assert np.any(cap_cells)
+    assert np.all(cell_mass[cap_cells] == 0.0)
+    validate_carrier(proxy)
+
+
+def test_one_round_reducer_rejects_unresolved_symmetry() -> None:
+    vertices, faces = octasphere(0)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+
+    with pytest.raises(ValueError, match="no unambiguous"):
+        reduce_bulk_one_round(surface)
+
+
+def test_one_round_reducer_keeps_opposite_octahedron_closed_stars_disjoint() -> None:
+    vertices, faces = octasphere(0)
+    vertices = vertices * np.asarray(
+        [1.01, 1.19, 0.91, 1.31, 0.83, 1.43]
+    )[:, None]
+    faces = bulk.orient_outward(vertices, faces)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    proxy = reduce_bulk_one_round(surface)
+    removed = {
+        index
+        for index, point in enumerate(vertices)
+        if not np.any(np.all(np.isclose(proxy.vertices, point), axis=1))
+    }
+
+    assert not ({0, 1} <= removed)
+    assert not ({2, 3} <= removed)
+    assert not ({4, 5} <= removed)
+    validate_carrier(proxy)
+
+
+def test_one_round_reducer_rejects_a_complement_existing_diagonal() -> None:
+    ring, _ = _bipyramid(4)
+    ring = ring[:4]
+    apex = np.array([[0.03, -0.02, 0.11]])
+    vertices = np.vstack((ring, apex))
+    fan = [(4, index, (index + 1) % 4) for index in range(4)]
+    cap = [(0, 2, 1), (0, 3, 2)]
+    faces = bulk.orient_outward(
+        vertices, np.asarray([*fan, *cap], dtype=np.int64)
+    )
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    link = (0, 1, 2, 3)
+    proposal = bulk_reduction._StarProposal(
+        center=4,
+        signature=(0,),
+        link=link,
+        removed_faces=(0, 1, 2, 3),
+        triangles=bulk_reduction._balanced_triangulation(link),
+        diagonals=frozenset({(0, 2)}),
+    )
+
+    with pytest.raises(ValueError, match="pre-existing diagonal"):
+        bulk_reduction._validate_selected(surface, (proposal,))
 
 
 def test_carrier_validator_rejects_a_nonphysical_barycentric_edit() -> None:

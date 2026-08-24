@@ -46,6 +46,7 @@ from .bulk import (
     uniformize_bulk,
     validate_carrier,
 )
+from .bulk_reduction import reduce_bulk_one_round
 
 __all__ = [
     "CenteringResult",
@@ -91,4 +92,5 @@ __all__ = [
     "sheeted_surface_from_repair",
     "uniformize_bulk",
     "validate_carrier",
+    "reduce_bulk_one_round",
 ]
