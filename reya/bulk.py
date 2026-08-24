@@ -761,7 +761,11 @@ def _rigid_invariant_cell_order(
         axis=1,
     )
     edge2 = np.sort(np.einsum("cij,cij->ci", edges, edges), axis=1)
-    length_scale2 = max(float(np.max(radius2[physical])), float(np.max(edge2[physical])), 1.0)
+    length_scale2 = max(
+        float(np.max(radius2[physical])), float(np.max(edge2[physical]))
+    )
+    if not np.isfinite(length_scale2) or length_scale2 <= 0.0:
+        raise ValueError("rigid-invariant carrier order has no geometric scale")
     local = np.column_stack(
         (
             radius2 / length_scale2,
@@ -1308,33 +1312,9 @@ def _transfer_bulk_points(target_map: BulkMap, centered_queries: np.ndarray) -> 
     )
 
 
-def register_continuous_bulk(
-    source: SheetedSurface, target: SheetedSurface
-) -> BulkRegistration:
-    """Run the sole experimental bulk path and lift it back to raw vertices."""
+def register_continuous_bulk(source: SheetedSurface, target: SheetedSurface):
+    """Run the sole ordered-carrier hierarchy registration path."""
 
-    source_map = uniformize_bulk(identity_bulk_proxy(source))
-    target_map = uniformize_bulk(identity_bulk_proxy(target))
-    alignment = align_bulk(source_map, target_map)
-    source_raw_sphere = _raw_sphere_points(source_map)
-    target_raw_sphere = _raw_sphere_points(target_map)
-    source_raw_corner_sphere = _raw_corner_sphere_points(source_map)
-    target_raw_corner_sphere = _raw_corner_sphere_points(target_map)
+    from .bulk_hierarchy import register_hierarchical_bulk
 
-    centered_queries = source_raw_sphere @ alignment.rotation.T
-    primary_vertex_transfer = _transfer_bulk_points(target_map, centered_queries)
-    raw_corner_transfer = _transfer_bulk_points(
-        target_map,
-        source_raw_corner_sphere.reshape(-1, 3) @ alignment.rotation.T,
-    )
-    return BulkRegistration(
-        source_map=source_map,
-        target_map=target_map,
-        alignment=alignment,
-        source_raw_sphere=source_raw_sphere,
-        target_raw_sphere=target_raw_sphere,
-        source_raw_corner_sphere=source_raw_corner_sphere,
-        target_raw_corner_sphere=target_raw_corner_sphere,
-        primary_vertex_transfer=primary_vertex_transfer,
-        raw_corner_transfer=raw_corner_transfer,
-    )
+    return register_hierarchical_bulk(source, target)

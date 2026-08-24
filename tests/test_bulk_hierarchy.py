@@ -1,0 +1,444 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+import reya
+import reya.bulk_hierarchy as hierarchy
+from reya import cap_boundary_loops
+from reya._validation import triangle_areas
+from reya.bulk import (
+    BULK_CHARGE_SIZE,
+    CarrierLocation,
+    identity_bulk_proxy,
+    sheeted_surface_from_repair,
+    validate_carrier,
+)
+from reya.bulk_hierarchy import (
+    BulkHierarchy,
+    PhysicalQuadrature,
+    ProxyMesh,
+    build_bulk_hierarchy,
+    uniformize_bulk_hierarchy,
+    validate_bulk_hierarchy,
+)
+
+from ._meshes import asymmetric_surface, octasphere, rotation
+
+
+def _surface(level: int = 2):
+    vertices, faces = asymmetric_surface(level)
+    return sheeted_surface_from_repair(vertices, faces, vertices, faces)
+
+
+def test_physical_quadrature_is_equal_mass_strict_and_keeps_caps_separate() -> None:
+    vertices, faces = asymmetric_surface(1)
+    open_faces = faces[1:]
+    completion = cap_boundary_loops(
+        vertices,
+        open_faces,
+        max_boundary_length_fraction=10.0,
+        max_boundary_edges=100,
+    )
+    surface = sheeted_surface_from_repair(
+        vertices, open_faces, completion.vertices, completion.faces
+    )
+
+    receipt = build_bulk_hierarchy(surface)
+    quadrature = receipt.quadrature
+
+    assert len(quadrature.weights) == BULK_CHARGE_SIZE
+    assert np.ptp(quadrature.weights) == 0.0
+    assert quadrature.weights.sum() == pytest.approx(
+        surface.sheet_face_raw_area.sum()
+    )
+    assert np.all(quadrature.original_sheet_barycentric > 0.0)
+    assert np.all(surface.sheet_face_raw_area[quadrature.original_sheet_face_indices] > 0.0)
+    assert np.array_equal(
+        receipt.zero_mass_sheet_face_indices,
+        np.flatnonzero(surface.sheet_face_raw_area == 0.0),
+    )
+    assert not np.intersect1d(
+        quadrature.original_sheet_face_indices,
+        receipt.zero_mass_sheet_face_indices,
+    ).size
+    for old_name in (
+        "BulkMap",
+        "BulkProxy",
+        "BulkRegistration",
+        "CarrierCells",
+        "CarrierCertificate",
+        "CarrierLocation",
+        "align_bulk",
+        "fixed_bulk_charge",
+        "identity_bulk_proxy",
+        "map_proxy_points_to_sheet",
+        "map_sheet_points_to_proxy",
+        "raw_corner_proxy_locations",
+        "reduce_bulk_one_round",
+        "uniformize_bulk",
+        "validate_carrier",
+    ):
+        assert not hasattr(reya, old_name)
+
+
+def test_two_round_hierarchy_is_ordered_cached_and_round_trips(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(hierarchy, "_HIERARCHY_FACE_BUDGET", 112)
+    surface = _surface(2)
+
+    receipt = build_bulk_hierarchy(surface)
+
+    assert len(receipt.transitions) >= 2
+    assert len(receipt.transitions) == len(receipt.rounds)
+    assert len(receipt.levels) == len(receipt.transitions) + 1
+    assert len(receipt._forward_traversals) == len(receipt.transitions)
+    assert len(receipt._reverse_traversals) == len(receipt.transitions)
+    assert len(receipt.final_mesh.faces) <= 112
+    for level, transition, round_receipt in zip(
+        receipt.levels[:-1], receipt.transitions, receipt.rounds, strict=True
+    ):
+        assert round_receipt.input_faces == len(level.faces)
+        assert round_receipt.output_faces < round_receipt.input_faces
+        assert round_receipt.output_vertices < round_receipt.input_vertices
+        assert round_receipt.carrier_storage == "numerically-certified-float64-pl"
+        assert np.allclose(
+            transition.sheeted_surface.sheet_face_raw_area,
+            triangle_areas(level.vertices, level.faces),
+            rtol=2e-14,
+            atol=0.0,
+        )
+        validate_carrier(transition)
+    assert np.ptp(receipt.quadrature.weights) == 0.0
+    assert receipt.quadrature.weights.sum() == pytest.approx(
+        surface.sheet_face_raw_area.sum()
+    )
+    sequential_quadrature = hierarchy._seed_physical_quadrature(surface)
+    for transition, traversal in zip(
+        receipt.transitions, receipt._forward_traversals, strict=True
+    ):
+        sequential_quadrature = hierarchy._push_density_transition(
+            sequential_quadrature, transition, traversal
+        )
+    assert np.array_equal(
+        sequential_quadrature.face_indices, receipt.quadrature.face_indices
+    )
+    assert np.allclose(
+        sequential_quadrature.barycentric,
+        receipt.quadrature.barycentric,
+        atol=2e-14,
+    )
+    assert np.allclose(
+        sequential_quadrature.log_density,
+        receipt.quadrature.log_density,
+        atol=2e-14,
+    )
+
+    original = CarrierLocation(
+        np.array([0, 1, 2]),
+        np.array([[0.2, 0.3, 0.5], [1.0, 0.0, 0.0], [0.5, 0.5, 0.0]]),
+        np.full(3, -1, dtype=np.int64),
+    )
+    sequential = original
+    for transition, traversal in zip(
+        receipt.transitions, receipt._forward_traversals, strict=True
+    ):
+        sequential = hierarchy._map_locations_transition(
+            transition,
+            sequential,
+            from_sheet=True,
+            traversal=traversal,
+        )
+    pushed = hierarchy._push_locations(receipt, original)
+    assert np.array_equal(pushed.face_indices, sequential.face_indices)
+    assert np.allclose(pushed.barycentric, sequential.barycentric, atol=2e-14)
+    pulled = hierarchy._pull_locations(receipt, pushed)
+    hierarchy._assert_location_roundtrip(receipt, pushed, pulled)
+    source_mesh = receipt.levels[0]
+    tolerance = hierarchy._mesh_point_tolerance(source_mesh)
+    for index in range(len(original.face_indices)):
+        assert hierarchy._topology_key(
+            source_mesh,
+            int(original.face_indices[index]),
+            original.barycentric[index],
+        ) == hierarchy._topology_key(
+            source_mesh,
+            int(pulled.face_indices[index]),
+            pulled.barycentric[index],
+        )
+        assert np.allclose(
+            hierarchy._location_point(
+                source_mesh,
+                int(original.face_indices[index]),
+                original.barycentric[index],
+            ),
+            hierarchy._location_point(
+                source_mesh,
+                int(pulled.face_indices[index]),
+                pulled.barycentric[index],
+            ),
+            rtol=0.0,
+            atol=tolerance,
+        )
+
+    boundary = PhysicalQuadrature(
+        np.ones(1),
+        np.array([0]),
+        np.array([[0.5, 0.5, 0.0]]),
+        np.array([0]),
+        np.array([[0.5, 0.5, 0.0]]),
+        np.zeros(1),
+    )
+    with pytest.raises(RuntimeError, match="unique open carrier cell"):
+        hierarchy._push_density_transition(
+            boundary, receipt.transitions[0], receipt._forward_traversals[0]
+        )
+
+    solve_calls = 0
+    original_solve = hierarchy._solve_fixed
+
+    def counted_solve(*args):
+        nonlocal solve_calls
+        solve_calls += 1
+        return original_solve(*args)
+
+    monkeypatch.setattr(hierarchy, "_solve_fixed", counted_solve)
+    mapping = uniformize_bulk_hierarchy(receipt)
+    assert solve_calls == 1
+    assert np.array_equal(mapping.charge.weights, receipt.quadrature.weights)
+    assert np.array_equal(
+        mapping.charge.cell_indices,
+        receipt.quadrature.original_sheet_face_indices,
+    )
+    assert np.array_equal(
+        mapping.charge.cell_barycentric,
+        receipt.quadrature.original_sheet_barycentric,
+    )
+    assert np.all(np.isfinite(mapping.charge.features))
+
+
+def test_seed_is_rigid_scale_permutation_and_cyclic_row_equivariant() -> None:
+    vertices, faces = asymmetric_surface(1)
+    transform = rotation()
+    scale = 1e-6
+    translation = np.array([2.1e-6, -0.7e-6, 1.3e-6])
+    rng = np.random.default_rng(918)
+    vertex_permutation = rng.permutation(len(vertices))
+    inverse = np.argsort(vertex_permutation)
+    target_vertices = (scale * (vertices @ transform.T) + translation)[
+        vertex_permutation
+    ]
+    target_faces = inverse[faces]
+    shifts = rng.integers(0, 3, size=len(faces))
+    target_faces = np.asarray(
+        [np.roll(face, int(shift)) for face, shift in zip(target_faces, shifts)]
+    )
+    face_permutation = rng.permutation(len(faces))
+    target_faces = target_faces[face_permutation]
+    source = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    target = sheeted_surface_from_repair(
+        target_vertices, target_faces, target_vertices, target_faces
+    )
+
+    first = build_bulk_hierarchy(source).quadrature
+    second = build_bulk_hierarchy(target).quadrature
+    first_points = np.einsum(
+        "ni,nij->nj",
+        first.original_sheet_barycentric,
+        source.vertices[source.faces[first.original_sheet_face_indices]],
+    )
+    second_points = np.einsum(
+        "ni,nij->nj",
+        second.original_sheet_barycentric,
+        target.vertices[target.faces[second.original_sheet_face_indices]],
+    )
+
+    assert np.allclose(
+        second_points,
+        scale * (first_points @ transform.T) + translation,
+        rtol=2e-12,
+        atol=2e-18,
+    )
+    assert np.allclose(second.weights, scale**2 * first.weights, rtol=2e-12)
+
+
+def test_radial_projection_jacobian_matches_finite_difference_and_is_signed() -> None:
+    triangle = np.eye(3)
+    barycentric = np.array([0.2, 0.3, 0.5])
+    source_area2 = 6.0
+    expected = hierarchy._radial_projection_jacobian(
+        triangle, barycentric, source_area2
+    )
+
+    def project(second: float, third: float) -> np.ndarray:
+        point = np.array([1.0 - second - third, second, third]) @ triangle
+        return point / np.linalg.norm(point)
+
+    step = 1e-6
+    second, third = barycentric[1:]
+    derivative_second = (
+        project(second + step, third) - project(second - step, third)
+    ) / (2.0 * step)
+    derivative_third = (
+        project(second, third + step) - project(second, third - step)
+    ) / (2.0 * step)
+    observed = np.linalg.norm(np.cross(derivative_second, derivative_third)) / source_area2
+
+    assert observed == pytest.approx(expected, rel=2e-10)
+    with pytest.raises(RuntimeError, match="nonpositive Jacobian"):
+        hierarchy._radial_projection_jacobian(
+            triangle[[0, 2, 1]], barycentric, source_area2
+        )
+
+
+def test_anchor_tie_and_reducer_stall_fail_closed(monkeypatch) -> None:
+    vertices, faces = octasphere(0)
+    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
+    barycentric = np.full((len(faces), 3), 1.0 / 3.0)
+    quadrature = PhysicalQuadrature(
+        np.ones(len(faces)),
+        np.arange(len(faces)),
+        barycentric.copy(),
+        np.arange(len(faces)),
+        barycentric.copy(),
+        np.zeros(len(faces)),
+    )
+    tied = BulkHierarchy(
+        surface,
+        (ProxyMesh(vertices, faces),),
+        (),
+        (),
+        quadrature,
+        np.empty(0, dtype=np.int64),
+        8192,
+    )
+    with pytest.raises(ValueError, match="unresolved tie"):
+        hierarchy._unique_anchor(tied)
+
+    monkeypatch.setattr(hierarchy, "_HIERARCHY_FACE_BUDGET", 120)
+    monkeypatch.setattr(
+        hierarchy, "reduce_bulk_one_round", lambda current: identity_bulk_proxy(current)
+    )
+    with pytest.raises(RuntimeError, match="made no progress"):
+        build_bulk_hierarchy(_surface(2))
+    monkeypatch.setattr(hierarchy, "_HIERARCHY_FACE_BUDGET", 3)
+    with pytest.raises(RuntimeError, match="at least four"):
+        build_bulk_hierarchy(_surface(1))
+
+
+def test_hierarchy_is_geometry_only_and_rejects_tampered_receipts(monkeypatch) -> None:
+    monkeypatch.setattr(hierarchy, "_HIERARCHY_FACE_BUDGET", 120)
+    surface = _surface(2)
+    face_factor = np.linspace(0.4, 1.7, len(surface.faces))
+    changed_mass = replace(
+        surface,
+        sheet_face_raw_area=surface.sheet_face_raw_area * face_factor,
+    )
+
+    first = build_bulk_hierarchy(surface)
+    second = build_bulk_hierarchy(changed_mass)
+
+    assert len(first.transitions) == len(second.transitions) == 1
+    assert np.array_equal(first.final_mesh.vertices, second.final_mesh.vertices)
+    assert np.array_equal(first.final_mesh.faces, second.final_mesh.faces)
+    assert np.ptp(second.quadrature.weights) == 0.0
+    tampered_weights = first.quadrature.weights.copy()
+    tampered_weights[0] *= 1.01
+    tampered = replace(
+        first,
+        quadrature=replace(first.quadrature, weights=tampered_weights),
+    )
+    with pytest.raises(ValueError, match="equal-mass|certificate"):
+        validate_bulk_hierarchy(tampered)
+
+    with pytest.raises(ValueError, match="fixed face budget"):
+        validate_bulk_hierarchy(replace(first, face_budget=121))
+
+    certificate = first.sample_certificate
+    assert certificate is not None
+    nonsensical_certificate = replace(
+        certificate,
+        maximum_original_roundtrip_error=-1.0,
+        minimum_accumulated_log_jacobian=2.0,
+        maximum_accumulated_log_jacobian=-2.0,
+    )
+    with pytest.raises(ValueError, match="recomputed exactly"):
+        validate_bulk_hierarchy(
+            replace(first, sample_certificate=nonsensical_certificate)
+        )
+
+    forged_quadrature = replace(
+        first.quadrature,
+        log_density=first.quadrature.log_density + 0.125,
+    )
+    forged_without_certificate = replace(
+        first,
+        quadrature=forged_quadrature,
+        sample_certificate=None,
+    )
+    forged_log_density = replace(
+        forged_without_certificate,
+        sample_certificate=hierarchy._certify_hierarchy_samples(
+            forged_without_certificate
+        ),
+    )
+    assert (
+        forged_log_density.sample_certificate.quadrature_digest
+        == hierarchy._quadrature_digest(forged_quadrature)
+    )
+    with pytest.raises(ValueError, match="sequential propagation"):
+        validate_bulk_hierarchy(forged_log_density)
+
+    forged_transition = replace(
+        first.transitions[0], construction="forged-reducer"
+    )
+    with pytest.raises(ValueError, match="sole certified reducer"):
+        validate_bulk_hierarchy(
+            replace(first, transitions=(forged_transition,))
+        )
+
+    added = len(first.levels[0].vertices) - len(first.levels[1].vertices)
+    padded_vertices = np.vstack(
+        (first.levels[1].vertices, first.levels[0].vertices[:added])
+    )
+    stalled_transition = replace(
+        first.transitions[0], vertices=padded_vertices
+    )
+    stalled_level = ProxyMesh(padded_vertices, first.levels[1].faces)
+    stalled_round = replace(
+        first.rounds[0], output_vertices=len(padded_vertices)
+    )
+    with pytest.raises(ValueError, match="strictly reduce V and F"):
+        validate_bulk_hierarchy(
+            replace(
+                first,
+                levels=(first.levels[0], stalled_level),
+                transitions=(stalled_transition,),
+                rounds=(stalled_round,),
+            )
+        )
+
+
+def test_raw_sheet_locations_are_deduplicated_before_hierarchy_traversal() -> None:
+    surface = _surface(2)
+    location, primary_gather, corner_gather = (
+        hierarchy._deduplicated_raw_sheet_locations(surface)
+    )
+    combined = np.concatenate(
+        (surface.primary_sheet_vertex, surface.raw_corner_to_sheet_vertex.ravel())
+    )
+    unique = np.unique(combined)
+    located = surface.faces[location.face_indices][
+        np.arange(len(location.face_indices)), np.argmax(location.barycentric, axis=1)
+    ]
+
+    assert len(location.face_indices) == len(unique)
+    assert len(location.face_indices) < 3 * len(surface.raw_faces)
+    assert np.array_equal(located, unique)
+    assert np.array_equal(unique[primary_gather], surface.primary_sheet_vertex)
+    assert np.array_equal(
+        unique[corner_gather], surface.raw_corner_to_sheet_vertex.ravel()
+    )

@@ -6,8 +6,9 @@ import numpy as np
 import pytest
 
 import reya.bulk as bulk
+import reya.bulk_hierarchy as bulk_hierarchy
 import reya.bulk_reduction as bulk_reduction
-from reya import cap_boundary_loops, normalize_vertex_links, reduce_bulk_one_round
+from reya import cap_boundary_loops, normalize_vertex_links
 from reya.bulk import (
     BULK_CHARGE_SIZE,
     BulkProxy,
@@ -22,6 +23,7 @@ from reya.bulk import (
     uniformize_bulk,
     validate_carrier,
 )
+from reya.bulk_reduction import reduce_bulk_one_round
 
 from ._meshes import asymmetric_surface, octasphere, rotation
 
@@ -589,7 +591,10 @@ def test_fixed_bulk_charge_has_constant_size_and_one_uniformizer_path(
     assert charge.proxy_barycentric.shape == (BULK_CHARGE_SIZE, 3)
 
 
-def test_experimental_bulk_path_is_rotation_and_permutation_equivariant() -> None:
+def test_experimental_bulk_path_is_rotation_and_permutation_equivariant(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(bulk_hierarchy, "_HIERARCHY_FACE_BUDGET", 112)
     vertices, faces = asymmetric_surface()
     expected_rotation = rotation()
     rng = np.random.default_rng(7)
@@ -604,6 +609,8 @@ def test_experimental_bulk_path_is_rotation_and_permutation_equivariant() -> Non
 
     result = register_continuous_bulk(source, target)
 
+    assert len(result.source_map.hierarchy.transitions) >= 2
+    assert len(result.target_map.hierarchy.transitions) >= 2
     assert result.alignment.algorithm == "fixed-nearest-charge-v1"
     assert result.alignment.charge_size == BULK_CHARGE_SIZE
     assert result.alignment.relative_candidate_margin > 1e-6
