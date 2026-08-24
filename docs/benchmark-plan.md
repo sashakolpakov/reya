@@ -51,22 +51,40 @@ policy, and expected populations. The runner rehashes inputs when loading them,
 retains rejected rows, and binds checkpoint recovery to the complete run
 contract.
 
-The authoritative full-panel receipt from commit `73d30a2` has five completed
+The authoritative full-panel receipt from commit `1a7103d` has five completed
 pairs, zero rejected pairs, no wolf quality-gate failures, and overall
 `passed: true`:
 
 | Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Elapsed (s) |
 |---|---|---:|---:|---:|---:|
-| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.04629924748682743 | 12.9576 |
-| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.09926216521634751 | 13.4237 |
-| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.205372449467904 | 86.6389 |
-| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.7457745584580626 | 50.9641 |
-| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.22579584915716777 | 115.1629 |
+| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 14.3885 |
+| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 15.0941 |
+| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 71.9837 |
+| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.3728872792290313 | 53.0810 |
+| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 132.3517 |
 
-The total elapsed time is 290.3178 seconds including hash verification. Only
+The total elapsed time is 302.3550 seconds including hash verification. Only
 the two wolf rows have declared numeric accuracy gates. The SHREC, SCAPE, and
 cat rows have empty check lists, so their metrics prove pipeline coverage but
 not acceptable matching quality.
+
+These G values use one weighted edge per unique undirected target-mesh edge.
+The legacy COO graph inserted the same edge once for each incident face and
+CSR conversion summed those entries. On the closed raw wolf, SHREC, and SCAPE
+targets, every edge has two incident faces and the legacy G values were exactly
+2x the corrected values. Cat has raw boundary edges, so the factor is not a
+general cat-path guarantee, although its reported median also halves in this
+rerun. E, PCK, and the wolf quality gates are unchanged.
+
+The run key
+`29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731`
+binds five canonical uncompressed NPZ sidecars checked in under
+`docs/_data/query_details/`. They retain full E rows and repaired-target vertex
+predictions, sampled G row positions and raw-target predictions, and the
+continuous-transfer topology and spatial-conditioning arrays. The aggregate
+records file, semantic, and per-array hashes. Reproduce them by passing
+`--query-details-directory docs/_data/query_details` to
+`benchmarks/benchmark_full_reya.py`.
 
 All three topology adapters are deterministic and preserve the original vertex
 prefix. SHREC07 `5` uses a tree-cotree cut along a selected five-edge generator
@@ -84,12 +102,12 @@ compressed.
 A first tail review does not justify scientific gates from the same three
 observed rows. SHREC has only 36 official landmarks; SCAPE and cat use
 512-query graph-geodesic samples, and the density-aware result worsens their
-sampled p90 geodesic tails despite improving Euclidean medians. Next, retain
-checksummed per-query predictions and errors, add spatial diagnostics, repeat
-the pinned pairs on another runtime, and use expanded calibration/held-out
-pairs plus identical-protocol baselines. Only then freeze accuracy gates and
-begin Stage 8. Limit each new failure signature to three inspect/change/verify
-iterations before classifying it and moving on.
+sampled p90 geodesic tails despite improving Euclidean medians. Next, use the
+checked per-query predictions, errors, and spatial diagnostics for tail labels,
+repeat the pinned pairs on another runtime, and use expanded
+calibration/held-out pairs plus identical-protocol baselines. Only then freeze
+accuracy gates and begin Stage 8. Limit each new failure signature to three
+inspect/change/verify iterations before classifying it and moving on.
 
 ## 4. Established complete-shape benchmarks
 

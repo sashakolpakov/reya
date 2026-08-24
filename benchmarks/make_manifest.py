@@ -19,7 +19,8 @@ COMMANDS = {
     "failure_surface.json": "python benchmarks/benchmark_failure_surface.py",
     "full_reya_smoke_v1.json": (
         "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> "
-        "--checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json"
+        "--checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json "
+        "--query-details-directory docs/_data/query_details"
     ),
     "robustness.json": "python benchmarks/benchmark_robustness.py",
     "tosca_scope_audit.json": "python benchmarks/audit_tosca_off.py <data directory>",
@@ -45,10 +46,30 @@ def build_manifest() -> dict:
                 "generating_command": command,
             }
         )
+    smoke = json.loads((DATA / "full_reya_smoke_v1.json").read_text())
+    query_details = []
+    for record in smoke["records"]:
+        metadata = record.get("query_details")
+        if metadata is None:
+            continue
+        path = DATA / "query_details" / metadata["relative_path"]
+        if path.stat().st_size != metadata["bytes"] or digest(path) != metadata["sha256"]:
+            raise ValueError(f"query-detail integrity failed for {record['pair_id']}")
+        query_details.append(
+            {
+                "pair_id": record["pair_id"],
+                "path": path.relative_to(ROOT).as_posix(),
+                "bytes": metadata["bytes"],
+                "sha256": metadata["sha256"],
+                "semantic_sha256": metadata["semantic_sha256"],
+                "schema_version": metadata["schema_version"],
+            }
+        )
     return {
         "purpose": "Integrity and command manifest for checked benchmark results",
-        "schema_version": 1,
+        "schema_version": 2,
         "results": records,
+        "query_details": query_details,
     }
 
 

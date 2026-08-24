@@ -1,6 +1,6 @@
 {
   "purpose": "Integrity and command manifest for checked benchmark results",
-  "schema_version": 1,
+  "schema_version": 2,
   "results": [
     {
       "path": "docs/_data/core_scaling.json",
@@ -25,10 +25,10 @@
     },
     {
       "path": "docs/_data/full_reya_smoke_v1.json",
-      "bytes": 75541,
-      "sha256": "a7e5e31d5ad31eeeae7d7bb3b43901e332c095524191a0ab6bded90124bbb361",
+      "bytes": 118367,
+      "sha256": "417e20eed55ed014c8aa659e11f3014942fbcc7eff16f374ba7aa61c163104af",
       "record_count": 5,
-      "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json"
+      "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json --query-details-directory docs/_data/query_details"
     },
     {
       "path": "docs/_data/robustness.json",
@@ -46,10 +46,52 @@
     },
     {
       "path": "docs/_data/tosca_wolf.json",
-      "bytes": 13078,
-      "sha256": "13daf4b4be1a073f19353b42221fd9b6ab92a5db82f18c6dbcfdc86a1d59dc4e",
+      "bytes": 13681,
+      "sha256": "ce2cd98a3755f8402a2b2038382407b415703ce9443df2226b70b8ee0d77cbac",
       "record_count": 2,
       "generating_command": "python benchmarks/benchmark_tosca_wolf.py <data directory>"
+    }
+  ],
+  "query_details": [
+    {
+      "pair_id": "tosca-wolf0-to-wolf1",
+      "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-wolf0-to-wolf1.query-details-v1.npz",
+      "bytes": 952394,
+      "sha256": "811e9ebf1e69d262778cb6abce2c0d6b20caaf1d49bd2df0916340ba70f87b94",
+      "semantic_sha256": "ebbb23779087b8b09265cf2356f216b17ed2a49d1c3b585bb7115f0797c45093",
+      "schema_version": 1
+    },
+    {
+      "pair_id": "tosca-wolf0-to-wolf2",
+      "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-wolf0-to-wolf2.query-details-v1.npz",
+      "bytes": 952394,
+      "sha256": "2280acbbe1ae10d25b5f6f29f1c02503bee24956def33d76d2320a15624a0c39",
+      "semantic_sha256": "4cb6f4bb32e530a34e20f50f8a4d67fb1adc0a01388633532734c1d0dfe67448",
+      "schema_version": 1
+    },
+    {
+      "pair_id": "shrec07-5-to-6",
+      "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/shrec07-5-to-6.query-details-v1.npz",
+      "bytes": 1605677,
+      "sha256": "bef3c91c0fdd50dafce0c9228bf6a49c42475f77a5d8fe2d5cdbf74116b4035d",
+      "semantic_sha256": "27e4cbb9b60072ad1ade9e090da00c5ee03b42ec52857ff5cbc211a729e07c9c",
+      "schema_version": 1
+    },
+    {
+      "pair_id": "scape-mesh000-to-mesh001",
+      "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/scape-mesh000-to-mesh001.query-details-v1.npz",
+      "bytes": 2051027,
+      "sha256": "6e497cf07a21a614fce33b6067cfcd3fd7b9c1824107eda55e985d3081c4e34d",
+      "semantic_sha256": "27a205f1520957a66ba764f4208a637d5cec4bbb03c56dcb2c078730f7582c8f",
+      "schema_version": 1
+    },
+    {
+      "pair_id": "tosca-cat0-to-cat1",
+      "path": "docs/_data/query_details/29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-cat0-to-cat1.query-details-v1.npz",
+      "bytes": 4529560,
+      "sha256": "af2f217b953cd075bb1ed7886ef8e6051aa0e719463557e807ca864755f89e88",
+      "semantic_sha256": "d14c81a6d00006500fb0464a0f892d365a7bf79e0ed98ae8c50991fcc1d56ed4",
+      "schema_version": 1
     }
   ]
 }

@@ -66,6 +66,28 @@ queries even when registration also produces values for appended vertices. In
 the checked cat row, for example, transfer succeeds for 27,896 repaired source
 vertices, while the metrics cover the 27,894 original queries.
 
+Evaluation and audit record
+---------------------------
+
+Normalized ``E`` is target-surface Euclidean error divided by the square root
+of raw target area. ``G`` is shortest-path distance on the raw target edge
+graph with the same normalization. The graph builder first sorts every face
+edge and deduplicates the resulting undirected pairs, then inserts one weight in
+each direction. Continuous outputs and predictions that exist only on repaired
+vertices are assigned to their nearest raw target vertex before G is measured;
+this is an edge-graph diagnostic, not exact polyhedral geodesic distance.
+
+The Full REYA runner can additionally write one deterministic uncompressed NPZ
+per pair with ``--query-details-directory``. Version 1 stores ordered raw
+source/truth IDs, the two vertex predictions and all normalized E arrays,
+deterministic G sample positions with raw-target predictions and errors, and
+the continuous face/barycentric transfer plus locator-conditioning arrays for
+every repaired source vertex. Fixed little-endian dtypes and shapes, embedded
+schema/run/pair identity, file and semantic hashes, and per-array hashes make
+the files relocatable but record-bound. Write-time and checkpoint-recovery
+validation recompute the published summaries and reject schema, identity,
+range, sampling, or barycentric inconsistencies.
+
 Work and stored state
 ---------------------
 
@@ -97,6 +119,10 @@ Work and stored state
      - Expected :math:`O(n\log m)`
      - :math:`O(m)`
      - Face-center tree plus adjacency walks
+   * - Sampled edge-geodesic evaluation
+     - :math:`O(s(e+n\log n))`
+     - :math:`O(e+sn)`
+     - Dijkstra from :math:`s` truth vertices on unique undirected edges
 
 What is genuinely new here
 ---------------------------

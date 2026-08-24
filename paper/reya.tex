@@ -596,11 +596,20 @@ time divided by REYA cold time.}
 \toprule
 pair & E density & E sphere & E smooth & E MR & G density & G MR & speedup\\
 \midrule
-wolf0--wolf1 & .019 & .073 & .073 & .101 & .046 & .248 & $3.4\times$\\
-wolf0--wolf2 & .031 & .148 & .149 & .102 & .078 & .251 & $4.2\times$\\
+wolf0--wolf1 & .019 & .073 & .073 & .101 & .023 & .124 & $3.4\times$\\
+wolf0--wolf2 & .031 & .148 & .149 & .102 & .039 & .126 & $4.2\times$\\
 \bottomrule
 \end{tabular}
 \end{table*}
+
+The archived direct-TOSCA graph builder inserted every undirected edge once
+per incident face and let COO conversion sum duplicates.  Since both target
+meshes are closed, every edge has exactly two incidences, so all archived G
+summaries require the exact post-hoc factor $0.5$.  Table~\ref{tab:tosca}
+reports the corrected medians.  The same factor applies to REYA and MR, hence
+their G ratios are unchanged; E values and cold-pair times are unaffected.
+Thresholded G PCK values cannot be recovered from the stored aggregate
+summaries and are therefore not claimed.
 
 The density-aware vertex output wins both pairs: its Euclidean median is
 $5.3\times$ and $3.3\times$ lower than MR, and its edge-graph median is
@@ -639,19 +648,21 @@ the two wolf rows have declared numerical quality thresholds.}
 \begin{table*}[t]
 \centering
 \caption{Hash-pinned Full REYA smoke receipt. E and G are median normalized
-Euclidean and edge-graph errors; PCK uses normalized Euclidean error 0.10.
-Values are rounded to eight decimal places; the JSON receipt retains full
-precision. ``None'' means that no numerical quality threshold was declared.}
+Euclidean and unique-edge graph errors; PCK uses normalized Euclidean error
+0.10. Time is full-pair wall time in seconds, including detail serialization.
+Metric values are rounded to eight decimal places; the JSON receipt retains
+full precision. ``None'' means that no numerical quality threshold was
+declared.}
 \label{tab:full-reya-smoke}
-\begin{tabular}{lllrrrl}
+\begin{tabular}{lllrrrrl}
 \toprule
-pair & supervision & outcome & E & PCK & G & declared gate\\
+pair & supervision & outcome & E & PCK & G & time & declared gate\\
 \midrule
-wolf0--wolf1 & dense identity & complete & .02006598 & .97836096 & .04629925 & pass\\
-wolf0--wolf2 & dense identity & complete & .03969993 & .89295580 & .09926217 & pass\\
-SHREC 5--6 & 36 landmarks & complete & .08878519 & .61111111 & .20537245 & none\\
-SCAPE 000--001 & dense numbering & complete & .22236909 & .08976000 & .74577456 & none\\
-cat0--cat1 & dense numbering & complete & .10178323 & .49014125 & .22579585 & none\\
+wolf0--wolf1 & dense identity & complete & .02006598 & .97836096 & .02314962 & 14.38853 & pass\\
+wolf0--wolf2 & dense identity & complete & .03969993 & .89295580 & .04963108 & 15.09415 & pass\\
+SHREC 5--6 & 36 landmarks & complete & .08878519 & .61111111 & .10268622 & 71.98372 & none\\
+SCAPE 000--001 & dense numbering & complete & .22236909 & .08976000 & .37288728 & 53.08102 & none\\
+cat0--cat1 & dense numbering & complete & .10178323 & .49014125 & .11289792 & 132.35168 & none\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -660,6 +671,10 @@ The preregistered wolf gates require median E at most .025 and PCK at least
 .95 for wolf0--wolf1, and median E at most .040 and PCK at least .88 for
 wolf0--wolf2. Both rows pass. The Stage~3 receipt completes 5/5 pairs, rejects
 none, reports zero quality-gate failures, and returns \texttt{passed=true}.
+Its total wall time is $302.35501$~s, including $15.31575$~s of dataset
+verification.  Unlike the legacy direct-TOSCA receipt above, this runner
+deduplicates undirected edges before constructing the graph, so its G values
+require no post-hoc scale correction.
 SHREC, SCAPE, and cat deliberately have no declared numerical thresholds, so
 their completion contributes execution coverage but their errors cannot be
 described as passing an accuracy gate. This receipt remains separate from the
@@ -687,12 +702,49 @@ orientation certification should not be confused with good conditioning.
 Table~\ref{tab:full-reya-smoke} uses all 4,344 wolf queries, all 36 official
 SHREC landmarks, and all 12,500 and 27,894 original numbered SCAPE and cat
 queries for E and PCK. G uses all wolf and SHREC queries but registered
-index-stratified samples of 512 queries for SCAPE and cat. For cat, the
-continuous-transfer implementation locates all 27,896 repaired source
-directions. On the 27,894 original numbered queries its continuous ablation
-has median E $.18471777$ and PCK $.15393992$; its median G is $.43756439$ on
-the registered 512-query sample. These query-scoped observations are evidence
-that the transfer path executed, not a proof of a globally bijective map.
+index-stratified samples of 512 queries for SCAPE and cat.  The registered
+sidecars permit a descriptive same-query G-tail audit.  Density/sphere/smooth
+G medians are $.10268622/.17151132/.17151132$ for SHREC,
+$.37288728/.37369698/.37505947$ for SCAPE, and
+$.11289792/.21878219/.21878219$ for cat.  Their respective density versus
+sphere/smooth $(p90,p99)$ pairs are $(.18146961,.22265018)$ versus
+$(.53430051,.67646405)$ for SHREC, $(1.15153780,1.32074498)$ versus
+$(.77072421,.83798678)$ for both SCAPE ablations, and
+$(.53988462,.59944626)$ versus $(.36861179,.47322957)$ for both cat
+ablations.  Thus the density output improves the reported central G values
+but has the worse sampled G tail on SCAPE and cat.  These three rows remain
+ungated; the observations do not justify post-hoc accuracy thresholds.
+Figure~\ref{fig:full-reya-query-cdf} exposes the corresponding full-query E
+distributions instead of reducing them to one tail summary.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/full_reya_query_error_cdf.pdf}
+\caption{Empirical coverage of every checked normalized-Euclidean query for
+the three ungated smoke rows.  Curves come directly from the checksummed
+schema-v1 sidecars; the vertical line at $0.10$ is a common reporting
+reference, not a registered gate for these rows.}
+\label{fig:full-reya-query-cdf}
+\end{figure*}
+
+The aggregate JSON has SHA-256 prefix \texttt{417e20eed55e}.  Every completed
+row has a canonical schema-v1 NPZ whose file, semantic content, and individual
+arrays are checksummed in that receipt.  For cat the file and semantic SHA-256
+prefixes are \texttt{af2f217b953c} and \texttt{d14c81a6d000}; it binds 27,894
+evaluation rows, 27,896 transfer rows, and the 512 registered G rows.  On the
+original cat queries, the density E $p90/p99$ are $.22358522/.29294864$,
+versus $.33065190/.35802089$ for the sphere output and
+$.32594664/.35701765$ for smooth transfer.  Neither discrete output selects
+an appended target vertex, no smooth-transfer query selects a centroid-cap
+face, and no query uses the global locator fallback.  The minimum pre-clipping
+barycentric coordinate is $1.7359\times10^{-5}$, the minimum selected-face
+chord cross-norm is $9.7893\times10^{-9}$, the maximum selected-face Gram
+condition number is $188.19$, the minimum ray--normal absolute cosine is
+$0.99515$, and the minimum oriented-edge margin is
+$4.1535\times10^{-8}$.  These query-scoped facts show no direct cap incidence
+in this run and make the reported spatial tail auditable.  They do not certify
+unselected faces, remove the global influence of completion on the spherical
+chart, or prove that the transfer is globally bijective.
 
 \subsection{High-resolution TOSCA scope audit}
 

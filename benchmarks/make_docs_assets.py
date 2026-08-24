@@ -35,6 +35,35 @@ def load(name: str) -> tuple[dict, str]:
     return json.loads(raw), hashlib.sha256(raw).hexdigest()[:12]
 
 
+def load_query_details(record: dict) -> dict[str, np.ndarray]:
+    """Load a checked sidecar only after validating its receipt metadata."""
+
+    metadata = record["query_details"]
+    path = DATA / "query_details" / metadata["relative_path"]
+    raw = path.read_bytes()
+    if len(raw) != metadata["bytes"] or hashlib.sha256(raw).hexdigest() != metadata[
+        "sha256"
+    ]:
+        raise RuntimeError(f"query-detail file integrity failed for {record['pair_id']}")
+    with np.load(path, allow_pickle=False) as archive:
+        arrays = {name: archive[name] for name in archive.files}
+    expected = metadata["arrays"]
+    if set(arrays) != set(expected):
+        raise RuntimeError(f"query-detail array set changed for {record['pair_id']}")
+    for name, array in arrays.items():
+        specification = expected[name]
+        if (
+            array.dtype.str != specification["dtype"]
+            or list(array.shape) != specification["shape"]
+            or hashlib.sha256(array.tobytes(order="C")).hexdigest()
+            != specification["sha256"]
+        ):
+            raise RuntimeError(
+                f"query-detail array integrity failed for {record['pair_id']}:{name}"
+            )
+    return arrays
+
+
 def save_figure(figure: plt.Figure, name: str) -> None:
     figure.tight_layout()
     svg_path = STATIC / name
@@ -265,6 +294,9 @@ def robustness_assets() -> None:
 def tosca_assets() -> None:
     payload, digest = load("tosca_wolf.json")
     records = payload["records"]
+    geodesic_factor = payload.get("geodesic_posthoc_correction", {}).get(
+        "factor", 1.0
+    )
     method_specs = (
         ("reya_density_vertex", "REYA + density", "#1e7a5c"),
         ("reya_spherical_vertex", "REYA sphere only", "#6f93b5"),
@@ -282,13 +314,18 @@ def tosca_assets() -> None:
             for record in records
         ]
         geodesic = [
-            record["methods"][key]["normalized_edge_geodesic"]["median"]
+            geodesic_factor
+            * record["methods"][key]["normalized_edge_geodesic"]["median"]
             for record in records
         ]
         axes[0].bar(x + offset, euclidean, width, label=label, color=color)
         axes[1].bar(x + offset, geodesic, width, color=color)
     axes[0].set_title("Euclidean correspondence error")
-    axes[1].set_title("Edge-geodesic error")
+    axes[1].set_title(
+        "Edge-geodesic error"
+        if geodesic_factor == 1.0
+        else f"Edge-geodesic error (corrected x{geodesic_factor:g})"
+    )
     for axis in axes[:2]:
         axis.set_xticks(x, pairs)
         axis.set_ylabel(r"median error / $\sqrt{A}$")
@@ -314,8 +351,8 @@ def tosca_assets() -> None:
         crane = record["methods"]["crane_mobius_registration"]
         density_e = density["normalized_euclidean"]["median"]
         crane_e = crane["normalized_euclidean"]["median"]
-        density_g = density["normalized_edge_geodesic"]["median"]
-        crane_g = crane["normalized_edge_geodesic"]["median"]
+        density_g = geodesic_factor * density["normalized_edge_geodesic"]["median"]
+        crane_g = geodesic_factor * crane["normalized_edge_geodesic"]["median"]
         speedup = record["crane_timing"]["cold_pair_seconds"] / record["reya_cold_pair_seconds"]
         rows.append(
             [
@@ -341,14 +378,19 @@ def tosca_assets() -> None:
                 f'{density["normalized_euclidean"]["pck_0.10"]:.3f}',
             ]
         )
-    (GENERATED / "tosca_wolf_table.rst").write_text(
-        table(
+    wolf_table = table(
             ["pair", "REYA E med", "sphere E med", "Crane E med", "E gain", "REYA G med", "Crane G med", "speedup"],
             rows,
             "tosca_wolf.json",
             digest,
         )
-    )
+    if geodesic_factor != 1.0:
+        wolf_table += (
+            f"Graph-geodesic distance summaries apply the receipt's exact "
+            f"``{geodesic_factor:g}`` shared-edge correction; legacy "
+            "graph-geodesic PCK values are withdrawn.\n"
+        )
+    (GENERATED / "tosca_wolf_table.rst").write_text(wolf_table)
     (GENERATED / "tosca_conditioning_table.rst").write_text(
         table(
             ["pair", "min face area", "kappa", "gamma", "rho", "exact", "PCK@.10"],
@@ -445,6 +487,9 @@ def full_reya_smoke_assets() -> None:
     status_rows = []
     wolf_rows = []
     coverage_tail_rows = []
+    query_detail_rows = []
+    transfer_conditioning_rows = []
+    query_arrays = {}
     method_labels = {
         "full_reya_density_vertex": "density vertex",
         "sphere_nearest_vertex_ablation": "sphere vertex",
@@ -453,6 +498,59 @@ def full_reya_smoke_assets() -> None:
     for record in records:
         label = pair_labels[record["pair_id"]]
         if record["status"] == "completed":
+            details = load_query_details(record)
+            query_arrays[record["pair_id"]] = details
+            raw_target_vertices = int(details["raw_target_vertex_count"])
+            raw_target_faces = int(details["raw_target_face_count"])
+            query_rows = details["q_source_raw_id"]
+            selected_faces = details["transfer_target_repaired_face_id"]
+            primary_added = int(
+                np.count_nonzero(
+                    details[
+                        "q_full_reya_density_vertex_target_repaired_id"
+                    ]
+                    >= raw_target_vertices
+                )
+            )
+            sphere_added = int(
+                np.count_nonzero(
+                    details[
+                        "q_sphere_nearest_vertex_ablation_target_repaired_id"
+                    ]
+                    >= raw_target_vertices
+                )
+            )
+            query_added_faces = int(
+                np.count_nonzero(selected_faces[query_rows] >= raw_target_faces)
+            )
+            all_added_faces = int(np.count_nonzero(selected_faces >= raw_target_faces))
+            query_fallback = int(
+                np.count_nonzero(
+                    details["transfer_locator_used_global_fallback"][query_rows]
+                )
+            )
+            query_detail_rows.append(
+                [
+                    label,
+                    str(record["query_details"]["query_count"]),
+                    str(record["query_details"]["transfer_query_count"]),
+                    str(record["query_details"]["geodesic_sample_count"]),
+                    str(primary_added),
+                    str(sphere_added),
+                    f"{query_added_faces}/{all_added_faces}",
+                    str(query_fallback),
+                ]
+            )
+            transfer_conditioning_rows.append(
+                [
+                    label,
+                    f'{np.min(details["transfer_preclip_min_barycentric"][query_rows]):.3e}',
+                    f'{np.min(details["transfer_selected_face_chord_cross_norm"][query_rows]):.3e}',
+                    f'{np.max(details["transfer_selected_face_gram_condition_number"][query_rows]):.3e}',
+                    f'{np.min(details["transfer_ray_plane_abs_cosine"][query_rows]):.3e}',
+                    f'{np.min(details["transfer_minimum_oriented_edge_margin"][query_rows]):.3e}',
+                ]
+            )
             method = record["methods"]["full_reya_density_vertex"]
             euclidean = method["normalized_euclidean"]
             edge = method["normalized_edge_geodesic"]
@@ -573,6 +671,63 @@ def full_reya_smoke_assets() -> None:
             digest,
         )
     )
+    (GENERATED / "full_reya_query_detail_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "E queries",
+                "transfer queries",
+                "G sample",
+                "density added vertices",
+                "sphere added vertices",
+                "added faces E/all",
+                "locator fallbacks E",
+            ],
+            query_detail_rows,
+            source,
+            digest,
+        )
+    )
+    (GENERATED / "full_reya_transfer_conditioning_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "min preclip bary",
+                "min chord cross",
+                "max Gram cond.",
+                "min ray cosine",
+                "min edge margin",
+            ],
+            transfer_conditioning_rows,
+            source,
+            digest,
+        )
+    )
+
+    ungated_records = [
+        record
+        for record in records
+        if record["status"] == "completed"
+        and not record.get("quality_gates", {}).get("checks")
+    ]
+    figure, axes = plt.subplots(1, len(ungated_records), figsize=(11.4, 3.6))
+    colors = ("#1e7a5c", "#6f93b5", "#a65353")
+    for axis, record in zip(axes, ungated_records, strict=True):
+        details = query_arrays[record["pair_id"]]
+        for (method_key, method_label), color in zip(
+            method_labels.items(), colors, strict=True
+        ):
+            values = np.sort(details[f"q_{method_key}_normalized_euclidean"])
+            cumulative = np.arange(1, len(values) + 1) / len(values)
+            axis.step(values, cumulative, where="post", label=method_label, color=color)
+        axis.axvline(0.1, color="#555555", linestyle="--", linewidth=1.0)
+        axis.set_title(pair_labels[record["pair_id"]])
+        axis.set_xlabel(r"normalized Euclidean error")
+        axis.set_ylim(0.0, 1.01)
+        axis.grid(True, alpha=0.25)
+    axes[0].set_ylabel("empirical coverage")
+    axes[-1].legend(frameon=False, fontsize=8, loc="lower right")
+    save_figure(figure, "full_reya_query_error_cdf.svg")
 
     stages = (
         "topology repair",

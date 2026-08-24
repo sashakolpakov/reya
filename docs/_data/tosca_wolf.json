@@ -74,7 +74,14 @@
   "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
   "crane_grid_resolution": 128,
   "centering_measure": "triangle-3",
-  "geodesic_note": "Exact shortest paths on target mesh edges for the recorded deterministic vertex sample; continuous surface outputs are assigned to their nearest target vertex before scoring.",
+  "geodesic_note": "The stored graph-geodesic summaries were produced before shared undirected edges were deduplicated and are exactly 2x the intended distances on these closed targets. Apply the declared correction factor to distance summaries; thresholded PCK values are withdrawn pending a rerun. Continuous surface outputs were assigned to their nearest target vertex before scoring.",
+  "geodesic_posthoc_correction": {
+    "factor": 0.5,
+    "scope": "all stored graph-geodesic distance summaries on the two closed wolf targets",
+    "reason": "the legacy COO graph summed the two face incidences of every undirected edge",
+    "thresholded_pck_status": "withdrawn; not recoverable from aggregate summaries",
+    "ratio_status": "unchanged because the same factor applies to every method"
+  },
   "records": [
     {
       "pair": "wolf0-wolf1",

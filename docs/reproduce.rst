@@ -56,11 +56,13 @@ running any solver::
        --verify-only \
        --output /tmp/full-reya-smoke-verification.json
 
-Run the complete panel with resumable, checksummed JSON-lines checkpoints::
+Run the complete panel with resumable, checksummed JSON-lines checkpoints and
+versioned per-query sidecars::
 
    .venv/bin/python benchmarks/benchmark_full_reya.py \
        /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
        --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+       --query-details-directory docs/_data/query_details \
        --output docs/_data/full_reya_smoke_v1.json
 
 The checked command exits zero after all five pairs complete. The aggregate
@@ -71,6 +73,36 @@ publish measurements, but their completion must not be described as an
 accuracy pass. Delete or choose a new checkpoint only when changing the run
 contract; the runner refuses records whose run key, pair identity, checksum,
 or finite-value contract does not match.
+
+The checked sidecar root is ``docs/_data/query_details``. Its authoritative
+run-key directory is
+``29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731``;
+the five files and their metadata are bound to source commit ``1a7103d``, the
+manifest and input hashes, runtime versions, and the enabled sidecar schema.
+The root path itself is intentionally absent from the run key so that the
+bundle can be relocated.
+
+After the first command has populated the checkpoint, run the same contract
+again with a separate output path to exercise checkpoint recovery and sidecar
+validation::
+
+   .venv/bin/python benchmarks/benchmark_full_reya.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+       --checkpoint /tmp/full-reya-smoke-v1.jsonl \
+       --query-details-directory docs/_data/query_details \
+       --output /tmp/full-reya-smoke-recovered.json
+
+Before accepting any completed record, recovery checks the canonical sidecar
+filename, file and semantic digests, fixed array schema, embedded run and pair
+identity, cross-array counts and ranges, transfer barycentrics, deterministic G
+sample, and recomputed E/G summaries. A missing, moved-within-the-root,
+truncated, or inconsistent sidecar makes recovery fail closed. Output and
+checkpoint paths may not overlap the active sidecar directory.
+
+The authoritative run took 302.3550 seconds including 15.3158 seconds of input
+verification. Pair elapsed times in manifest order were 14.3885, 15.0941,
+71.9837, 53.0810, and 132.3517 seconds. The timing environment is recorded in
+the JSON.
 
 The repair manifest is part of that run contract. It bounds and records the
 tree--cotree handle compression, disconnected-link split, and boundary caps.
@@ -100,6 +132,15 @@ comparison, including the graph-geodesic matrices::
 Use ``--skip-geodesic`` for a quick smoke run. The checked JSON stores every
 downloaded member hash, metric definition, conditioning diagnostic, and the
 reference program's captured timing output.
+
+The current evaluator sorts and deduplicates undirected target edges before
+building its symmetric shortest-path graph. The checked direct-TOSCA JSON was
+produced by the earlier COO construction, which summed the two face incidences
+of every edge on these closed meshes. Its
+``geodesic_posthoc_correction.factor`` is therefore exactly ``0.5`` for all
+stored G distance summaries. Do not report its stored thresholded graph-PCK:
+those values are withdrawn because they cannot be corrected from aggregates.
+Euclidean PCK, distance ratios, and timing remain supported.
 
 High-resolution TOSCA scope audit
 ---------------------------------

@@ -76,13 +76,15 @@ Full REYA means the production end-to-end correspondence pipeline on `main`:
 The checked-in direct comparison against Crane is
 `docs/_data/tosca_wolf.json`. Its important medians are:
 
-| Pair | Full REYA Euclidean | Full REYA edge-geodesic | PCK@0.10 | Crane Euclidean | Crane edge-geodesic |
+| Pair | Full REYA Euclidean | Full REYA edge-geodesic | Euclidean PCK@0.10 | Crane Euclidean | Crane edge-geodesic |
 |---|---:|---:|---:|---:|---:|
-| `wolf0 -> wolf1` | 0.01906 | 0.04573 | 0.97330 | 0.10087 | 0.24781 |
-| `wolf0 -> wolf2` | 0.03097 | 0.07766 | 0.91897 | 0.10207 | 0.25140 |
+| `wolf0 -> wolf1` | 0.01906 | 0.02287 | 0.97330 | 0.10087 | 0.12390 |
+| `wolf0 -> wolf2` | 0.03097 | 0.03883 | 0.91897 | 0.10207 | 0.12570 |
 
 These are the first no-regression targets. They use the same original TOSCA
 meshes, identity ground truth, normalization, evaluator, and machine as Crane.
+The G medians apply the receipt's exact `0.5` closed-target correction; its
+stored thresholded graph-PCK values are withdrawn.
 
 ### Certified-v8 experiment
 
@@ -191,7 +193,7 @@ SHREC smoke validates that `5 -> 6` appears exactly once in the pinned official
 query and uses its 36 landmark rows; never invent dense identity ground truth
 for SHREC.
 
-The authoritative Stage 3 receipt was produced from commit `73d30a2`. All five
+The authoritative Stage 3 receipt was produced from commit `1a7103d`. All five
 pairs complete, none reject, both wolf rows pass all four declared quality
 checks, and
 `summary.passed` is `true`. The SHREC, SCAPE, and cat rows have no declared
@@ -200,13 +202,13 @@ correspondence quality.
 
 | Pair | Status | Euclidean median | PCK@0.10 | Edge-geodesic median | Pair elapsed (s) |
 |---|---|---:|---:|---:|---:|
-| `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.04629924748682743 | 12.9576 |
-| `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.09926216521634751 | 13.4237 |
-| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.205372449467904 | 86.6389 |
-| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.7457745584580626 | 50.9641 |
-| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.22579584915716777 | 115.1629 |
+| `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 14.3885 |
+| `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 15.0941 |
+| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 71.9837 |
+| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.3728872792290313 | 53.0810 |
+| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 132.3517 |
 
-The run took 290.3178 seconds including hash verification. The deterministic
+The run took 302.3550 seconds including hash verification. The deterministic
 repair policy preserves the complete original vertex prefix: SHREC07 `5` uses
 a tree-cotree generator cut followed by two caps; each SCAPE endpoint splits
 the smaller disconnected component of vertex 419's link; and each cat endpoint
@@ -219,6 +221,23 @@ geometric compression disc: its duplicated seam and coincident cap geometry
 remain an explicit limitation. Likewise, the cat continuous-transfer receipt
 certifies the evaluated queries, not arbitrary queries over every compressed
 spherical face.
+
+The G evaluator now deduplicates target edges before constructing the sparse
+graph. The legacy COO graph inserted an edge once for each incident face and
+CSR conversion summed the duplicates. For the closed raw wolf, SHREC, and
+SCAPE targets, every edge has two incident faces and the legacy G values were
+exactly 2x the corrected unique-edge values. Cat has raw boundary edges, so the
+factor is not guaranteed for arbitrary cat paths, although its reported median
+also halves in this rerun. The E arrays, PCK values, and wolf gate definitions
+are unchanged.
+
+Run key `29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731`
+has one checked schema-v1 NPZ sidecar per pair under
+`docs/_data/query_details/`. Each canonical uncompressed artifact is bound by
+file, semantic, and per-array hashes and retains full E queries, sampled G rows
+and raw-target predictions, repaired-target vertex predictions, and
+continuous-transfer face, barycentric, fallback, incidence, and conditioning
+diagnostics.
 
 ## Testing stages
 
@@ -302,11 +321,12 @@ experimental fast or certification flags.
 ```sh
 python3 benchmarks/benchmark_full_reya.py \
   /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
-  --checkpoint /tmp/full-reya-smoke-v1.jsonl \
-  --output /tmp/full-reya-smoke-v1.json
+  --checkpoint /tmp/full-reya-five-pair-1a7103d-details.jsonl \
+  --query-details-directory docs/_data/query_details \
+  --output /tmp/full-reya-five-pair-1a7103d-details.json
 ```
 
-At commit `73d30a2` this command exits zero after writing a complete receipt:
+At commit `1a7103d` this command exits zero after writing a complete receipt:
 five pairs complete, zero reject, and both declared wolf gates pass. A later
 rejection must still remain in the aggregate and make the gate fail; it is not
 permission to omit the row.
@@ -322,7 +342,9 @@ For every pair record:
 - exact-vertex fraction where meaningful;
 - selected alignment candidate, candidate margin, and all candidate scores;
 - topology repair counts;
-- orientation, injectivity, and coverage diagnostics.
+- orientation, injectivity, and coverage diagnostics;
+- checksummed query-detail sidecars with exact E rows, sampled G rows, target
+  index spaces, and continuous-transfer spatial diagnostics.
 
 Initial no-regression gates for the two direct wolf pairs:
 
@@ -467,14 +489,14 @@ small manifests, schemas, summaries, and scripts needed to reproduce them.
    SHREC has only 36 landmarks and a small alignment margin; SCAPE and cat use
    512-query graph-geodesic samples, and their density-aware outputs have worse
    p90 graph-geodesic tails than both ablations despite better Euclidean
-   medians. The next evaluator revision must retain per-query predictions and
-   E/G errors, spatial failure labels, and repair-choice provenance. Repeat the
-   pinned pairs on a second runtime, add reverse/additional poses, and set
-   thresholds from held-out pair distributions plus identical-protocol
-   baselines. Any interim bounds must be labeled post-hoc software-regression
-   alarms, not accuracy passes.
+   medians. The checked sidecars now retain per-query predictions, E/G errors,
+   spatial diagnostics, and repair-index provenance. Use them for spatial tail
+   labels, repeat the pinned pairs on a second runtime, add reverse/additional
+   poses, and set thresholds from held-out pair distributions plus
+   identical-protocol baselines. Any interim bounds must be labeled post-hoc
+   software-regression alarms, not accuracy passes.
 2. Stage 8 stratum sweeps and the 359-pair Stage 9 benchmark have not run under
-   commit `73d30a2`. Begin with the clean closed-genus-zero stratum after the
+   commit `1a7103d`. Begin with the clean closed-genus-zero stratum after the
    smoke-gate review, preserve all rejections and timeouts, and advance in the
    declared stratum order.
 3. The previously checked fourteen-pose high-resolution TOSCA scope audit
@@ -511,10 +533,9 @@ At the start of a new session:
 6. Confirm or reacquire the dataset and regenerate the topology receipt.
 7. Resume at the first incomplete stage, preserving all prior valid receipts.
 
-The next concrete task is to extend the evaluator with checksummed per-query
-detail artifacts and spatial tail diagnostics, then expand calibration and
-held-out pairs before freezing accuracy gates. Start the Stage 8 clean
-closed-genus-zero sweep only under that reviewed measurement contract, with
-checkpoints and the declared stop rules. Apply the three-iteration discipline
-independently to each new failure signature; the passing `73d30a2` Stage 3
-receipt remains the rollback baseline.
+The next concrete task is to use the checked query-detail artifacts for spatial
+tail labels, then expand calibration and held-out pairs before freezing
+accuracy gates. Start the Stage 8 clean closed-genus-zero sweep only under that
+reviewed measurement contract, with checkpoints and the declared stop rules.
+Apply the three-iteration discipline independently to each new failure
+signature; the passing `1a7103d` Stage 3 receipt remains the rollback baseline.

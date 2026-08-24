@@ -83,31 +83,48 @@ contain correspondence scores for rejected maps.
 
 A separate hash-pinned Full REYA smoke gate now spans all four topology strata
 in the assembled 551-mesh Surface Correspondence Benchmark. The authoritative
-receipt from commit `73d30a2` completes all five pairs, rejects none, passes
+receipt from commit `1a7103d` completes all five pairs, rejects none, passes
 the declared wolf gates, and reports `passed: true`.
 
 | Pair | Result | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic | Elapsed (s) |
 |---|---|---:|---:|---:|---:|
-| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.04629924748682743 | 12.9576 |
-| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.09926216521634751 | 13.4237 |
-| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.205372449467904 | 86.6389 |
-| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.7457745584580626 | 50.9641 |
-| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.22579584915716777 | 115.1629 |
+| TOSCA `wolf0 -> wolf1` | completed; gates pass | 0.020065975616737196 | 0.9783609576427256 | 0.023149623743413714 | 14.3885 |
+| TOSCA `wolf0 -> wolf2` | completed; gates pass | 0.039699929012561225 | 0.8929558011049724 | 0.049631082608173754 | 15.0941 |
+| SHREC07 `5 -> 6` | completed; coverage baseline | 0.08878519231205804 | 0.6111111111111112 | 0.102686224733952 | 71.9837 |
+| SCAPE `mesh000 -> mesh001` | completed; coverage baseline | 0.22236909452427372 | 0.08976 | 0.3728872792290313 | 53.0810 |
+| TOSCA `cat0 -> cat1` | completed; coverage baseline | 0.1017832276766232 | 0.4901412490141249 | 0.11289792457858389 | 132.3517 |
 
 Only the wolf rows currently have numeric accuracy gates. The SHREC, SCAPE,
 and cat values are coverage baselines and must not be read as quality passes.
 The deterministic adapters preserve every original vertex index: SHREC uses a
 tree-cotree cut-and-cap, SCAPE splits disconnected vertex-link components, and
 cat uses bounded centroid boundary caps. The complete run, including input
-verification, took 290.3178 seconds.
+verification, took 302.3550 seconds.
+
+The current edge-geodesic evaluator constructs one weighted edge for each
+unique undirected target-mesh edge. The legacy COO construction inserted the
+same edge once per incident face and CSR conversion summed those entries. On a
+closed target every edge has two incident faces, so its legacy G values were
+exactly 2x the corrected values. The boundary-bearing cat target does not admit
+that general guarantee, although its reported median also halves in this rerun.
+The correction changes neither Euclidean errors nor PCK, and the declared wolf
+gates remain unchanged.
+
+Run key `29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731`
+also binds five canonical, uncompressed, checksummed NPZ sidecars under
+`docs/_data/query_details/`. They retain every evaluation query's raw source
+and truth IDs, repaired-target vertex predictions and E errors, the sampled G
+row positions, raw-target predictions and G errors, plus continuous-transfer
+faces, barycentrics, and spatial conditioning diagnostics. The aggregate
+receipt records both file and semantic hashes for each sidecar.
 
 A first tail review keeps those three rows ungated. SHREC has only 36 official
 landmarks; SCAPE and cat use 512-query graph-geodesic samples, and their
 density-aware graph-geodesic p90 tails are worse than both ablations even where
-Euclidean medians improve. Scientific thresholds therefore require per-query
-artifacts, spatial tail review, repeated runtimes, expanded/held-out pairs, and
-identical-protocol baselines. Post-hoc envelopes may be used only as software
-rollback alarms.
+Euclidean medians improve. The checked per-query artifacts make the spatial
+tail review reproducible, but scientific thresholds still require that review,
+repeated runtimes, expanded/held-out pairs, and identical-protocol baselines.
+Post-hoc envelopes may be used only as software rollback alarms.
 
 The SHREC cut-and-cap is a combinatorial topology adapter, not a certificate of
 an embedded compression disc. The cat continuous-transfer result is scoped to
@@ -166,16 +183,17 @@ python benchmarks/benchmark_full_reya.py \
   --verify-only --output /tmp/full-reya-smoke-verification.json
 python benchmarks/benchmark_full_reya.py \
   /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
-  --checkpoint /tmp/full-reya-smoke-v1.jsonl \
-  --output /tmp/full-reya-smoke-v1.json
+  --checkpoint /tmp/full-reya-five-pair-1a7103d-details.jsonl \
+  --query-details-directory docs/_data/query_details \
+  --output /tmp/full-reya-five-pair-1a7103d-details.json
 ```
 
-At commit `73d30a2` the second command exits zero with five completed pairs and
+At commit `1a7103d` the second command exits zero with five completed pairs and
 zero rejections. Its manifest is
-`benchmarks/manifests/full_reya_smoke_v1.json`. The next evaluator revision will
-retain checksummed per-query detail artifacts; expanded calibration and
-held-out pairs come before accuracy gates or the declared topology-stratum
-sweeps.
+`benchmarks/manifests/full_reya_smoke_v1.json`; `--query-details-directory`
+writes the checked schema-v1 sidecars beneath their run key. Expanded
+calibration and held-out pairs come before accuracy gates or the declared
+topology-stratum sweeps.
 
 Reproduce the controlled failure surface with:
 

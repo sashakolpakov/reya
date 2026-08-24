@@ -1,8 +1,9 @@
 Measured evidence
 =================
 
-All plots and tables on this page are generated from JSON files in ``docs/_data``.
-Run ``python benchmarks/make_docs_assets.py`` to regenerate them.
+All plots and tables on this page are generated from JSON and checksummed NPZ
+files in ``docs/_data``. Run ``python benchmarks/make_docs_assets.py`` to
+regenerate them.
 
 Hash-pinned five-pair Full REYA smoke
 -------------------------------------
@@ -23,8 +24,8 @@ explicit rejections; they are never converted to zero-valued measurements.
 The checked receipt reports 5 completed and 0 rejected pairs, no quality-gate
 failure, and aggregate ``passed=true``. TOSCA wolf0--wolf1 has normalized
 Euclidean median 0.0200659756, PCK@.10 0.978360958, and edge-geodesic median
-0.0462992475. The harder wolf0--wolf2 pair has 0.0396999290, 0.892955801, and
-0.0992621652, respectively. Both meet their pair-specific Euclidean-median and
+0.0231496237. The harder wolf0--wolf2 pair has 0.0396999290, 0.892955801, and
+0.0496310826, respectively. Both meet their pair-specific Euclidean-median and
 PCK gates.
 
 .. include:: generated/full_reya_smoke_wolf_table.rst
@@ -36,15 +37,46 @@ cat0--cat1 records 0.101783 and 0.490141. Those values are measurements, not
 passed accuracy claims; their empty gate lists make completion a pipeline and
 contract result only.
 
+The five pair elapsed times are 14.3885, 15.0941, 71.9837, 53.0810, and
+132.3517 seconds in manifest order. The complete checked process took 302.3550
+seconds, including 15.3158 seconds of dataset verification, and reached
+269,828,096 bytes process peak RSS. These are one-machine measurements, not
+hardware-independent constants.
+
 .. include:: generated/full_reya_smoke_coverage_tail_table.rst
 
 This tail review is deliberately descriptive. The density-aware output is
 substantially better than both ablations on SHREC's central E and G metrics and
 on cat's E metrics. On SCAPE, however, its sampled G tail is materially worse:
-G p90 is 2.3031 versus 1.5414 for both ablations. Cat has the same warning at
-G p90, 1.0798 versus 0.7372. SHREC contains only 36 landmarks, while SCAPE and
+G p90 is 1.1515 versus 0.7707 for both ablations. Cat has the same warning at
+G p90, 0.5399 versus 0.3686. SHREC contains only 36 landmarks, while SCAPE and
 cat use registered 512-query samples for G. These results do not justify
 post-hoc scientific accuracy thresholds.
+
+Every current G value above is computed on a symmetric graph built after
+sorting and deduplicating undirected target edges. Thus a closed triangle mesh
+contributes one edge weight, not one copy from each incident face.
+
+.. image:: _static/full_reya_query_error_cdf.svg
+   :alt: Per-query normalized Euclidean error coverage for the three ungated Full REYA rows
+   :width: 100%
+
+.. include:: generated/full_reya_query_detail_table.rst
+
+.. include:: generated/full_reya_transfer_conditioning_table.rst
+
+The checked sidecars live at ``docs/_data/query_details`` beneath run key
+``29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731``.
+They retain ordered raw source and truth IDs, repaired-vertex predictions,
+per-query normalized E values, deterministic G sample positions, raw-target G
+predictions and values, and the full continuous transfer as target faces and
+barycentric coordinates with locator diagnostics. File, semantic, and
+per-array hashes bind each deterministic uncompressed NPZ to the pair, run key,
+and JSON record. The runner enforces the version-1 array names, dtypes, shapes,
+index ranges, barycentric constraints, and recomputed metric summaries both
+when writing and when recovering a completed checkpoint. These sidecars make
+the observed distributions auditable; they do not turn the three ungated rows
+into accuracy passes.
 
 The SHREC07 source is converted from genus one by a deterministic tree--cotree
 generator cut and two recorded caps. Each SCAPE endpoint is normalized by
@@ -93,6 +125,17 @@ continuous outputs (REYA barycentric transfer and the reference program's
 surface points), the graph metric first assigns the output to its nearest
 target vertex. That approximation is stated in the JSON and should not be
 confused with an exact polyhedral geodesic.
+
+The archived direct-TOSCA run predates unique-edge graph construction. Its COO
+matrix summed the two face incidences of each undirected edge on these closed
+targets, making every stored G distance exactly twice the intended value. The
+artifact therefore declares a post-hoc factor of ``0.5``. After applying it,
+the REYA/Möbius Registration median G values are 0.0228655/0.123903 for
+wolf0--wolf1 and 0.0388286/0.125702 for wolf0--wolf2. Ratios are unchanged
+because the same factor applies to every method. Thresholded graph-geodesic
+PCK from that legacy run is withdrawn: aggregate summaries cannot reconstruct
+the corrected threshold counts. Euclidean PCK and all metrics in the newer
+five-pair receipt are unaffected.
 
 The density-aware map cuts median Euclidean error by 5.3x and 3.3x on the two
 pairs, and cuts median edge-geodesic error by 5.4x and 3.2x. In this rerun,
@@ -287,8 +330,8 @@ Evidence ledger
      - Two-pair pass
      - Globally bijective backend, then remaining classes
    * - Hash-pinned Full REYA production smoke panel
-     - ``full_reya_smoke_v1.json``
-     - 5 completed; wolf gates pass; aggregate pass
+     - ``full_reya_smoke_v1.json`` and ``query_details/<run-key>/*.npz``
+     - 5 completed; wolf gates pass; aggregate pass; query arrays retained
      - Accuracy gates and geometric repair validation for SHREC07, SCAPE, and cat
    * - High-resolution TOSCA input scope
      - ``tosca_scope_audit.json``

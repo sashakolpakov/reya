@@ -19,7 +19,8 @@ performed.
    ``passed=true``. The two wolf rows pass their declared accuracy gates;
    SHREC07, SCAPE, and cat are ungated coverage rows, so their completion is not
    an accuracy claim. Deterministic, exact-prefix topology adapters make every
-   repair explicit and auditable.
+   repair explicit and auditable. The checked run also retains one
+   schema-validated, checksummed query sidecar per pair under its run key.
 
 .. important::
 
@@ -27,6 +28,10 @@ performed.
    public TOSCA wolf pairs tested: lower Euclidean and edge-geodesic error and
    3.4--4.2 times lower cold-pair wall time. This is a real complete-shape
    result, but it is one class with two targets—not a state-of-the-art claim.
+   Current graph distances use one copy of each undirected target edge. The
+   legacy direct-TOSCA artifact predates that deduplication, so its declared
+   exact factor ``0.5`` is applied to distance summaries and its unrecoverable
+   thresholded graph-PCK values are withdrawn.
 
 .. important::
 
