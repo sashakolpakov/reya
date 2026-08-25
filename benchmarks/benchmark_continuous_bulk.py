@@ -342,9 +342,35 @@ def _hierarchy_receipt(mapping: Any) -> dict:
         },
         "sample_certificate": asdict(certificate),
         "uniformization": {
-            "anchor_vertex": mapping.anchor_vertex,
+            "flow": asdict(mapping.flow),
             "sphere_area": mapping.sphere_area,
+            "sphere_area_relative_error": mapping.sphere_area_relative_error,
+            "sphere_area_relative_tolerance": (
+                mapping.sphere_area_relative_tolerance
+            ),
             "minimum_spherical_face_area": mapping.minimum_spherical_face_area,
+            "minimum_spherical_face_orientation_margin": (
+                mapping.minimum_spherical_face_orientation_margin
+            ),
+            "spherical_face_orientation_margin_tolerance": (
+                mapping.spherical_face_orientation_margin_tolerance
+            ),
+            "minimum_spherical_triangle_quality": (
+                mapping.minimum_spherical_triangle_quality
+            ),
+            "spherical_triangle_quality_tolerance": (
+                mapping.spherical_triangle_quality_tolerance
+            ),
+            "minimum_sample_ray_norm": mapping.minimum_sample_ray_norm,
+            "sample_ray_norm_tolerance": mapping.sample_ray_norm_tolerance,
+            "minimum_sample_jacobian": mapping.minimum_sample_jacobian,
+            "maximum_sample_jacobian": mapping.maximum_sample_jacobian,
+            "minimum_scale_free_sample_jacobian": (
+                mapping.minimum_scale_free_sample_jacobian
+            ),
+            "scale_free_sample_jacobian_tolerance": (
+                mapping.scale_free_sample_jacobian_tolerance
+            ),
             "centering_converged": mapping.centering.converged,
             "centering_iterations": mapping.centering.iterations,
             "centering_residual": mapping.centering.residual,
@@ -1175,7 +1201,7 @@ def _run_contract(manifest: dict) -> dict:
             "declared registered topology repair with repaired-to-raw provenance",
             "sheeted continuous surface construction",
             "ordered certified reduction to at most 8192 faces",
-            "one positive mean-value spherical solve per endpoint",
+            "one fixed anchor-free mean-value flow with symmetric pre-transform area-mass whitening per endpoint",
             "fixed 8192-sample physical charge centering and alignment",
             "backward carrier lift to every raw vertex and raw face corner",
             "continuous E/PCK and unique-edge G evaluation",

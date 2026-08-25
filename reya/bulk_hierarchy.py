@@ -12,6 +12,8 @@ from hashlib import sha256
 from math import fsum
 
 import numpy as np
+from scipy import sparse
+from scipy.sparse.linalg import spsolve
 
 from ._validation import triangle_areas, validate_closed_genus_zero
 from .bulk import (
@@ -25,7 +27,6 @@ from .bulk import (
     _CARRIER_TOLERANCE,
     _cell_orientation,
     _keys_tied,
-    _oriented_vertex_link,
     _rigid_invariant_cell_order,
     _stratified_barycentric,
     _strict_proxy_location,
@@ -35,15 +36,25 @@ from .bulk import (
     validate_carrier,
 )
 from .bulk_reduction import reduce_bulk_one_round
-from .conformal import _inverse_stereographic, _signed_spherical_areas, _solve_fixed
+from .conformal import _signed_spherical_areas
 from .mobius import CenteringResult, apply_mobius_sequence, mobius_center
-from .parameterization import _mean_value_laplacian
+from .parameterization import _mean_value_laplacian, _normalize_pose
 
 
 _HIERARCHY_FACE_BUDGET = 8192
 _TOPOLOGY_TOLERANCE = 1e-9
 _CONDITION_GUARD_FACTOR = 256.0
 _POINT_GUARD_FACTOR = 32768.0
+_SPHERICAL_FLOW_MAX_ITERATIONS = 160
+_SPHERICAL_FLOW_TIME_STEP = 0.1
+_SPHERICAL_FLOW_SHAPE_TOLERANCE = 1e-4
+_SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE = 1e-10
+_SPHERICAL_FLOW_COVARIANCE_TOLERANCE = 256.0 * np.finfo(float).eps
+_SPHERE_COVERAGE_RELATIVE_TOLERANCE = 2e-3
+_SPHERICAL_FACE_ORIENTATION_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
+_SPHERICAL_TRIANGLE_QUALITY_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
+_SPHERICAL_SAMPLE_RAY_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
+_SPHERICAL_SAMPLE_JACOBIAN_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
 
 
 @dataclass(frozen=True)
@@ -105,6 +116,22 @@ class HierarchySampleCertificate:
 
 
 @dataclass(frozen=True)
+class MeanValueFlowReceipt:
+    algorithm: str
+    stopping_metric: str
+    covariance_measure: str
+    iterations: int
+    maximum_iterations: int
+    time_step: float
+    proper_so3_shape_residual: float
+    proper_so3_shape_tolerance: float
+    maximum_relative_linear_residual: float
+    linear_residual_tolerance: float
+    minimum_prewhitening_relative_covariance_eigenvalue: float
+    prewhitening_covariance_eigenvalue_tolerance: float
+
+
+@dataclass(frozen=True)
 class BulkHierarchy:
     original_surface: SheetedSurface
     levels: tuple[ProxyMesh, ...]
@@ -129,10 +156,22 @@ class HierarchicalBulkMap:
     sphere_vertices: np.ndarray
     charge: BulkCharge
     centering: CenteringResult
-    anchor_vertex: int
+    flow: MeanValueFlowReceipt
     sphere_area: float
+    sphere_area_relative_error: float
+    sphere_area_relative_tolerance: float
     minimum_spherical_face_area: float
-    algorithm: str = "ordered-carrier-hierarchy-mean-value-v1"
+    minimum_spherical_face_orientation_margin: float
+    spherical_face_orientation_margin_tolerance: float
+    minimum_spherical_triangle_quality: float
+    spherical_triangle_quality_tolerance: float
+    minimum_sample_ray_norm: float
+    sample_ray_norm_tolerance: float
+    minimum_sample_jacobian: float
+    maximum_sample_jacobian: float
+    minimum_scale_free_sample_jacobian: float
+    scale_free_sample_jacobian_tolerance: float
+    algorithm: str = "ordered-carrier-hierarchy-prewhitened-mean-value-v2"
 
 
 @dataclass(frozen=True)
@@ -981,45 +1020,249 @@ def _gather_transfer(transfer: BulkTransfer, gather: np.ndarray) -> BulkTransfer
     )
 
 
-def _unique_anchor(hierarchy: BulkHierarchy) -> tuple[int, np.ndarray]:
-    mesh, quadrature = hierarchy.final_mesh, hierarchy.quadrature
-    moments = np.zeros(len(mesh.vertices))
-    np.add.at(
-        moments,
-        mesh.faces[quadrature.face_indices].ravel(),
-        (quadrature.weights[:, None] * quadrature.barycentric).ravel(),
+def _proper_so3_shape_residual(
+    previous: np.ndarray, current: np.ndarray, weights: np.ndarray
+) -> float:
+    """Return the weighted step after quotienting the residual SO(3) gauge."""
+
+    if (
+        previous.shape != current.shape
+        or previous.ndim != 2
+        or previous.shape[1] != 3
+        or weights.shape != (len(previous),)
+        or not np.all(np.isfinite(previous))
+        or not np.all(np.isfinite(current))
+        or not np.all(np.isfinite(weights))
+        or np.any(weights <= 0.0)
+    ):
+        raise RuntimeError("mean-value flow shape residual has invalid input")
+    cross_covariance = previous.T @ (weights[:, None] * current)
+    left, _, right_transpose = np.linalg.svd(cross_covariance)
+    correction = np.ones(3)
+    correction[-1] = 1.0 if np.linalg.det(left @ right_transpose) > 0.0 else -1.0
+    rotation = (left * correction[None, :]) @ right_transpose
+    determinant = float(np.linalg.det(rotation))
+    if not np.isfinite(determinant) or determinant <= 0.0:
+        raise RuntimeError("mean-value flow proper-SO(3) quotient failed")
+    difference = previous @ rotation - current
+    numerator = float(
+        np.dot(weights, np.einsum("ij,ij->i", difference, difference))
     )
-    order = np.argsort(moments, kind="stable")
-    scale = max(float(moments[order[-1]]), np.finfo(float).tiny)
-    if moments[order[-1]] - moments[order[-2]] <= 4096.0 * np.finfo(float).eps * scale:
-        raise ValueError("propagated physical FE anchor has an unresolved tie")
-    return int(order[-1]), moments
+    denominator = float(np.dot(weights, np.einsum("ij,ij->i", current, current)))
+    if not np.isfinite(numerator) or not np.isfinite(denominator) or denominator <= 0.0:
+        raise RuntimeError("mean-value flow proper-SO(3) residual is not finite")
+    return float(np.sqrt(max(numerator, 0.0) / denominator))
 
 
-def _mean_value_sphere(mesh: ProxyMesh, anchor: int) -> np.ndarray:
-    link = _oriented_vertex_link(mesh.faces, anchor)
-    points = mesh.vertices[link]
-    lengths = np.linalg.norm(points - np.roll(points, -1, axis=0), axis=1)
-    if np.any(lengths <= 0.0) or not np.all(np.isfinite(lengths)):
-        raise ValueError("hierarchical anchor link has an invalid edge")
-    angles = 2.0 * np.pi * np.concatenate(([0.0], np.cumsum(lengths[:-1]))) / lengths.sum()
-    fixed_values = np.vstack(
-        (np.zeros((1, 2)), np.column_stack((np.cos(angles), np.sin(angles))))
+def _flow_area_mass(vertices: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    areas = triangle_areas(vertices, faces)
+    total_area = float(areas.sum())
+    if not np.isfinite(total_area) or total_area <= 0.0:
+        raise RuntimeError("mean-value flow has zero or non-finite surface area")
+    if np.any(
+        areas <= _CONDITION_GUARD_FACTOR * np.finfo(float).eps * total_area
+    ):
+        raise RuntimeError("mean-value flow collapsed a triangle")
+    mass = np.zeros(len(vertices), dtype=float)
+    np.add.at(mass, faces.ravel(), np.repeat(areas / 3.0, 3))
+    if np.any(mass <= 0.0) or not np.all(np.isfinite(mass)):
+        raise RuntimeError("mean-value flow produced invalid area mass")
+    return areas, mass
+
+
+def _prewhiten_flow_pose(
+    vertices: np.ndarray, faces: np.ndarray
+) -> tuple[np.ndarray, float]:
+    """Whiten the pre-transform area measure without choosing spatial axes.
+
+    The lumped areas are intentionally frozen while the symmetric inverse
+    square root is applied.  They are recomputed from the returned geometry at
+    the beginning of the next flow step; this is not a claim that the returned
+    geometry is isotropic under its newly measured areas.
+    """
+
+    if vertices.ndim != 2 or vertices.shape[1] != 3 or not np.all(
+        np.isfinite(vertices)
+    ):
+        raise RuntimeError("mean-value flow produced invalid coordinates")
+    _, mass = _flow_area_mass(vertices, faces)
+    total_mass = float(mass.sum())
+    center = np.einsum("i,ij->j", mass / total_mass, vertices)
+    centered = vertices - center
+    covariance = centered.T @ (mass[:, None] * centered) / total_mass
+    covariance = 0.5 * (covariance + covariance.T)
+    eigenvalues, eigenvectors = np.linalg.eigh(covariance)
+    if not np.all(np.isfinite(eigenvalues)):
+        raise RuntimeError("mean-value flow covariance is not finite")
+    covariance_scale = max(float(eigenvalues[-1]), np.finfo(float).tiny)
+    relative_eigenvalue = float(eigenvalues[0] / covariance_scale)
+    if relative_eigenvalue <= _SPHERICAL_FLOW_COVARIANCE_TOLERANCE:
+        raise RuntimeError(
+            "mean-value flow covariance lost rank "
+            f"(relative eigenvalue={relative_eigenvalue:.3g}, "
+            f"limit={_SPHERICAL_FLOW_COVARIANCE_TOLERANCE:.3g})"
+        )
+    inverse_square_root = (
+        eigenvectors * np.power(eigenvalues, -0.5)[None, :]
+    ) @ eigenvectors.T
+    normalized = centered @ inverse_square_root
+    normalized_areas, _ = _flow_area_mass(normalized, faces)
+    normalized /= np.sqrt(float(normalized_areas.sum()))
+    return normalized, relative_eigenvalue
+
+
+def _terminal_mean_value_sphere(
+    mesh: ProxyMesh,
+) -> tuple[np.ndarray, MeanValueFlowReceipt]:
+    """Run the sole positive flow with symmetric pre-transform whitening."""
+
+    faces = mesh.faces
+    reference = _normalize_pose(mesh.vertices, faces)
+    stiffness = _mean_value_laplacian(reference, faces)
+    current, minimum_prewhitening_covariance_eigenvalue = _prewhiten_flow_pose(
+        reference, faces
     )
-    disk_faces = mesh.faces[np.all(mesh.faces != anchor, axis=1)]
-    if len(disk_faces) == 0:
-        raise ValueError("hierarchical anchor removal left an empty disk")
-    laplacian = _mean_value_laplacian(mesh.vertices, disk_faces)
-    planar = _solve_fixed(laplacian, np.concatenate(([anchor], link)), fixed_values)
-    sphere = _inverse_stereographic(planar)
-    sphere[anchor] = np.array([0.0, 0.0, 1.0])
-    return sphere
+    maximum_linear_residual = 0.0
+    shape_residual = np.inf
+
+    for iteration in range(1, _SPHERICAL_FLOW_MAX_ITERATIONS + 1):
+        _, mass = _flow_area_mass(current, faces)
+        system = (
+            sparse.diags(mass, format="csc")
+            + _SPHERICAL_FLOW_TIME_STEP * stiffness
+        ).tocsc()
+        rhs = mass[:, None] * current
+        candidate = np.asarray(spsolve(system, rhs), dtype=float)
+        if candidate.shape != current.shape or not np.all(np.isfinite(candidate)):
+            raise RuntimeError(
+                "terminal mean-value flow linear solve produced invalid coordinates"
+            )
+        relative_linear_residual = float(
+            np.linalg.norm(system @ candidate - rhs)
+            / max(float(np.linalg.norm(rhs)), np.finfo(float).tiny)
+        )
+        if (
+            not np.isfinite(relative_linear_residual)
+            or relative_linear_residual > _SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE
+        ):
+            raise RuntimeError(
+                "terminal mean-value flow linear certificate failed "
+                f"(residual={relative_linear_residual:.3g}, "
+                f"limit={_SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE:.3g})"
+            )
+        maximum_linear_residual = max(
+            maximum_linear_residual, relative_linear_residual
+        )
+
+        candidate, relative_covariance_eigenvalue = _prewhiten_flow_pose(
+            candidate, faces
+        )
+        minimum_prewhitening_covariance_eigenvalue = min(
+            minimum_prewhitening_covariance_eigenvalue,
+            relative_covariance_eigenvalue,
+        )
+        _, candidate_mass = _flow_area_mass(candidate, faces)
+        shape_residual = _proper_so3_shape_residual(
+            current, candidate, candidate_mass
+        )
+        current = candidate
+        if shape_residual <= _SPHERICAL_FLOW_SHAPE_TOLERANCE:
+            break
+    else:
+        raise RuntimeError(
+            "terminal mean-value flow did not converge "
+            f"(proper-SO(3) shape residual={shape_residual:.3g}, "
+            f"limit={_SPHERICAL_FLOW_SHAPE_TOLERANCE:.3g})"
+        )
+
+    radii = np.linalg.norm(current, axis=1)
+    if np.any(radii <= 256.0 * np.finfo(float).eps) or not np.all(
+        np.isfinite(radii)
+    ):
+        raise RuntimeError(
+            "terminal mean-value flow radial projection would collapse a vertex"
+        )
+    sphere = current / radii[:, None]
+    receipt = MeanValueFlowReceipt(
+        algorithm="anchor-free-symmetric-prewhitened-mean-value-flow-v2",
+        stopping_metric="weighted-proper-SO(3)-Procrustes-shape-residual",
+        covariance_measure="per-step-frozen-pretransform-lumped-geometric-area",
+        iterations=iteration,
+        maximum_iterations=_SPHERICAL_FLOW_MAX_ITERATIONS,
+        time_step=_SPHERICAL_FLOW_TIME_STEP,
+        proper_so3_shape_residual=shape_residual,
+        proper_so3_shape_tolerance=_SPHERICAL_FLOW_SHAPE_TOLERANCE,
+        maximum_relative_linear_residual=maximum_linear_residual,
+        linear_residual_tolerance=_SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE,
+        minimum_prewhitening_relative_covariance_eigenvalue=(
+            minimum_prewhitening_covariance_eigenvalue
+        ),
+        prewhitening_covariance_eigenvalue_tolerance=(
+            _SPHERICAL_FLOW_COVARIANCE_TOLERANCE
+        ),
+    )
+    return sphere, receipt
+
+
+def _spherical_face_conditioning(
+    sphere_vertices: np.ndarray, faces: np.ndarray
+) -> tuple[float, float]:
+    """Certify scale-free orientation and chordal shape of every sphere face."""
+
+    triangles = sphere_vertices[faces]
+    first = triangles[:, 1] - triangles[:, 0]
+    second = triangles[:, 2] - triangles[:, 0]
+    third = triangles[:, 2] - triangles[:, 1]
+    normals = np.cross(first, second)
+    doubled_area = np.linalg.norm(normals, axis=1)
+    squared_perimeter = (
+        np.einsum("ij,ij->i", first, first)
+        + np.einsum("ij,ij->i", second, second)
+        + np.einsum("ij,ij->i", third, third)
+    )
+    if (
+        not np.all(np.isfinite(doubled_area))
+        or not np.all(np.isfinite(squared_perimeter))
+        or np.any(doubled_area <= 0.0)
+        or np.any(squared_perimeter <= 0.0)
+    ):
+        raise RuntimeError("terminal mean-value flow has a degenerate sphere face")
+    orientation = np.einsum("ij,ij->i", triangles[:, 0], normals) / doubled_area
+    quality = 2.0 * np.sqrt(3.0) * doubled_area / squared_perimeter
+    if not np.all(np.isfinite(orientation)) or np.any(
+        orientation <= _SPHERICAL_FACE_ORIENTATION_MARGIN
+    ):
+        raise RuntimeError(
+            "terminal mean-value flow face-orientation margin certificate failed"
+        )
+    if not np.all(np.isfinite(quality)) or np.any(
+        quality <= _SPHERICAL_TRIANGLE_QUALITY_MARGIN
+    ):
+        raise RuntimeError(
+            "terminal mean-value flow triangle-quality certificate failed"
+        )
+    return float(orientation.min()), float(quality.min())
 
 
 def _radial_projection_jacobian(
-    sphere_triangle: np.ndarray, barycentric: np.ndarray, source_doubled_area: float
+    sphere_triangle: np.ndarray,
+    barycentric: np.ndarray,
+    source_doubled_area: float,
+    source_total_area: float,
 ) -> float:
     y = barycentric @ sphere_triangle
+    ray_norm = float(np.linalg.norm(y))
+    if not np.isfinite(ray_norm) or ray_norm <= _SPHERICAL_SAMPLE_RAY_MARGIN:
+        raise RuntimeError(
+            "sphere projection sample-ray conditioning certificate failed"
+        )
+    if (
+        not np.isfinite(source_doubled_area)
+        or source_doubled_area <= 0.0
+        or not np.isfinite(source_total_area)
+        or source_total_area <= 0.0
+    ):
+        raise RuntimeError("sphere projection has invalid source area")
     numerator = float(
         np.dot(
             y,
@@ -1029,43 +1272,72 @@ def _radial_projection_jacobian(
             ),
         )
     )
-    jacobian = numerator / (float(np.linalg.norm(y)) ** 3 * source_doubled_area)
+    jacobian = numerator / (ray_norm**3 * source_doubled_area)
     if not np.isfinite(jacobian) or jacobian <= 0.0:
         raise RuntimeError("sphere projection has a nonpositive Jacobian")
+    if jacobian * source_total_area <= _SPHERICAL_SAMPLE_JACOBIAN_MARGIN:
+        raise RuntimeError(
+            "sphere projection scale-free sample-Jacobian certificate failed"
+        )
     return jacobian
 
 
 def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
-    """Perform the hierarchy's unique-anchor, one-solve spherical map."""
+    """Run the hierarchy's sole anchor-free positive intrinsic spherical flow."""
 
     validate_bulk_hierarchy(hierarchy)
     mesh = hierarchy.final_mesh
-    anchor, _ = _unique_anchor(hierarchy)
-    sphere = _mean_value_sphere(mesh, anchor)
+    sphere, flow = _terminal_mean_value_sphere(mesh)
     signed = _signed_spherical_areas(sphere, mesh.faces)
     if np.median(signed) < 0.0:
         sphere, signed = -sphere, -signed
     if np.any(signed <= 0.0):
-        raise RuntimeError("hierarchical uniformizer produced a flipped face")
+        raise RuntimeError("terminal mean-value flow orientation certificate failed")
+    minimum_face_orientation, minimum_triangle_quality = (
+        _spherical_face_conditioning(sphere, mesh.faces)
+    )
     sphere_area = float(signed.sum())
-    if abs(sphere_area - 4.0 * np.pi) > 2e-3 * 4.0 * np.pi:
-        raise RuntimeError("hierarchical uniformizer did not cover one sphere")
+    sphere_area_relative_error = abs(sphere_area - 4.0 * np.pi) / (4.0 * np.pi)
+    if sphere_area_relative_error > _SPHERE_COVERAGE_RELATIVE_TOLERANCE:
+        raise RuntimeError("terminal mean-value flow 4pi coverage certificate failed")
     precenter = sphere.copy()
     quadrature = hierarchy.quadrature
     triangles = precenter[mesh.faces[quadrature.face_indices]]
     affine = np.einsum("ni,nij->nj", quadrature.barycentric, triangles)
-    points = affine / np.linalg.norm(affine, axis=1)[:, None]
+    sample_ray_norm = np.linalg.norm(affine, axis=1)
+    if not np.all(np.isfinite(sample_ray_norm)) or np.any(
+        sample_ray_norm <= _SPHERICAL_SAMPLE_RAY_MARGIN
+    ):
+        raise RuntimeError(
+            "terminal mean-value flow sample-ray conditioning certificate failed"
+        )
+    points = affine / sample_ray_norm[:, None]
     source_area2 = 2.0 * triangle_areas(mesh.vertices, mesh.faces)
+    source_total_area = 0.5 * float(source_area2.sum())
     sphere_jacobian = np.asarray(
         [
             _radial_projection_jacobian(
                 triangles[index],
                 quadrature.barycentric[index],
                 float(source_area2[quadrature.face_indices[index]]),
+                source_total_area,
             )
             for index in range(BULK_CHARGE_SIZE)
         ]
     )
+    if (
+        sphere_jacobian.shape != (BULK_CHARGE_SIZE,)
+        or not np.all(np.isfinite(sphere_jacobian))
+        or np.any(sphere_jacobian <= 0.0)
+    ):
+        raise RuntimeError("terminal mean-value flow sample-Jacobian certificate failed")
+    scale_free_sphere_jacobian = sphere_jacobian * source_total_area
+    if np.any(
+        scale_free_sphere_jacobian <= _SPHERICAL_SAMPLE_JACOBIAN_MARGIN
+    ):
+        raise RuntimeError(
+            "terminal mean-value flow scale-free sample-Jacobian certificate failed"
+        )
     features = quadrature.log_density - np.log(sphere_jacobian)
     centering = mobius_center(
         points, quadrature.weights, transport_points=precenter, tolerance=1e-10
@@ -1086,14 +1358,32 @@ def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
         quadrature.barycentric.copy(),
     )
     return HierarchicalBulkMap(
-        hierarchy,
-        precenter,
-        centering.transported_points,
-        charge,
-        centering,
-        anchor,
-        sphere_area,
-        float(signed.min()),
+        hierarchy=hierarchy,
+        precenter_sphere_vertices=precenter,
+        sphere_vertices=centering.transported_points,
+        charge=charge,
+        centering=centering,
+        flow=flow,
+        sphere_area=sphere_area,
+        sphere_area_relative_error=sphere_area_relative_error,
+        sphere_area_relative_tolerance=_SPHERE_COVERAGE_RELATIVE_TOLERANCE,
+        minimum_spherical_face_area=float(signed.min()),
+        minimum_spherical_face_orientation_margin=minimum_face_orientation,
+        spherical_face_orientation_margin_tolerance=(
+            _SPHERICAL_FACE_ORIENTATION_MARGIN
+        ),
+        minimum_spherical_triangle_quality=minimum_triangle_quality,
+        spherical_triangle_quality_tolerance=_SPHERICAL_TRIANGLE_QUALITY_MARGIN,
+        minimum_sample_ray_norm=float(sample_ray_norm.min()),
+        sample_ray_norm_tolerance=_SPHERICAL_SAMPLE_RAY_MARGIN,
+        minimum_sample_jacobian=float(sphere_jacobian.min()),
+        maximum_sample_jacobian=float(sphere_jacobian.max()),
+        minimum_scale_free_sample_jacobian=float(
+            scale_free_sphere_jacobian.min()
+        ),
+        scale_free_sample_jacobian_tolerance=(
+            _SPHERICAL_SAMPLE_JACOBIAN_MARGIN
+        ),
     )
 
 

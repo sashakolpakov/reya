@@ -13,19 +13,30 @@ from reya.bulk import (
     BULK_CHARGE_SIZE,
     BulkProxy,
     CarrierCells,
-    fixed_bulk_charge,
     identity_bulk_proxy,
     map_proxy_points_to_sheet,
     map_sheet_points_to_proxy,
     raw_corner_proxy_locations,
     register_continuous_bulk,
     sheeted_surface_from_repair,
-    uniformize_bulk,
     validate_carrier,
 )
 from reya.bulk_reduction import reduce_bulk_one_round
 
 from ._meshes import asymmetric_surface, octasphere, rotation
+
+
+def test_anchored_bulk_uniformizer_route_is_removed() -> None:
+    for name in (
+        "BulkMap",
+        "BulkRegistration",
+        "fixed_bulk_charge",
+        "uniformize_bulk",
+        "_single_mean_value_sphere",
+        "_oriented_vertex_link",
+        "_transfer_bulk_points",
+    ):
+        assert not hasattr(bulk, name)
 
 
 def _bipyramid(vertex_count: int) -> tuple[np.ndarray, np.ndarray]:
@@ -240,12 +251,6 @@ def test_boundary_caps_have_zero_raw_mass_but_remain_in_the_carrier() -> None:
             axis=1,
         ) / 2.0)
     )
-    with pytest.raises(RuntimeError, match="zero-mass closure"):
-        bulk._require_physical_sheet_faces(
-            proxy, np.array([len(completion.faces) - 1])
-        )
-
-
 @pytest.mark.parametrize("link_size", [3, 4, 7, 64])
 def test_one_round_reducer_removes_general_stars_and_certifies_counts(
     link_size: int,
@@ -586,69 +591,6 @@ def test_scale_free_ray_barycentric_rejects_an_ill_conditioned_face() -> None:
             np.array([0]),
             tolerance=1e-10,
         )
-
-
-def test_fixed_bulk_charge_has_constant_size_and_one_uniformizer_path(
-    monkeypatch,
-) -> None:
-    vertices, faces = asymmetric_surface()
-    surface = sheeted_surface_from_repair(vertices, faces, vertices, faces)
-    proxy = identity_bulk_proxy(surface)
-    calls = {"mean_value": 0, "solve": 0}
-    original_mean_value = bulk._mean_value_laplacian
-    original_solve = bulk._solve_fixed
-
-    def counted_mean_value(*args):
-        calls["mean_value"] += 1
-        return original_mean_value(*args)
-
-    def counted_solve(*args):
-        calls["solve"] += 1
-        assert np.asarray(args[2]).ndim == 2
-        assert np.asarray(args[2]).shape[1] == 2
-        return original_solve(*args)
-
-    monkeypatch.setattr(bulk, "_mean_value_laplacian", counted_mean_value)
-    monkeypatch.setattr(bulk, "_solve_fixed", counted_solve)
-    mapping = uniformize_bulk(proxy)
-    signed = np.abs(
-        np.asarray(
-            [
-                2.0
-                * np.arctan2(
-                    np.dot(a, np.cross(b - a, c - a)),
-                    1.0 + np.dot(a, b) + np.dot(b, c) + np.dot(c, a),
-                )
-                for a, b, c in mapping.precenter_sphere_vertices[faces]
-            ]
-        )
-    )
-    charge = fixed_bulk_charge(proxy, mapping.precenter_sphere_vertices)
-
-    rng = np.random.default_rng(31)
-    face_permutation = rng.permutation(len(faces))
-    reordered_faces = faces[face_permutation]
-    reordered_surface = sheeted_surface_from_repair(
-        vertices, reordered_faces, vertices, reordered_faces
-    )
-    reordered_proxy = identity_bulk_proxy(reordered_surface)
-    reordered_charge = fixed_bulk_charge(
-        reordered_proxy, mapping.precenter_sphere_vertices
-    )
-
-    assert mapping.algorithm == "single-positive-mean-value-tutte-v1"
-    assert mapping.anchor_vertex >= 0
-    assert calls == {"mean_value": 1, "solve": 1}
-    assert len(charge.points) == BULK_CHARGE_SIZE
-    assert len(charge.weights) == BULK_CHARGE_SIZE
-    assert np.all(charge.weights > 0.0)
-    assert charge.weights.sum() == pytest.approx(proxy.face_raw_area.sum())
-    assert np.allclose(np.linalg.norm(charge.points, axis=1), 1.0)
-    assert np.allclose(reordered_charge.points, charge.points, atol=2e-14)
-    assert np.allclose(reordered_charge.weights, charge.weights, atol=0.0)
-    assert np.allclose(reordered_charge.features, charge.features, atol=2e-13)
-    assert charge.cell_indices.shape == (BULK_CHARGE_SIZE,)
-    assert charge.proxy_barycentric.shape == (BULK_CHARGE_SIZE, 3)
 
 
 def test_experimental_bulk_path_is_rotation_and_permutation_equivariant(

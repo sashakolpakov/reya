@@ -12,6 +12,7 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 from itertools import product
 from math import fsum
+from typing import Protocol
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -23,13 +24,6 @@ from ._validation import (
     triangle_areas,
     validate_closed_genus_zero,
 )
-from .conformal import (
-    _inverse_stereographic,
-    _signed_spherical_areas,
-    _solve_fixed,
-)
-from .mobius import CenteringResult, apply_mobius_sequence, mobius_center
-from .parameterization import _mean_value_laplacian
 from .transfer import _face_adjacency
 
 
@@ -114,17 +108,8 @@ class BulkCharge:
     proxy_barycentric: np.ndarray
 
 
-@dataclass(frozen=True)
-class BulkMap:
-    proxy: BulkProxy
-    precenter_sphere_vertices: np.ndarray
-    sphere_vertices: np.ndarray
+class _ChargedSphere(Protocol):
     charge: BulkCharge
-    centering: CenteringResult
-    anchor_vertex: int
-    sphere_area: float
-    minimum_spherical_face_area: float
-    algorithm: str = "single-positive-mean-value-tutte-v1"
 
 
 @dataclass(frozen=True)
@@ -147,19 +132,6 @@ class BulkTransfer:
     target_sheet_face_indices: np.ndarray
     target_sheet_barycentric: np.ndarray
     target_surface_points: np.ndarray
-
-
-@dataclass(frozen=True)
-class BulkRegistration:
-    source_map: BulkMap
-    target_map: BulkMap
-    alignment: BulkAlignment
-    source_raw_sphere: np.ndarray
-    target_raw_sphere: np.ndarray
-    source_raw_corner_sphere: np.ndarray
-    target_raw_corner_sphere: np.ndarray
-    primary_vertex_transfer: BulkTransfer
-    raw_corner_transfer: BulkTransfer
 
 
 def _raw_corner_sheets(
@@ -826,210 +798,6 @@ def _rigid_invariant_cell_order(
     return physical[np.asarray(positions, dtype=np.int64)]
 
 
-def _fixed_bulk_charge_impl(
-    proxy: BulkProxy,
-    sphere_vertices: np.ndarray,
-) -> BulkCharge:
-    sphere = as_points(sphere_vertices, name="sphere_vertices").copy()
-    if len(sphere) != len(proxy.vertices):
-        raise ValueError("sphere and proxy vertex counts differ")
-    sphere /= np.linalg.norm(sphere, axis=1)[:, None]
-    carrier = proxy.carrier
-    cell_mass = _carrier_cell_raw_mass(proxy)
-    if not np.any(cell_mass > 0.0):
-        raise ValueError("bulk proxy carries no physical raw-area mass")
-    proxy_triangles = sphere[proxy.faces[carrier.proxy_face_indices]]
-    cell_chords = np.einsum(
-        "cij,cjk->cik", carrier.proxy_barycentric, proxy_triangles
-    )
-    cell_sphere = cell_chords / np.linalg.norm(cell_chords, axis=2)[:, :, None]
-    cell_faces = np.arange(3 * len(cell_sphere), dtype=np.int64).reshape(-1, 3)
-    cell_spherical_area = _signed_spherical_areas(
-        cell_sphere.reshape(-1, 3), cell_faces
-    )
-    if np.any(cell_spherical_area <= 0.0):
-        raise RuntimeError("spherical carrier contains a collapsed or reversed cell")
-
-    ordered_cells = _rigid_invariant_cell_order(proxy, cell_mass)
-    ordered_mass = cell_mass[ordered_cells]
-    probabilities = ordered_mass / fsum(float(value) for value in ordered_mass)
-    cumulative = np.cumsum(probabilities)
-    quantiles = (np.arange(BULK_CHARGE_SIZE, dtype=float) + 0.5) / BULK_CHARGE_SIZE
-    selected_local = np.searchsorted(cumulative, quantiles, side="left")
-    selected_cells = ordered_cells[selected_local]
-    cell_barycentric = _stratified_barycentric(BULK_CHARGE_SIZE)
-    proxy_barycentric = np.einsum(
-        "ni,nij->nj",
-        cell_barycentric,
-        carrier.proxy_barycentric[selected_cells],
-    )
-    selected_faces = carrier.proxy_face_indices[selected_cells]
-    affine = np.einsum(
-        "ni,nij->nj", proxy_barycentric, sphere[proxy.faces[selected_faces]]
-    )
-    points = affine / np.linalg.norm(affine, axis=1)[:, None]
-    total_mass = fsum(float(value) for value in cell_mass)
-    weights = np.full(BULK_CHARGE_SIZE, total_mass / BULK_CHARGE_SIZE)
-    cell_feature = np.zeros(len(cell_mass), dtype=float)
-    physical = cell_mass > 0.0
-    cell_feature[physical] = np.log(cell_mass[physical]) - np.log(
-        cell_spherical_area[physical]
-    )
-    features = cell_feature[selected_cells]
-    features -= np.dot(weights, features) / weights.sum()
-    return BulkCharge(
-        points=points,
-        weights=weights,
-        features=features,
-        cell_indices=selected_cells,
-        proxy_face_indices=selected_faces,
-        cell_barycentric=cell_barycentric,
-        proxy_barycentric=proxy_barycentric,
-    )
-
-
-def fixed_bulk_charge(
-    proxy: BulkProxy,
-    sphere_vertices: np.ndarray,
-) -> BulkCharge:
-    """Return the one fixed-size physical-area charge used by the experiment."""
-
-    validate_carrier(proxy)
-    return _fixed_bulk_charge_impl(proxy, sphere_vertices)
-
-
-def _oriented_vertex_link(faces: np.ndarray, anchor: int) -> np.ndarray:
-    """Return the anchor link in face orientation, starting at its lowest ID."""
-
-    outgoing: dict[int, int] = {}
-    incoming: dict[int, int] = {}
-    incident = 0
-    for face in faces:
-        positions = np.flatnonzero(face == anchor)
-        if len(positions) == 0:
-            continue
-        if len(positions) != 1:
-            raise ValueError("bulk anchor occurs repeatedly in a face")
-        corner = int(positions[0])
-        first = int(face[(corner + 1) % 3])
-        second = int(face[(corner + 2) % 3])
-        if first in outgoing or second in incoming:
-            raise ValueError("bulk anchor link is not one oriented cycle")
-        outgoing[first] = second
-        incoming[second] = first
-        incident += 1
-    if incident < 3 or outgoing.keys() != incoming.keys():
-        raise ValueError("bulk anchor link is not one oriented cycle")
-    start = min(outgoing)
-    ordered: list[int] = []
-    current = start
-    while current not in ordered:
-        ordered.append(current)
-        current = outgoing[current]
-    if current != start or len(ordered) != incident:
-        raise ValueError("bulk anchor link is disconnected")
-    return np.asarray(ordered, dtype=np.int64)
-
-
-def _single_mean_value_sphere(
-    vertices: np.ndarray,
-    faces: np.ndarray,
-    face_raw_area: np.ndarray,
-) -> tuple[np.ndarray, int]:
-    """Map a genus-zero mesh by one positive mean-value Tutte disk solve."""
-
-    vertex_mass = np.zeros(len(vertices), dtype=float)
-    np.add.at(
-        vertex_mass,
-        faces.ravel(),
-        np.repeat(face_raw_area / 3.0, 3),
-    )
-    if not np.any(vertex_mass > 0.0):
-        raise ValueError("bulk proxy has no physical vertex mass")
-    anchor = int(np.argmax(vertex_mass))
-    link = _oriented_vertex_link(faces, anchor)
-    link_points = vertices[link]
-    edge_lengths = np.linalg.norm(
-        link_points - np.roll(link_points, -1, axis=0), axis=1
-    )
-    if np.any(edge_lengths <= 0.0) or not np.all(np.isfinite(edge_lengths)):
-        raise ValueError("bulk anchor link contains an invalid physical edge")
-    total_length = float(edge_lengths.sum())
-    angles = 2.0 * np.pi * np.concatenate(
-        ([0.0], np.cumsum(edge_lengths[:-1]))
-    ) / total_length
-    boundary_values = np.column_stack((np.cos(angles), np.sin(angles)))
-
-    disk_faces = faces[np.all(faces != anchor, axis=1)]
-    if len(disk_faces) == 0:
-        raise ValueError("removing the bulk anchor left an empty disk")
-    laplacian = _mean_value_laplacian(vertices, disk_faces)
-    fixed = np.concatenate(([anchor], link))
-    fixed_values = np.vstack((np.zeros((1, 2)), boundary_values))
-    planar = _solve_fixed(laplacian, fixed, fixed_values)
-    sphere = _inverse_stereographic(planar)
-    sphere[anchor] = np.array([0.0, 0.0, 1.0])
-    return sphere, anchor
-
-
-def uniformize_bulk(proxy: BulkProxy) -> BulkMap:
-    """Uniformize one proxy with the experiment's sole mean-value path."""
-
-    validate_carrier(proxy)
-    vertices = proxy.vertices
-    faces = proxy.faces
-    oriented = orient_outward(vertices, faces)
-    if not np.array_equal(oriented, faces):
-        raise ValueError("bulk proxy faces must already have outward orientation")
-    sphere, anchor_vertex = _single_mean_value_sphere(
-        vertices,
-        faces,
-        proxy.face_raw_area,
-    )
-    signed = _signed_spherical_areas(sphere, faces)
-    if np.median(signed) < 0.0:
-        sphere = -sphere
-        signed = -signed
-    if np.any(signed <= 0.0):
-        raise RuntimeError("single mean-value bulk uniformizer produced a flipped face")
-    sphere_area = float(signed.sum())
-    if abs(sphere_area - 4.0 * np.pi) > 2e-3 * 4.0 * np.pi:
-        raise RuntimeError("single mean-value bulk uniformizer did not cover one sphere")
-    precenter = sphere.copy()
-    charge = _fixed_bulk_charge_impl(proxy, precenter)
-    centering = mobius_center(
-        charge.points,
-        charge.weights,
-        transport_points=precenter,
-        tolerance=1e-10,
-    )
-    if not centering.converged or centering.transported_points is None:
-        raise RuntimeError("fixed bulk charge did not conformally center")
-    if centering.log_area_scale is None:
-        raise RuntimeError("bulk centering omitted its area scale")
-    centered_features = charge.features - centering.log_area_scale
-    centered_features -= np.dot(charge.weights, centered_features) / charge.weights.sum()
-    centered_charge = BulkCharge(
-        points=centering.points,
-        weights=charge.weights,
-        features=centered_features,
-        cell_indices=charge.cell_indices,
-        proxy_face_indices=charge.proxy_face_indices,
-        cell_barycentric=charge.cell_barycentric,
-        proxy_barycentric=charge.proxy_barycentric,
-    )
-    return BulkMap(
-        proxy=proxy,
-        precenter_sphere_vertices=precenter,
-        sphere_vertices=centering.transported_points,
-        charge=centered_charge,
-        centering=centering,
-        anchor_vertex=anchor_vertex,
-        sphere_area=sphere_area,
-        minimum_spherical_face_area=float(signed.min()),
-    )
-
-
 def _relative_eigengap(eigenvalues: np.ndarray) -> float:
     return float(
         np.min(np.diff(eigenvalues))
@@ -1062,7 +830,7 @@ def _select_candidate(scores: np.ndarray) -> tuple[int, float, float]:
     return best, margin, relative_margin
 
 
-def align_bulk(source: BulkMap, target: BulkMap) -> BulkAlignment:
+def align_bulk(source: _ChargedSphere, target: _ChargedSphere) -> BulkAlignment:
     """Resolve the four proper inertia signs with one fixed nearest score."""
 
     first = source.charge
@@ -1124,31 +892,6 @@ def align_bulk(source: BulkMap, target: BulkMap) -> BulkAlignment:
         candidate_margin=margin,
         relative_candidate_margin=relative_margin,
     )
-
-
-def _sphere_points_from_location(
-    mapping: BulkMap, location: CarrierLocation
-) -> np.ndarray:
-    tri = mapping.precenter_sphere_vertices[
-        mapping.proxy.faces[location.face_indices]
-    ]
-    points = np.einsum("ni,nij->nj", location.barycentric, tri)
-    points /= np.linalg.norm(points, axis=1)[:, None]
-    centered, _ = apply_mobius_sequence(points, mapping.centering.transform_centers)
-    return centered
-
-
-def _raw_sphere_points(mapping: BulkMap) -> np.ndarray:
-    return _sphere_points_from_location(
-        mapping, _primary_raw_vertex_locations(mapping.proxy)
-    )
-
-
-def _raw_corner_sphere_points(mapping: BulkMap) -> np.ndarray:
-    points = _sphere_points_from_location(
-        mapping, raw_corner_proxy_locations(mapping.proxy)
-    )
-    return points.reshape(len(mapping.proxy.sheeted_surface.raw_faces), 3, 3)
 
 
 def _stable_edge_normals(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray:
@@ -1269,47 +1012,6 @@ def _strict_proxy_location(
         tolerance=tolerance,
     )
     return located, barycentric
-
-
-def _require_physical_sheet_faces(
-    proxy: BulkProxy, sheet_face_indices: np.ndarray
-) -> None:
-    if np.any(
-        proxy.sheeted_surface.sheet_face_raw_area[
-            np.asarray(sheet_face_indices, dtype=np.int64)
-        ]
-        <= 0.0
-    ):
-        raise RuntimeError("bulk transfer landed in a zero-mass closure face")
-
-
-def _transfer_bulk_points(target_map: BulkMap, centered_queries: np.ndarray) -> BulkTransfer:
-    precenter_queries, _ = apply_mobius_sequence(
-        centered_queries,
-        target_map.centering.transform_centers,
-        inverse=True,
-    )
-    proxy_face_indices, proxy_barycentric = _strict_proxy_location(
-        target_map.precenter_sphere_vertices,
-        target_map.proxy.faces,
-        precenter_queries,
-    )
-    sheet_location = map_proxy_points_to_sheet(
-        target_map.proxy,
-        proxy_face_indices,
-        proxy_barycentric,
-    )
-    _require_physical_sheet_faces(target_map.proxy, sheet_location.face_indices)
-    surface = target_map.proxy.sheeted_surface
-    target_triangles = surface.vertices[surface.faces[sheet_location.face_indices]]
-    target_points = np.einsum(
-        "ni,nij->nj", sheet_location.barycentric, target_triangles
-    )
-    return BulkTransfer(
-        target_sheet_face_indices=sheet_location.face_indices,
-        target_sheet_barycentric=sheet_location.barycentric,
-        target_surface_points=target_points,
-    )
 
 
 def register_continuous_bulk(source: SheetedSurface, target: SheetedSurface):
