@@ -1,0 +1,636 @@
+{
+  "conclusion": {
+    "exact_root_cause": "the deterministic balanced retriangulation of at least one selected vertex link inserts an edge already present outside that vertex star; accepting it would create a nonmanifold edge",
+    "hierarchy_history_finding": "none of the three edges of the separating repaired-ancestry cycle (8445, 8087, 8442) exists in the pinned raw mesh; the obstruction was created by earlier hierarchy rounds",
+    "is_carrier_overlay_failure": false,
+    "is_handle_repair_failure": false,
+    "is_uniformization_failure": false,
+    "stage": "pre-overlay selected-batch topology admission"
+  },
+  "elapsed_seconds": 133.1901107920021,
+  "failure": {
+    "conflicts": [
+      {
+        "all_proposed_diagonals": [
+          [
+            1,
+            2657
+          ],
+          [
+            2576,
+            2657
+          ],
+          [
+            2576,
+            2686
+          ],
+          [
+            2576,
+            2715
+          ]
+        ],
+        "center": {
+          "coordinate": [
+            -0.516447,
+            -0.048335,
+            0.307168
+          ],
+          "current_vertex": 2687,
+          "distance_to_handle_seam": {
+            "edge_hops": 64,
+            "edge_length": 1.1887013889797908,
+            "euclidean": 1.0964013602773393,
+            "nearest_euclidean_repaired_vertex": 883,
+            "nearest_repaired_vertex": 15156,
+            "normalized_edge_length": 0.738892806689091,
+            "normalized_euclidean": 0.6815194176296477
+          },
+          "distance_to_official_landmark": {
+            "edge_hops": 4,
+            "edge_length": 0.04512918614327679,
+            "euclidean": 0.04019606515568409,
+            "nearest_euclidean_raw_landmark_vertex": 8606,
+            "nearest_raw_landmark_vertex": 8606,
+            "normalized_edge_length": 0.028052151130755622,
+            "normalized_euclidean": 0.024985739628210303
+          },
+          "distance_to_zero_mass_cap": {
+            "edge_hops": 65,
+            "edge_length": 1.1982853427778517,
+            "euclidean": 1.1008236764876018,
+            "nearest_euclidean_repaired_vertex": 15159,
+            "nearest_repaired_vertex": 15160,
+            "normalized_edge_length": 0.7448501603076525,
+            "normalized_euclidean": 0.6842683145914592
+          },
+          "kind": "ordinary-physical-vertex",
+          "raw_vertex_ancestry": 8445,
+          "repaired_vertex_ancestry": 8445
+        },
+        "link_current_vertices": [
+          2657,
+          2648,
+          1,
+          2576,
+          2725,
+          2715,
+          2686
+        ],
+        "link_repaired_vertex_ancestry": [
+          8345,
+          8323,
+          3,
+          8087,
+          8565,
+          8528,
+          8442
+        ],
+        "link_size": 7,
+        "pre_existing_diagonal": [
+          2576,
+          2686
+        ],
+        "pre_existing_diagonal_endpoints": [
+          {
+            "coordinate": [
+              -0.530161,
+              -0.026381,
+              0.29975
+            ],
+            "current_vertex": 2576,
+            "distance_to_handle_seam": {
+              "edge_hops": 63,
+              "edge_length": 1.1682573306724457,
+              "euclidean": 1.0841842414746674,
+              "nearest_euclidean_repaired_vertex": 883,
+              "nearest_repaired_vertex": 15156,
+              "normalized_edge_length": 0.7261848484391268,
+              "normalized_euclidean": 0.6739252974532527
+            },
+            "distance_to_official_landmark": {
+              "edge_hops": 4,
+              "edge_length": 0.049233880727515236,
+              "euclidean": 0.04762277516063086,
+              "nearest_euclidean_raw_landmark_vertex": 8606,
+              "nearest_raw_landmark_vertex": 8606,
+              "normalized_edge_length": 0.030603615552406958,
+              "normalized_euclidean": 0.029602157721850108
+            },
+            "distance_to_zero_mass_cap": {
+              "edge_hops": 64,
+              "edge_length": 1.1778412844705066,
+              "euclidean": 1.0887247229141441,
+              "nearest_euclidean_repaired_vertex": 15159,
+              "nearest_repaired_vertex": 15160,
+              "normalized_edge_length": 0.7321422020576882,
+              "normalized_euclidean": 0.6767476455262318
+            },
+            "kind": "ordinary-physical-vertex",
+            "raw_vertex_ancestry": 8087,
+            "repaired_vertex_ancestry": 8087
+          },
+          {
+            "coordinate": [
+              -0.537201,
+              -0.046832,
+              0.30029
+            ],
+            "current_vertex": 2686,
+            "distance_to_handle_seam": {
+              "edge_hops": 65,
+              "edge_length": 1.190101999751505,
+              "euclidean": 1.1037157649916032,
+              "nearest_euclidean_repaired_vertex": 883,
+              "nearest_repaired_vertex": 15156,
+              "normalized_edge_length": 0.7397634216591628,
+              "normalized_euclidean": 0.6860660271303071
+            },
+            "distance_to_official_landmark": {
+              "edge_hops": 3,
+              "edge_length": 0.032291169468463776,
+              "euclidean": 0.02858488168595419,
+              "nearest_euclidean_raw_landmark_vertex": 8606,
+              "nearest_raw_landmark_vertex": 8606,
+              "normalized_edge_length": 0.02007208291419934,
+              "normalized_euclidean": 0.017768266827666142
+            },
+            "distance_to_zero_mass_cap": {
+              "edge_hops": 66,
+              "edge_length": 1.199685953549566,
+              "euclidean": 1.1082942165504068,
+              "nearest_euclidean_repaired_vertex": 15159,
+              "nearest_repaired_vertex": 15160,
+              "normalized_edge_length": 0.7457207752777243,
+              "normalized_euclidean": 0.6889119773024339
+            },
+            "kind": "ordinary-physical-vertex",
+            "raw_vertex_ancestry": 8442,
+            "repaired_vertex_ancestry": 8442
+          }
+        ],
+        "pre_existing_diagonal_incident_current_faces": [
+          1071,
+          8138
+        ],
+        "pre_existing_diagonal_incident_face_repaired_ancestry": [
+          [
+            8087,
+            8248,
+            8442
+          ],
+          [
+            8087,
+            8442,
+            14922
+          ]
+        ],
+        "pre_existing_diagonal_incident_face_vertices": [
+          [
+            2576,
+            2625,
+            2686
+          ],
+          [
+            2576,
+            2686,
+            4715
+          ]
+        ],
+        "proposed_triangles": [
+          [
+            2657,
+            2576,
+            2686
+          ],
+          [
+            2657,
+            1,
+            2576
+          ],
+          [
+            2657,
+            2648,
+            1
+          ],
+          [
+            2576,
+            2715,
+            2686
+          ],
+          [
+            2576,
+            2725,
+            2715
+          ]
+        ],
+        "quantitative_classification": "small-appendage-or-local-detail-separated-by-a-three-cycle",
+        "removed_current_faces": [
+          3743,
+          6544,
+          6545,
+          8137,
+          1534,
+          3744,
+          3742
+        ],
+        "separating_three_cycle_current_vertices": [
+          2687,
+          2576,
+          2686
+        ],
+        "separating_three_cycle_repaired_ancestry": [
+          8445,
+          8087,
+          8442
+        ],
+        "separator_component_count": 2,
+        "separator_components": [
+          {
+            "component": 0,
+            "contains_handle_seam_vertex": true,
+            "contains_zero_mass_cap_center": false,
+            "face_count": 9597,
+            "face_fraction": 0.9984394506866417,
+            "face_ids_sha256": "5e0556a51f0c90d272904d229f756c4e5d9956d9c65dd0e883e0f2193cb56fc2",
+            "geometric_area": 2.589705951015808,
+            "geometric_area_fraction": 0.9992652202246787,
+            "official_landmarks_present": [
+              535,
+              1538,
+              1666,
+              3101,
+              4028,
+              4125,
+              5311,
+              7707,
+              14881,
+              14884,
+              14901
+            ],
+            "physical_ancestry_mass": 2.585388499339157,
+            "physical_ancestry_mass_fraction": 0.9989486158663765,
+            "sample_ancestry": {
+              "equal_weight_mass": 2.5862140086216874,
+              "original_physical_face_ids_first_32": [
+                2,
+                7,
+                8,
+                11,
+                15,
+                16,
+                27,
+                29,
+                30,
+                31,
+                42,
+                45,
+                49,
+                61,
+                64,
+                77,
+                80,
+                86,
+                88,
+                97,
+                104,
+                108,
+                109,
+                133,
+                135,
+                141,
+                143,
+                149,
+                153,
+                157,
+                162,
+                166
+              ],
+              "original_physical_face_ids_sha256": "54e493d8e46e29d93a031efd02338dca6d015e1d5cbf11690dff948b1641d26c",
+              "sample_count": 8186,
+              "sample_fraction": 0.999267578125,
+              "unique_original_physical_faces": 8150
+            }
+          },
+          {
+            "component": 1,
+            "contains_handle_seam_vertex": false,
+            "contains_zero_mass_cap_center": false,
+            "face_count": 15,
+            "face_fraction": 0.001560549313358302,
+            "face_ids_sha256": "a4fb78fbea1eac3f81f0d43d37e5f39822e2c63badf1c294f66bb23c7bc9068f",
+            "geometric_area": 0.0019042627706062271,
+            "geometric_area_fraction": 0.0007347797753212458,
+            "official_landmarks_present": [
+              8606
+            ],
+            "physical_ancestry_mass": 0.002721097366054436,
+            "physical_ancestry_mass_fraction": 0.0010513841336234463,
+            "sample_ancestry": {
+              "equal_weight_mass": 0.0018955880835243252,
+              "original_physical_face_ids_first_32": [
+                11639,
+                11795,
+                11937,
+                12015,
+                29278,
+                29296
+              ],
+              "original_physical_face_ids_sha256": "c1ac02dcc83a8e262576af2de7b80631160884bd807247ec623acde0c44b940d",
+              "sample_count": 6,
+              "sample_fraction": 0.000732421875,
+              "unique_original_physical_faces": 6
+            }
+          }
+        ],
+        "star": {
+          "diameter": 0.037516398507852544,
+          "face_count": 7,
+          "face_fraction": 0.0007282563462338743,
+          "geometric_area": 0.0010245454920199122,
+          "geometric_area_fraction": 0.000395331630725063,
+          "minimum_distance_to_handle_seam": 0.7227957123929546,
+          "minimum_distance_to_official_landmark": 0.02007208291419934,
+          "minimum_distance_to_zero_mass_cap": 0.728753066011516,
+          "normalized_diameter": 0.023320067804518122,
+          "physical_ancestry_mass": 0.0011989403240396674,
+          "physical_ancestry_mass_fraction": 0.00046324944104607325,
+          "sample_ancestry": {
+            "equal_weight_mass": 0.0009477940417621625,
+            "original_physical_face_ids_first_32": [
+              12199,
+              12312,
+              30291
+            ],
+            "original_physical_face_ids_sha256": "99eda34d417bf6e1c7da54fa5e280bac9c412476f621b22d18b910fbd81a1f0a",
+            "sample_count": 3,
+            "sample_fraction": 0.0003662109375,
+            "unique_original_physical_faces": 3
+          }
+        }
+      }
+    ],
+    "duplicate_proposed_diagonal_count": 0,
+    "duplicate_proposed_diagonals": [],
+    "error_message": "selected replacement contains a pre-existing diagonal",
+    "error_type": "ValueError",
+    "input_faces": 9612,
+    "input_vertices": 4808,
+    "pre_existing_diagonal_conflict_count": 1,
+    "round": 10,
+    "round_seconds": 0.6316505409995443,
+    "selected_center_count": 523,
+    "selected_center_ids_sha256": "9c2f5155b608c608b9a362c3a65ebb08ea6de5aef194ab7be143bd346f45f092"
+  },
+  "input": {
+    "asset_sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+    "cut_boundary_length_fraction": 0.05626829267730822,
+    "duplicated_handle_cycle_repaired_vertices": [
+      15154,
+      15155,
+      15156,
+      15157,
+      15158
+    ],
+    "mesh_id": "shrec07-5",
+    "normalization_sqrt_raw_area": 1.6087602670084848,
+    "official_landmark_raw_vertices": [
+      14716,
+      15137,
+      14775,
+      14665,
+      11485,
+      11497,
+      11504,
+      11500,
+      6066,
+      5886,
+      15002,
+      9342,
+      8606,
+      3983,
+      4028,
+      4059,
+      4125,
+      1666,
+      1538,
+      14901,
+      14817,
+      3129,
+      3101,
+      6080,
+      5311,
+      1419,
+      1175,
+      535,
+      531,
+      833,
+      1051,
+      14881,
+      14884,
+      11,
+      7740,
+      7707
+    ],
+    "raw_area": 2.5881095967052117,
+    "raw_faces": 30308,
+    "raw_vertices": 15154,
+    "repair_seconds": 2.549186541000381,
+    "repaired_faces": 30318,
+    "repaired_vertices": 15161,
+    "selected_handle_cycle_raw_vertices": [
+      837,
+      865,
+      883,
+      884,
+      14890
+    ],
+    "zero_mass_cap_center_repaired_vertices": [
+      15159,
+      15160
+    ]
+  },
+  "post_run_static_asset_audit": {
+    "method": "direct edge-membership lookup in the already hash-verified pinned raw OFF asset; no reducer execution",
+    "separating_cycle_repaired_ancestry": [
+      8445,
+      8087,
+      8442
+    ],
+    "raw_edge_membership": [
+      {
+        "edge": [8445, 8087],
+        "present": false
+      },
+      {
+        "edge": [8445, 8442],
+        "present": false
+      },
+      {
+        "edge": [8087, 8442],
+        "present": false
+      }
+    ]
+  },
+  "purpose": "one-shot diagnosis of SHREC07-5 hierarchy star admission",
+  "rounds": [
+    {
+      "carrier_cells": 36900,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 30318,
+      "input_vertices": 15161,
+      "output_faces": 26984,
+      "output_vertices": 13494,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 7747,
+      "round": 0,
+      "seconds": 20.829976708002505,
+      "selected_center_count": 1667,
+      "selected_center_ids_sha256": "fd82b52f65176433a0aeaef4ca2c6f4f2fc301424f5f055275264db4558f2df7"
+    },
+    {
+      "carrier_cells": 33246,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 26984,
+      "input_vertices": 13494,
+      "output_faces": 24042,
+      "output_vertices": 12023,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 7344,
+      "round": 1,
+      "seconds": 18.622578624999733,
+      "selected_center_count": 1471,
+      "selected_center_ids_sha256": "f232436c02627a08df0542476fa5d4f1b3413e885c8047d1185ef391d863d430"
+    },
+    {
+      "carrier_cells": 29648,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 24042,
+      "input_vertices": 12023,
+      "output_faces": 21452,
+      "output_vertices": 10728,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 6926,
+      "round": 2,
+      "seconds": 16.698564875001466,
+      "selected_center_count": 1295,
+      "selected_center_ids_sha256": "a748d7b9908ff84b58f03a2924b54080a5787e63f004bd989c1dca35ad3281a2"
+    },
+    {
+      "carrier_cells": 26282,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 21452,
+      "input_vertices": 10728,
+      "output_faces": 19126,
+      "output_vertices": 9565,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 6571,
+      "round": 3,
+      "seconds": 15.254338500002632,
+      "selected_center_count": 1163,
+      "selected_center_ids_sha256": "a8d179ca0aced6e4059535d816051bd78a50cf5ffefdcee583c7448296ded937"
+    },
+    {
+      "carrier_cells": 23488,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 19126,
+      "input_vertices": 9565,
+      "output_faces": 17052,
+      "output_vertices": 8528,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 6241,
+      "round": 4,
+      "seconds": 12.016383750000386,
+      "selected_center_count": 1037,
+      "selected_center_ids_sha256": "91ad529c345ca24bfe3514ef577f2eceea8b0d397d3531e3d5cf2cb1b5d6aa21"
+    },
+    {
+      "carrier_cells": 20848,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 17052,
+      "input_vertices": 8528,
+      "output_faces": 15202,
+      "output_vertices": 7603,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 5924,
+      "round": 5,
+      "seconds": 10.635096082998643,
+      "selected_center_count": 925,
+      "selected_center_ids_sha256": "265a6965b8642cc0e1278e4f3aeb210324821a834a676458e7c4e19a5636055b"
+    },
+    {
+      "carrier_cells": 18622,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 15202,
+      "input_vertices": 7603,
+      "output_faces": 13548,
+      "output_vertices": 6776,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 5641,
+      "round": 6,
+      "seconds": 10.106523165999533,
+      "selected_center_count": 827,
+      "selected_center_ids_sha256": "13dcca0ed7ead8210a1c9444af8dad71627f4422075b2b9e75389bbbb10d0727"
+    },
+    {
+      "carrier_cells": 16606,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 13548,
+      "input_vertices": 6776,
+      "output_faces": 12090,
+      "output_vertices": 6047,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 5376,
+      "round": 7,
+      "seconds": 8.917253249997884,
+      "selected_center_count": 729,
+      "selected_center_ids_sha256": "9014ce1f85378507acce925346fa645079c484d5d7797237698c31bb6720458d"
+    },
+    {
+      "carrier_cells": 14798,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 12090,
+      "input_vertices": 6047,
+      "output_faces": 10778,
+      "output_vertices": 5391,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 5111,
+      "round": 8,
+      "seconds": 7.922512791999907,
+      "selected_center_count": 656,
+      "selected_center_ids_sha256": "aa445f8a0f706a93bc76eaeed33d340d6eb9a285f252ce56d9098a93eb3f9bcd"
+    },
+    {
+      "carrier_cells": 13164,
+      "carrier_validation": "completed inside _assemble_proxy",
+      "input_faces": 10778,
+      "input_vertices": 5391,
+      "output_faces": 9612,
+      "output_vertices": 4808,
+      "physical_ancestry_mass": 2.5881095967052117,
+      "quadrature_unique_output_faces": 4826,
+      "round": 9,
+      "seconds": 6.981334374999278,
+      "selected_center_count": 583,
+      "selected_center_ids_sha256": "ef7af133383087ad0e5f25dec4d78d2264dd87b141105ef327343492db0af45a"
+    }
+  ],
+  "run_contract": {
+    "alternative_selection_policy": "none",
+    "dataset_root": "/private/tmp/reya-surface-correspondence/CorrsBenchmark",
+    "diagnostic_execution_count": 1,
+    "endpoint": "shrec07-5",
+    "face_budget": 8192,
+    "fallback_policy": "none",
+    "git_sha": "57e2ff16ef8818dddc63be527abf08d0910af663",
+    "output": "/private/tmp/reya-shrec-admission-diagnostic.json",
+    "quadrature_policy": "the branch's exact fixed-size seed and carrier propagation",
+    "retry_policy": "none",
+    "runner_sha256": "7b70a0c8001ba49e2e022993d375ee4dd49ff19d2d19d5b5208ee323aae28287",
+    "selection_policy": "the branch's exact _oriented_links -> _vertex_signatures -> _proposals -> _independent_set construction",
+    "source_root": "/private/tmp/reya-bulk",
+    "source_tree_sha256": "f0459659c2a53068de03ef6792d05b24853e12e2ac65bbc3a7741df966dce775",
+    "transition_policy": "the branch's exact _validate_selected -> _assemble_proxy construction"
+  },
+  "schema_version": 1,
+  "status": "diagnosed-rejection"
+}
