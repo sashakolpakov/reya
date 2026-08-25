@@ -1,5 +1,7 @@
 #include "reya/rivin.hpp"
 
+#include <Eigen/LU>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -717,6 +719,94 @@ int main() {
         }
         return false;
     };
+    const auto forward_failure=[&](
+            const reya::rivin::FactorizedMap& map,
+            reya::rivin::SurfaceLocation location) {
+        try {
+            const std::array<reya::rivin::SurfaceLocation,1> query{{location}};
+            (void)reya::rivin::evaluate_batch(map,query);
+        } catch (const std::exception& error) {
+            return std::string(error.what());
+        }
+        return std::string{};
+    };
+    const auto owner_face_map=[&](
+            const std::array<reya::rivin::Vec3,3>& ray) {
+        auto map=identity_map;
+        map.final_intrinsic_mesh.vertices.assign(ray.begin(),ray.end());
+        for (int corner=0;corner<3;++corner) {
+            map.common_refinement[0].target_shadow_high[corner]={
+                ray[corner].x,ray[corner].y,ray[corner].z,1.0};
+            map.common_refinement[0].target_shadow_correction[corner]={};
+            map.common_refinement[0].target_shadow_residual[corner]={};
+        }
+        map.universal_carrier=make_unit_owner_carrier(map,0,17);
+        return map;
+    };
+
+    // The old component-box determinant loses the smallest subnormal even
+    // though the serialized Atlas determinant is exactly nonzero.  Owner
+    // preparation must advance to the later pointwise ray gate instead of
+    // inventing a singular face from independently rounded components.
+    const double micro_xy=std::ldexp(1.0,-500);
+    const double micro_z=std::ldexp(1.0,-74);
+    const double old_minor_lower=std::nextafter(
+        micro_xy*micro_z,-std::numeric_limits<double>::infinity());
+    const double old_determinant_lower=std::nextafter(
+        micro_xy*old_minor_lower,
+        -std::numeric_limits<double>::infinity());
+    require(old_determinant_lower==0.0 &&
+                micro_xy*micro_xy*micro_z==
+                    std::numeric_limits<double>::denorm_min(),
+            "micro owner fixture did not straddle zero in the old component box");
+    const auto micro_owner=owner_face_map({{
+        {micro_xy,0,0},{0,micro_xy,0},{0,0,micro_z}}});
+    const std::string micro_failure=forward_failure(
+        micro_owner,{0,{0.0,0.0,1.0}});
+    require(micro_failure.find(
+                "common-refinement target ray interval contains the origin")!=
+                std::string::npos,
+            "exact micro owner did not pass owner-face preparation");
+
+    // This matrix has a healthy exact determinant and target margin, while
+    // Eigen's binary64 inverse leaves a residual above the public 1e-10 gate.
+    // The exact adjugate cap must cover an interior forward/inverse roundtrip
+    // without consulting that obsolete inverse.
+    const std::array<reya::rivin::Vec3,3> ill_owner_ray{{
+        {70.353474379845807,0,0},
+        {-0.0017991843554644527,0.97083728350748189,0},
+        {-44543.283054702762,10.680219962792055,
+         0.11936503600408378}}};
+    Eigen::Matrix3d old_owner_matrix;
+    for (int column=0;column<3;++column) {
+        old_owner_matrix(0,column)=ill_owner_ray[column].x;
+        old_owner_matrix(1,column)=ill_owner_ray[column].y;
+        old_owner_matrix(2,column)=ill_owner_ray[column].z;
+    }
+    require((old_owner_matrix*old_owner_matrix.inverse()-
+                Eigen::Matrix3d::Identity()).cwiseAbs().maxCoeff()>1e-10,
+            "ill-conditioned owner fixture did not fail the old inverse gate");
+    const auto ill_owner=owner_face_map(ill_owner_ray);
+    const std::array<reya::rivin::SurfaceLocation,1> ill_location{{
+        {0,{1.0/3.0,1.0/3.0,1.0/3.0}}}};
+    const auto ill_forward=reya::rivin::evaluate_batch(
+        ill_owner,ill_location);
+    require(ill_forward.certificate.certified,
+            "exact owner cap rejected an ill-conditioned nonsingular face");
+    const std::array<reya::rivin::Vec3,1> ill_direction{{
+        ill_forward.evaluations[0].precenter_sphere}};
+    const auto ill_inverse=reya::rivin::inverse_precenter_batch(
+        ill_owner,ill_direction);
+    require(ill_inverse.certificate.certified &&
+                ill_inverse.evaluations.size()==1,
+            "exact owner cap BVH lost an ill-conditioned interior direction");
+
+    const auto zero_owner=owner_face_map({{
+        {1,0,0},{0,1,0},{1,1,0}}});
+    require(forward_failure(zero_owner,identity_location[0]).find(
+                "universal owner face exact determinant is zero")!=
+                std::string::npos,
+            "exactly singular owner face escaped its zero determinant gate");
 
     // A shared dyadic gauge changes neither q nor log J.  The error receipt
     // must therefore be relative to the whole cell, never to an absolute 1.

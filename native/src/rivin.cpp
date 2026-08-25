@@ -11446,21 +11446,6 @@ Interval interval_divide_positive(Interval numerator,Interval denominator) {
          upward(1.0/denominator.lower)});
 }
 
-Interval interval_determinant(
-    const std::array<std::array<Interval,3>,3>& matrix) {
-    const Interval positive=interval_add(
-        interval_multiply(matrix[0][0],interval_subtract(
-            interval_multiply(matrix[1][1],matrix[2][2]),
-            interval_multiply(matrix[1][2],matrix[2][1]))),
-        interval_multiply(matrix[0][2],interval_subtract(
-            interval_multiply(matrix[1][0],matrix[2][1]),
-            interval_multiply(matrix[1][1],matrix[2][0]))));
-    return interval_subtract(positive,
-        interval_multiply(matrix[0][1],interval_subtract(
-            interval_multiply(matrix[1][0],matrix[2][2]),
-            interval_multiply(matrix[1][2],matrix[2][0]))));
-}
-
 double vector_component(Vec4 value,int coordinate) {
     if (coordinate==0) return value.x;
     if (coordinate==1) return value.y;
@@ -11748,10 +11733,6 @@ struct PreparedOwnerFace {
     std::array<AtlasVec3,3> exact_ray{};
     std::array<AtlasVec3,3> exact_adjugate_row{};
     AtlasScalar exact_determinant=0;
-    Eigen::Matrix3d ray=Eigen::Matrix3d::Zero();
-    Eigen::Matrix3d radius=Eigen::Matrix3d::Zero();
-    Eigen::Matrix3d inverse=Eigen::Matrix3d::Zero();
-    double inverse_residual=0.0;
     Eigen::Vector3d box_lower=Eigen::Vector3d::Zero();
     Eigen::Vector3d box_upper=Eigen::Vector3d::Zero();
 };
@@ -11765,7 +11746,6 @@ std::vector<PreparedOwnerFace> prepare_owner_faces(
         PreparedOwnerFace& face=output[face_index];
         face.index=face_index;
         face.vertices=map.final_intrinsic_mesh.faces[face_index];
-        double maximum_direction_error=0.0;
         for (int column=0;column<3;++column) {
             const int vertex=face.vertices[column];
             if (vertex<0 ||
@@ -11774,18 +11754,9 @@ std::vector<PreparedOwnerFace> prepare_owner_faces(
                     "final owner face has an invalid vertex index");
             face.exact_ray[column]=
                 carrier.owner_rays[vertex].exact;
-            face.ray.col(column)=eigen_vec3(
-                carrier.owner_rays[vertex].value);
-            face.radius.col(column)=eigen_vec3(
-                carrier.owner_rays[vertex].radius);
-            const double ray_norm=face.ray.col(column).norm();
-            const double ray_error=face.radius.col(column).norm();
-            if (!(ray_norm-ray_error>0.0) ||
-                !std::isfinite(ray_norm+ray_error))
+            if (!(atlas_norm(face.exact_ray[column])>0))
                 throw std::runtime_error(
-                    "universal owner ray interval contains the origin");
-            maximum_direction_error=std::max(
-                maximum_direction_error,2.0*ray_error/(ray_norm-ray_error));
+                    "universal owner ray is exactly zero");
         }
         face.exact_adjugate_row={
             atlas_cross(face.exact_ray[1],face.exact_ray[2]),
@@ -11796,68 +11767,67 @@ std::vector<PreparedOwnerFace> prepare_owner_faces(
         if (face.exact_determinant==0)
             throw std::runtime_error(
                 "universal owner face exact determinant is zero");
-        const double determinant=face.ray.determinant();
-        std::array<std::array<Interval,3>,3> interval{};
-        for (int row=0;row<3;++row)
-            for (int column=0;column<3;++column)
-                interval[row][column]=centered_interval(
-                    face.ray(row,column),face.radius(row,column));
-        const Interval det_interval=interval_determinant(interval);
-        if (!((det_interval.lower>0.0 && determinant>0.0) ||
-              (det_interval.upper<0.0 && determinant<0.0)))
-            throw std::runtime_error(
-                "universal owner face determinant interval contains zero");
-        face.inverse=face.ray.inverse();
-        if (!face.inverse.allFinite() ||
-            (face.ray*face.inverse-Eigen::Matrix3d::Identity())
-                    .cwiseAbs().maxCoeff()>public_roundtrip_gate)
-            throw std::runtime_error(
-                "universal owner face inverse failed its residual gate");
-        face.inverse_residual=infinity_norm(
-            face.inverse.cwiseAbs()*face.radius);
-        if (!std::isfinite(face.inverse_residual) ||
-            !(face.inverse_residual<1.0))
-            throw std::runtime_error(
-                "universal owner face interval has rho at least one");
 
         // The dual positive-cone normal, rather than the vertex average, is
         // guaranteed to place every ray of any nonsingular owner cone in one
-        // open hemisphere (R^T n = 1).
-        const Eigen::Vector3d cap_normal=
-            face.inverse.transpose()*Eigen::Vector3d::Ones();
-        const double cap_normal_norm=cap_normal.norm();
-        if (!(cap_normal_norm>0.0))
+        // open hemisphere.  Multiplication by sign(det R) avoids an inverse:
+        // each exact support is |det R|.
+        const AtlasScalar orientation=
+            face.exact_determinant>0 ? AtlasScalar(1) : AtlasScalar(-1);
+        const AtlasVec3 cap_normal=orientation*(
+            face.exact_adjugate_row[0]+face.exact_adjugate_row[1]+
+            face.exact_adjugate_row[2]);
+        const AtlasScalar cap_normal_norm=atlas_norm(cap_normal);
+        if (!(cap_normal_norm>0))
             throw std::runtime_error(
-                "universal owner face lacks a spherical cap center");
-        const Eigen::Vector3d cap_center=cap_normal/cap_normal_norm;
-        double cap_radius=0.0;
+                "universal owner face lacks an exact spherical cap center");
+        AtlasScalar cap_cosine=1;
         for (int column=0;column<3;++column) {
-            const Eigen::Vector3d vertex=
-                face.ray.col(column).normalized();
-            cap_radius=std::max(cap_radius,std::acos(std::clamp(
-                cap_center.dot(vertex),-1.0,1.0)));
+            const AtlasScalar dual_support=atlas_dot(
+                cap_normal,face.exact_ray[column]);
+            if (!(dual_support>0))
+                throw std::runtime_error(
+                    "universal owner face lacks exact positive dual support");
+            const AtlasScalar ray_norm=
+                atlas_norm(face.exact_ray[column]);
+            const AtlasScalar normalized_support=dual_support/
+                (cap_normal_norm*ray_norm);
+            if (!(normalized_support>0))
+                throw std::runtime_error(
+                    "universal owner face leaves its exact dual hemisphere");
+            cap_cosine=std::min(cap_cosine,normalized_support);
         }
-        cap_radius+=maximum_direction_error+
-            128.0*evaluation_epsilon;
-        if (!(cap_radius<pi/2.0-128.0*evaluation_epsilon))
+        cap_cosine=std::min(cap_cosine,AtlasScalar(1));
+        if (!(cap_cosine>0))
             throw std::runtime_error(
                 "universal owner face lacks a convex hemispherical cap");
-        const double cosine=std::cos(cap_radius);
-        const double sine=std::sin(cap_radius);
+        const AtlasScalar cap_sine=sqrt(std::max(
+            AtlasScalar(0),AtlasScalar(1)-cap_cosine*cap_cosine));
+        const std::array<AtlasScalar,3> cap_coordinate{
+            cap_normal.x/cap_normal_norm,
+            cap_normal.y/cap_normal_norm,
+            cap_normal.z/cap_normal_norm};
         for (int axis=0;axis<3;++axis) {
-            const double axial=cap_center[axis];
-            const double transverse=std::sqrt(std::max(
-                0.0,1.0-axial*axial));
-            face.box_upper[axis]=axial>=cosine ? 1.0 :
-                upward(axial*cosine+transverse*sine);
-            face.box_lower[axis]=-axial>=cosine ? -1.0 :
-                downward(axial*cosine-transverse*sine);
+            const AtlasScalar axial=cap_coordinate[axis];
+            const AtlasScalar transverse=sqrt(std::max(
+                AtlasScalar(0),AtlasScalar(1)-axial*axial));
+            const AtlasScalar exact_upper=axial>=cap_cosine ?
+                AtlasScalar(1) :
+                axial*cap_cosine+transverse*cap_sine;
+            const AtlasScalar exact_lower=-axial>=cap_cosine ?
+                AtlasScalar(-1) :
+                axial*cap_cosine-transverse*cap_sine;
             face.box_upper[axis]=std::min(
-                1.0,face.box_upper[axis]+maximum_direction_error+
-                    128.0*evaluation_epsilon);
+                1.0,atlas_cast_interval(exact_upper).upper);
             face.box_lower[axis]=std::max(
-                -1.0,face.box_lower[axis]-maximum_direction_error-
-                    128.0*evaluation_epsilon);
+                -1.0,atlas_cast_interval(exact_lower).lower);
+            // normalize_unit_query returns a binary64 ray whose Euclidean
+            // norm can differ from one by the fixed public unit-query gate.
+            // Expand the pruning-only box by that same radial envelope.
+            face.box_upper[axis]=upward(
+                face.box_upper[axis]+unit_query_tolerance);
+            face.box_lower[axis]=downward(
+                face.box_lower[axis]-unit_query_tolerance);
         }
     }
     return output;
@@ -11995,7 +11965,13 @@ Vec3 normalize_unit_query(Vec3 input) {
         std::abs(radius-1.0)>unit_query_tolerance)
         throw std::invalid_argument(
             "inverse precenter query is not a unit direction");
-    return (1.0/radius)*input;
+    const Vec3 output=(1.0/radius)*input;
+    const double output_radius=norm(output);
+    if (!std::isfinite(output_radius) ||
+        std::abs(output_radius-1.0)>unit_query_tolerance)
+        throw std::runtime_error(
+            "normalized inverse query lacks its radial envelope");
+    return output;
 }
 
 void validate_precenter_map(const FactorizedMap& map) {
@@ -12191,7 +12167,7 @@ PreparedEvaluationCell prepare_evaluation_cell(
             "common-refinement target determinant interval contains zero");
     }
     if (owner_face.index!=cell.final_face ||
-        (owner_face.ray.determinant()>0.0)!=
+        (owner_face.exact_determinant>0)!=
             (cell.target_determinant_value>0.0))
         throw std::runtime_error(
             "common-refinement target orientation disagrees with its final face");
