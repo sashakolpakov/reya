@@ -7,7 +7,7 @@ import pytest
 
 import reya
 import reya.bulk_hierarchy as hierarchy
-from reya import cap_boundary_loops, normalize_vertex_links
+from reya import cap_boundary_loops
 from reya._validation import triangle_areas
 from reya.bulk import (
     BULK_CHARGE_SIZE,
@@ -24,7 +24,7 @@ from reya.bulk_hierarchy import (
     validate_bulk_hierarchy,
 )
 
-from ._meshes import asymmetric_surface, octasphere, rotation
+from ._meshes import asymmetric_surface, rotation
 
 
 def _surface(level: int = 2):
@@ -83,7 +83,7 @@ def test_physical_quadrature_is_equal_mass_strict_and_keeps_caps_separate() -> N
         assert not hasattr(reya, old_name)
 
 
-def test_two_round_hierarchy_is_ordered_cached_and_round_trips(
+def test_certified_intrinsic_map_composes_with_forced_multiround_hierarchy(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(hierarchy, "_HIERARCHY_FACE_BUDGET", 112)
@@ -196,62 +196,38 @@ def test_two_round_hierarchy_is_ordered_cached_and_round_trips(
             boundary, receipt.transitions[0], receipt._forward_traversals[0]
         )
 
-    solve_rhs_shapes: list[tuple[int, ...]] = []
-    original_solve = hierarchy.spsolve
-
-    def counted_solve(operator, rhs):
-        solve_rhs_shapes.append(rhs.shape)
-        return original_solve(operator, rhs)
-
-    monkeypatch.setattr(hierarchy, "spsolve", counted_solve)
     mapping = uniformize_bulk_hierarchy(receipt)
-    assert len(solve_rhs_shapes) == mapping.flow.iterations
-    assert solve_rhs_shapes == [
-        (len(receipt.final_mesh.vertices), 3)
-    ] * len(solve_rhs_shapes)
+    intrinsic = mapping.uniformization
+    assert intrinsic.algorithm == "certified-rivin-factorized-map-v8"
     assert (
-        mapping.flow.algorithm
-        == "anchor-free-symmetric-prewhitened-mean-value-flow-v2"
+        intrinsic.pole_rule
+        == "unique-maximum-vertex-lumped-physical-quadrature-v1"
     )
-    assert (
-        mapping.flow.stopping_metric
-        == "weighted-proper-SO(3)-Procrustes-shape-residual"
+    assert intrinsic.map_format_version == 8
+    assert intrinsic.normalized_lumped_mass_gap > 0.0
+    assert intrinsic.native_common_refinement_triangles >= len(
+        receipt.final_mesh.faces
     )
-    assert (
-        mapping.flow.covariance_measure
-        == "per-step-frozen-pretransform-lumped-geometric-area"
-    )
-    assert (
-        mapping.flow.proper_so3_shape_residual
-        <= mapping.flow.proper_so3_shape_tolerance
-    )
-    assert (
-        mapping.flow.maximum_relative_linear_residual
-        <= mapping.flow.linear_residual_tolerance
-    )
-    assert (
-        mapping.flow.minimum_prewhitening_relative_covariance_eigenvalue
-        > mapping.flow.prewhitening_covariance_eigenvalue_tolerance
-    )
-    assert mapping.minimum_spherical_face_area > 0.0
-    assert (
-        mapping.minimum_spherical_face_orientation_margin
-        > mapping.spherical_face_orientation_margin_tolerance
-    )
-    assert (
-        mapping.minimum_spherical_triangle_quality
-        > mapping.spherical_triangle_quality_tolerance
-    )
-    assert mapping.sphere_area_relative_error <= mapping.sphere_area_relative_tolerance
-    assert mapping.minimum_sample_ray_norm > mapping.sample_ray_norm_tolerance
-    assert mapping.minimum_sample_jacobian > 0.0
-    assert mapping.maximum_sample_jacobian >= mapping.minimum_sample_jacobian
-    assert (
-        mapping.minimum_scale_free_sample_jacobian
-        > mapping.scale_free_sample_jacobian_tolerance
-    )
-    assert mapping.sphere_area == pytest.approx(4.0 * np.pi, rel=2e-3)
-    assert not hasattr(mapping, "anchor_vertex")
+    assert intrinsic.native_projective_scale_certified
+    assert intrinsic.native_projective_radialization_certified
+    assert intrinsic.native_common_refinement_available
+    assert intrinsic.native_common_refinement_target_carrier_certified
+    assert intrinsic.native_universal_projective_carrier_certified
+    assert intrinsic.native_universal_carrier_blob_certified
+    assert intrinsic.native_universal_carrier_blob_encoding_version == 3
+    assert intrinsic.native_universal_carrier_blob_precision_bits == 512
+    assert intrinsic.native_universal_carrier_blob_value_count > 0
+    assert intrinsic.native_universal_carrier_blob_byte_count > 0
+    assert len(intrinsic.native_universal_carrier_blob_hash) == 16
+    assert intrinsic.native_maximum_universal_carrier_blob_remainder == 0.0
+    assert intrinsic.native_maximum_universal_carrier_blob_roundtrip_error == 0.0
+    assert intrinsic.native_wide_common_refinement_roundtrip_certified
+    assert intrinsic.native_intrinsic_map_injective
+    assert intrinsic.native_spherical_coordinates_usable
+    assert intrinsic.forward_evaluation.certified
+    assert intrinsic.minimum_log_area_jacobian <= intrinsic.maximum_log_area_jacobian
+    assert not hasattr(mapping, "flow")
+    assert not hasattr(hierarchy, "_terminal_mean_value_sphere")
     assert np.array_equal(
         mapping.charge.weights, receipt.quadrature.weights
     )
@@ -264,171 +240,53 @@ def test_two_round_hierarchy_is_ordered_cached_and_round_trips(
         receipt.quadrature.original_sheet_barycentric,
     )
     assert np.all(np.isfinite(mapping.charge.features))
-
-
-def test_terminal_mean_value_flow_handles_both_failed_proxies_covariantly(
-    monkeypatch,
-) -> None:
-    vertices, faces = asymmetric_surface(2)
-    monkeypatch.setattr(hierarchy, "_HIERARCHY_FACE_BUDGET", 112)
-    reduced = build_bulk_hierarchy(
-        sheeted_surface_from_repair(vertices, faces, vertices, faces)
-    ).final_mesh
-
-    pinched_vertices, pinched_faces = octasphere(2)
-    neighbors = [set() for _ in pinched_vertices]
-    for face in pinched_faces:
-        for vertex in face:
-            neighbors[int(vertex)].update(
-                int(other) for other in face if other != vertex
-            )
-    keep, remove = next(
-        (first, second)
-        for first in range(len(pinched_vertices))
-        for second in range(first + 1, len(pinched_vertices))
-        if second not in neighbors[first]
-        and neighbors[first].isdisjoint(neighbors[second])
+    selected = np.arange(0, BULK_CHARGE_SIZE, 257)
+    final_expected = CarrierLocation(
+        receipt.quadrature.face_indices[selected],
+        receipt.quadrature.barycentric[selected],
+        np.full(len(selected), -1, dtype=np.int64),
     )
-    pinched_faces = pinched_faces.copy()
-    pinched_faces[pinched_faces == remove] = keep
-    pinched_faces[pinched_faces > remove] -= 1
-    pinched_vertices = np.delete(pinched_vertices, remove, axis=0)
-    deformation = np.random.default_rng(419).uniform(
-        0.82, 1.21, size=len(pinched_vertices)
+    precenter, log_jacobian, forward = mapping._native_map.forward(
+        np.ascontiguousarray(final_expected.face_indices),
+        np.ascontiguousarray(final_expected.barycentric),
     )
-    pinched_vertices *= deformation[:, None] * np.array([1.3, 0.8, 1.1])
-    repair = normalize_vertex_links(pinched_vertices, pinched_faces)
-    coincident = ProxyMesh(repair.vertices, repair.faces)
-
-    transform = rotation()
-    scale = 1e-6
-    translation = np.array([2.1e-6, -0.7e-6, 1.3e-6])
-    rng = np.random.default_rng(517)
-    for mesh in (reduced, coincident):
-        vertex_permutation = rng.permutation(len(mesh.vertices))
-        inverse = np.argsort(vertex_permutation)
-        transformed_vertices = scale * (mesh.vertices @ transform.T) + translation
-        target_vertices = transformed_vertices[vertex_permutation]
-        target_faces = inverse[mesh.faces]
-        shifts = rng.integers(0, 3, size=len(target_faces))
-        target_faces = np.asarray(
-            [
-                np.roll(face, int(shift))
-                for face, shift in zip(target_faces, shifts, strict=True)
-            ]
-        )
-        target_faces = target_faces[rng.permutation(len(target_faces))]
-
-        source_sphere, source_flow = hierarchy._terminal_mean_value_sphere(mesh)
-        target_sphere, target_flow = hierarchy._terminal_mean_value_sphere(
-            ProxyMesh(target_vertices, target_faces)
-        )
-        source_signed = hierarchy._signed_spherical_areas(
-            source_sphere, mesh.faces
-        )
-        target_signed = hierarchy._signed_spherical_areas(
-            target_sphere, target_faces
-        )
-        if np.median(source_signed) < 0.0:
-            source_sphere, source_signed = -source_sphere, -source_signed
-        if np.median(target_signed) < 0.0:
-            target_sphere, target_signed = -target_sphere, -target_signed
-
-        assert source_flow.iterations == target_flow.iterations
-        assert source_flow.iterations <= source_flow.maximum_iterations
-        assert (
-            source_flow.proper_so3_shape_residual
-            <= source_flow.proper_so3_shape_tolerance
-        )
-        assert (
-            source_flow.minimum_prewhitening_relative_covariance_eigenvalue
-            > source_flow.prewhitening_covariance_eigenvalue_tolerance
-        )
-        assert np.all(source_signed > 0.0)
-        assert np.all(target_signed > 0.0)
-        assert source_signed.sum() == pytest.approx(4.0 * np.pi, rel=2e-12)
-        assert target_signed.sum() == pytest.approx(4.0 * np.pi, rel=2e-12)
-        assert np.allclose(
-            target_sphere[inverse],
-            source_sphere @ transform.T,
-            rtol=2e-8,
-            atol=2e-10,
-        )
-
-
-def test_terminal_mean_value_flow_rejects_an_uncertified_linear_solve(monkeypatch) -> None:
-    vertices, faces = octasphere(0)
-    original_solve = hierarchy.spsolve
-
-    def perturbed_solve(operator, rhs):
-        result = np.asarray(original_solve(operator, rhs)).copy()
-        result[0, 0] += 1e-5
-        return result
-
-    monkeypatch.setattr(hierarchy, "spsolve", perturbed_solve)
-    with pytest.raises(RuntimeError, match="linear certificate failed"):
-        hierarchy._terminal_mean_value_sphere(ProxyMesh(vertices, faces))
-
-
-def test_flow_shape_residual_quotients_proper_rotations_only() -> None:
-    vertices, _ = asymmetric_surface(1)
-    weights = np.linspace(0.4, 1.7, len(vertices))
-    proper = rotation()
-
-    assert hierarchy._proper_so3_shape_residual(
-        vertices, vertices @ proper.T, weights
-    ) == pytest.approx(0.0, abs=2e-15)
-    reflected = vertices.copy()
-    reflected[:, 0] *= -1.0
-    assert hierarchy._proper_so3_shape_residual(
-        vertices, reflected, weights
-    ) > 0.1
-
-
-def test_spherical_conditioning_margins_reject_adversarial_faces_and_samples() -> None:
-    orientation = np.asarray(
-        [[1.0, 0.0, 1e-13], [-1.0, 0.0, 1e-13], [0.0, 1.0, 1e-13]]
+    inverse_faces, inverse_barycentric, inverse = mapping._native_map.inverse(
+        np.ascontiguousarray(precenter)
     )
-    orientation /= np.linalg.norm(orientation, axis=1)[:, None]
-    with pytest.raises(RuntimeError, match="face-orientation margin"):
-        hierarchy._spherical_face_conditioning(
-            orientation, np.array([[0, 1, 2]], dtype=np.int64)
-        )
-
-    radius = 0.5
-    plane = np.sqrt(1.0 - radius**2)
-    angles = np.array([0.0, 1.0, 1.0 + 1e-12])
-    thin = np.column_stack(
-        (
-            np.full(3, plane),
-            radius * np.cos(angles),
-            radius * np.sin(angles),
-        )
+    final_observed = CarrierLocation(
+        inverse_faces,
+        inverse_barycentric,
+        np.full(len(selected), -1, dtype=np.int64),
     )
-    with pytest.raises(RuntimeError, match="triangle-quality"):
-        hierarchy._spherical_face_conditioning(
-            thin, np.array([[0, 1, 2]], dtype=np.int64)
-        )
-
-    with pytest.raises(RuntimeError, match="sample-ray conditioning"):
-        hierarchy._radial_projection_jacobian(
-            np.array([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
-            np.array([0.5, 0.5, 0.0]),
-            1.0,
-            1.0,
-        )
-
-    almost_flat = np.asarray(
-        [[1.0, 0.0, 0.0], [1.0, 1e-4, 0.0], [1.0, 0.0, 1e-12]]
+    assert bool(forward["certified"])
+    assert bool(inverse["certified"])
+    assert np.all(np.isfinite(log_jacobian))
+    hierarchy._location_agreement(
+        receipt.final_mesh, final_expected, final_observed
     )
-    almost_flat /= np.linalg.norm(almost_flat, axis=1)[:, None]
-    with pytest.raises(RuntimeError, match="scale-free sample-Jacobian"):
-        hierarchy._radial_projection_jacobian(
-            almost_flat,
-            np.array([1.0, 0.0, 0.0]),
-            1.0,
-            1.0,
-        )
+    original_observed = hierarchy._pull_locations(receipt, final_observed)
+    hierarchy._assert_location_roundtrip(
+        receipt, final_expected, original_observed
+    )
+
+    original_locations, _, _ = hierarchy._deduplicated_raw_sheet_locations(surface)
+    centered, original_forward = hierarchy._sphere_points_from_original_locations(
+        mapping, original_locations
+    )
+    transfer, transfer_inverse = hierarchy._transfer_hierarchical_points(
+        mapping, centered
+    )
+    assert original_forward.certified
+    assert transfer_inverse.certified
+    expected_points = hierarchy._location_points(
+        receipt.levels[0], original_locations
+    )
+    assert np.allclose(
+        transfer.target_surface_points,
+        expected_points,
+        rtol=0.0,
+        atol=hierarchy._mesh_point_tolerance(receipt.levels[0]),
+    )
 
 
 def test_seed_is_rigid_scale_permutation_and_cyclic_row_equivariant() -> None:
@@ -454,8 +312,10 @@ def test_seed_is_rigid_scale_permutation_and_cyclic_row_equivariant() -> None:
         target_vertices, target_faces, target_vertices, target_faces
     )
 
-    first = build_bulk_hierarchy(source).quadrature
-    second = build_bulk_hierarchy(target).quadrature
+    first_hierarchy = build_bulk_hierarchy(source)
+    second_hierarchy = build_bulk_hierarchy(target)
+    first = first_hierarchy.quadrature
+    second = second_hierarchy.quadrature
     first_points = np.einsum(
         "ni,nij->nj",
         first.original_sheet_barycentric,
@@ -474,35 +334,22 @@ def test_seed_is_rigid_scale_permutation_and_cyclic_row_equivariant() -> None:
         atol=2e-18,
     )
     assert np.allclose(second.weights, scale**2 * first.weights, rtol=2e-12)
-
-
-def test_radial_projection_jacobian_matches_finite_difference_and_is_signed() -> None:
-    triangle = np.eye(3)
-    barycentric = np.array([0.2, 0.3, 0.5])
-    source_area2 = 6.0
-    expected = hierarchy._radial_projection_jacobian(
-        triangle, barycentric, source_area2, source_area2
+    first_pole, first_mass, first_runner_up = hierarchy._physical_quadrature_pole(
+        first_hierarchy
     )
-
-    def project(second: float, third: float) -> np.ndarray:
-        point = np.array([1.0 - second - third, second, third]) @ triangle
-        return point / np.linalg.norm(point)
-
-    step = 1e-6
-    second, third = barycentric[1:]
-    derivative_second = (
-        project(second + step, third) - project(second - step, third)
-    ) / (2.0 * step)
-    derivative_third = (
-        project(second, third + step) - project(second, third - step)
-    ) / (2.0 * step)
-    observed = np.linalg.norm(np.cross(derivative_second, derivative_third)) / source_area2
-
-    assert observed == pytest.approx(expected, rel=2e-10)
-    with pytest.raises(RuntimeError, match="nonpositive Jacobian"):
-        hierarchy._radial_projection_jacobian(
-            triangle[[0, 2, 1]], barycentric, source_area2, source_area2
-        )
+    second_pole, second_mass, second_runner_up = (
+        hierarchy._physical_quadrature_pole(second_hierarchy)
+    )
+    assert second_mass == pytest.approx(first_mass, rel=2e-14)
+    assert second_runner_up == pytest.approx(first_runner_up, rel=2e-14)
+    assert np.allclose(
+        second_hierarchy.final_mesh.vertices[second_pole],
+        scale
+        * (first_hierarchy.final_mesh.vertices[first_pole] @ transform.T)
+        + translation,
+        rtol=2e-12,
+        atol=2e-18,
+    )
 
 
 def test_reducer_stall_fails_closed(monkeypatch) -> None:

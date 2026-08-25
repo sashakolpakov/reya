@@ -143,9 +143,13 @@ def test_fixed_runner_contract_is_experimental_and_reuses_only_v2_data_protocol(
     assert contract["reference_data_protocol"] == PANEL_ID
     assert contract["fixed_face_budget"] == FIXED_FACE_BUDGET == 8192
     assert contract["fixed_charge_size"] == 8192
-    assert contract["retry_policy"] == "none"
-    assert contract["fallback_policy"] == "none"
-    assert contract["selector_policy"] == "none"
+    assert contract["pair_retry_policy"] == "none"
+    assert contract["intrinsic_uniformizer_retry_policy"] == "none"
+    assert contract["intrinsic_uniformizer_fallback_policy"] == "none"
+    assert "four determinant-positive" in contract["alignment_gauge_policy"]
+    assert "tree-cotree" in contract["handle_cut_policy"]
+    assert contract["native_extension"].startswith("_rivin.")
+    assert len(contract["native_extension_sha256"]) == 64
     assert contract["pair_ids"] == [pair["id"] for pair in manifest["pairs"]]
 
 

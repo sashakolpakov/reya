@@ -7,14 +7,14 @@ changing its weights; carriers are never flattened or rationally recovered.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+import json
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from math import fsum
 
 import numpy as np
-from scipy import sparse
-from scipy.sparse.linalg import spsolve
 
+from . import _rivin as _native_rivin
 from ._validation import triangle_areas, validate_closed_genus_zero
 from .bulk import (
     BULK_CHARGE_SIZE,
@@ -29,32 +29,19 @@ from .bulk import (
     _keys_tied,
     _rigid_invariant_cell_order,
     _stratified_barycentric,
-    _strict_proxy_location,
     align_bulk,
     identity_bulk_proxy,
     sheeted_surface_from_repair,
     validate_carrier,
 )
 from .bulk_reduction import reduce_bulk_one_round
-from .conformal import _signed_spherical_areas
 from .mobius import CenteringResult, apply_mobius_sequence, mobius_center
-from .parameterization import _mean_value_laplacian, _normalize_pose
 
 
 _HIERARCHY_FACE_BUDGET = 8192
 _TOPOLOGY_TOLERANCE = 1e-9
 _CONDITION_GUARD_FACTOR = 256.0
 _POINT_GUARD_FACTOR = 32768.0
-_SPHERICAL_FLOW_MAX_ITERATIONS = 160
-_SPHERICAL_FLOW_TIME_STEP = 0.1
-_SPHERICAL_FLOW_SHAPE_TOLERANCE = 1e-4
-_SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE = 1e-10
-_SPHERICAL_FLOW_COVARIANCE_TOLERANCE = 256.0 * np.finfo(float).eps
-_SPHERE_COVERAGE_RELATIVE_TOLERANCE = 2e-3
-_SPHERICAL_FACE_ORIENTATION_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
-_SPHERICAL_TRIANGLE_QUALITY_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
-_SPHERICAL_SAMPLE_RAY_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
-_SPHERICAL_SAMPLE_JACOBIAN_MARGIN = _POINT_GUARD_FACTOR * np.finfo(float).eps
 
 
 @dataclass(frozen=True)
@@ -116,19 +103,55 @@ class HierarchySampleCertificate:
 
 
 @dataclass(frozen=True)
-class MeanValueFlowReceipt:
+class NativeEvaluationReceipt:
+    certified: bool
+    candidate_cells: int
+    agreeing_boundary_cells: int
+    source_determinant_margin: float
+    target_determinant_margin: float
+    minimum_cell_margin: float
+    target_ray_margin: float
+    target_inverse_residual: float
+    carrier_error_bound: float
+    roundtrip_error_bound: float
+    log_area_jacobian_error_bound: float
+
+
+@dataclass(frozen=True)
+class IntrinsicUniformizationReceipt:
     algorithm: str
-    stopping_metric: str
-    covariance_measure: str
-    iterations: int
-    maximum_iterations: int
-    time_step: float
-    proper_so3_shape_residual: float
-    proper_so3_shape_tolerance: float
-    maximum_relative_linear_residual: float
-    linear_residual_tolerance: float
-    minimum_prewhitening_relative_covariance_eigenvalue: float
-    prewhitening_covariance_eigenvalue_tolerance: float
+    pole_rule: str
+    pole: int
+    pole_normalized_lumped_mass: float
+    runner_up_normalized_lumped_mass: float
+    normalized_lumped_mass_gap: float
+    map_format_version: int
+    native_wall_seconds: float
+    native_newton_steps: int
+    native_common_refinement_triangles: int
+    native_signed_spherical_area: float
+    native_absolute_sphere_area_error: float
+    native_minimum_signed_spherical_area: float
+    native_projective_scale_certified: bool
+    native_projective_radialization_certified: bool
+    native_common_refinement_available: bool
+    native_common_refinement_target_carrier_certified: bool
+    native_universal_projective_carrier_certified: bool
+    native_universal_carrier_blob_certified: bool
+    native_universal_carrier_blob_encoding_version: int
+    native_universal_carrier_blob_precision_bits: int
+    native_universal_carrier_blob_value_count: int
+    native_universal_carrier_blob_byte_count: int
+    native_universal_carrier_blob_hash: str
+    native_maximum_universal_carrier_blob_remainder: float
+    native_maximum_universal_carrier_blob_roundtrip_error: float
+    native_wide_common_refinement_roundtrip_certified: bool
+    native_intrinsic_map_injective: bool
+    native_spherical_coordinates_usable: bool
+    construction_certificate_sha256: str
+    forward_evaluation: NativeEvaluationReceipt
+    minimum_log_area_jacobian: float
+    maximum_log_area_jacobian: float
 
 
 @dataclass(frozen=True)
@@ -156,22 +179,9 @@ class HierarchicalBulkMap:
     sphere_vertices: np.ndarray
     charge: BulkCharge
     centering: CenteringResult
-    flow: MeanValueFlowReceipt
-    sphere_area: float
-    sphere_area_relative_error: float
-    sphere_area_relative_tolerance: float
-    minimum_spherical_face_area: float
-    minimum_spherical_face_orientation_margin: float
-    spherical_face_orientation_margin_tolerance: float
-    minimum_spherical_triangle_quality: float
-    spherical_triangle_quality_tolerance: float
-    minimum_sample_ray_norm: float
-    sample_ray_norm_tolerance: float
-    minimum_sample_jacobian: float
-    maximum_sample_jacobian: float
-    minimum_scale_free_sample_jacobian: float
-    scale_free_sample_jacobian_tolerance: float
-    algorithm: str = "ordered-carrier-hierarchy-prewhitened-mean-value-v2"
+    uniformization: IntrinsicUniformizationReceipt
+    _native_map: object = field(repr=False, compare=False)
+    algorithm: str = "ordered-carrier-hierarchy-certified-rivin-v8"
 
 
 @dataclass(frozen=True)
@@ -185,6 +195,9 @@ class HierarchicalBulkRegistration:
     target_raw_corner_sphere: np.ndarray
     primary_vertex_transfer: BulkTransfer
     raw_corner_transfer: BulkTransfer
+    source_raw_corner_forward_evaluation: NativeEvaluationReceipt
+    target_raw_corner_forward_evaluation: NativeEvaluationReceipt
+    target_transfer_inverse_evaluation: NativeEvaluationReceipt
     algorithm: str = "ordered-carrier-hierarchy-registration-v1"
 
 
@@ -1020,333 +1033,139 @@ def _gather_transfer(transfer: BulkTransfer, gather: np.ndarray) -> BulkTransfer
     )
 
 
-def _proper_so3_shape_residual(
-    previous: np.ndarray, current: np.ndarray, weights: np.ndarray
-) -> float:
-    """Return the weighted step after quotienting the residual SO(3) gauge."""
+def _physical_quadrature_pole(
+    hierarchy: BulkHierarchy,
+) -> tuple[int, float, float]:
+    """Choose the unique maximum vertex-lumped physical quadrature mass."""
 
+    mesh = hierarchy.final_mesh
+    quadrature = hierarchy.quadrature
+    count = len(quadrature.weights)
+    if count < 1 or not np.all(quadrature.weights == quadrature.weights[0]):
+        raise ValueError("intrinsic pole requires nonempty equal-mass quadrature")
+    buckets: list[list[float]] = [[] for _ in mesh.vertices]
+    normalization = 1.0 / count
+    for face_index, barycentric in zip(
+        quadrature.face_indices, quadrature.barycentric, strict=True
+    ):
+        face = mesh.faces[int(face_index)]
+        for corner, vertex in enumerate(face):
+            buckets[int(vertex)].append(
+                normalization * float(barycentric[corner])
+            )
+    lumped = np.asarray(
+        [fsum(sorted(bucket)) for bucket in buckets], dtype=float
+    )
     if (
-        previous.shape != current.shape
-        or previous.ndim != 2
-        or previous.shape[1] != 3
-        or weights.shape != (len(previous),)
-        or not np.all(np.isfinite(previous))
-        or not np.all(np.isfinite(current))
-        or not np.all(np.isfinite(weights))
-        or np.any(weights <= 0.0)
+        not np.all(np.isfinite(lumped))
+        or np.any(lumped < 0.0)
+        or abs(fsum(float(value) for value in lumped) - 1.0)
+        > 4096.0 * np.finfo(float).eps
     ):
-        raise RuntimeError("mean-value flow shape residual has invalid input")
-    cross_covariance = previous.T @ (weights[:, None] * current)
-    left, _, right_transpose = np.linalg.svd(cross_covariance)
-    correction = np.ones(3)
-    correction[-1] = 1.0 if np.linalg.det(left @ right_transpose) > 0.0 else -1.0
-    rotation = (left * correction[None, :]) @ right_transpose
-    determinant = float(np.linalg.det(rotation))
-    if not np.isfinite(determinant) or determinant <= 0.0:
-        raise RuntimeError("mean-value flow proper-SO(3) quotient failed")
-    difference = previous @ rotation - current
-    numerator = float(
-        np.dot(weights, np.einsum("ij,ij->i", difference, difference))
+        raise RuntimeError("intrinsic pole lumping did not preserve physical mass")
+    order = np.argsort(-lumped, kind="stable")
+    if len(order) < 2 or lumped[order[0]] <= 0.0:
+        raise RuntimeError("intrinsic pole has no positive physical mass")
+    first, second = int(order[0]), int(order[1])
+    if _keys_tied(lumped[[first]], lumped[[second]]):
+        raise ValueError(
+            "physical quadrature has no unique maximum-mass intrinsic pole"
+        )
+    return first, float(lumped[first]), float(lumped[second])
+
+
+def _proxy_vertex_locations(mesh: ProxyMesh) -> CarrierLocation:
+    faces = np.full(len(mesh.vertices), -1, dtype=np.int64)
+    barycentric = np.zeros((len(mesh.vertices), 3), dtype=float)
+    for face_index, face in enumerate(mesh.faces):
+        for corner, vertex in enumerate(face):
+            if faces[int(vertex)] < 0:
+                faces[int(vertex)] = face_index
+                barycentric[int(vertex), corner] = 1.0
+    if np.any(faces < 0):
+        raise RuntimeError("final proxy contains an isolated vertex")
+    return CarrierLocation(
+        faces, barycentric, np.full(len(faces), -1, dtype=np.int64)
     )
-    denominator = float(np.dot(weights, np.einsum("ij,ij->i", current, current)))
-    if not np.isfinite(numerator) or not np.isfinite(denominator) or denominator <= 0.0:
-        raise RuntimeError("mean-value flow proper-SO(3) residual is not finite")
-    return float(np.sqrt(max(numerator, 0.0) / denominator))
 
 
-def _flow_area_mass(vertices: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    areas = triangle_areas(vertices, faces)
-    total_area = float(areas.sum())
-    if not np.isfinite(total_area) or total_area <= 0.0:
-        raise RuntimeError("mean-value flow has zero or non-finite surface area")
-    if np.any(
-        areas <= _CONDITION_GUARD_FACTOR * np.finfo(float).eps * total_area
-    ):
-        raise RuntimeError("mean-value flow collapsed a triangle")
-    mass = np.zeros(len(vertices), dtype=float)
-    np.add.at(mass, faces.ravel(), np.repeat(areas / 3.0, 3))
-    if np.any(mass <= 0.0) or not np.all(np.isfinite(mass)):
-        raise RuntimeError("mean-value flow produced invalid area mass")
-    return areas, mass
-
-
-def _prewhiten_flow_pose(
-    vertices: np.ndarray, faces: np.ndarray
-) -> tuple[np.ndarray, float]:
-    """Whiten the pre-transform area measure without choosing spatial axes.
-
-    The lumped areas are intentionally frozen while the symmetric inverse
-    square root is applied.  They are recomputed from the returned geometry at
-    the beginning of the next flow step; this is not a claim that the returned
-    geometry is isotropic under its newly measured areas.
-    """
-
-    if vertices.ndim != 2 or vertices.shape[1] != 3 or not np.all(
-        np.isfinite(vertices)
-    ):
-        raise RuntimeError("mean-value flow produced invalid coordinates")
-    _, mass = _flow_area_mass(vertices, faces)
-    total_mass = float(mass.sum())
-    center = np.einsum("i,ij->j", mass / total_mass, vertices)
-    centered = vertices - center
-    covariance = centered.T @ (mass[:, None] * centered) / total_mass
-    covariance = 0.5 * (covariance + covariance.T)
-    eigenvalues, eigenvectors = np.linalg.eigh(covariance)
-    if not np.all(np.isfinite(eigenvalues)):
-        raise RuntimeError("mean-value flow covariance is not finite")
-    covariance_scale = max(float(eigenvalues[-1]), np.finfo(float).tiny)
-    relative_eigenvalue = float(eigenvalues[0] / covariance_scale)
-    if relative_eigenvalue <= _SPHERICAL_FLOW_COVARIANCE_TOLERANCE:
-        raise RuntimeError(
-            "mean-value flow covariance lost rank "
-            f"(relative eigenvalue={relative_eigenvalue:.3g}, "
-            f"limit={_SPHERICAL_FLOW_COVARIANCE_TOLERANCE:.3g})"
-        )
-    inverse_square_root = (
-        eigenvectors * np.power(eigenvalues, -0.5)[None, :]
-    ) @ eigenvectors.T
-    normalized = centered @ inverse_square_root
-    normalized_areas, _ = _flow_area_mass(normalized, faces)
-    normalized /= np.sqrt(float(normalized_areas.sum()))
-    return normalized, relative_eigenvalue
-
-
-def _terminal_mean_value_sphere(
-    mesh: ProxyMesh,
-) -> tuple[np.ndarray, MeanValueFlowReceipt]:
-    """Run the sole positive flow with symmetric pre-transform whitening."""
-
-    faces = mesh.faces
-    reference = _normalize_pose(mesh.vertices, faces)
-    stiffness = _mean_value_laplacian(reference, faces)
-    current, minimum_prewhitening_covariance_eigenvalue = _prewhiten_flow_pose(
-        reference, faces
-    )
-    maximum_linear_residual = 0.0
-    shape_residual = np.inf
-
-    for iteration in range(1, _SPHERICAL_FLOW_MAX_ITERATIONS + 1):
-        _, mass = _flow_area_mass(current, faces)
-        system = (
-            sparse.diags(mass, format="csc")
-            + _SPHERICAL_FLOW_TIME_STEP * stiffness
-        ).tocsc()
-        rhs = mass[:, None] * current
-        candidate = np.asarray(spsolve(system, rhs), dtype=float)
-        if candidate.shape != current.shape or not np.all(np.isfinite(candidate)):
-            raise RuntimeError(
-                "terminal mean-value flow linear solve produced invalid coordinates"
-            )
-        relative_linear_residual = float(
-            np.linalg.norm(system @ candidate - rhs)
-            / max(float(np.linalg.norm(rhs)), np.finfo(float).tiny)
-        )
-        if (
-            not np.isfinite(relative_linear_residual)
-            or relative_linear_residual > _SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE
-        ):
-            raise RuntimeError(
-                "terminal mean-value flow linear certificate failed "
-                f"(residual={relative_linear_residual:.3g}, "
-                f"limit={_SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE:.3g})"
-            )
-        maximum_linear_residual = max(
-            maximum_linear_residual, relative_linear_residual
-        )
-
-        candidate, relative_covariance_eigenvalue = _prewhiten_flow_pose(
-            candidate, faces
-        )
-        minimum_prewhitening_covariance_eigenvalue = min(
-            minimum_prewhitening_covariance_eigenvalue,
-            relative_covariance_eigenvalue,
-        )
-        _, candidate_mass = _flow_area_mass(candidate, faces)
-        shape_residual = _proper_so3_shape_residual(
-            current, candidate, candidate_mass
-        )
-        current = candidate
-        if shape_residual <= _SPHERICAL_FLOW_SHAPE_TOLERANCE:
-            break
-    else:
-        raise RuntimeError(
-            "terminal mean-value flow did not converge "
-            f"(proper-SO(3) shape residual={shape_residual:.3g}, "
-            f"limit={_SPHERICAL_FLOW_SHAPE_TOLERANCE:.3g})"
-        )
-
-    radii = np.linalg.norm(current, axis=1)
-    if np.any(radii <= 256.0 * np.finfo(float).eps) or not np.all(
-        np.isfinite(radii)
-    ):
-        raise RuntimeError(
-            "terminal mean-value flow radial projection would collapse a vertex"
-        )
-    sphere = current / radii[:, None]
-    receipt = MeanValueFlowReceipt(
-        algorithm="anchor-free-symmetric-prewhitened-mean-value-flow-v2",
-        stopping_metric="weighted-proper-SO(3)-Procrustes-shape-residual",
-        covariance_measure="per-step-frozen-pretransform-lumped-geometric-area",
-        iterations=iteration,
-        maximum_iterations=_SPHERICAL_FLOW_MAX_ITERATIONS,
-        time_step=_SPHERICAL_FLOW_TIME_STEP,
-        proper_so3_shape_residual=shape_residual,
-        proper_so3_shape_tolerance=_SPHERICAL_FLOW_SHAPE_TOLERANCE,
-        maximum_relative_linear_residual=maximum_linear_residual,
-        linear_residual_tolerance=_SPHERICAL_FLOW_LINEAR_RESIDUAL_TOLERANCE,
-        minimum_prewhitening_relative_covariance_eigenvalue=(
-            minimum_prewhitening_covariance_eigenvalue
-        ),
-        prewhitening_covariance_eigenvalue_tolerance=(
-            _SPHERICAL_FLOW_COVARIANCE_TOLERANCE
+def _evaluation_receipt(values: dict[str, object]) -> NativeEvaluationReceipt:
+    return NativeEvaluationReceipt(
+        certified=bool(values["certified"]),
+        candidate_cells=int(values["candidate_cells"]),
+        agreeing_boundary_cells=int(values["agreeing_boundary_cells"]),
+        source_determinant_margin=float(values["source_determinant_margin"]),
+        target_determinant_margin=float(values["target_determinant_margin"]),
+        minimum_cell_margin=float(values["minimum_cell_margin"]),
+        target_ray_margin=float(values["target_ray_margin"]),
+        target_inverse_residual=float(values["target_inverse_residual"]),
+        carrier_error_bound=float(values["carrier_error_bound"]),
+        roundtrip_error_bound=float(values["roundtrip_error_bound"]),
+        log_area_jacobian_error_bound=float(
+            values["log_area_jacobian_error_bound"]
         ),
     )
-    return sphere, receipt
 
 
-def _spherical_face_conditioning(
-    sphere_vertices: np.ndarray, faces: np.ndarray
-) -> tuple[float, float]:
-    """Certify scale-free orientation and chordal shape of every sphere face."""
-
-    triangles = sphere_vertices[faces]
-    first = triangles[:, 1] - triangles[:, 0]
-    second = triangles[:, 2] - triangles[:, 0]
-    third = triangles[:, 2] - triangles[:, 1]
-    normals = np.cross(first, second)
-    doubled_area = np.linalg.norm(normals, axis=1)
-    squared_perimeter = (
-        np.einsum("ij,ij->i", first, first)
-        + np.einsum("ij,ij->i", second, second)
-        + np.einsum("ij,ij->i", third, third)
+def _native_forward(
+    native_map: object, location: CarrierLocation
+) -> tuple[np.ndarray, np.ndarray, NativeEvaluationReceipt]:
+    points, log_jacobian, receipt = native_map.forward(
+        np.ascontiguousarray(location.face_indices, dtype=np.int64),
+        np.ascontiguousarray(location.barycentric, dtype=np.float64),
     )
+    result = np.asarray(points, dtype=float)
+    log_j = np.asarray(log_jacobian, dtype=float)
     if (
-        not np.all(np.isfinite(doubled_area))
-        or not np.all(np.isfinite(squared_perimeter))
-        or np.any(doubled_area <= 0.0)
-        or np.any(squared_perimeter <= 0.0)
+        result.shape != (len(location.face_indices), 3)
+        or log_j.shape != (len(location.face_indices),)
+        or not np.all(np.isfinite(result))
+        or not np.all(np.isfinite(log_j))
     ):
-        raise RuntimeError("terminal mean-value flow has a degenerate sphere face")
-    orientation = np.einsum("ij,ij->i", triangles[:, 0], normals) / doubled_area
-    quality = 2.0 * np.sqrt(3.0) * doubled_area / squared_perimeter
-    if not np.all(np.isfinite(orientation)) or np.any(
-        orientation <= _SPHERICAL_FACE_ORIENTATION_MARGIN
-    ):
-        raise RuntimeError(
-            "terminal mean-value flow face-orientation margin certificate failed"
-        )
-    if not np.all(np.isfinite(quality)) or np.any(
-        quality <= _SPHERICAL_TRIANGLE_QUALITY_MARGIN
-    ):
-        raise RuntimeError(
-            "terminal mean-value flow triangle-quality certificate failed"
-        )
-    return float(orientation.min()), float(quality.min())
-
-
-def _radial_projection_jacobian(
-    sphere_triangle: np.ndarray,
-    barycentric: np.ndarray,
-    source_doubled_area: float,
-    source_total_area: float,
-) -> float:
-    y = barycentric @ sphere_triangle
-    ray_norm = float(np.linalg.norm(y))
-    if not np.isfinite(ray_norm) or ray_norm <= _SPHERICAL_SAMPLE_RAY_MARGIN:
-        raise RuntimeError(
-            "sphere projection sample-ray conditioning certificate failed"
-        )
-    if (
-        not np.isfinite(source_doubled_area)
-        or source_doubled_area <= 0.0
-        or not np.isfinite(source_total_area)
-        or source_total_area <= 0.0
-    ):
-        raise RuntimeError("sphere projection has invalid source area")
-    numerator = float(
-        np.dot(
-            y,
-            np.cross(
-                sphere_triangle[1] - sphere_triangle[0],
-                sphere_triangle[2] - sphere_triangle[0],
-            ),
-        )
-    )
-    jacobian = numerator / (ray_norm**3 * source_doubled_area)
-    if not np.isfinite(jacobian) or jacobian <= 0.0:
-        raise RuntimeError("sphere projection has a nonpositive Jacobian")
-    if jacobian * source_total_area <= _SPHERICAL_SAMPLE_JACOBIAN_MARGIN:
-        raise RuntimeError(
-            "sphere projection scale-free sample-Jacobian certificate failed"
-        )
-    return jacobian
+        raise RuntimeError("native forward batch returned invalid arrays")
+    return result, log_j, _evaluation_receipt(dict(receipt))
 
 
 def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
-    """Run the hierarchy's sole anchor-free positive intrinsic spherical flow."""
+    """Run the sole physical-mass, certified intrinsic uniformizer."""
 
     validate_bulk_hierarchy(hierarchy)
     mesh = hierarchy.final_mesh
-    sphere, flow = _terminal_mean_value_sphere(mesh)
-    signed = _signed_spherical_areas(sphere, mesh.faces)
-    if np.median(signed) < 0.0:
-        sphere, signed = -sphere, -signed
-    if np.any(signed <= 0.0):
-        raise RuntimeError("terminal mean-value flow orientation certificate failed")
-    minimum_face_orientation, minimum_triangle_quality = (
-        _spherical_face_conditioning(sphere, mesh.faces)
+    pole, pole_mass, runner_up_mass = _physical_quadrature_pole(hierarchy)
+    native_map = _native_rivin._uniformize_intrinsic(
+        np.ascontiguousarray(mesh.vertices, dtype=np.float64),
+        np.ascontiguousarray(mesh.faces, dtype=np.int64),
+        pole,
     )
-    sphere_area = float(signed.sum())
-    sphere_area_relative_error = abs(sphere_area - 4.0 * np.pi) / (4.0 * np.pi)
-    if sphere_area_relative_error > _SPHERE_COVERAGE_RELATIVE_TOLERANCE:
-        raise RuntimeError("terminal mean-value flow 4pi coverage certificate failed")
-    precenter = sphere.copy()
+    if native_map.pole != pole or native_map.format_version != 8:
+        raise RuntimeError("native intrinsic map changed its fixed pole contract")
+
     quadrature = hierarchy.quadrature
-    triangles = precenter[mesh.faces[quadrature.face_indices]]
-    affine = np.einsum("ni,nij->nj", quadrature.barycentric, triangles)
-    sample_ray_norm = np.linalg.norm(affine, axis=1)
-    if not np.all(np.isfinite(sample_ray_norm)) or np.any(
-        sample_ray_norm <= _SPHERICAL_SAMPLE_RAY_MARGIN
-    ):
-        raise RuntimeError(
-            "terminal mean-value flow sample-ray conditioning certificate failed"
-        )
-    points = affine / sample_ray_norm[:, None]
-    source_area2 = 2.0 * triangle_areas(mesh.vertices, mesh.faces)
-    source_total_area = 0.5 * float(source_area2.sum())
-    sphere_jacobian = np.asarray(
-        [
-            _radial_projection_jacobian(
-                triangles[index],
-                quadrature.barycentric[index],
-                float(source_area2[quadrature.face_indices[index]]),
-                source_total_area,
-            )
-            for index in range(BULK_CHARGE_SIZE)
-        ]
+    quadrature_location = CarrierLocation(
+        quadrature.face_indices,
+        quadrature.barycentric,
+        np.full(len(quadrature.weights), -1, dtype=np.int64),
     )
-    if (
-        sphere_jacobian.shape != (BULK_CHARGE_SIZE,)
-        or not np.all(np.isfinite(sphere_jacobian))
-        or np.any(sphere_jacobian <= 0.0)
-    ):
-        raise RuntimeError("terminal mean-value flow sample-Jacobian certificate failed")
-    scale_free_sphere_jacobian = sphere_jacobian * source_total_area
-    if np.any(
-        scale_free_sphere_jacobian <= _SPHERICAL_SAMPLE_JACOBIAN_MARGIN
-    ):
-        raise RuntimeError(
-            "terminal mean-value flow scale-free sample-Jacobian certificate failed"
-        )
-    features = quadrature.log_density - np.log(sphere_jacobian)
+    points, log_jacobian, forward_receipt = _native_forward(
+        native_map, quadrature_location
+    )
+    if not forward_receipt.certified:
+        raise RuntimeError("native physical quadrature was not certified")
+    precenter, _, vertex_receipt = _native_forward(
+        native_map, _proxy_vertex_locations(mesh)
+    )
+    if not vertex_receipt.certified:
+        raise RuntimeError("native proxy vertices were not certified")
+
+    features = quadrature.log_density - log_jacobian
     centering = mobius_center(
         points, quadrature.weights, transport_points=precenter, tolerance=1e-10
     )
     if not centering.converged or centering.transported_points is None:
-        raise RuntimeError("hierarchical quadrature did not conformally center")
+        raise RuntimeError("hierarchical physical mass did not conformally center")
     if centering.log_area_scale is None:
         raise RuntimeError("hierarchical centering omitted pointwise area scale")
-    features = features - centering.log_area_scale
+    features -= centering.log_area_scale
     features -= np.dot(quadrature.weights, features) / quadrature.weights.sum()
     charge = BulkCharge(
         centering.points,
@@ -1357,58 +1176,118 @@ def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
         quadrature.original_sheet_barycentric.copy(),
         quadrature.barycentric.copy(),
     )
+
+    certificate_text = str(native_map.certificate_json)
+    certificate = json.loads(certificate_text)
+    uniformization = IntrinsicUniformizationReceipt(
+        algorithm="certified-rivin-factorized-map-v8",
+        pole_rule="unique-maximum-vertex-lumped-physical-quadrature-v1",
+        pole=pole,
+        pole_normalized_lumped_mass=pole_mass,
+        runner_up_normalized_lumped_mass=runner_up_mass,
+        normalized_lumped_mass_gap=pole_mass - runner_up_mass,
+        map_format_version=int(native_map.format_version),
+        native_wall_seconds=float(certificate["wall_seconds"]),
+        native_newton_steps=int(certificate["newton_steps"]),
+        native_common_refinement_triangles=int(
+            certificate["common_refinement_triangles"]
+        ),
+        native_signed_spherical_area=float(certificate["signed_spherical_area"]),
+        native_absolute_sphere_area_error=float(
+            certificate["absolute_sphere_area_error"]
+        ),
+        native_minimum_signed_spherical_area=float(
+            certificate["minimum_signed_spherical_area"]
+        ),
+        native_projective_scale_certified=bool(
+            certificate["projective_scale_certified"]
+        ),
+        native_projective_radialization_certified=bool(
+            certificate["projective_radialization_certified"]
+        ),
+        native_common_refinement_available=bool(
+            certificate["common_refinement_available"]
+        ),
+        native_common_refinement_target_carrier_certified=bool(
+            certificate["common_refinement_target_carrier_certified"]
+        ),
+        native_universal_projective_carrier_certified=bool(
+            certificate["universal_projective_carrier_certified"]
+        ),
+        native_universal_carrier_blob_certified=bool(
+            certificate["universal_carrier_blob_certified"]
+        ),
+        native_universal_carrier_blob_encoding_version=int(
+            certificate["universal_carrier_blob_encoding_version"]
+        ),
+        native_universal_carrier_blob_precision_bits=int(
+            certificate["universal_carrier_blob_precision_bits"]
+        ),
+        native_universal_carrier_blob_value_count=int(
+            certificate["universal_carrier_blob_value_count"]
+        ),
+        native_universal_carrier_blob_byte_count=int(
+            certificate["universal_carrier_blob_byte_count"]
+        ),
+        native_universal_carrier_blob_hash=str(
+            certificate["universal_carrier_blob_hash"]
+        ),
+        native_maximum_universal_carrier_blob_remainder=float(
+            certificate["maximum_universal_carrier_blob_remainder"]
+        ),
+        native_maximum_universal_carrier_blob_roundtrip_error=float(
+            certificate["maximum_universal_carrier_blob_roundtrip_error"]
+        ),
+        native_wide_common_refinement_roundtrip_certified=bool(
+            certificate["wide_common_refinement_roundtrip_certified"]
+        ),
+        native_intrinsic_map_injective=bool(
+            certificate["intrinsic_map_injective"]
+        ),
+        native_spherical_coordinates_usable=bool(
+            certificate["spherical_coordinates_usable"]
+        ),
+        construction_certificate_sha256=sha256(
+            certificate_text.encode("utf-8")
+        ).hexdigest(),
+        forward_evaluation=forward_receipt,
+        minimum_log_area_jacobian=float(np.min(log_jacobian)),
+        maximum_log_area_jacobian=float(np.max(log_jacobian)),
+    )
     return HierarchicalBulkMap(
         hierarchy=hierarchy,
         precenter_sphere_vertices=precenter,
         sphere_vertices=centering.transported_points,
         charge=charge,
         centering=centering,
-        flow=flow,
-        sphere_area=sphere_area,
-        sphere_area_relative_error=sphere_area_relative_error,
-        sphere_area_relative_tolerance=_SPHERE_COVERAGE_RELATIVE_TOLERANCE,
-        minimum_spherical_face_area=float(signed.min()),
-        minimum_spherical_face_orientation_margin=minimum_face_orientation,
-        spherical_face_orientation_margin_tolerance=(
-            _SPHERICAL_FACE_ORIENTATION_MARGIN
-        ),
-        minimum_spherical_triangle_quality=minimum_triangle_quality,
-        spherical_triangle_quality_tolerance=_SPHERICAL_TRIANGLE_QUALITY_MARGIN,
-        minimum_sample_ray_norm=float(sample_ray_norm.min()),
-        sample_ray_norm_tolerance=_SPHERICAL_SAMPLE_RAY_MARGIN,
-        minimum_sample_jacobian=float(sphere_jacobian.min()),
-        maximum_sample_jacobian=float(sphere_jacobian.max()),
-        minimum_scale_free_sample_jacobian=float(
-            scale_free_sphere_jacobian.min()
-        ),
-        scale_free_sample_jacobian_tolerance=(
-            _SPHERICAL_SAMPLE_JACOBIAN_MARGIN
-        ),
+        uniformization=uniformization,
+        _native_map=native_map,
     )
 
 
 def _sphere_points_from_original_locations(
     mapping: HierarchicalBulkMap, original: CarrierLocation
-) -> np.ndarray:
+) -> tuple[np.ndarray, NativeEvaluationReceipt]:
     final = _push_locations(mapping.hierarchy, original)
-    mesh = mapping.hierarchy.final_mesh
-    triangles = mapping.precenter_sphere_vertices[mesh.faces[final.face_indices]]
-    affine = np.einsum("ni,nij->nj", final.barycentric, triangles)
-    points = affine / np.linalg.norm(affine, axis=1)[:, None]
+    points, _, receipt = _native_forward(mapping._native_map, final)
+    if not receipt.certified:
+        raise RuntimeError("native original-location forward map was not certified")
     centered, _ = apply_mobius_sequence(points, mapping.centering.transform_centers)
-    return centered
+    return centered, receipt
 
 
 def _transfer_hierarchical_points(
     target_map: HierarchicalBulkMap, centered_queries: np.ndarray
-) -> BulkTransfer:
+) -> tuple[BulkTransfer, NativeEvaluationReceipt]:
     precenter, _ = apply_mobius_sequence(
         centered_queries, target_map.centering.transform_centers, inverse=True
     )
-    mesh = target_map.hierarchy.final_mesh
-    faces, barycentric = _strict_proxy_location(
-        target_map.precenter_sphere_vertices, mesh.faces, precenter
+    faces, barycentric, receipt = target_map._native_map.inverse(
+        np.ascontiguousarray(precenter, dtype=np.float64)
     )
+    inverse_receipt = _evaluation_receipt(dict(receipt))
+    if not inverse_receipt.certified:
+        raise RuntimeError("native inverse map was not certified")
     final = CarrierLocation(faces, barycentric, np.full(len(faces), -1, dtype=np.int64))
     original = _pull_locations(target_map.hierarchy, final)
     _assert_location_roundtrip(target_map.hierarchy, final, original)
@@ -1417,7 +1296,10 @@ def _transfer_hierarchical_points(
         raise RuntimeError("hierarchical transfer landed in a zero-mass closure face")
     triangles = surface.vertices[surface.faces[original.face_indices]]
     points = np.einsum("ni,nij->nj", original.barycentric, triangles)
-    return BulkTransfer(original.face_indices, original.barycentric, points)
+    return (
+        BulkTransfer(original.face_indices, original.barycentric, points),
+        inverse_receipt,
+    )
 
 
 def register_hierarchical_bulk(
@@ -1434,10 +1316,10 @@ def register_hierarchical_bulk(
     target_location, target_primary_gather, target_corner_gather = (
         _deduplicated_raw_sheet_locations(target)
     )
-    source_sheet_sphere = _sphere_points_from_original_locations(
+    source_sheet_sphere, source_forward_receipt = _sphere_points_from_original_locations(
         source_map, source_location
     )
-    target_sheet_sphere = _sphere_points_from_original_locations(
+    target_sheet_sphere, target_forward_receipt = _sphere_points_from_original_locations(
         target_map, target_location
     )
     source_raw_sphere = source_sheet_sphere[source_primary_gather]
@@ -1448,19 +1330,22 @@ def register_hierarchical_bulk(
     target_raw_corner_sphere = target_sheet_sphere[target_corner_gather].reshape(
         len(target.raw_faces), 3, 3
     )
-    sheet_transfer = _transfer_hierarchical_points(
+    sheet_transfer, inverse_receipt = _transfer_hierarchical_points(
         target_map, source_sheet_sphere @ alignment.rotation.T
     )
     primary_transfer = _gather_transfer(sheet_transfer, source_primary_gather)
     corner_transfer = _gather_transfer(sheet_transfer, source_corner_gather)
     return HierarchicalBulkRegistration(
-        source_map,
-        target_map,
-        alignment,
-        source_raw_sphere,
-        target_raw_sphere,
-        source_raw_corner_sphere,
-        target_raw_corner_sphere,
-        primary_transfer,
-        corner_transfer,
+        source_map=source_map,
+        target_map=target_map,
+        alignment=alignment,
+        source_raw_sphere=source_raw_sphere,
+        target_raw_sphere=target_raw_sphere,
+        source_raw_corner_sphere=source_raw_corner_sphere,
+        target_raw_corner_sphere=target_raw_corner_sphere,
+        primary_vertex_transfer=primary_transfer,
+        raw_corner_transfer=corner_transfer,
+        source_raw_corner_forward_evaluation=source_forward_receipt,
+        target_raw_corner_forward_evaluation=target_forward_receipt,
+        target_transfer_inverse_evaluation=inverse_receipt,
     )

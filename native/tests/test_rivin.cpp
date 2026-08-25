@@ -95,6 +95,34 @@ void write_big_endian_double(std::vector<std::uint8_t>& output,
     }
 }
 
+void write_atlas_double_record(std::vector<std::uint8_t>& output,
+                               std::size_t base,double value) {
+    require(base+69<=output.size(),
+            "Atlas512 record write exceeds its payload");
+    std::fill(output.begin()+static_cast<std::ptrdiff_t>(base),
+              output.begin()+static_cast<std::ptrdiff_t>(base+69),0);
+    require(std::isfinite(value),
+            "test carrier requires a finite Atlas value");
+    if (value==0.0) return;
+    output[base]=value<0.0 ? 2 : 1;
+    int exponent=0;
+    double fraction=std::frexp(std::abs(value),&exponent);
+    std::uint32_t exponent_bits=0;
+    const std::int32_t signed_exponent=exponent;
+    std::memcpy(&exponent_bits,&signed_exponent,sizeof(exponent_bits));
+    for (int byte=0;byte<4;++byte)
+        output[base+1+byte]=static_cast<std::uint8_t>(
+            exponent_bits>>(8*(3-byte)));
+    for (int byte=0;byte<64;++byte) {
+        fraction*=256.0;
+        const int digit=static_cast<int>(fraction);
+        output[base+5+byte]=static_cast<std::uint8_t>(digit);
+        fraction-=digit;
+    }
+    require(fraction==0.0,
+            "test binary64 value did not fit an Atlas512 record");
+}
+
 reya::rivin::UniversalCarrierSidecar make_unit_owner_carrier(
     const reya::rivin::FactorizedMap& map,int source_exponent=0,
     int gamma_exponent=0) {
@@ -106,31 +134,46 @@ reya::rivin::UniversalCarrierSidecar make_unit_owner_carrier(
     carrier.ray_value_count=3*carrier.vertex_count;
     carrier.scale_value_count=carrier.vertex_count;
     carrier.center_value_count=3;
+    carrier.target_value_count=12*carrier.cell_count;
     carrier.source_value_count=9*carrier.cell_count;
     carrier.gamma_value_count=9*carrier.cell_count;
     carrier.source_exponent_count=carrier.cell_count;
     carrier.gamma_exponent_count=carrier.cell_count;
     carrier.global_value_count=4*carrier.vertex_count+3;
     carrier.value_count=carrier.global_value_count+
+        carrier.target_value_count+
         carrier.source_value_count+carrier.gamma_value_count;
     std::vector<std::uint8_t> bytes(8*cell_count,0);
-    const auto append_atlas_unit=[&](double value) {
+    const auto append_atlas_double=[&](double value) {
         const std::size_t base=bytes.size();
         bytes.resize(base+69,0);
-        require(value==0.0 || value==1.0 || value==-1.0,
-                "test owner carrier requires a signed unit coordinate");
-        if (value==0.0) return;
-        bytes[base]=value<0.0 ? 2 : 1;
-        bytes[base+4]=1;  // frexp(1) = 0.5 * 2^1
-        bytes[base+5]=128;
+        write_atlas_double_record(bytes,base,value);
     };
     for (int axis=0;axis<3;++axis)
         for (const auto ray:owner_rays)
-            append_atlas_unit(axis==0 ? ray.x : axis==1 ? ray.y : ray.z);
+            append_atlas_double(axis==0 ? ray.x : axis==1 ? ray.y : ray.z);
     for (std::size_t vertex=0;vertex<carrier.vertex_count;++vertex)
-        append_atlas_unit(0.0);
+        append_atlas_double(0.0);
     for (int coordinate=0;coordinate<3;++coordinate)
-        append_atlas_unit(0.0);
+        append_atlas_double(0.0);
+    for (int coordinate=0;coordinate<4;++coordinate)
+        for (int corner=0;corner<3;++corner)
+            for (std::size_t cell=0;cell<cell_count;++cell) {
+                const auto& triangle=map.common_refinement[cell];
+                const double high=coordinate==0 ?
+                    triangle.target_shadow_high[corner].x :
+                    coordinate==1 ? triangle.target_shadow_high[corner].y :
+                    coordinate==2 ? triangle.target_shadow_high[corner].z :
+                                    triangle.target_shadow_high[corner].w;
+                const double correction=coordinate==0 ?
+                    triangle.target_shadow_correction[corner].x :
+                    coordinate==1 ?
+                        triangle.target_shadow_correction[corner].y :
+                    coordinate==2 ?
+                        triangle.target_shadow_correction[corner].z :
+                        triangle.target_shadow_correction[corner].w;
+                append_atlas_double(high+correction);
+            }
     const std::size_t expansion_base=bytes.size();
     const std::size_t expansion_group_bytes=3*9*cell_count*8;
     bytes.resize(bytes.size()+
@@ -316,7 +359,7 @@ int main() {
                 result.certificate.maximum_universal_projective_scale_roundtrip_error==0.0,
             "version-8 universal projective carrier was not certified");
     require(result.certificate.universal_carrier_blob_certified &&
-                result.certificate.universal_carrier_blob_encoding_version==2 &&
+                result.certificate.universal_carrier_blob_encoding_version==3 &&
                 result.certificate.universal_carrier_blob_precision_bits==512 &&
                 result.certificate.universal_carrier_blob_value_count>0 &&
                 result.certificate.universal_carrier_blob_byte_count>0 &&
@@ -379,8 +422,8 @@ int main() {
     const std::vector<std::uint8_t> carrier_bytes=
         decode_base64(carrier.payload_base64);
     require(carrier.encoding==
-                "base64-atlas512-global-f64x2-radius-soa-be" &&
-                carrier.encoding_version==2 && carrier.precision_bits==512 &&
+                "base64-atlas512-global-target-f64x2-radius-soa-be" &&
+                carrier.encoding_version==3 && carrier.precision_bits==512 &&
                 carrier.scalar_record_bytes==69 &&
                 carrier.expansion_record_bytes==24 &&
                 carrier.vertex_count==result.map.final_intrinsic_mesh.vertices.size() &&
@@ -388,6 +431,7 @@ int main() {
                 carrier.source_exponent_count==carrier.cell_count &&
                 carrier.gamma_exponent_count==carrier.cell_count &&
                 carrier.global_value_count==4*carrier.vertex_count+3 &&
+                carrier.target_value_count==12*carrier.cell_count &&
                 carrier.decoded_byte_count==carrier_bytes.size() &&
                 carrier.payload_hash==fnv1a64_hex(carrier_bytes) &&
                 carrier.maximum_encoding_remainder==0.0 &&
@@ -693,6 +737,8 @@ int main() {
         cell.target_shadow_twofold_error_bound*=gauge_scale;
         cell.target_shadow_power_of_two_exponent+=80;
     }
+    gauge_scaled_map.universal_carrier=make_unit_owner_carrier(
+        gauge_scaled_map,0,17);
     const auto gauge_forward=reya::rivin::evaluate_batch(
         gauge_scaled_map,identity_location).evaluations[0];
     require(std::hypot(
@@ -709,6 +755,10 @@ int main() {
     wrong_version.format_version=7;
     require(forward_rejects(wrong_version,identity_location[0]),
             "bidirectional evaluator accepted a non-v8 map");
+    auto wrong_exact_target_count=identity_map;
+    --wrong_exact_target_count.universal_carrier.target_value_count;
+    require(forward_rejects(wrong_exact_target_count,identity_location[0]),
+            "evaluator accepted inconsistent exact-target payload metadata");
     auto exact_center_map=identity_map;
     exact_center_map.mobius_translation_center_binary512[0]="1e-30";
     require(forward_rejects(exact_center_map,identity_location[0]),
@@ -733,6 +783,68 @@ int main() {
         {-1,-1,1,1};
     require(forward_rejects(outside_owner_cone,identity_location[0]),
             "same-orientation target escaped its declared final-face cone");
+    const auto rewrite_first_gamma=[&](
+        reya::rivin::FactorizedMap& map,std::size_t limb,double value) {
+        auto bytes=decode_base64(map.universal_carrier.payload_base64);
+        const std::size_t cell_count=map.universal_carrier.cell_count;
+        const std::size_t expansion_base=8*cell_count+
+            map.universal_carrier.scalar_record_bytes*
+                (map.universal_carrier.global_value_count+
+                 map.universal_carrier.target_value_count);
+        const std::size_t expansion_group_bytes=3*9*cell_count*8;
+        write_big_endian_double(
+            bytes,expansion_base+expansion_group_bytes+
+                8*((limb*9)*cell_count),value);
+        map.universal_carrier.payload_base64=encode_base64(bytes);
+        map.universal_carrier.payload_hash=fnv1a64_hex(bytes);
+    };
+    auto enclosing_cold_gamma=identity_map;
+    rewrite_first_gamma(
+        enclosing_cold_gamma,2,
+        32.0*std::numeric_limits<double>::epsilon());
+    for (auto& residual:
+         enclosing_cold_gamma.common_refinement[0].target_shadow_residual)
+        residual={1e-12,1e-12,1e-12,1e-12};
+    require(reya::rivin::evaluate_batch(
+                enclosing_cold_gamma,identity_location)
+                    .certificate.certified,
+            "independently wider cold and hot enclosures lost their exact target");
+    auto corrupt_cold_gamma=identity_map;
+    rewrite_first_gamma(
+        corrupt_cold_gamma,0,
+        1.0+256.0*std::numeric_limits<double>::epsilon());
+    require(forward_rejects(
+                corrupt_cold_gamma,identity_location[0]),
+            "exact target accepted a disjoint cold Gamma replay");
+    const auto rewrite_first_exact_target=[&](
+        reya::rivin::FactorizedMap& map,double value) {
+        auto bytes=decode_base64(map.universal_carrier.payload_base64);
+        const std::size_t target_base=
+            8*map.universal_carrier.cell_count+
+            map.universal_carrier.scalar_record_bytes*
+                map.universal_carrier.global_value_count;
+        write_atlas_double_record(bytes,target_base,value);
+        map.universal_carrier.payload_base64=encode_base64(bytes);
+        map.universal_carrier.payload_hash=fnv1a64_hex(bytes);
+    };
+    auto corrupt_exact_target=identity_map;
+    rewrite_first_exact_target(corrupt_exact_target,0.5);
+    require(forward_rejects(corrupt_exact_target,identity_location[0]),
+            "corrupt exact target remained linked to cold and hot carriers");
+    auto malformed_exact_target=identity_map;
+    auto malformed_bytes=decode_base64(
+        malformed_exact_target.universal_carrier.payload_base64);
+    const std::size_t malformed_target_base=
+        8*malformed_exact_target.universal_carrier.cell_count+
+        malformed_exact_target.universal_carrier.scalar_record_bytes*
+            malformed_exact_target.universal_carrier.global_value_count;
+    malformed_bytes[malformed_target_base]=3;
+    malformed_exact_target.universal_carrier.payload_base64=
+        encode_base64(malformed_bytes);
+    malformed_exact_target.universal_carrier.payload_hash=
+        fnv1a64_hex(malformed_bytes);
+    require(forward_rejects(malformed_exact_target,identity_location[0]),
+            "malformed exact target record was decoded");
     auto forged_cold_gamma=identity_map;
     auto forged_bytes=decode_base64(
         forged_cold_gamma.universal_carrier.payload_base64);
@@ -740,7 +852,8 @@ int main() {
         forged_cold_gamma.universal_carrier.cell_count;
     const std::size_t forged_expansion_base=8*forged_cell_count+
         forged_cold_gamma.universal_carrier.scalar_record_bytes*
-            forged_cold_gamma.universal_carrier.global_value_count;
+            (forged_cold_gamma.universal_carrier.global_value_count+
+             forged_cold_gamma.universal_carrier.target_value_count);
     const std::size_t forged_expansion_group_bytes=
         3*9*forged_cell_count*8;
     const std::size_t forged_gamma_10=
@@ -890,10 +1003,15 @@ int main() {
     const auto crossing_edge_inverse_again=
         reya::rivin::inverse_precenter_batch(
             crossing_result.map,crossing_edge_direction);
-    require(crossing_edge_inverse.evaluations[0].on_boundary &&
+    // The inverse API receives only the emitted binary64 direction, not the
+    // forward boundary provenance.  Its exact Atlas coordinates lie strictly
+    // inside one cell after that rounding, so it must not proximity-snap the
+    // point back onto the refinement boundary.  Repeated inversion must still
+    // choose the same unique cell.
+    require(!crossing_edge_inverse.evaluations[0].on_boundary &&
                 crossing_edge_inverse.evaluations[0].refinement_cell==
                     crossing_edge_inverse_again.evaluations[0].refinement_cell,
-            "crossing boundary inverse did not choose one canonical cell");
+            "rounded crossing inverse did not choose one strict canonical cell");
 
     // A distorted triangulated cube leaves three nonzero crossings in the
     // intermediate-to-final normal trace.  Their light-cone scale span and
@@ -937,9 +1055,25 @@ int main() {
             crossing_bytes,
             scalar_base+crossing_carrier.scalar_record_bytes*value_index);
     };
-    const std::size_t expansion_base=scalar_base+
+    const std::size_t exact_target_base=scalar_base+
         crossing_carrier.scalar_record_bytes*
             crossing_carrier.global_value_count;
+    const auto exact_target_value=[&](int coordinate,int corner,
+                                      std::size_t cell_index) {
+        require(coordinate>=0 && coordinate<4 && corner>=0 && corner<3 &&
+                    cell_index<cell_count,
+                "exact target carrier index is out of range");
+        const std::size_t value_index=
+            (static_cast<std::size_t>(coordinate)*3+corner)*cell_count+
+            cell_index;
+        return decode_atlas512_record(
+            crossing_bytes,exact_target_base+
+                crossing_carrier.scalar_record_bytes*value_index);
+    };
+    const std::size_t expansion_base=scalar_base+
+        crossing_carrier.scalar_record_bytes*
+            (crossing_carrier.global_value_count+
+             crossing_carrier.target_value_count);
     const std::size_t expansion_group_bytes=3*9*cell_count*8;
     const auto expansion_value=[&](bool gamma,std::size_t value_index,
                                     int limb) {
@@ -969,6 +1103,7 @@ int main() {
     long double minimum_projective_attenuation=
         std::numeric_limits<long double>::infinity();
     long double maximum_serialized_shadow_error=0.0L;
+    long double maximum_exact_target_hot_error=0.0L;
     for (std::size_t cell_index=0;cell_index<cell_count;++cell_index) {
         const auto& triangle=
             target_crossing_result.map.common_refinement[cell_index];
@@ -1058,12 +1193,23 @@ int main() {
             for (int coordinate=0;coordinate<4;++coordinate) {
                 const long double expected=
                     common_scale*exact_target[coordinate]/sigma;
+                const long double serialized_exact=exact_target_value(
+                    coordinate,corner,cell_index);
                 const long double observed=
                     static_cast<long double>(high[coordinate])+
                     static_cast<long double>(correction[coordinate]);
                 const long double error=std::abs(expected-observed);
+                const long double exact_hot_error=
+                    std::abs(serialized_exact-observed);
                 maximum_serialized_shadow_error=std::max(
                     maximum_serialized_shadow_error,error);
+                maximum_exact_target_hot_error=std::max(
+                    maximum_exact_target_hot_error,exact_hot_error);
+                require(exact_hot_error<=
+                            static_cast<long double>(residual[coordinate])+
+                            2e-18L*std::max(
+                                1.0L,std::abs(serialized_exact)),
+                        "serialized exact target escaped its paired hot shadow");
                 require(error<=static_cast<long double>(residual[coordinate])+
                                    2e-14L*std::max(1.0L,std::abs(expected)),
                         "serialized Gamma/source/projective replay escaped "
@@ -1077,6 +1223,8 @@ int main() {
             "target-side fixture no longer observes the exp(-s) factor");
     require(maximum_serialized_shadow_error<1e-13L,
             "target-side exact carrier replay lost its shadow enclosure");
+    require(maximum_exact_target_hot_error<1e-16L,
+            "exact target Atlas payload lost its fixed-record roundtrip");
 
     // The spherical scale bound is the negative minimal signed horocycle
     // distance to the pole.  With the wrong sign, this example converges to a

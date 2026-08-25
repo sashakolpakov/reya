@@ -268,14 +268,14 @@ struct RefinementTriangle {
 };
 
 // Cold authoritative carrier for format v8.  O(V) global projective rays,
-// scales, and the mean-gauge center retain fixed-width binary512 records.
-// O(cells) source/Gamma coefficients use one dyadic gauge per matrix and a
-// structure-of-arrays high+low+outward-radius binary64 expansion.  This keeps
-// Atlas512 as the construction oracle without paying eight limbs for every
-// sparse refinement coefficient.  Hot cells retain only the evaluator view.
+// scales, and the mean-gauge center retain fixed-width binary512 records, as
+// does the exact density-paired target of every cell corner.  O(cells)
+// source/Gamma coefficients use one dyadic gauge per matrix and a
+// structure-of-arrays high+low+outward-radius binary64 expansion.
 struct UniversalCarrierSidecar {
-    std::string encoding = "base64-atlas512-global-f64x2-radius-soa-be";
-    int encoding_version = 2;
+    std::string encoding =
+        "base64-atlas512-global-target-f64x2-radius-soa-be";
+    int encoding_version = 3;
     int precision_bits = 512;
     int scalar_record_bytes = 69;
     int expansion_record_bytes = 24;
@@ -284,6 +284,7 @@ struct UniversalCarrierSidecar {
     std::size_t ray_value_count = 0;
     std::size_t scale_value_count = 0;
     std::size_t center_value_count = 0;
+    std::size_t target_value_count = 0;
     std::size_t source_value_count = 0;
     std::size_t gamma_value_count = 0;
     std::size_t source_exponent_count = 0;

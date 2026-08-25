@@ -9527,6 +9527,7 @@ std::vector<RefinementTriangle> build_common_refinement(
         std::array<std::array<double,3>,3> gamma_low{};
         std::array<std::array<double,3>,3> gamma_radius{};
         std::array<std::array<AtlasScalar,4>,3> target{};
+        std::array<std::array<AtlasScalar,4>,3> exact_shadow{};
         std::array<Vec4,3> shadow_high{};
         std::array<Vec4,3> shadow_low{};
         std::array<Vec4,3> shadow_residual{};
@@ -10140,6 +10141,7 @@ std::vector<RefinementTriangle> build_common_refinement(
             for (int coordinate=0;coordinate<4;++coordinate) {
                 const AtlasScalar scaled=
                     shadow_scale*paired_target[corner][coordinate];
+                wide.exact_shadow[corner][coordinate]=scaled;
                 high[coordinate]=scaled.convert_to<double>();
                 low[coordinate]=(
                     scaled-AtlasScalar(high[coordinate])).convert_to<double>();
@@ -10189,7 +10191,8 @@ std::vector<RefinementTriangle> build_common_refinement(
     }
 
     // One cold structure-of-arrays payload.  Only O(V) global projective data
-    // retains full fixed-width Atlas records.  Each cell contributes two
+    // retains full fixed-width Atlas records.  The exact scaled paired target
+    // adds twelve Atlas records per cell.  Each cell also contributes two
     // dyadic gauge exponents and high/low/radius binary64 expansions for its
     // source and Gamma matrices.
     carrier_sidecar=UniversalCarrierSidecar{};
@@ -10198,6 +10201,7 @@ std::vector<RefinementTriangle> build_common_refinement(
     carrier_sidecar.ray_value_count=3*carrier_sidecar.vertex_count;
     carrier_sidecar.scale_value_count=carrier_sidecar.vertex_count;
     carrier_sidecar.center_value_count=3;
+    carrier_sidecar.target_value_count=12*carrier_sidecar.cell_count;
     carrier_sidecar.source_value_count=9*carrier_sidecar.cell_count;
     carrier_sidecar.gamma_value_count=9*carrier_sidecar.cell_count;
     carrier_sidecar.source_exponent_count=carrier_sidecar.cell_count;
@@ -10208,6 +10212,7 @@ std::vector<RefinementTriangle> build_common_refinement(
         carrier_sidecar.center_value_count;
     carrier_sidecar.value_count=
         carrier_sidecar.global_value_count+
+        carrier_sidecar.target_value_count+
         carrier_sidecar.source_value_count+
         carrier_sidecar.gamma_value_count;
     std::vector<std::uint8_t> carrier_bytes;
@@ -10215,7 +10220,8 @@ std::vector<RefinementTriangle> build_common_refinement(
         4*(carrier_sidecar.source_exponent_count+
            carrier_sidecar.gamma_exponent_count)+
         static_cast<std::size_t>(carrier_sidecar.scalar_record_bytes)*
-            carrier_sidecar.global_value_count+
+            (carrier_sidecar.global_value_count+
+             carrier_sidecar.target_value_count)+
         static_cast<std::size_t>(carrier_sidecar.expansion_record_bytes)*
             (carrier_sidecar.source_value_count+
              carrier_sidecar.gamma_value_count));
@@ -10255,6 +10261,11 @@ std::vector<RefinementTriangle> build_common_refinement(
         universal_gauge.center.z};
     for (const AtlasScalar& coordinate:mean_center)
         append_scalar(coordinate,maximum_blob_roundtrip_error);
+    for (int coordinate=0;coordinate<4;++coordinate)
+        for (int corner=0;corner<3;++corner)
+            for (const WideRefinementCarrier& wide:wide_output)
+                append_scalar(wide.exact_shadow[corner][coordinate],
+                              maximum_blob_roundtrip_error);
     for (int limb=0;limb<3;++limb)
         for (int coordinate=0;coordinate<3;++coordinate)
             for (int corner=0;corner<3;++corner)
@@ -10281,7 +10292,8 @@ std::vector<RefinementTriangle> build_common_refinement(
         4*(carrier_sidecar.source_exponent_count+
            carrier_sidecar.gamma_exponent_count)+
         static_cast<std::size_t>(carrier_sidecar.scalar_record_bytes)*
-            carrier_sidecar.global_value_count+
+            (carrier_sidecar.global_value_count+
+             carrier_sidecar.target_value_count)+
         static_cast<std::size_t>(carrier_sidecar.expansion_record_bytes)*
             (carrier_sidecar.source_value_count+
              carrier_sidecar.gamma_value_count);
@@ -10315,8 +10327,8 @@ std::vector<RefinementTriangle> build_common_refinement(
         carrier_sidecar.maximum_roundtrip_error;
     certificate.universal_carrier_blob_certified=
         carrier_sidecar.encoding==
-            "base64-atlas512-global-f64x2-radius-soa-be" &&
-        carrier_sidecar.encoding_version==2 &&
+            "base64-atlas512-global-target-f64x2-radius-soa-be" &&
+        carrier_sidecar.encoding_version==3 &&
         carrier_sidecar.precision_bits==512 &&
         carrier_sidecar.scalar_record_bytes==69 &&
         carrier_sidecar.expansion_record_bytes==24 &&
@@ -11400,6 +11412,31 @@ Interval centered_interval(double center,double radius) {
     return {downward(center-radius),upward(center+radius)};
 }
 
+double atlas_cast_radius(const AtlasScalar& exact,double center) {
+    const AtlasScalar exact_error=abs(exact-AtlasScalar(center));
+    double radius=exact_error.convert_to<double>();
+    if (AtlasScalar(radius)<exact_error)
+        radius=upward(radius);
+    return radius;
+}
+
+Interval atlas_cast_interval(const AtlasScalar& exact) {
+    const double center=exact.convert_to<double>();
+    const double radius=atlas_cast_radius(exact,center);
+    if (!std::isfinite(center+radius))
+        throw std::runtime_error(
+            "binary512 value does not fit a binary64 enclosure");
+    return centered_interval(center,radius);
+}
+
+Interval positive_log_interval(Interval value) {
+    if (!(value.lower>0.0) || !std::isfinite(value.upper))
+        throw std::runtime_error(
+            "logarithm interval is not finite and positive");
+    return {downward(std::log(value.lower)),
+            upward(std::log(value.upper))};
+}
+
 Interval interval_divide_positive(Interval numerator,Interval denominator) {
     if (!(denominator.lower>0.0))
         throw std::runtime_error(
@@ -11454,11 +11491,13 @@ double column_norm_product(const Eigen::Matrix3d& matrix) {
 }
 
 struct UniversalOwnerRay {
+    AtlasVec3 exact{};
     Vec3 value{};
     Vec3 radius{};
 };
 
 struct DecodedCarrierCell {
+    std::array<std::array<AtlasScalar,4>,3> exact_target{};
     Eigen::Matrix3d source=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d source_radius=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d gamma=Eigen::Matrix3d::Zero();
@@ -11570,8 +11609,8 @@ DecodedUniversalCarrier decode_universal_carrier(
     const FactorizedMap& map) {
     const UniversalCarrierSidecar& carrier=map.universal_carrier;
     if (carrier.encoding!=
-            "base64-atlas512-global-f64x2-radius-soa-be" ||
-        carrier.encoding_version!=2 || carrier.precision_bits!=512 ||
+            "base64-atlas512-global-target-f64x2-radius-soa-be" ||
+        carrier.encoding_version!=3 || carrier.precision_bits!=512 ||
         carrier.scalar_record_bytes!=69 ||
         carrier.expansion_record_bytes!=24 ||
         carrier.vertex_count!=map.final_intrinsic_mesh.vertices.size() ||
@@ -11579,12 +11618,14 @@ DecodedUniversalCarrier decode_universal_carrier(
         carrier.ray_value_count!=3*carrier.vertex_count ||
         carrier.scale_value_count!=carrier.vertex_count ||
         carrier.center_value_count!=3 ||
+        carrier.target_value_count!=12*carrier.cell_count ||
         carrier.source_value_count!=9*carrier.cell_count ||
         carrier.gamma_value_count!=9*carrier.cell_count ||
         carrier.source_exponent_count!=carrier.cell_count ||
         carrier.gamma_exponent_count!=carrier.cell_count ||
         carrier.global_value_count!=4*carrier.vertex_count+3 ||
         carrier.value_count!=carrier.global_value_count+
+            carrier.target_value_count+
             carrier.source_value_count+carrier.gamma_value_count ||
         carrier.maximum_encoding_remainder!=0.0 ||
         carrier.maximum_roundtrip_error!=0.0)
@@ -11595,7 +11636,7 @@ DecodedUniversalCarrier decode_universal_carrier(
     const std::size_t expected_bytes=
         8*carrier.cell_count+
         static_cast<std::size_t>(carrier.scalar_record_bytes)*
-            carrier.global_value_count+
+            (carrier.global_value_count+carrier.target_value_count)+
         static_cast<std::size_t>(carrier.expansion_record_bytes)*
             (carrier.source_value_count+carrier.gamma_value_count);
     if (bytes.size()!=expected_bytes ||
@@ -11621,12 +11662,15 @@ DecodedUniversalCarrier decode_universal_carrier(
                 throw std::runtime_error(
                     "universal owner ray does not fit binary64 intervals");
             if (axis==0) {
+                output.owner_rays[vertex].exact.x=exact;
                 output.owner_rays[vertex].value.x=center;
                 output.owner_rays[vertex].radius.x=radius;
             } else if (axis==1) {
+                output.owner_rays[vertex].exact.y=exact;
                 output.owner_rays[vertex].value.y=center;
                 output.owner_rays[vertex].radius.y=radius;
             } else {
+                output.owner_rays[vertex].exact.z=exact;
                 output.owner_rays[vertex].value.z=center;
                 output.owner_rays[vertex].radius.z=radius;
             }
@@ -11635,10 +11679,23 @@ DecodedUniversalCarrier decode_universal_carrier(
     for (std::size_t vertex=0;vertex<carrier.vertex_count;++vertex)
         output.projective_scale[vertex]=decode_atlas512_record(
             bytes,scalar_base+69*(3*carrier.vertex_count+vertex));
-    const std::size_t expansion_base=
+    const std::size_t target_base=
         scalar_base+69*carrier.global_value_count;
-    const std::size_t expansion_group_bytes=3*9*carrier.cell_count*8;
     output.cells.resize(carrier.cell_count);
+    for (int coordinate=0;coordinate<4;++coordinate)
+        for (int corner=0;corner<3;++corner)
+            for (std::size_t cell_index=0;
+                 cell_index<carrier.cell_count;++cell_index) {
+                const std::size_t value_index=
+                    (static_cast<std::size_t>(coordinate)*3+corner)*
+                        carrier.cell_count+cell_index;
+                output.cells[cell_index].exact_target[corner][coordinate]=
+                    decode_atlas512_record(
+                        bytes,target_base+69*value_index);
+            }
+    const std::size_t expansion_base=
+        target_base+69*carrier.target_value_count;
+    const std::size_t expansion_group_bytes=3*9*carrier.cell_count*8;
     for (std::size_t cell_index=0;cell_index<carrier.cell_count;++cell_index) {
         DecodedCarrierCell& cell=output.cells[cell_index];
         cell.source_exponent=decode_big_endian_int32(
@@ -11688,6 +11745,9 @@ DecodedUniversalCarrier decode_universal_carrier(
 struct PreparedOwnerFace {
     int index=-1;
     std::array<int,3> vertices{-1,-1,-1};
+    std::array<AtlasVec3,3> exact_ray{};
+    std::array<AtlasVec3,3> exact_adjugate_row{};
+    AtlasScalar exact_determinant=0;
     Eigen::Matrix3d ray=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d radius=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d inverse=Eigen::Matrix3d::Zero();
@@ -11712,6 +11772,8 @@ std::vector<PreparedOwnerFace> prepare_owner_faces(
                 vertex>=static_cast<int>(carrier.owner_rays.size()))
                 throw std::runtime_error(
                     "final owner face has an invalid vertex index");
+            face.exact_ray[column]=
+                carrier.owner_rays[vertex].exact;
             face.ray.col(column)=eigen_vec3(
                 carrier.owner_rays[vertex].value);
             face.radius.col(column)=eigen_vec3(
@@ -11725,6 +11787,15 @@ std::vector<PreparedOwnerFace> prepare_owner_faces(
             maximum_direction_error=std::max(
                 maximum_direction_error,2.0*ray_error/(ray_norm-ray_error));
         }
+        face.exact_adjugate_row={
+            atlas_cross(face.exact_ray[1],face.exact_ray[2]),
+            atlas_cross(face.exact_ray[2],face.exact_ray[0]),
+            atlas_cross(face.exact_ray[0],face.exact_ray[1])};
+        face.exact_determinant=atlas_dot(
+            face.exact_ray[0],face.exact_adjugate_row[0]);
+        if (face.exact_determinant==0)
+            throw std::runtime_error(
+                "universal owner face exact determinant is zero");
         const double determinant=face.ray.determinant();
         std::array<std::array<Interval,3>,3> interval{};
         for (int row=0;row<3;++row)
@@ -11872,12 +11943,16 @@ struct PreparedEvaluationCell {
     Eigen::Matrix3d target=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d target_radius=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d target_inverse=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d target_inverse_radius=Eigen::Matrix3d::Zero();
+    std::array<AtlasVec3,3> target_adjugate_row{};
+    AtlasScalar exact_target_determinant=0;
     Eigen::Vector3d target_w=Eigen::Vector3d::Zero();
     Eigen::Vector3d target_w_radius=Eigen::Vector3d::Zero();
     double source_determinant=0.0;
     double source_determinant_lower=0.0;
     double source_determinant_upper=0.0;
     Interval target_determinant{};
+    double target_determinant_value=0.0;
     double source_determinant_margin=0.0;
     double target_determinant_margin=0.0;
     double target_inverse_residual=0.0;
@@ -12004,15 +12079,23 @@ PreparedEvaluationCell prepare_evaluation_cell(
                     "hot source column disagrees with the cold carrier");
         }
     }
-    cell.source_determinant=cell.source.determinant();
+    const std::array<AtlasVec3,3> exact_source_column{{
+        {AtlasScalar(cell.source(0,0)),AtlasScalar(cell.source(1,0)),
+         AtlasScalar(cell.source(2,0))},
+        {AtlasScalar(cell.source(0,1)),AtlasScalar(cell.source(1,1)),
+         AtlasScalar(cell.source(2,1))},
+        {AtlasScalar(cell.source(0,2)),AtlasScalar(cell.source(1,2)),
+         AtlasScalar(cell.source(2,2))}}};
+    const AtlasScalar exact_source_determinant=atlas_dot(
+        exact_source_column[0],
+        atlas_cross(exact_source_column[1],exact_source_column[2]));
+    const Interval source_determinant_interval=
+        atlas_cast_interval(exact_source_determinant);
+    cell.source_determinant=
+        exact_source_determinant.convert_to<double>();
     const double source_product=column_norm_product(cell.source);
-    const double source_det_error=
-        64.0*evaluation_epsilon*std::max(source_product,
-                                         std::numeric_limits<double>::min());
-    cell.source_determinant_lower=
-        std::abs(cell.source_determinant)-source_det_error;
-    cell.source_determinant_upper=
-        std::abs(cell.source_determinant)+source_det_error;
+    cell.source_determinant_lower=source_determinant_interval.lower;
+    cell.source_determinant_upper=source_determinant_interval.upper;
     cell.source_determinant_margin=
         cell.source_determinant_lower/source_product;
     if (!(cell.source_determinant>0.0) ||
@@ -12027,8 +12110,6 @@ PreparedEvaluationCell prepare_evaluation_cell(
         throw std::runtime_error(
             "common-refinement source inverse failed its residual gate");
 
-    std::array<std::array<double,3>,4> target_center{};
-    std::array<std::array<double,3>,4> target_radius{};
     double target_shared_scale=0.0;
     for (int column=0;column<3;++column) {
         for (int row=0;row<4;++row) {
@@ -12041,48 +12122,63 @@ PreparedEvaluationCell prepare_evaluation_cell(
             if (!std::isfinite(high+correction+residual) || residual<0.0)
                 throw std::runtime_error(
                     "common-refinement target interval is invalid");
-            const long double wide=static_cast<long double>(high)+
-                                   static_cast<long double>(correction);
-            const double center=static_cast<double>(wide);
-            const double cast_error=static_cast<double>(std::abs(
-                wide-static_cast<long double>(center)));
-            target_center[row][column]=center;
-            target_radius[row][column]=residual+cast_error;
+            const AtlasScalar& exact=cold.exact_target[column][row];
+            const AtlasScalar hot_center=
+                AtlasScalar(high)+AtlasScalar(correction);
+            const AtlasScalar hot_radius=AtlasScalar(residual);
+            if (exact<hot_center-hot_radius ||
+                exact>hot_center+hot_radius)
+                throw std::runtime_error(
+                    "exact target escaped the paired hot shadow enclosure");
+            const double center=exact.convert_to<double>();
+            const double cast_error=atlas_cast_radius(exact,center);
+            if (!std::isfinite(center+cast_error))
+                throw std::runtime_error(
+                    "exact target does not fit a binary64 enclosure");
+            if (row<3) {
+                cell.target(row,column)=center;
+                cell.target_radius(row,column)=cast_error;
+            } else {
+                cell.target_w[column]=center;
+                cell.target_w_radius[column]=cast_error;
+            }
             target_shared_scale=std::max(
-                target_shared_scale,std::abs(center)+residual+cast_error);
+                target_shared_scale,std::abs(center)+cast_error);
         }
     }
     if (!(target_shared_scale>0.0) || !std::isfinite(target_shared_scale))
         throw std::runtime_error(
             "common-refinement target cell has a zero shared gauge");
     cell.target_shared_scale=target_shared_scale;
-    const double relative_rounding_radius=upward(
-        4.0*evaluation_epsilon*target_shared_scale);
-    std::array<std::array<Interval,3>,3> target_interval{};
     for (int column=0;column<3;++column)
-        for (int row=0;row<4;++row) {
-            const double center=target_center[row][column];
-            const double radius=upward(
-                target_radius[row][column]+relative_rounding_radius);
-            if (row<3) {
-                cell.target(row,column)=center;
-                cell.target_radius(row,column)=radius;
-                target_interval[row][column]=
-                    {downward(center-radius),upward(center+radius)};
-            } else {
-                cell.target_w[column]=center;
-                cell.target_w_radius[column]=radius;
-                if (!(center-radius>0.0))
-                    throw std::runtime_error(
-                        "common-refinement target interval left the positive cone");
-            }
-        }
+        if (!(cell.target_w[column]-cell.target_w_radius[column]>0.0))
+            throw std::runtime_error(
+                "common-refinement target interval left the positive cone");
     if (!std::isfinite(triangle.target_shadow_twofold_error_bound) ||
         triangle.target_shadow_twofold_error_bound<0.0)
         throw std::runtime_error(
             "common-refinement target Twofold bound is invalid");
-    cell.twofold_error_bound=triangle.target_shadow_twofold_error_bound;
-    cell.target_determinant=interval_determinant(target_interval);
+    // The exact record supersedes the hot Twofold evaluation view.
+    cell.twofold_error_bound=0.0;
+    const std::array<AtlasVec3,3> exact_target_column{{
+        {cold.exact_target[0][0],cold.exact_target[0][1],
+         cold.exact_target[0][2]},
+        {cold.exact_target[1][0],cold.exact_target[1][1],
+         cold.exact_target[1][2]},
+        {cold.exact_target[2][0],cold.exact_target[2][1],
+         cold.exact_target[2][2]}}};
+    const AtlasScalar exact_target_determinant=atlas_dot(
+        exact_target_column[0],
+        atlas_cross(exact_target_column[1],exact_target_column[2]));
+    cell.exact_target_determinant=exact_target_determinant;
+    cell.target_adjugate_row={
+        atlas_cross(exact_target_column[1],exact_target_column[2]),
+        atlas_cross(exact_target_column[2],exact_target_column[0]),
+        atlas_cross(exact_target_column[0],exact_target_column[1])};
+    cell.target_determinant=
+        atlas_cast_interval(exact_target_determinant);
+    cell.target_determinant_value=
+        exact_target_determinant.convert_to<double>();
     double target_abs_lower=0.0,target_abs_upper=0.0;
     if (cell.target_determinant.lower>0.0) {
         target_abs_lower=cell.target_determinant.lower;
@@ -12096,14 +12192,14 @@ PreparedEvaluationCell prepare_evaluation_cell(
     }
     if (owner_face.index!=cell.final_face ||
         (owner_face.ray.determinant()>0.0)!=
-            (cell.target.determinant()>0.0))
+            (cell.target_determinant_value>0.0))
         throw std::runtime_error(
             "common-refinement target orientation disagrees with its final face");
     // The cold Gamma coefficients are the authoritative owner-cone support.
     // Their nonnegative intervals prove containment, and exact zero intervals
     // retain owner-edge/vertex ancestry.  Replaying those coefficients through
-    // the cold universal rays/scales ties that proof to every hot target
-    // shadow, so neither side can be forged independently.
+    // the cold universal rays/scales must enclose the serialized exact target;
+    // that same exact record was checked against the paired hot shadow above.
     AtlasScalar face_scale=carrier.projective_scale[
         owner_face.vertices[0]];
     for (int basis=1;basis<3;++basis)
@@ -12115,10 +12211,9 @@ PreparedEvaluationCell prepare_evaluation_cell(
             carrier.projective_scale[owner_face.vertices[basis]]-
             face_scale));
         const double center=exact.convert_to<double>();
-        const double cast_error=
-            abs(exact-AtlasScalar(center)).convert_to<double>();
+        const double cast_error=atlas_cast_radius(exact,center);
         attenuation[basis]=centered_interval(
-            center,cast_error==0.0 ? 0.0 : upward(cast_error));
+            center,cast_error);
         if (!(attenuation[basis].lower>0.0))
             throw std::runtime_error(
                 "cold projective attenuation lacks a positive interval");
@@ -12179,13 +12274,26 @@ PreparedEvaluationCell prepare_evaluation_cell(
                 numerator[coordinate],cold_source_sigma[corner]);
             expected=interval_multiply(
                 expected,{replay_scale,replay_scale});
-            const Interval hot=coordinate<3 ?
-                target_interval[coordinate][corner] :
-                centered_interval(cell.target_w[corner],
-                                  cell.target_w_radius[corner]);
-            if (expected.lower<hot.lower || expected.upper>hot.upper)
+            if (!std::isfinite(expected.lower+expected.upper))
                 throw std::runtime_error(
-                    "cold Gamma/source replay escaped the hot target interval");
+                    "cold target replay produced a non-finite interval");
+            const AtlasScalar& exact=
+                cold.exact_target[corner][coordinate];
+            if (exact<AtlasScalar(expected.lower) ||
+                exact>AtlasScalar(expected.upper)) {
+                std::ostringstream message;
+                message << std::setprecision(17)
+                        << "common-refinement cell " << cell_index
+                        << " corner " << corner << " coordinate "
+                        << coordinate
+                        << " exact target escaped the cold Gamma/source "
+                           "replay interval ["
+                        << expected.lower << ',' << expected.upper
+                        << "] source exponent " << cold.source_exponent
+                        << " shadow exponent "
+                        << triangle.target_shadow_power_of_two_exponent;
+                throw std::runtime_error(message.str());
+            }
         }
     }
     const double target_product=
@@ -12197,15 +12305,49 @@ PreparedEvaluationCell prepare_evaluation_cell(
         !(cell.target_determinant_margin>normalized_margin_gate))
         throw std::runtime_error(
             "common-refinement target matrix lacks a determinant margin");
-    cell.target_inverse=cell.target.inverse();
+    for (int row=0;row<3;++row) {
+        const std::array<AtlasScalar,3> exact_inverse_row{
+            cell.target_adjugate_row[row].x/
+                cell.exact_target_determinant,
+            cell.target_adjugate_row[row].y/
+                cell.exact_target_determinant,
+            cell.target_adjugate_row[row].z/
+                cell.exact_target_determinant};
+        for (int column=0;column<3;++column) {
+            const AtlasScalar& exact=exact_inverse_row[column];
+            const double center=exact.convert_to<double>();
+            cell.target_inverse(row,column)=center;
+            cell.target_inverse_radius(row,column)=
+                atlas_cast_radius(exact,center);
+        }
+    }
     if (!cell.target_inverse.allFinite() ||
         (cell.target*cell.target_inverse-Eigen::Matrix3d::Identity())
                 .cwiseAbs().maxCoeff()>public_roundtrip_gate)
         throw std::runtime_error(
             "common-refinement target inverse failed its residual gate");
-    const Eigen::Matrix3d perturbation=
-        cell.target_inverse.cwiseAbs()*cell.target_radius;
-    cell.target_inverse_residual=infinity_norm(perturbation);
+    cell.target_inverse_residual=0.0;
+    for (int row=0;row<3;++row) {
+        double row_residual=0.0;
+        for (int column=0;column<3;++column) {
+            Interval product{0.0,0.0};
+            for (int inner=0;inner<3;++inner)
+                product=interval_add(product,interval_multiply(
+                    centered_interval(
+                        cell.target_inverse(row,inner),
+                        cell.target_inverse_radius(row,inner)),
+                    centered_interval(
+                        cell.target(inner,column),
+                        cell.target_radius(inner,column))));
+            product=interval_subtract(
+                product,{row==column ? 1.0 : 0.0,
+                         row==column ? 1.0 : 0.0});
+            row_residual+=std::max(
+                std::abs(product.lower),std::abs(product.upper));
+        }
+        cell.target_inverse_residual=std::max(
+            cell.target_inverse_residual,row_residual);
+    }
     if (!std::isfinite(cell.target_inverse_residual) ||
         !(cell.target_inverse_residual<1.0))
         throw std::runtime_error(
@@ -12220,14 +12362,21 @@ PreparedEvaluationCell prepare_evaluation_cell(
     const Vec3 a=map.normalized_input.vertices[source_face[0]];
     const Vec3 b=map.normalized_input.vertices[source_face[1]];
     const Vec3 c=map.normalized_input.vertices[source_face[2]];
-    cell.source_doubled_area=norm(cross(b-a,c-a));
+    const AtlasVec3 exact_a{
+        AtlasScalar(a.x),AtlasScalar(a.y),AtlasScalar(a.z)};
+    const AtlasVec3 exact_b{
+        AtlasScalar(b.x),AtlasScalar(b.y),AtlasScalar(b.z)};
+    const AtlasVec3 exact_c{
+        AtlasScalar(c.x),AtlasScalar(c.y),AtlasScalar(c.z)};
+    const AtlasScalar exact_source_doubled_area=atlas_norm(
+        atlas_cross(exact_b-exact_a,exact_c-exact_a));
+    const Interval source_area_interval=
+        atlas_cast_interval(exact_source_doubled_area);
+    cell.source_doubled_area=
+        exact_source_doubled_area.convert_to<double>();
     const double edge_scale=std::max({norm(b-a),norm(c-a),norm(c-b)});
-    const double physical_area_error=upward(
-        64.0*evaluation_epsilon*edge_scale*edge_scale);
-    cell.source_doubled_area_lower=downward(
-        cell.source_doubled_area-physical_area_error);
-    cell.source_doubled_area_upper=upward(
-        cell.source_doubled_area+physical_area_error);
+    cell.source_doubled_area_lower=source_area_interval.lower;
+    cell.source_doubled_area_upper=source_area_interval.upper;
     if (!std::isfinite(cell.source_doubled_area+edge_scale) ||
         !(cell.source_doubled_area_lower>0.0) ||
         !(cell.source_doubled_area_lower>
@@ -12357,47 +12506,25 @@ std::vector<int> indexed_owner_face_candidates(
 }
 
 OwnerLocationCandidate classify_owner_face(
-    const PreparedOwnerFace& face,const Eigen::Vector3d& query) {
-    const Eigen::Vector3d z=face.inverse*query;
-    if (!z.allFinite())
-        throw std::runtime_error(
-            "universal owner face solve returned a non-finite coefficient");
-    const double solve_residual=
-        (face.ray*z-query).cwiseAbs().maxCoeff();
-    const double perturbation_error=face.inverse_residual/
-        (1.0-face.inverse_residual)*z.cwiseAbs().maxCoeff();
-    const double inverse_norm=infinity_norm(face.inverse);
-    const double z_error=upward(
-        inverse_norm*(solve_residual+32.0*evaluation_epsilon)+
-        perturbation_error+16.0*evaluation_epsilon*
-            z.cwiseAbs().maxCoeff());
-    if (!std::isfinite(z_error))
-        throw std::runtime_error(
-            "universal owner face solve lacks a finite error bound");
-    const double z_sum=z.sum();
-    const double z_sum_error=3.0*z_error;
-    for (int coordinate=0;coordinate<3;++coordinate)
-        if (z[coordinate]+z_error<0.0)
-            return {};
-    if (z_sum+z_sum_error<=0.0) return {};
-    if (!(z_sum-z_sum_error>0.0))
-        throw std::runtime_error(
-            "universal owner face radial gauge is unresolved");
+    const PreparedOwnerFace& face,const AtlasVec3& query) {
+    std::array<AtlasScalar,3> exact_z{};
+    for (int coordinate=0;coordinate<3;++coordinate) {
+        exact_z[coordinate]=atlas_dot(
+            face.exact_adjugate_row[coordinate],query)/
+            face.exact_determinant;
+        if (exact_z[coordinate]<0) return {};
+    }
+    const AtlasScalar exact_z_sum=
+        exact_z[0]+exact_z[1]+exact_z[2];
+    if (!(exact_z_sum>0)) return {};
 
-    const double coefficient_scale=std::max(
-        std::abs(z_sum),z.cwiseAbs().maxCoeff());
     std::vector<std::pair<int,int>> active;
     bool has_zero_support=false;
     for (int coordinate=0;coordinate<3;++coordinate) {
-        if (z[coordinate]-z_error>
-            normalized_margin_gate*coefficient_scale) {
+        if (exact_z[coordinate]>0) {
             active.emplace_back(face.vertices[coordinate],coordinate);
-        } else if (z[coordinate]-z_error<=0.0 &&
-                   z[coordinate]+z_error>=0.0) {
+        } else if (exact_z[coordinate]==0) {
             has_zero_support=true;
-        } else {
-            throw std::runtime_error(
-                "universal owner-face support is unresolved");
         }
     }
     if (active.empty())
@@ -12415,35 +12542,38 @@ OwnerLocationCandidate classify_owner_face(
         [](const auto& first,const auto& second) {
             return first.first<second.first;
         });
-    double active_sum=0.0;
+    AtlasScalar exact_active_sum=0;
     for (const auto [vertex,coordinate]:active) {
         (void)vertex;
-        active_sum+=z[coordinate];
+        exact_active_sum+=exact_z[coordinate];
     }
-    const double active_sum_error=active.size()*z_error;
-    if (!(active_sum-active_sum_error>0.0))
+    if (!(exact_active_sum>0))
         throw std::runtime_error(
-            "universal owner stratum normalization is unresolved");
+            "universal owner stratum has no positive exact mass");
     for (std::size_t index=0;index<active.size();++index) {
         const auto [vertex,coordinate]=active[index];
+        const AtlasScalar exact_weight=
+            exact_z[coordinate]/exact_active_sum;
+        const double center=exact_weight.convert_to<double>();
+        const Interval enclosure=atlas_cast_interval(exact_weight);
         result.stratum_vertices[index]=vertex;
-        result.stratum_weights[index]=z[coordinate]/active_sum;
-        result.stratum_weight_error[index]=upward(
-            (z_error*std::abs(active_sum)+
-             std::abs(z[coordinate])*active_sum_error)/
-            ((active_sum-active_sum_error)*
-             (active_sum-active_sum_error)));
+        result.stratum_weights[index]=center;
+        result.stratum_weight_error[index]=std::max(
+            center-enclosure.lower,enclosure.upper-center);
     }
     return result;
 }
 
 LocatedOwnerFaces locate_owner_faces(
     const PreparedEvaluationMap& prepared,const Eigen::Vector3d& query) {
+    const AtlasVec3 exact_query{
+        AtlasScalar(query[0]),AtlasScalar(query[1]),
+        AtlasScalar(query[2])};
     std::vector<OwnerLocationCandidate> candidates;
     for (const int face_index:
-         indexed_owner_face_candidates(prepared,query)) {
+        indexed_owner_face_candidates(prepared,query)) {
         OwnerLocationCandidate candidate=classify_owner_face(
-            prepared.owner_face[face_index],query);
+            prepared.owner_face[face_index],exact_query);
         if (candidate.face>=0) candidates.push_back(std::move(candidate));
     }
     if (candidates.empty())
@@ -12556,12 +12686,20 @@ std::array<double,3> canonical_cell_barycentric(Eigen::Vector3d alpha) {
     return {alpha[0],alpha[1],alpha[2]};
 }
 
+struct InverseRadialCertificate {
+    double z_sum=0.0;
+    Interval z_sum_interval{};
+    double query_norm=0.0;
+    Interval query_norm_interval{};
+};
+
 CandidateEvaluation evaluate_prepared_cell(
-    const FactorizedMap& map,const PreparedEvaluationCell& cell,
+    const PreparedEvaluationCell& cell,
     const Eigen::Vector3d& input_barycentric,
     const Eigen::Vector3d& alpha,const Eigen::Vector3d& alpha_error,
     bool interior,bool boundary_certified,
-    bool external_source_boundary) {
+    bool external_source_boundary,
+    const InverseRadialCertificate* inverse_radial=nullptr) {
     CandidateEvaluation result;
     result.interior=interior;
     result.boundary_certified=boundary_certified;
@@ -12575,14 +12713,9 @@ CandidateEvaluation evaluate_prepared_cell(
     Eigen::Vector3d ray=Eigen::Vector3d::Zero();
     for (int coordinate=0;coordinate<3;++coordinate) {
         long double wide=0.0L;
-        const RefinementTriangle& triangle=
-            map.common_refinement[cell.index];
         for (int corner=0;corner<3;++corner)
-            wide+=static_cast<long double>(alpha[corner])*(
-                static_cast<long double>(vector_component(
-                    triangle.target_shadow_high[corner],coordinate))+
-                static_cast<long double>(vector_component(
-                    triangle.target_shadow_correction[corner],coordinate)));
+            wide+=static_cast<long double>(alpha[corner])*
+                static_cast<long double>(cell.target(coordinate,corner));
         ray[coordinate]=static_cast<double>(wide);
     }
     Eigen::Vector3d ray_error=
@@ -12618,6 +12751,22 @@ CandidateEvaluation evaluate_prepared_cell(
         throw std::runtime_error(
             "common-refinement target radialization left the unit sphere");
 
+    double jacobian_ray_norm=ray_norm;
+    Interval jacobian_ray_norm_interval{
+        ray_norm_lower,ray_norm_upper};
+    if (inverse_radial!=nullptr) {
+        jacobian_ray_norm_interval=interval_divide_positive(
+            inverse_radial->query_norm_interval,
+            inverse_radial->z_sum_interval);
+        jacobian_ray_norm=
+            inverse_radial->query_norm/inverse_radial->z_sum;
+        if (!(jacobian_ray_norm>0.0) ||
+            jacobian_ray_norm<jacobian_ray_norm_interval.lower ||
+            jacobian_ray_norm>jacobian_ray_norm_interval.upper)
+            throw std::runtime_error(
+                "inverse radial identity escaped its certified interval");
+    }
+
     double target_abs_lower=0.0,target_abs_upper=0.0;
     if (cell.target_determinant.lower>0.0) {
         target_abs_lower=cell.target_determinant.lower;
@@ -12626,25 +12775,29 @@ CandidateEvaluation evaluate_prepared_cell(
         target_abs_lower=-cell.target_determinant.upper;
         target_abs_upper=-cell.target_determinant.lower;
     }
-    const double log_lower=
-        std::log(target_abs_lower)-
-        std::log(cell.source_determinant_upper)-
-        3.0*std::log(ray_norm_upper)-
-        std::log(cell.source_doubled_area_upper);
-    const double log_upper=
-        std::log(target_abs_upper)-
-        std::log(cell.source_determinant_lower)-
-        3.0*std::log(ray_norm_lower)-
-        std::log(cell.source_doubled_area_lower);
+    Interval log_interval=positive_log_interval(
+        {target_abs_lower,target_abs_upper});
+    log_interval=interval_subtract(log_interval,positive_log_interval(
+        {cell.source_determinant_lower,
+         cell.source_determinant_upper}));
+    log_interval=interval_subtract(log_interval,interval_multiply(
+        {3.0,3.0},positive_log_interval(
+            jacobian_ray_norm_interval)));
+    log_interval=interval_subtract(log_interval,positive_log_interval(
+        {cell.source_doubled_area_lower,
+         cell.source_doubled_area_upper}));
+    const double log_lower=log_interval.lower;
+    const double log_upper=log_interval.upper;
     if (!std::isfinite(log_lower+log_upper) || log_upper<log_lower ||
-        log_upper-log_lower>public_log_jacobian_width_gate)
+        upward(log_upper-log_lower)>public_log_jacobian_width_gate)
         throw std::runtime_error(
             "pointwise log-area-Jacobian interval exceeds its error gate");
 
     const double log_jacobian=
-        std::log(std::abs(cell.target.determinant()))-
+        std::log(std::abs(cell.target_determinant_value))-
         std::log(std::abs(cell.source_determinant))-
-        3.0*std::log(ray_norm)-std::log(cell.source_doubled_area);
+        3.0*std::log(jacobian_ray_norm)-
+        std::log(cell.source_doubled_area);
     if (log_jacobian<log_lower || log_jacobian>log_upper)
         throw std::runtime_error(
             "central log-area Jacobian escaped its certified interval");
@@ -12949,7 +13102,7 @@ ForwardBatch evaluate_batch(const FactorizedMap& map,
                     certified_external_source_boundary(
                         cell,barycentric,alpha,alpha_error);
                 candidates.push_back(evaluate_prepared_cell(
-                    map,cell,barycentric,alpha,alpha_error,interior,
+                    cell,barycentric,alpha,alpha_error,interior,
                     boundary_certified,external_source_boundary));
             }
             CandidateEvaluation selected=select_candidates(
@@ -12977,6 +13130,14 @@ InverseBatch inverse_precenter_batch(const FactorizedMap& map,
             const Vec3 normalized_query=normalize_unit_query(
                 queries[query_index]);
             const Eigen::Vector3d query=eigen_vec3(normalized_query);
+            const AtlasVec3 exact_query{
+                AtlasScalar(query[0]),AtlasScalar(query[1]),
+                AtlasScalar(query[2])};
+            const AtlasScalar exact_query_norm=atlas_norm(exact_query);
+            const double query_norm=
+                exact_query_norm.convert_to<double>();
+            const Interval query_norm_interval=
+                atlas_cast_interval(exact_query_norm);
             const LocatedOwnerFaces located=locate_owner_faces(
                 prepared,query);
             std::vector<CandidateEvaluation> candidates;
@@ -12985,44 +13146,39 @@ InverseBatch inverse_precenter_batch(const FactorizedMap& map,
                    prepared.cells_by_final_face[final_face]) {
                 const PreparedEvaluationCell& cell=
                     prepared.cell[prepared_index];
-                const Eigen::Vector3d z=cell.target_inverse*query;
-                if (!z.allFinite()) continue;
-                const double solve_residual=
-                    (cell.target*z-query).cwiseAbs().maxCoeff();
-                const double perturbation_error=
-                    cell.target_inverse_residual/
-                    (1.0-cell.target_inverse_residual)*
-                    z.cwiseAbs().maxCoeff();
-                const double z_error_scalar=upward(
-                    infinity_norm(cell.target_inverse)*solve_residual+
-                    perturbation_error+32.0*evaluation_epsilon*
-                        std::max(1.0,z.cwiseAbs().maxCoeff()));
-                const double z_sum=z.sum();
-                const double z_sum_error=3.0*z_error_scalar;
-                if (!(z_sum-z_sum_error>0.0)) continue;
-                bool outside=false;
+                std::array<AtlasScalar,3> exact_z{};
                 for (int coordinate=0;coordinate<3;++coordinate)
-                    outside=outside ||
-                        z[coordinate]+z_error_scalar<
-                            -barycentric_tolerance*z_sum;
-                if (outside) continue;
-                const Eigen::Vector3d alpha=z/z_sum;
-                const double denominator_lower=z_sum-z_sum_error;
+                    exact_z[coordinate]=atlas_dot(
+                        cell.target_adjugate_row[coordinate],exact_query)/
+                        cell.exact_target_determinant;
+                const AtlasScalar exact_z_sum=
+                    exact_z[0]+exact_z[1]+exact_z[2];
+                if (!(exact_z_sum>0)) continue;
+                const double z_sum=exact_z_sum.convert_to<double>();
+                const Interval z_sum_interval=
+                    atlas_cast_interval(exact_z_sum);
+                if (!(z_sum_interval.lower>0.0))
+                    throw std::runtime_error(
+                        "inverse radial gauge lacks a positive enclosure");
+                Eigen::Vector3d alpha;
                 Eigen::Vector3d alpha_error;
-                for (int coordinate=0;coordinate<3;++coordinate)
-                    alpha_error[coordinate]=upward(
-                        (z_error_scalar*std::abs(z_sum)+
-                         std::abs(z[coordinate])*z_sum_error)/
-                        (denominator_lower*denominator_lower));
-                const bool interior=(alpha-alpha_error).minCoeff()>
-                    normalized_margin_gate;
-                bool boundary_certified=false;
-                for (int coordinate=0;coordinate<3;++coordinate)
-                    boundary_certified=boundary_certified ||
-                        ((alpha-alpha_error)[coordinate]<=
-                             barycentric_tolerance &&
-                         (alpha+alpha_error)[coordinate]>=
-                             -barycentric_tolerance);
+                bool outside=false;
+                bool exact_boundary=false;
+                for (int coordinate=0;coordinate<3;++coordinate) {
+                    const AtlasScalar exact_alpha=
+                        exact_z[coordinate]/exact_z_sum;
+                    const double center=exact_alpha.convert_to<double>();
+                    const Interval enclosure=
+                        atlas_cast_interval(exact_alpha);
+                    alpha[coordinate]=center;
+                    alpha_error[coordinate]=std::max(
+                        center-enclosure.lower,enclosure.upper-center);
+                    outside=outside || exact_alpha<0;
+                    exact_boundary=exact_boundary || exact_alpha==0;
+                }
+                if (outside) continue;
+                const bool interior=!exact_boundary;
+                const bool boundary_certified=exact_boundary;
                 if (!interior && !boundary_certified)
                     throw std::runtime_error(
                         "target cell membership lacks an interior or boundary margin");
@@ -13036,9 +13192,12 @@ InverseBatch inverse_precenter_batch(const FactorizedMap& map,
                 if (!(source_sum>0.0) || !source.allFinite()) continue;
                 source/=source_sum;
                 if (source.minCoeff()<-barycentric_tolerance) continue;
+                const InverseRadialCertificate inverse_radial{
+                    z_sum,z_sum_interval,query_norm,
+                    query_norm_interval};
                 CandidateEvaluation candidate=evaluate_prepared_cell(
-                    map,cell,source,alpha,alpha_error,interior,
-                    boundary_certified,false);
+                    cell,source,alpha,alpha_error,interior,
+                    boundary_certified,false,&inverse_radial);
                 const double query_roundtrip=norm(
                     candidate.forward.precenter_sphere-normalized_query);
                 if (!std::isfinite(query_roundtrip) ||
@@ -13564,6 +13723,7 @@ std::string factorized_map_json(const FactorizedMap& map) {
         << ",\"ray_value_count\":" << carrier.ray_value_count
         << ",\"scale_value_count\":" << carrier.scale_value_count
         << ",\"center_value_count\":" << carrier.center_value_count
+        << ",\"target_value_count\":" << carrier.target_value_count
         << ",\"source_value_count\":" << carrier.source_value_count
         << ",\"gamma_value_count\":" << carrier.gamma_value_count
         << ",\"source_exponent_count\":"

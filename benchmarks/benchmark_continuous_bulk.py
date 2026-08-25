@@ -60,6 +60,7 @@ from reya import (
     sheeted_surface_from_repair,
     uniformize_bulk_hierarchy,
 )
+from reya import _rivin as _native_rivin
 from reya._validation import triangle_areas, validate_closed_genus_zero
 from reya.bulk import align_bulk
 from reya.bulk_hierarchy import (
@@ -71,7 +72,7 @@ from reya.bulk_hierarchy import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BENCHMARK_ID = "continuous-bulk-five-pair-smoke-v1"
+BENCHMARK_ID = "continuous-bulk-intrinsic-five-pair-smoke-v1"
 METHOD_ID = "continuous_bulk_surface_transfer"
 SIDECAR_SCHEMA_VERSION = 1
 FIXED_FACE_BUDGET = 8192
@@ -103,6 +104,11 @@ def _source_tree_sha256() -> str:
             ROOT / "benchmarks" / "benchmark_full_reya.py",
             ROOT / "benchmarks" / "benchmark_protocol.py",
             ROOT / "benchmarks" / "benchmark_tosca_wolf.py",
+            ROOT / "native" / "include" / "reya" / "rivin.hpp",
+            ROOT / "native" / "src" / "rivin.cpp",
+            ROOT / "native" / "src" / "pybind.cpp",
+            ROOT / "native" / "CMakeLists.txt",
+            ROOT / "pyproject.toml",
             Path(__file__).resolve(),
         ]
     )
@@ -342,35 +348,7 @@ def _hierarchy_receipt(mapping: Any) -> dict:
         },
         "sample_certificate": asdict(certificate),
         "uniformization": {
-            "flow": asdict(mapping.flow),
-            "sphere_area": mapping.sphere_area,
-            "sphere_area_relative_error": mapping.sphere_area_relative_error,
-            "sphere_area_relative_tolerance": (
-                mapping.sphere_area_relative_tolerance
-            ),
-            "minimum_spherical_face_area": mapping.minimum_spherical_face_area,
-            "minimum_spherical_face_orientation_margin": (
-                mapping.minimum_spherical_face_orientation_margin
-            ),
-            "spherical_face_orientation_margin_tolerance": (
-                mapping.spherical_face_orientation_margin_tolerance
-            ),
-            "minimum_spherical_triangle_quality": (
-                mapping.minimum_spherical_triangle_quality
-            ),
-            "spherical_triangle_quality_tolerance": (
-                mapping.spherical_triangle_quality_tolerance
-            ),
-            "minimum_sample_ray_norm": mapping.minimum_sample_ray_norm,
-            "sample_ray_norm_tolerance": mapping.sample_ray_norm_tolerance,
-            "minimum_sample_jacobian": mapping.minimum_sample_jacobian,
-            "maximum_sample_jacobian": mapping.maximum_sample_jacobian,
-            "minimum_scale_free_sample_jacobian": (
-                mapping.minimum_scale_free_sample_jacobian
-            ),
-            "scale_free_sample_jacobian_tolerance": (
-                mapping.scale_free_sample_jacobian_tolerance
-            ),
+            "intrinsic": asdict(mapping.uniformization),
             "centering_converged": mapping.centering.converged,
             "centering_iterations": mapping.centering.iterations,
             "centering_residual": mapping.centering.residual,
@@ -392,13 +370,13 @@ def _lift_registration(
     target_location, target_primary_gather, target_corner_gather = (
         _deduplicated_raw_sheet_locations(target)
     )
-    source_sheet_sphere = _sphere_points_from_original_locations(
+    source_sheet_sphere, source_forward_receipt = _sphere_points_from_original_locations(
         source_map, source_location
     )
-    target_sheet_sphere = _sphere_points_from_original_locations(
+    target_sheet_sphere, target_forward_receipt = _sphere_points_from_original_locations(
         target_map, target_location
     )
-    sheet_transfer = _transfer_hierarchical_points(
+    sheet_transfer, inverse_receipt = _transfer_hierarchical_points(
         target_map, source_sheet_sphere @ alignment.rotation.T
     )
     return HierarchicalBulkRegistration(
@@ -417,6 +395,9 @@ def _lift_registration(
             sheet_transfer, source_primary_gather
         ),
         raw_corner_transfer=_gather_transfer(sheet_transfer, source_corner_gather),
+        source_raw_corner_forward_evaluation=source_forward_receipt,
+        target_raw_corner_forward_evaluation=target_forward_receipt,
+        target_transfer_inverse_evaluation=inverse_receipt,
     )
 
 
@@ -1068,6 +1049,15 @@ def run_pair(
             "corner_barycentric_minimum": float(
                 np.min(result.raw_corner_transfer.target_sheet_barycentric)
             ),
+            "source_raw_corner_forward_evaluation": asdict(
+                result.source_raw_corner_forward_evaluation
+            ),
+            "target_raw_corner_forward_evaluation": asdict(
+                result.target_raw_corner_forward_evaluation
+            ),
+            "target_transfer_inverse_evaluation": asdict(
+                result.target_transfer_inverse_evaluation
+            ),
         }
 
         stage = "metric_evaluation"
@@ -1177,6 +1167,9 @@ def _run_contract(manifest: dict) -> dict:
         for pair in manifest["pairs"]
         for endpoint in (pair["source"], pair["target"])
     }
+    native_extension = Path(_native_rivin.__file__).resolve()
+    if not native_extension.is_file():
+        raise RuntimeError("loaded Rivin extension is not a regular file")
     return {
         "method": "experimental continuous-bulk ordered-carrier hierarchy",
         "experimental": True,
@@ -1201,17 +1194,25 @@ def _run_contract(manifest: dict) -> dict:
             "declared registered topology repair with repaired-to-raw provenance",
             "sheeted continuous surface construction",
             "ordered certified reduction to at most 8192 faces",
-            "one fixed anchor-free mean-value flow with symmetric pre-transform area-mass whitening per endpoint",
-            "fixed 8192-sample physical charge centering and alignment",
+            "one explicit physical-quadrature-mass pole and one certified Rivin v8 factorized carrier per endpoint",
+            "one fixed 8192-sample physical charge Mobius centering and alignment",
             "backward carrier lift to every raw vertex and raw face corner",
             "continuous E/PCK and unique-edge G evaluation",
         ],
         "fixed_face_budget": FIXED_FACE_BUDGET,
         "fixed_charge_size": BULK_CHARGE_SIZE,
         "fixed_geodesic_samples": FIXED_GEODESIC_SAMPLES,
-        "retry_policy": "none",
-        "fallback_policy": "none",
-        "selector_policy": "none",
+        "pair_retry_policy": "none",
+        "intrinsic_uniformizer_retry_policy": "none",
+        "intrinsic_uniformizer_fallback_policy": "none",
+        "alignment_gauge_policy": (
+            "four determinant-positive E-Init sign gauges scored once by the "
+            "fixed symmetric nearest-charge objective"
+        ),
+        "handle_cut_policy": (
+            "registered tree-cotree generator order; certify the first "
+            "admissible cut among the two genus-one generators"
+        ),
         "metric_policy": {
             "normalization": "sqrt(raw target surface area)",
             "euclidean_prediction": "continuous target surface point",
@@ -1222,6 +1223,8 @@ def _run_contract(manifest: dict) -> dict:
         },
         "python_executable": sys.executable,
         "python_executable_sha256": sha256(Path(sys.executable).resolve()),
+        "native_extension": native_extension.name,
+        "native_extension_sha256": sha256(native_extension),
         "runtime_environment": {
             "platform": platform.platform(),
             "architecture": platform.machine(),
