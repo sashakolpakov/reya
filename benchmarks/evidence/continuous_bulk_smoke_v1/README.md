@@ -40,11 +40,13 @@ The total run took 6,264.202 seconds. The SHREC admission diagnostic proves
 that its earlier reducer failure came from one hierarchy-created forbidden
 chord around a 0.105%-mass region. The committed admission rule skips that
 inadmissible star while retaining the single deterministic construction;
-SHREC then reaches the shared uniformizer failure seen in the clean controls.
+SHREC then reaches the uniformizer and rejects on a flipped face.  The clean
+wolf controls complete that uniformizer but fail accuracy badly, independently
+showing that chart construction—not the repaired or excised detail—is the
+remaining common bottleneck.
 
 `receipt.json` is the authoritative aggregate. Completed rows have deterministic
 NPZ sidecars under the run key. SHREC has no sidecar because it rejected before
 metric evaluation. The receipt's absolute `sidecar_root` records the original
 execution location; each row's `relative_path` is relocatable beneath this
 directory's `sidecars/` root.
-
