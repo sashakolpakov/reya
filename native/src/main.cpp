@@ -1,0 +1,93 @@
+#include "reya/rivin.hpp"
+
+#include <fstream>
+#include <cstdlib>
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+int main(int argc, char** argv) {
+    try {
+        if (argc < 2) {
+            std::cerr << "usage: reya-rivin INPUT.off --pole INDEX [--output MAP.off] [--certificate RUN.json] "
+                         "[--factorized-map MAP.json] "
+                         "[--scale-factors SCALE.json] "
+                         "[--scale-factor-corrections CORRECTION.json]\n";
+            return 2;
+        }
+        std::string input = argv[1], output, certificate, factorized_map,
+                    scale_factors, scale_factor_corrections;
+        int pole = -1;
+        for (int i = 2; i < argc; ++i) {
+            const std::string argument = argv[i];
+            if (argument == "--output" && i + 1 < argc) output = argv[++i];
+            else if (argument == "--certificate" && i + 1 < argc) certificate = argv[++i];
+            else if (argument == "--factorized-map" && i + 1 < argc)
+                factorized_map = argv[++i];
+            else if (argument == "--scale-factors" && i + 1 < argc)
+                scale_factors = argv[++i];
+            else if (argument == "--scale-factor-corrections" && i + 1 < argc)
+                scale_factor_corrections = argv[++i];
+            else if (argument == "--pole" && i + 1 < argc)
+                pole = std::stoi(argv[++i]);
+            else throw std::runtime_error("unknown or incomplete option: " + argument);
+        }
+        if (pole < 0)
+            throw std::runtime_error("--pole INDEX is required");
+        const auto result = reya::rivin::uniformize_intrinsic(
+            reya::rivin::read_off(input), pole);
+        const std::string json = reya::rivin::certificate_json(result.certificate);
+        if (!certificate.empty()) {
+            std::ofstream stream(certificate);
+            if (!stream) throw std::runtime_error("cannot open certificate output");
+            stream << json;
+        }
+        if (!factorized_map.empty()) {
+            std::ofstream stream(factorized_map);
+            if (!stream) throw std::runtime_error("cannot open factorized-map output");
+            stream << reya::rivin::factorized_map_json(result.map);
+        }
+        if (!scale_factors.empty()) {
+            std::ofstream stream(scale_factors);
+            if (!stream) throw std::runtime_error("cannot open scale-factor output");
+            stream.precision(17);
+            stream << '[';
+            for (std::size_t index = 0; index < result.scale_factors.size(); ++index) {
+                if (index) stream << ',';
+                if (std::isfinite(result.scale_factors[index]))
+                    stream << result.scale_factors[index];
+                else
+                    stream << "null";
+            }
+            stream << "]\n";
+        }
+        if (!scale_factor_corrections.empty()) {
+            std::ofstream stream(scale_factor_corrections);
+            if (!stream)
+                throw std::runtime_error("cannot open scale-correction output");
+            stream.precision(17);
+            stream << '[';
+            for (std::size_t index = 0;
+                 index < result.scale_factor_corrections.size(); ++index) {
+                if (index) stream << ',';
+                const double value = result.scale_factor_corrections[index];
+                if (std::isfinite(value)) stream << value;
+                else stream << "null";
+            }
+            stream << "]\n";
+        }
+        std::cout << json;
+        const bool accepted = result.certificate.optimizer_converged &&
+                              result.certificate.factorized_map_available &&
+                              result.certificate.intrinsic_map_injective &&
+                              result.certificate.spherical_coordinates_usable &&
+                              result.certificate.failure_stage.empty();
+        if (!output.empty() && !result.spherical_mesh.vertices.empty())
+            reya::rivin::write_off(result.spherical_mesh, output);
+        return accepted ? 0 : 1;
+    } catch (const std::exception& error) {
+        std::cerr << "reya-rivin: " << error.what() << '\n';
+        return 2;
+    }
+}
