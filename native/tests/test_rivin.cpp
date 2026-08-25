@@ -55,6 +55,111 @@ std::string fnv1a64_hex(const std::vector<std::uint8_t>& input) {
     return output;
 }
 
+std::string encode_base64(const std::vector<std::uint8_t>& input) {
+    const std::string alphabet=
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string output;
+    for (std::size_t offset=0;offset<input.size();offset+=3) {
+        const std::size_t remaining=input.size()-offset;
+        const std::uint32_t word=
+            (static_cast<std::uint32_t>(input[offset])<<16) |
+            (remaining>1 ? static_cast<std::uint32_t>(input[offset+1])<<8 : 0) |
+            (remaining>2 ? static_cast<std::uint32_t>(input[offset+2]) : 0);
+        output.push_back(alphabet[(word>>18)&63]);
+        output.push_back(alphabet[(word>>12)&63]);
+        output.push_back(remaining>1 ? alphabet[(word>>6)&63] : '=');
+        output.push_back(remaining>2 ? alphabet[word&63] : '=');
+    }
+    return output;
+}
+
+void write_big_endian_int32(std::vector<std::uint8_t>& output,
+                            std::size_t offset,std::int32_t value) {
+    require(offset+4<=output.size(),"carrier int32 write exceeds its payload");
+    std::uint32_t bits=0;
+    std::memcpy(&bits,&value,sizeof(bits));
+    for (int byte=3;byte>=0;--byte) {
+        output[offset+byte]=static_cast<std::uint8_t>(bits&255);
+        bits>>=8;
+    }
+}
+
+void write_big_endian_double(std::vector<std::uint8_t>& output,
+                             std::size_t offset,double value) {
+    require(offset+8<=output.size(),"carrier double write exceeds its payload");
+    std::uint64_t bits=0;
+    std::memcpy(&bits,&value,sizeof(bits));
+    for (int byte=7;byte>=0;--byte) {
+        output[offset+byte]=static_cast<std::uint8_t>(bits&255);
+        bits>>=8;
+    }
+}
+
+reya::rivin::UniversalCarrierSidecar make_unit_owner_carrier(
+    const reya::rivin::FactorizedMap& map,int source_exponent=0,
+    int gamma_exponent=0) {
+    const auto& owner_rays=map.final_intrinsic_mesh.vertices;
+    const std::size_t cell_count=map.common_refinement.size();
+    reya::rivin::UniversalCarrierSidecar carrier;
+    carrier.vertex_count=owner_rays.size();
+    carrier.cell_count=cell_count;
+    carrier.ray_value_count=3*carrier.vertex_count;
+    carrier.scale_value_count=carrier.vertex_count;
+    carrier.center_value_count=3;
+    carrier.source_value_count=9*carrier.cell_count;
+    carrier.gamma_value_count=9*carrier.cell_count;
+    carrier.source_exponent_count=carrier.cell_count;
+    carrier.gamma_exponent_count=carrier.cell_count;
+    carrier.global_value_count=4*carrier.vertex_count+3;
+    carrier.value_count=carrier.global_value_count+
+        carrier.source_value_count+carrier.gamma_value_count;
+    std::vector<std::uint8_t> bytes(8*cell_count,0);
+    const auto append_atlas_unit=[&](double value) {
+        const std::size_t base=bytes.size();
+        bytes.resize(base+69,0);
+        require(value==0.0 || value==1.0 || value==-1.0,
+                "test owner carrier requires a signed unit coordinate");
+        if (value==0.0) return;
+        bytes[base]=value<0.0 ? 2 : 1;
+        bytes[base+4]=1;  // frexp(1) = 0.5 * 2^1
+        bytes[base+5]=128;
+    };
+    for (int axis=0;axis<3;++axis)
+        for (const auto ray:owner_rays)
+            append_atlas_unit(axis==0 ? ray.x : axis==1 ? ray.y : ray.z);
+    for (std::size_t vertex=0;vertex<carrier.vertex_count;++vertex)
+        append_atlas_unit(0.0);
+    for (int coordinate=0;coordinate<3;++coordinate)
+        append_atlas_unit(0.0);
+    const std::size_t expansion_base=bytes.size();
+    const std::size_t expansion_group_bytes=3*9*cell_count*8;
+    bytes.resize(bytes.size()+
+        static_cast<std::size_t>(carrier.expansion_record_bytes)*
+            (carrier.source_value_count+carrier.gamma_value_count),0);
+    for (std::size_t cell=0;cell<cell_count;++cell) {
+        write_big_endian_int32(bytes,4*cell,source_exponent);
+        write_big_endian_int32(
+            bytes,4*cell_count+4*cell,gamma_exponent);
+        for (int row=0;row<3;++row)
+            for (int column=0;column<3;++column) {
+                const std::size_t value_index=
+                    (static_cast<std::size_t>(row)*3+column)*cell_count+cell;
+                const double source=std::ldexp(
+                    map.common_refinement[cell]
+                        .source_homogeneous[column][row],-source_exponent);
+                write_big_endian_double(
+                    bytes,expansion_base+8*value_index,source);
+                write_big_endian_double(
+                    bytes,expansion_base+expansion_group_bytes+
+                        8*value_index,row==column ? 1.0 : 0.0);
+            }
+    }
+    carrier.decoded_byte_count=bytes.size();
+    carrier.payload_hash=fnv1a64_hex(bytes);
+    carrier.payload_base64=encode_base64(bytes);
+    return carrier;
+}
+
 std::int32_t read_big_endian_int32(
     const std::vector<std::uint8_t>& input,std::size_t offset) {
     require(offset+4<=input.size(),"carrier int32 exceeds its payload");
@@ -376,15 +481,16 @@ int main() {
         require(error < 1e-10, "common-refinement evaluator changed an input vertex");
     }
 
-    // Filtered-action regressions independent of the optimizer.  Three
-    // positive homogeneous rays whose large x terms cancel expose the old
-    // zero-center binary64 interpolation: the exact direction is +x, while
-    // naive left-to-right summation rounds it to +y.
+    // Evaluator regressions independent of the optimizer start with a
+    // well-conditioned identity projective cell.
     reya::rivin::FactorizedMap filtered_map;
     filtered_map.normalized_input.vertices={{0,0,0},{1,0,0},{0,1,0}};
     filtered_map.normalized_input.faces={{0,1,2}};
+    filtered_map.final_intrinsic_mesh.vertices={{1,0,0},{0,1,0},{0,0,1}};
+    filtered_map.final_intrinsic_mesh.faces={{0,1,2}};
     reya::rivin::RefinementTriangle filtered_cell;
     filtered_cell.input_face=0;
+    filtered_cell.final_face=0;
     for (int corner=0;corner<3;++corner)
         filtered_cell.source_homogeneous[corner][corner]=1.0;
     filtered_cell.target_shadow_high={
@@ -392,6 +498,11 @@ int main() {
         reya::rivin::Vec4{0,1,0,1},
         reya::rivin::Vec4{0,0,1,1}};
     filtered_map.common_refinement={filtered_cell};
+    // A nonzero Gamma exponent is deliberate: Gamma is serialization-scaled
+    // before the paired hot target is formed, so it must not appear again in
+    // the cold-to-hot replay exponent.
+    filtered_map.universal_carrier=make_unit_owner_carrier(
+        filtered_map,0,17);
     const auto ordinary_zero_center=reya::rivin::evaluate(
         filtered_map,0,{0.2,0.3,0.5});
     const long double ordinary_norm=std::sqrt(
@@ -407,18 +518,336 @@ int main() {
     require(ordinary_error<=2.5e-11/1024.0,
             "ordinary zero-center binary64 action escaped its wide oracle");
 
-    // A separate cancellation case must escalate and still recover the same
-    // finite-rational precenter carrier truth.
+    // Closed-form B=X=I contract, including the scalar-to-batch delegation,
+    // inverse normalization, Jacobian, empty batches, and indexed failures.
+    const reya::rivin::FactorizedMap identity_map=filtered_map;
+    const std::array<reya::rivin::SurfaceLocation,1> identity_location{{
+        {0,{0.2,0.3,0.5}}}};
+    const auto identity_forward=reya::rivin::evaluate_batch(
+        identity_map,identity_location);
+    require(identity_forward.certificate.certified &&
+                identity_forward.evaluations.size()==1 &&
+                identity_forward.evaluations[0].certificate.certified,
+            "identity batch lacks an all-or-nothing certificate");
+    require(std::abs(identity_forward.evaluations[0].log_area_jacobian+
+                3.0*std::log(static_cast<double>(ordinary_norm)))<1e-12,
+            "B=X=I log-area Jacobian missed its closed form");
+    require(std::hypot(
+                identity_forward.evaluations[0].precenter_sphere.x-
+                    ordinary_zero_center.x,
+                std::hypot(
+                    identity_forward.evaluations[0].precenter_sphere.y-
+                        ordinary_zero_center.y,
+                    identity_forward.evaluations[0].precenter_sphere.z-
+                        ordinary_zero_center.z))<1e-15,
+            "legacy scalar evaluate did not delegate to the batch result");
+    const std::array<reya::rivin::Vec3,1> identity_direction{{
+        identity_forward.evaluations[0].precenter_sphere}};
+    const auto identity_inverse=reya::rivin::inverse_precenter_batch(
+        identity_map,identity_direction);
+    require(identity_inverse.certificate.certified &&
+                identity_inverse.evaluations.size()==1 &&
+                identity_inverse.evaluations[0].source.input_face==0,
+            "identity inverse did not return its source face");
+    for (int coordinate=0;coordinate<3;++coordinate)
+        require(std::abs(
+                    identity_inverse.evaluations[0].source.barycentric[coordinate]-
+                    identity_location[0].barycentric[coordinate])<1e-12,
+                "B=X=I inverse missed its source barycentric coordinate");
+    const std::vector<reya::rivin::SurfaceLocation> no_locations;
+    const std::vector<reya::rivin::Vec3> no_directions;
+    require(reya::rivin::evaluate_batch(identity_map,no_locations)
+                    .certificate.certified &&
+                reya::rivin::inverse_precenter_batch(
+                    identity_map,no_directions).certificate.certified,
+            "empty bidirectional batch was not vacuously certified");
+    bool indexed_inverse_failure=false;
+    try {
+        const std::array<reya::rivin::Vec3,2> mixed_queries{{
+            identity_direction[0],{2,0,0}}};
+        (void)reya::rivin::inverse_precenter_batch(
+            identity_map,mixed_queries);
+    } catch (const std::runtime_error& error) {
+        indexed_inverse_failure=
+            std::string(error.what()).find("inverse query 1:")!=
+            std::string::npos;
+    }
+    require(indexed_inverse_failure,
+            "inverse batch did not fail all-or-nothing at the query index");
+
+    // The regular tetrahedron exercises true closed-surface boundary
+    // agreement at an interior point, a shared edge, and a shared vertex.
+    const std::array<reya::rivin::SurfaceLocation,3> tetra_locations{{
+        {0,{0.2,0.3,0.5}},
+        {0,{0.5,0.5,0.0}},
+        {0,{1.0,0.0,0.0}}}};
+    const auto tetra_forward=reya::rivin::evaluate_batch(
+        result.map,tetra_locations);
+    std::array<reya::rivin::Vec3,3> tetra_directions{};
+    for (int index=0;index<3;++index) {
+        tetra_directions[index]=
+            tetra_forward.evaluations[index].precenter_sphere;
+        require(tetra_forward.evaluations[index].on_boundary==(index>0),
+                "tetrahedron boundary classification is not deterministic");
+    }
+    const auto tetra_inverse=reya::rivin::inverse_precenter_batch(
+        result.map,tetra_directions);
+    for (int index=0;index<3;++index) {
+        const auto& inverse=tetra_inverse.evaluations[index];
+        const auto inverse_face=result.map.normalized_input.faces[
+            inverse.source.input_face];
+        reya::rivin::Vec3 inverse_point{};
+        for (int corner=0;corner<3;++corner) {
+            const auto vertex=result.map.normalized_input.vertices[
+                inverse_face[corner]];
+            inverse_point.x+=inverse.source.barycentric[corner]*vertex.x;
+            inverse_point.y+=inverse.source.barycentric[corner]*vertex.y;
+            inverse_point.z+=inverse.source.barycentric[corner]*vertex.z;
+        }
+        const auto source_face=result.map.normalized_input.faces[0];
+        reya::rivin::Vec3 expected{};
+        for (int corner=0;corner<3;++corner) {
+            const auto vertex=result.map.normalized_input.vertices[
+                source_face[corner]];
+            expected.x+=tetra_locations[index].barycentric[corner]*vertex.x;
+            expected.y+=tetra_locations[index].barycentric[corner]*vertex.y;
+            expected.z+=tetra_locations[index].barycentric[corner]*vertex.z;
+        }
+        require(std::hypot(inverse_point.x-expected.x,
+                    std::hypot(inverse_point.y-expected.y,
+                               inverse_point.z-expected.z))<1e-10,
+                "tetrahedron inverse changed the source surface point");
+    }
+
+    // Central finite differences independently audit the physical-to-sphere
+    // area density reported by the pointwise analytic Jacobian.
+    constexpr double jacobian_step=1e-6;
+    const std::array<reya::rivin::SurfaceLocation,5> jacobian_locations{{
+        {0,{0.2,0.3,0.5}},
+        {0,{0.2+jacobian_step,0.3,0.5-jacobian_step}},
+        {0,{0.2-jacobian_step,0.3,0.5+jacobian_step}},
+        {0,{0.2,0.3+jacobian_step,0.5-jacobian_step}},
+        {0,{0.2,0.3-jacobian_step,0.5+jacobian_step}}}};
+    const auto jacobian_batch=reya::rivin::evaluate_batch(
+        result.map,jacobian_locations);
+    const auto difference=[](reya::rivin::Vec3 a,reya::rivin::Vec3 b) {
+        return reya::rivin::Vec3{a.x-b.x,a.y-b.y,a.z-b.z};
+    };
+    const auto scale=[](double factor,reya::rivin::Vec3 a) {
+        return reya::rivin::Vec3{factor*a.x,factor*a.y,factor*a.z};
+    };
+    const auto cross3=[](reya::rivin::Vec3 a,reya::rivin::Vec3 b) {
+        return reya::rivin::Vec3{
+            a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+    };
+    const auto norm3=[](reya::rivin::Vec3 a) {
+        return std::sqrt(a.x*a.x+a.y*a.y+a.z*a.z);
+    };
+    const auto du=scale(0.5/jacobian_step,difference(
+        jacobian_batch.evaluations[1].precenter_sphere,
+        jacobian_batch.evaluations[2].precenter_sphere));
+    const auto dv=scale(0.5/jacobian_step,difference(
+        jacobian_batch.evaluations[3].precenter_sphere,
+        jacobian_batch.evaluations[4].precenter_sphere));
+    const auto physical_u=difference(
+        result.map.normalized_input.vertices[tetrahedron.faces[0][0]],
+        result.map.normalized_input.vertices[tetrahedron.faces[0][2]]);
+    const auto physical_v=difference(
+        result.map.normalized_input.vertices[tetrahedron.faces[0][1]],
+        result.map.normalized_input.vertices[tetrahedron.faces[0][2]]);
+    const double finite_difference_jacobian=
+        norm3(cross3(du,dv))/norm3(cross3(physical_u,physical_v));
+    const double analytic_jacobian=std::exp(
+        jacobian_batch.evaluations[0].log_area_jacobian);
+    require(std::abs(finite_difference_jacobian-analytic_jacobian)/
+                analytic_jacobian<1e-6,
+            "pointwise log-area Jacobian failed its finite-difference audit");
+
+    const auto forward_rejects=[&](const reya::rivin::FactorizedMap& map,
+                                   reya::rivin::SurfaceLocation location) {
+        try {
+            const std::array<reya::rivin::SurfaceLocation,1> query{{location}};
+            (void)reya::rivin::evaluate_batch(map,query);
+        } catch (const std::exception&) {
+            return true;
+        }
+        return false;
+    };
+
+    // A shared dyadic gauge changes neither q nor log J.  The error receipt
+    // must therefore be relative to the whole cell, never to an absolute 1.
+    auto gauge_scaled_map=identity_map;
+    const double gauge_scale=std::ldexp(1.0,-80);
+    for (auto& cell:gauge_scaled_map.common_refinement) {
+        const auto scale_vec4=[&](reya::rivin::Vec4& value) {
+            value.x*=gauge_scale;
+            value.y*=gauge_scale;
+            value.z*=gauge_scale;
+            value.w*=gauge_scale;
+        };
+        for (int corner=0;corner<3;++corner) {
+            scale_vec4(cell.target_shadow_high[corner]);
+            scale_vec4(cell.target_shadow_correction[corner]);
+            scale_vec4(cell.target_shadow_residual[corner]);
+        }
+        cell.target_shadow_twofold_error_bound*=gauge_scale;
+        cell.target_shadow_power_of_two_exponent+=80;
+    }
+    const auto gauge_forward=reya::rivin::evaluate_batch(
+        gauge_scaled_map,identity_location).evaluations[0];
+    require(std::hypot(
+                gauge_forward.precenter_sphere.x-ordinary_zero_center.x,
+                std::hypot(
+                    gauge_forward.precenter_sphere.y-ordinary_zero_center.y,
+                    gauge_forward.precenter_sphere.z-ordinary_zero_center.z))<
+                1e-12 &&
+                std::abs(gauge_forward.log_area_jacobian-
+                    identity_forward.evaluations[0].log_area_jacobian)<1e-12,
+            "shared target gauge changed q or the pointwise Jacobian");
+
+    auto wrong_version=identity_map;
+    wrong_version.format_version=7;
+    require(forward_rejects(wrong_version,identity_location[0]),
+            "bidirectional evaluator accepted a non-v8 map");
+    auto exact_center_map=identity_map;
+    exact_center_map.mobius_translation_center_binary512[0]="1e-30";
+    require(forward_rejects(exact_center_map,identity_location[0]),
+            "precenter evaluator ignored a nonzero exact Mobius center");
+    auto centered_provenance=identity_map;
+    centered_provenance.mobius_original_translation_moves=1;
+    require(forward_rejects(centered_provenance,identity_location[0]),
+            "precenter evaluator ignored Mobius move provenance");
+
+    auto reversed_source=identity_map;
+    std::swap(reversed_source.common_refinement[0].source_homogeneous[1],
+              reversed_source.common_refinement[0].source_homogeneous[2]);
+    require(forward_rejects(reversed_source,identity_location[0]),
+            "evaluator accepted a reversed source cell");
+    auto reversed_target=identity_map;
+    std::swap(reversed_target.common_refinement[0].target_shadow_high[1],
+              reversed_target.common_refinement[0].target_shadow_high[2]);
+    require(forward_rejects(reversed_target,identity_location[0]),
+            "evaluator accepted a target cell reversed against its owner");
+    auto outside_owner_cone=identity_map;
+    outside_owner_cone.common_refinement[0].target_shadow_high[2]=
+        {-1,-1,1,1};
+    require(forward_rejects(outside_owner_cone,identity_location[0]),
+            "same-orientation target escaped its declared final-face cone");
+    auto forged_cold_gamma=identity_map;
+    auto forged_bytes=decode_base64(
+        forged_cold_gamma.universal_carrier.payload_base64);
+    const std::size_t forged_cell_count=
+        forged_cold_gamma.universal_carrier.cell_count;
+    const std::size_t forged_expansion_base=8*forged_cell_count+
+        forged_cold_gamma.universal_carrier.scalar_record_bytes*
+            forged_cold_gamma.universal_carrier.global_value_count;
+    const std::size_t forged_expansion_group_bytes=
+        3*9*forged_cell_count*8;
+    const std::size_t forged_gamma_10=
+        (static_cast<std::size_t>(1)*3+0)*forged_cell_count;
+    write_big_endian_double(
+        forged_bytes,forged_expansion_base+forged_expansion_group_bytes+
+            8*forged_gamma_10,0.25);
+    forged_cold_gamma.universal_carrier.payload_base64=
+        encode_base64(forged_bytes);
+    forged_cold_gamma.universal_carrier.payload_hash=
+        fnv1a64_hex(forged_bytes);
+    require(forward_rejects(forged_cold_gamma,identity_location[0]),
+            "hot target accepted an independently forged cold Gamma carrier");
+    auto duplicate_overlap=identity_map;
+    duplicate_overlap.common_refinement.push_back(
+        duplicate_overlap.common_refinement.front());
+    duplicate_overlap.universal_carrier=make_unit_owner_carrier(
+        duplicate_overlap,0,17);
+    require(forward_rejects(duplicate_overlap,identity_location[0]),
+            "evaluator selected between overlapping cell interiors");
+
+    // One cell edge lies strictly inside the raw input face.  Without its
+    // adjacent cell, a boundary query must reject rather than masquerade as
+    // an external surface boundary.
+    auto missing_neighbor=identity_map;
+    auto& missing_cell=missing_neighbor.common_refinement[0];
+    missing_cell.source_homogeneous={
+        std::array<double,3>{1,0,0},
+        std::array<double,3>{0.5,0.5,0},
+        std::array<double,3>{0.5,0,0.5}};
+    missing_neighbor.universal_carrier=make_unit_owner_carrier(
+        missing_neighbor,0,17);
+    require(forward_rejects(
+                missing_neighbor,{0,{0.5,0.25,0.25}}),
+            "lone internal refinement boundary lacked an adjacency proof");
+
+    // Every corner w interval is positive, but the boundary coefficient
+    // uncertainty makes the query-level homogeneous interval cross zero.
+    auto query_w_corruption=identity_map;
+    query_w_corruption.common_refinement[0]
+        .target_shadow_high[0].w=1.5e14;
+    require(forward_rejects(
+                query_w_corruption,{0,{0.0,0.5,0.5}}),
+            "evaluator omitted the query-level homogeneous-w gate");
+
+    bool antipode_rejected=false;
+    try {
+        const std::array<reya::rivin::Vec3,1> antipode{{
+            {-ordinary_zero_center.x,-ordinary_zero_center.y,
+             -ordinary_zero_center.z}}};
+        (void)reya::rivin::inverse_precenter_batch(identity_map,antipode);
+    } catch (const std::runtime_error&) {
+        antipode_rejected=true;
+    }
+    require(antipode_rejected,
+            "inverse accepted the antipodal negative projective ray");
+
+    // Geometrically coincident duplicated sheets are not topological
+    // adjacency.  The inverse boundary agreement uses vertex IDs/weights and
+    // must reject the two otherwise identical source edge positions.
+    reya::rivin::FactorizedMap coincident_sheets;
+    coincident_sheets.normalized_input.vertices={
+        {0,0,0},{1,0,0},{0,1,0},
+        {0,0,0},{1,0,0},{0,1,0}};
+    coincident_sheets.normalized_input.faces={{0,1,2},{3,4,5}};
+    coincident_sheets.final_intrinsic_mesh.vertices={
+        {1,0,0},{0,1,0},{0,0,1},
+        {1,0,0},{0,1,0},{0,0,-1}};
+    coincident_sheets.final_intrinsic_mesh.faces={{0,1,2},{3,4,5}};
+    reya::rivin::RefinementTriangle sheet_a=identity_map.common_refinement[0];
+    reya::rivin::RefinementTriangle sheet_b=sheet_a;
+    sheet_b.input_face=1;
+    sheet_b.final_face=1;
+    sheet_b.target_shadow_high[2]={0,0,-1,1};
+    coincident_sheets.common_refinement={sheet_a,sheet_b};
+    coincident_sheets.universal_carrier=make_unit_owner_carrier(
+        coincident_sheets,0,17);
+    bool coincident_sheets_rejected=false;
+    try {
+        const double edge_radius=std::sqrt(0.5);
+        const std::array<reya::rivin::Vec3,1> edge_query{{
+            {edge_radius,edge_radius,0}}};
+        (void)reya::rivin::inverse_precenter_batch(
+            coincident_sheets,edge_query);
+    } catch (const std::runtime_error&) {
+        coincident_sheets_rejected=true;
+    }
+    require(coincident_sheets_rejected,
+            "inverse conflated coincident duplicated source sheets");
+
+    // A cancellation cell whose projective target reaches the radial origin
+    // is no longer an evaluator fallback case: the matrix certificate rejects
+    // it before any point is returned.
     filtered_cell.target_shadow_high={
-        reya::rivin::Vec4{1,0,0,1},
-        reya::rivin::Vec4{1e-17,1e-30,0,1},
-        reya::rivin::Vec4{-1,0,0,1}};
+        reya::rivin::Vec4{1,1,0,1},
+        reya::rivin::Vec4{1e-17,-2,1,1},
+        reya::rivin::Vec4{-1,1,-1,1}};
     filtered_map.common_refinement={filtered_cell};
-    const auto zero_center_filtered=reya::rivin::evaluate(
-        filtered_map,0,{1.0/3.0,1.0/3.0,1.0/3.0});
-    require(zero_center_filtered.x>0.999999999999 &&
-                std::abs(zero_center_filtered.y)<1e-12,
-            "zero-center public evaluation bypassed compensated ray filtering");
+    bool near_origin_carrier_rejected=false;
+    try {
+        (void)reya::rivin::evaluate(
+            filtered_map,0,{1.0/3.0,1.0/3.0,1.0/3.0});
+    } catch (const std::runtime_error&) {
+        near_origin_carrier_rejected=true;
+    }
+    require(near_origin_carrier_rejected,
+            "bidirectional evaluator accepted an uncertified near-origin carrier");
 
     // A deliberately non-Delaunay equatorial edge in this triangular
     // bipyramid is flipped before the optimization snapshot.  Its two input
@@ -441,6 +870,30 @@ int main() {
             "crossing regression did not exercise input-to-intermediate overlay");
     require(crossing_result.certificate.common_refinement_available,
             "crossing regression lost its certified common refinement");
+    const std::array<reya::rivin::SurfaceLocation,2> crossing_edge_locations{{
+        {0,{0.0,0.5,0.5}},
+        {3,{0.0,0.5,0.5}}}};
+    const auto crossing_edge_forward=reya::rivin::evaluate_batch(
+        crossing_result.map,crossing_edge_locations);
+    const auto crossing_edge_a=
+        crossing_edge_forward.evaluations[0].precenter_sphere;
+    const auto crossing_edge_b=
+        crossing_edge_forward.evaluations[1].precenter_sphere;
+    require(std::hypot(crossing_edge_a.x-crossing_edge_b.x,
+                std::hypot(crossing_edge_a.y-crossing_edge_b.y,
+                           crossing_edge_a.z-crossing_edge_b.z))<1e-10,
+            "crossing-bipyramid shared source edge was not continuous");
+    const std::array<reya::rivin::Vec3,1> crossing_edge_direction{{
+        crossing_edge_a}};
+    const auto crossing_edge_inverse=reya::rivin::inverse_precenter_batch(
+        crossing_result.map,crossing_edge_direction);
+    const auto crossing_edge_inverse_again=
+        reya::rivin::inverse_precenter_batch(
+            crossing_result.map,crossing_edge_direction);
+    require(crossing_edge_inverse.evaluations[0].on_boundary &&
+                crossing_edge_inverse.evaluations[0].refinement_cell==
+                    crossing_edge_inverse_again.evaluations[0].refinement_cell,
+            "crossing boundary inverse did not choose one canonical cell");
 
     // A distorted triangulated cube leaves three nonzero crossings in the
     // intermediate-to-final normal trace.  Their light-cone scale span and

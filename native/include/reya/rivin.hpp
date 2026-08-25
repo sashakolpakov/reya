@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -107,8 +108,7 @@ struct Certificate {
     int collapsed_common_refinement_target_triangles = 0;
     int reversed_common_refinement_target_triangles = 0;
     // Version-8 universal carrier receipts.  These certify the Atlas512
-    // mean-gauged target and its serialized Gamma/Twofold derived view, but
-    // Patch B1 deliberately leaves the legacy evaluator in control.
+    // mean-gauged target and its serialized Gamma/Twofold evaluator view.
     bool universal_projective_carrier_certified = false;
     int universal_projective_carrier_precision_bits = 0;
     double minimum_universal_projective_support = 0.0;
@@ -354,11 +354,77 @@ struct Result {
     Certificate certificate;
 };
 
+// A point in one triangle of the repaired input surface.  Public evaluation
+// accepts no chart, pole, or carrier-selection option: the version-8 common
+// refinement is the sole authoritative map.
+struct SurfaceLocation {
+    int input_face = -1;
+    std::array<double, 3> barycentric{};
+};
+
+// Per-query, fail-closed arithmetic receipt.  Margins are dimensionless after
+// column normalization; error bounds are absolute.  Batch receipts contain
+// the worst error and minimum margin over all their query receipts.
+struct EvaluationCertificate {
+    bool certified = false;
+    std::size_t candidate_cells = 0;
+    std::size_t agreeing_boundary_cells = 0;
+    double source_determinant_margin = 0.0;
+    double target_determinant_margin = 0.0;
+    double minimum_cell_margin = 0.0;
+    double target_ray_margin = 0.0;
+    double target_inverse_residual = 0.0;
+    double carrier_error_bound = 0.0;
+    double roundtrip_error_bound = 0.0;
+    double log_area_jacobian_error_bound = 0.0;
+};
+
+struct ForwardEvaluation {
+    Vec3 precenter_sphere{};
+    double log_area_jacobian = 0.0;
+    int input_face = -1;
+    int final_face = -1;
+    std::size_t refinement_cell = 0;
+    std::array<double, 3> cell_barycentric{};
+    bool on_boundary = false;
+    EvaluationCertificate certificate;
+};
+
+struct InverseEvaluation {
+    SurfaceLocation source;
+    Vec3 precenter_sphere{};
+    double log_area_jacobian = 0.0;
+    int final_face = -1;
+    std::size_t refinement_cell = 0;
+    std::array<double, 3> cell_barycentric{};
+    bool on_boundary = false;
+    EvaluationCertificate certificate;
+};
+
+struct ForwardBatch {
+    std::vector<ForwardEvaluation> evaluations;
+    EvaluationCertificate certificate;
+};
+
+struct InverseBatch {
+    std::vector<InverseEvaluation> evaluations;
+    EvaluationCertificate certificate;
+};
+
 // Construct the certified intrinsic, factorized map for one caller-selected
 // pole and stop before continuous-charge/Mobius centering.  The input must
 // already be a repaired, closed genus-zero proxy. Solver parameters and
 // topology repair are intentionally not public execution choices.
 Result uniformize_intrinsic(const Mesh& input, int pole);
+// Evaluate one all-or-nothing batch through the sole version-8 precenter
+// common refinement.  A failed query is reported with its batch index.
+ForwardBatch evaluate_batch(const FactorizedMap& map,
+                            std::span<const SurfaceLocation> queries);
+// Invert unit sphere directions through that same carrier.  Interior overlap,
+// incomplete boundary adjacency, and sheet-stratum disagreement fail closed.
+InverseBatch inverse_precenter_batch(const FactorizedMap& map,
+                                     std::span<const Vec3> queries);
+// Compatibility scalar; intentionally delegates to evaluate_batch.
 Vec3 evaluate(const FactorizedMap& map, int input_face,
               const std::array<double, 3>& barycentric);
 Mesh read_off(const std::string& path);

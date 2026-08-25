@@ -11348,96 +11348,1742 @@ Result uniformize_intrinsic(const Mesh& input, int pole) {
     return result;
 }
 
+namespace {
+
+constexpr double evaluation_epsilon=std::numeric_limits<double>::epsilon();
+constexpr double barycentric_tolerance=64.0*evaluation_epsilon;
+constexpr double unit_query_tolerance=128.0*evaluation_epsilon;
+constexpr double normalized_margin_gate=32.0*evaluation_epsilon;
+constexpr double public_roundtrip_gate=1e-10;
+constexpr double public_log_jacobian_width_gate=1e-10;
+
+struct Interval {
+    double lower=0.0;
+    double upper=0.0;
+};
+
+double downward(double value) {
+    return std::nextafter(value,-std::numeric_limits<double>::infinity());
+}
+
+double upward(double value) {
+    return std::nextafter(value,std::numeric_limits<double>::infinity());
+}
+
+Interval interval_add(Interval a,Interval b) {
+    if (a.lower==0.0 && a.upper==0.0) return b;
+    if (b.lower==0.0 && b.upper==0.0) return a;
+    return {downward(a.lower+b.lower),upward(a.upper+b.upper)};
+}
+
+Interval interval_negate(Interval a) {
+    return {-a.upper,-a.lower};
+}
+
+Interval interval_subtract(Interval a,Interval b) {
+    return interval_add(a,interval_negate(b));
+}
+
+Interval interval_multiply(Interval a,Interval b) {
+    if ((a.lower==0.0 && a.upper==0.0) ||
+        (b.lower==0.0 && b.upper==0.0))
+        return {0.0,0.0};
+    const std::array<double,4> product{
+        a.lower*b.lower,a.lower*b.upper,a.upper*b.lower,a.upper*b.upper};
+    return {
+        downward(*std::min_element(product.begin(),product.end())),
+        upward(*std::max_element(product.begin(),product.end()))};
+}
+
+Interval centered_interval(double center,double radius) {
+    if (radius==0.0) return {center,center};
+    return {downward(center-radius),upward(center+radius)};
+}
+
+Interval interval_divide_positive(Interval numerator,Interval denominator) {
+    if (!(denominator.lower>0.0))
+        throw std::runtime_error(
+            "interval division has a non-positive denominator");
+    return interval_multiply(numerator,
+        {downward(1.0/denominator.upper),
+         upward(1.0/denominator.lower)});
+}
+
+Interval interval_determinant(
+    const std::array<std::array<Interval,3>,3>& matrix) {
+    const Interval positive=interval_add(
+        interval_multiply(matrix[0][0],interval_subtract(
+            interval_multiply(matrix[1][1],matrix[2][2]),
+            interval_multiply(matrix[1][2],matrix[2][1]))),
+        interval_multiply(matrix[0][2],interval_subtract(
+            interval_multiply(matrix[1][0],matrix[2][1]),
+            interval_multiply(matrix[1][1],matrix[2][0]))));
+    return interval_subtract(positive,
+        interval_multiply(matrix[0][1],interval_subtract(
+            interval_multiply(matrix[1][0],matrix[2][2]),
+            interval_multiply(matrix[1][2],matrix[2][0]))));
+}
+
+double vector_component(Vec4 value,int coordinate) {
+    if (coordinate==0) return value.x;
+    if (coordinate==1) return value.y;
+    if (coordinate==2) return value.z;
+    return value.w;
+}
+
+double vector_component(Vec3 value,int coordinate) {
+    if (coordinate==0) return value.x;
+    if (coordinate==1) return value.y;
+    return value.z;
+}
+
+Vec3 eigen_vec3(const Eigen::Vector3d& value) {
+    return {value[0],value[1],value[2]};
+}
+
+Eigen::Vector3d eigen_vec3(Vec3 value) {
+    return {value.x,value.y,value.z};
+}
+
+double infinity_norm(const Eigen::Matrix3d& matrix) {
+    return matrix.cwiseAbs().rowwise().sum().maxCoeff();
+}
+
+double column_norm_product(const Eigen::Matrix3d& matrix) {
+    return matrix.col(0).norm()*matrix.col(1).norm()*matrix.col(2).norm();
+}
+
+struct UniversalOwnerRay {
+    Vec3 value{};
+    Vec3 radius{};
+};
+
+struct DecodedCarrierCell {
+    Eigen::Matrix3d source=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d source_radius=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d gamma=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d gamma_radius=Eigen::Matrix3d::Zero();
+    int source_exponent=0;
+    int gamma_exponent=0;
+};
+
+struct DecodedUniversalCarrier {
+    std::vector<UniversalOwnerRay> owner_rays;
+    std::vector<AtlasScalar> projective_scale;
+    std::vector<DecodedCarrierCell> cells;
+};
+
+std::vector<std::uint8_t> decode_carrier_base64(const std::string& input) {
+    std::array<int,256> digit{};
+    digit.fill(-1);
+    const std::string alphabet=
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (int index=0;index<64;++index)
+        digit[static_cast<unsigned char>(alphabet[index])]=index;
+    std::vector<std::uint8_t> output;
+    std::uint32_t word=0;
+    int bits=0;
+    bool padded=false;
+    for (char character:input) {
+        if (character=='=') {
+            padded=true;
+            continue;
+        }
+        if (padded || digit[static_cast<unsigned char>(character)]<0)
+            throw std::runtime_error(
+                "universal carrier payload is not canonical base64");
+        word=(word<<6)|static_cast<std::uint32_t>(
+            digit[static_cast<unsigned char>(character)]);
+        bits+=6;
+        if (bits>=8) {
+            bits-=8;
+            output.push_back(static_cast<std::uint8_t>(word>>bits));
+            word&=(UINT32_C(1)<<bits)-1;
+        }
+    }
+    if (bits>=6 || word!=0)
+        throw std::runtime_error(
+            "universal carrier payload has nonzero base64 padding bits");
+    return output;
+}
+
+AtlasScalar decode_atlas512_record(
+    const std::vector<std::uint8_t>& input,std::size_t offset) {
+    constexpr std::size_t record_bytes=69;
+    if (offset+record_bytes>input.size())
+        throw std::runtime_error(
+            "universal carrier Atlas512 record exceeds its payload");
+    const int sign=input[offset];
+    if (sign==0) {
+        for (std::size_t byte=1;byte<record_bytes;++byte)
+            if (input[offset+byte]!=0)
+                throw std::runtime_error(
+                    "zero Atlas512 record has a nonzero payload");
+        return 0;
+    }
+    if (sign!=1 && sign!=2)
+        throw std::runtime_error(
+            "universal carrier Atlas512 record has an invalid sign");
+    std::uint32_t exponent_bits=0;
+    for (int byte=0;byte<4;++byte)
+        exponent_bits=(exponent_bits<<8)|input[offset+1+byte];
+    std::int32_t exponent=0;
+    std::memcpy(&exponent,&exponent_bits,sizeof(exponent));
+    AtlasScalar fraction=0;
+    for (int item=63;item>=0;--item)
+        fraction=ldexp(
+            fraction+AtlasScalar(input[offset+5+item]),-8);
+    AtlasScalar value=ldexp(fraction,exponent);
+    return sign==2 ? -value : value;
+}
+
+std::int32_t decode_big_endian_int32(
+    const std::vector<std::uint8_t>& input,std::size_t offset) {
+    if (offset+4>input.size())
+        throw std::runtime_error(
+            "universal carrier int32 exceeds its payload");
+    std::uint32_t bits=0;
+    for (int byte=0;byte<4;++byte)
+        bits=(bits<<8)|input[offset+byte];
+    std::int32_t result=0;
+    std::memcpy(&result,&bits,sizeof(result));
+    return result;
+}
+
+double decode_big_endian_double(
+    const std::vector<std::uint8_t>& input,std::size_t offset) {
+    if (offset+8>input.size())
+        throw std::runtime_error(
+            "universal carrier double exceeds its payload");
+    std::uint64_t bits=0;
+    for (int byte=0;byte<8;++byte)
+        bits=(bits<<8)|input[offset+byte];
+    double result=0.0;
+    std::memcpy(&result,&bits,sizeof(result));
+    if (!std::isfinite(result))
+        throw std::runtime_error(
+            "universal carrier expansion is not finite");
+    return result;
+}
+
+DecodedUniversalCarrier decode_universal_carrier(
+    const FactorizedMap& map) {
+    const UniversalCarrierSidecar& carrier=map.universal_carrier;
+    if (carrier.encoding!=
+            "base64-atlas512-global-f64x2-radius-soa-be" ||
+        carrier.encoding_version!=2 || carrier.precision_bits!=512 ||
+        carrier.scalar_record_bytes!=69 ||
+        carrier.expansion_record_bytes!=24 ||
+        carrier.vertex_count!=map.final_intrinsic_mesh.vertices.size() ||
+        carrier.cell_count!=map.common_refinement.size() ||
+        carrier.ray_value_count!=3*carrier.vertex_count ||
+        carrier.scale_value_count!=carrier.vertex_count ||
+        carrier.center_value_count!=3 ||
+        carrier.source_value_count!=9*carrier.cell_count ||
+        carrier.gamma_value_count!=9*carrier.cell_count ||
+        carrier.source_exponent_count!=carrier.cell_count ||
+        carrier.gamma_exponent_count!=carrier.cell_count ||
+        carrier.global_value_count!=4*carrier.vertex_count+3 ||
+        carrier.value_count!=carrier.global_value_count+
+            carrier.source_value_count+carrier.gamma_value_count ||
+        carrier.maximum_encoding_remainder!=0.0 ||
+        carrier.maximum_roundtrip_error!=0.0)
+        throw std::runtime_error(
+            "version-8 universal carrier metadata is inconsistent");
+    const std::vector<std::uint8_t> bytes=
+        decode_carrier_base64(carrier.payload_base64);
+    const std::size_t expected_bytes=
+        8*carrier.cell_count+
+        static_cast<std::size_t>(carrier.scalar_record_bytes)*
+            carrier.global_value_count+
+        static_cast<std::size_t>(carrier.expansion_record_bytes)*
+            (carrier.source_value_count+carrier.gamma_value_count);
+    if (bytes.size()!=expected_bytes ||
+        bytes.size()!=carrier.decoded_byte_count ||
+        fnv1a64_hex(bytes)!=carrier.payload_hash)
+        throw std::runtime_error(
+            "version-8 universal carrier payload failed size or hash validation");
+    const std::size_t scalar_base=8*carrier.cell_count;
+    DecodedUniversalCarrier output;
+    output.owner_rays.resize(carrier.vertex_count);
+    for (int axis=0;axis<3;++axis)
+        for (std::size_t vertex=0;vertex<carrier.vertex_count;++vertex) {
+            const std::size_t value_index=
+                static_cast<std::size_t>(axis)*carrier.vertex_count+vertex;
+            const AtlasScalar exact=decode_atlas512_record(
+                bytes,scalar_base+69*value_index);
+            const double center=exact.convert_to<double>();
+            const double cast_error=
+                abs(exact-AtlasScalar(center)).convert_to<double>();
+            const double radius=cast_error==0.0 ? 0.0 :
+                upward(cast_error);
+            if (!std::isfinite(center+radius))
+                throw std::runtime_error(
+                    "universal owner ray does not fit binary64 intervals");
+            if (axis==0) {
+                output.owner_rays[vertex].value.x=center;
+                output.owner_rays[vertex].radius.x=radius;
+            } else if (axis==1) {
+                output.owner_rays[vertex].value.y=center;
+                output.owner_rays[vertex].radius.y=radius;
+            } else {
+                output.owner_rays[vertex].value.z=center;
+                output.owner_rays[vertex].radius.z=radius;
+            }
+        }
+    output.projective_scale.resize(carrier.vertex_count);
+    for (std::size_t vertex=0;vertex<carrier.vertex_count;++vertex)
+        output.projective_scale[vertex]=decode_atlas512_record(
+            bytes,scalar_base+69*(3*carrier.vertex_count+vertex));
+    const std::size_t expansion_base=
+        scalar_base+69*carrier.global_value_count;
+    const std::size_t expansion_group_bytes=3*9*carrier.cell_count*8;
+    output.cells.resize(carrier.cell_count);
+    for (std::size_t cell_index=0;cell_index<carrier.cell_count;++cell_index) {
+        DecodedCarrierCell& cell=output.cells[cell_index];
+        cell.source_exponent=decode_big_endian_int32(
+            bytes,4*cell_index);
+        cell.gamma_exponent=decode_big_endian_int32(
+            bytes,4*carrier.cell_count+4*cell_index);
+        for (int group=0;group<2;++group)
+            for (int row=0;row<3;++row)
+                for (int column=0;column<3;++column) {
+                    const std::size_t value_index=
+                        (static_cast<std::size_t>(row)*3+column)*
+                            carrier.cell_count+cell_index;
+                    const std::size_t group_base=expansion_base+
+                        static_cast<std::size_t>(group)*
+                            expansion_group_bytes;
+                    const double high=decode_big_endian_double(
+                        bytes,group_base+8*value_index);
+                    const double low=decode_big_endian_double(
+                        bytes,group_base+8*(9*carrier.cell_count+
+                                           value_index));
+                    const double stored_radius=decode_big_endian_double(
+                        bytes,group_base+8*(18*carrier.cell_count+
+                                           value_index));
+                    if (stored_radius<0.0)
+                        throw std::runtime_error(
+                            "universal carrier expansion has a negative radius");
+                    const long double wide=
+                        static_cast<long double>(high)+low;
+                    const double center=static_cast<double>(wide);
+                    const double total_radius=stored_radius+
+                        static_cast<double>(std::abs(
+                            wide-static_cast<long double>(center)));
+                    const double radius=total_radius==0.0 ? 0.0 :
+                        upward(total_radius);
+                    if (group==0) {
+                        cell.source(row,column)=center;
+                        cell.source_radius(row,column)=radius;
+                    } else {
+                        cell.gamma(row,column)=center;
+                        cell.gamma_radius(row,column)=radius;
+                    }
+                }
+    }
+    return output;
+}
+
+struct PreparedOwnerFace {
+    int index=-1;
+    std::array<int,3> vertices{-1,-1,-1};
+    Eigen::Matrix3d ray=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d radius=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d inverse=Eigen::Matrix3d::Zero();
+    double inverse_residual=0.0;
+    Eigen::Vector3d box_lower=Eigen::Vector3d::Zero();
+    Eigen::Vector3d box_upper=Eigen::Vector3d::Zero();
+};
+
+std::vector<PreparedOwnerFace> prepare_owner_faces(
+    const FactorizedMap& map,const DecodedUniversalCarrier& carrier) {
+    std::vector<PreparedOwnerFace> output(
+        map.final_intrinsic_mesh.faces.size());
+    for (int face_index=0;
+         face_index<static_cast<int>(output.size());++face_index) {
+        PreparedOwnerFace& face=output[face_index];
+        face.index=face_index;
+        face.vertices=map.final_intrinsic_mesh.faces[face_index];
+        double maximum_direction_error=0.0;
+        for (int column=0;column<3;++column) {
+            const int vertex=face.vertices[column];
+            if (vertex<0 ||
+                vertex>=static_cast<int>(carrier.owner_rays.size()))
+                throw std::runtime_error(
+                    "final owner face has an invalid vertex index");
+            face.ray.col(column)=eigen_vec3(
+                carrier.owner_rays[vertex].value);
+            face.radius.col(column)=eigen_vec3(
+                carrier.owner_rays[vertex].radius);
+            const double ray_norm=face.ray.col(column).norm();
+            const double ray_error=face.radius.col(column).norm();
+            if (!(ray_norm-ray_error>0.0) ||
+                !std::isfinite(ray_norm+ray_error))
+                throw std::runtime_error(
+                    "universal owner ray interval contains the origin");
+            maximum_direction_error=std::max(
+                maximum_direction_error,2.0*ray_error/(ray_norm-ray_error));
+        }
+        const double determinant=face.ray.determinant();
+        std::array<std::array<Interval,3>,3> interval{};
+        for (int row=0;row<3;++row)
+            for (int column=0;column<3;++column)
+                interval[row][column]=centered_interval(
+                    face.ray(row,column),face.radius(row,column));
+        const Interval det_interval=interval_determinant(interval);
+        if (!((det_interval.lower>0.0 && determinant>0.0) ||
+              (det_interval.upper<0.0 && determinant<0.0)))
+            throw std::runtime_error(
+                "universal owner face determinant interval contains zero");
+        face.inverse=face.ray.inverse();
+        if (!face.inverse.allFinite() ||
+            (face.ray*face.inverse-Eigen::Matrix3d::Identity())
+                    .cwiseAbs().maxCoeff()>public_roundtrip_gate)
+            throw std::runtime_error(
+                "universal owner face inverse failed its residual gate");
+        face.inverse_residual=infinity_norm(
+            face.inverse.cwiseAbs()*face.radius);
+        if (!std::isfinite(face.inverse_residual) ||
+            !(face.inverse_residual<1.0))
+            throw std::runtime_error(
+                "universal owner face interval has rho at least one");
+
+        // The dual positive-cone normal, rather than the vertex average, is
+        // guaranteed to place every ray of any nonsingular owner cone in one
+        // open hemisphere (R^T n = 1).
+        const Eigen::Vector3d cap_normal=
+            face.inverse.transpose()*Eigen::Vector3d::Ones();
+        const double cap_normal_norm=cap_normal.norm();
+        if (!(cap_normal_norm>0.0))
+            throw std::runtime_error(
+                "universal owner face lacks a spherical cap center");
+        const Eigen::Vector3d cap_center=cap_normal/cap_normal_norm;
+        double cap_radius=0.0;
+        for (int column=0;column<3;++column) {
+            const Eigen::Vector3d vertex=
+                face.ray.col(column).normalized();
+            cap_radius=std::max(cap_radius,std::acos(std::clamp(
+                cap_center.dot(vertex),-1.0,1.0)));
+        }
+        cap_radius+=maximum_direction_error+
+            128.0*evaluation_epsilon;
+        if (!(cap_radius<pi/2.0-128.0*evaluation_epsilon))
+            throw std::runtime_error(
+                "universal owner face lacks a convex hemispherical cap");
+        const double cosine=std::cos(cap_radius);
+        const double sine=std::sin(cap_radius);
+        for (int axis=0;axis<3;++axis) {
+            const double axial=cap_center[axis];
+            const double transverse=std::sqrt(std::max(
+                0.0,1.0-axial*axial));
+            face.box_upper[axis]=axial>=cosine ? 1.0 :
+                upward(axial*cosine+transverse*sine);
+            face.box_lower[axis]=-axial>=cosine ? -1.0 :
+                downward(axial*cosine-transverse*sine);
+            face.box_upper[axis]=std::min(
+                1.0,face.box_upper[axis]+maximum_direction_error+
+                    128.0*evaluation_epsilon);
+            face.box_lower[axis]=std::max(
+                -1.0,face.box_lower[axis]-maximum_direction_error-
+                    128.0*evaluation_epsilon);
+        }
+    }
+    return output;
+}
+
+struct OwnerFaceIndexNode {
+    Eigen::Vector3d lower=Eigen::Vector3d::Zero();
+    Eigen::Vector3d upper=Eigen::Vector3d::Zero();
+    int left=-1;
+    int right=-1;
+    std::size_t begin=0;
+    std::size_t count=0;
+};
+
+struct OwnerFaceIndex {
+    std::vector<int> order;
+    std::vector<OwnerFaceIndexNode> node;
+};
+
+int build_owner_face_index_node(
+    OwnerFaceIndex& index,const std::vector<PreparedOwnerFace>& faces,
+    std::size_t begin,std::size_t end) {
+    OwnerFaceIndexNode node;
+    node.lower=Eigen::Vector3d::Constant(
+        std::numeric_limits<double>::infinity());
+    node.upper=Eigen::Vector3d::Constant(
+        -std::numeric_limits<double>::infinity());
+    for (std::size_t item=begin;item<end;++item) {
+        const PreparedOwnerFace& face=faces[index.order[item]];
+        node.lower=node.lower.cwiseMin(face.box_lower);
+        node.upper=node.upper.cwiseMax(face.box_upper);
+    }
+    const int node_index=static_cast<int>(index.node.size());
+    index.node.push_back(node);
+    if (end-begin<=8) {
+        index.node[node_index].begin=begin;
+        index.node[node_index].count=end-begin;
+        return node_index;
+    }
+    const Eigen::Vector3d extent=node.upper-node.lower;
+    int axis=0;
+    if (extent[1]>extent[axis]) axis=1;
+    if (extent[2]>extent[axis]) axis=2;
+    const std::size_t middle=begin+(end-begin)/2;
+    std::nth_element(
+        index.order.begin()+static_cast<std::ptrdiff_t>(begin),
+        index.order.begin()+static_cast<std::ptrdiff_t>(middle),
+        index.order.begin()+static_cast<std::ptrdiff_t>(end),
+        [&](int first,int second) {
+            const double first_center=
+                faces[first].box_lower[axis]+faces[first].box_upper[axis];
+            const double second_center=
+                faces[second].box_lower[axis]+faces[second].box_upper[axis];
+            if (first_center!=second_center)
+                return first_center<second_center;
+            return first<second;
+        });
+    index.node[node_index].left=build_owner_face_index_node(
+        index,faces,begin,middle);
+    index.node[node_index].right=build_owner_face_index_node(
+        index,faces,middle,end);
+    return node_index;
+}
+
+OwnerFaceIndex build_owner_face_index(
+    const std::vector<PreparedOwnerFace>& faces) {
+    if (faces.empty())
+        throw std::runtime_error(
+            "universal owner face index is empty");
+    OwnerFaceIndex result;
+    result.order.resize(faces.size());
+    std::iota(result.order.begin(),result.order.end(),0);
+    build_owner_face_index_node(result,faces,0,result.order.size());
+    return result;
+}
+
+struct PreparedEvaluationCell {
+    std::size_t index=0;
+    int input_face=-1;
+    int final_face=-1;
+    Eigen::Matrix3d source=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d source_inverse=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d target=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d target_radius=Eigen::Matrix3d::Zero();
+    Eigen::Matrix3d target_inverse=Eigen::Matrix3d::Zero();
+    Eigen::Vector3d target_w=Eigen::Vector3d::Zero();
+    Eigen::Vector3d target_w_radius=Eigen::Vector3d::Zero();
+    double source_determinant=0.0;
+    double source_determinant_lower=0.0;
+    double source_determinant_upper=0.0;
+    Interval target_determinant{};
+    double source_determinant_margin=0.0;
+    double target_determinant_margin=0.0;
+    double target_inverse_residual=0.0;
+    double source_doubled_area=0.0;
+    double source_doubled_area_lower=0.0;
+    double source_doubled_area_upper=0.0;
+    double target_shared_scale=0.0;
+    double twofold_error_bound=0.0;
+    std::array<std::array<bool,3>,3> zero_owner_support{};
+};
+
+std::array<double,3> normalize_barycentric(
+    const std::array<double,3>& input,const char* label) {
+    const double sum=input[0]+input[1]+input[2];
+    const double magnitude=std::abs(input[0])+std::abs(input[1])+
+                           std::abs(input[2]);
+    if (!std::isfinite(sum+magnitude) || !(sum>0.0) ||
+        std::abs(sum-1.0)>barycentric_tolerance*std::max(1.0,magnitude))
+        throw std::invalid_argument(std::string(label)+
+                                    " barycentric sum is not one");
+    std::array<double,3> output{};
+    for (int coordinate=0;coordinate<3;++coordinate) {
+        output[coordinate]=input[coordinate]/sum;
+        if (!std::isfinite(output[coordinate]) ||
+            output[coordinate]<-barycentric_tolerance ||
+            output[coordinate]>1.0+barycentric_tolerance)
+            throw std::invalid_argument(std::string(label)+
+                                        " barycentric coordinate is outside the triangle");
+        if (output[coordinate]<0.0) output[coordinate]=0.0;
+        if (output[coordinate]>1.0) output[coordinate]=1.0;
+    }
+    const double corrected_sum=output[0]+output[1]+output[2];
+    for (double& coordinate:output) coordinate/=corrected_sum;
+    return output;
+}
+
+Vec3 normalize_unit_query(Vec3 input) {
+    const double radius=norm(input);
+    if (!std::isfinite(radius) ||
+        std::abs(radius-1.0)>unit_query_tolerance)
+        throw std::invalid_argument(
+            "inverse precenter query is not a unit direction");
+    return (1.0/radius)*input;
+}
+
+void validate_precenter_map(const FactorizedMap& map) {
+    if (map.format_version!=8)
+        throw std::invalid_argument(
+            "bidirectional evaluation requires a version-8 factorized map");
+    if (!map.mobius_translation_centers.empty() ||
+        !map.mobius_translation_center_corrections.empty() ||
+        map.mobius_original_translation_moves!=0 ||
+        map.mobius_translation_collapse_applied)
+        throw std::invalid_argument(
+            "bidirectional evaluation requires an uncentered precenter map");
+    for (const std::string& coordinate:
+         map.mobius_translation_center_binary512)
+        if (ChargeScalar(coordinate)!=0)
+            throw std::invalid_argument(
+                "precenter map retains a nonzero exact Mobius center");
+    if (map.common_refinement.empty())
+        throw std::invalid_argument(
+            "version-8 factorized map has no common-refinement cells");
+    if (map.normalized_input.faces.empty() ||
+        map.final_intrinsic_mesh.faces.empty())
+        throw std::invalid_argument(
+            "factorized map is missing its source or final triangulation");
+}
+
+PreparedEvaluationCell prepare_evaluation_cell(
+    const FactorizedMap& map,std::size_t cell_index,
+    const PreparedOwnerFace& owner_face,
+    const DecodedUniversalCarrier& carrier) {
+    const RefinementTriangle& triangle=map.common_refinement[cell_index];
+    PreparedEvaluationCell cell;
+    cell.index=cell_index;
+    cell.input_face=triangle.input_face;
+    cell.final_face=triangle.final_face;
+    if (cell.input_face<0 ||
+        cell.input_face>=static_cast<int>(map.normalized_input.faces.size()) ||
+        cell.final_face<0 ||
+        cell.final_face>=static_cast<int>(map.final_intrinsic_mesh.faces.size()))
+        throw std::runtime_error(
+            "common-refinement cell has an invalid source or final face");
+
+    for (int column=0;column<3;++column) {
+        const auto& homogeneous=triangle.source_homogeneous[column];
+        const double sigma=homogeneous[0]+homogeneous[1]+homogeneous[2];
+        if (!(sigma>0.0) || !std::isfinite(sigma))
+            throw std::runtime_error(
+                "common-refinement source column has a non-positive gauge");
+        for (int row=0;row<3;++row) {
+            cell.source(row,column)=homogeneous[row]/sigma;
+            if (!std::isfinite(cell.source(row,column)) ||
+                cell.source(row,column)<-barycentric_tolerance ||
+                cell.source(row,column)>1.0+barycentric_tolerance)
+                throw std::runtime_error(
+                    "common-refinement source column left its input face");
+        }
+    }
+    const DecodedCarrierCell& cold=carrier.cells[cell_index];
+    std::array<Interval,3> cold_source_sigma{};
+    for (int column=0;column<3;++column) {
+        Interval sigma{0.0,0.0};
+        std::array<Interval,3> component{};
+        for (int row=0;row<3;++row) {
+            component[row]=centered_interval(
+                cold.source(row,column),cold.source_radius(row,column));
+            if (component[row].lower<0.0)
+                throw std::runtime_error(
+                    "cold source carrier has a negative lower bound");
+            sigma=interval_add(sigma,component[row]);
+        }
+        if (!(sigma.lower>0.0))
+            throw std::runtime_error(
+                "cold source carrier column has no positive mass");
+        cold_source_sigma[column]=sigma;
+        for (int row=0;row<3;++row) {
+            const Interval normalized=interval_divide_positive(
+                component[row],sigma);
+            if (cell.source(row,column)<normalized.lower ||
+                cell.source(row,column)>normalized.upper)
+                throw std::runtime_error(
+                    "hot source column disagrees with the cold carrier");
+        }
+    }
+    cell.source_determinant=cell.source.determinant();
+    const double source_product=column_norm_product(cell.source);
+    const double source_det_error=
+        64.0*evaluation_epsilon*std::max(source_product,
+                                         std::numeric_limits<double>::min());
+    cell.source_determinant_lower=
+        std::abs(cell.source_determinant)-source_det_error;
+    cell.source_determinant_upper=
+        std::abs(cell.source_determinant)+source_det_error;
+    cell.source_determinant_margin=
+        cell.source_determinant_lower/source_product;
+    if (!(cell.source_determinant>0.0) ||
+        !(cell.source_determinant_lower>0.0) ||
+        !(cell.source_determinant_margin>normalized_margin_gate))
+        throw std::runtime_error(
+            "common-refinement source matrix is reversed, singular, or uncertified");
+    cell.source_inverse=cell.source.inverse();
+    if (!cell.source_inverse.allFinite() ||
+        (cell.source*cell.source_inverse-Eigen::Matrix3d::Identity())
+                .cwiseAbs().maxCoeff()>public_roundtrip_gate)
+        throw std::runtime_error(
+            "common-refinement source inverse failed its residual gate");
+
+    std::array<std::array<double,3>,4> target_center{};
+    std::array<std::array<double,3>,4> target_radius{};
+    double target_shared_scale=0.0;
+    for (int column=0;column<3;++column) {
+        for (int row=0;row<4;++row) {
+            const double high=vector_component(
+                triangle.target_shadow_high[column],row);
+            const double correction=vector_component(
+                triangle.target_shadow_correction[column],row);
+            const double residual=vector_component(
+                triangle.target_shadow_residual[column],row);
+            if (!std::isfinite(high+correction+residual) || residual<0.0)
+                throw std::runtime_error(
+                    "common-refinement target interval is invalid");
+            const long double wide=static_cast<long double>(high)+
+                                   static_cast<long double>(correction);
+            const double center=static_cast<double>(wide);
+            const double cast_error=static_cast<double>(std::abs(
+                wide-static_cast<long double>(center)));
+            target_center[row][column]=center;
+            target_radius[row][column]=residual+cast_error;
+            target_shared_scale=std::max(
+                target_shared_scale,std::abs(center)+residual+cast_error);
+        }
+    }
+    if (!(target_shared_scale>0.0) || !std::isfinite(target_shared_scale))
+        throw std::runtime_error(
+            "common-refinement target cell has a zero shared gauge");
+    cell.target_shared_scale=target_shared_scale;
+    const double relative_rounding_radius=upward(
+        4.0*evaluation_epsilon*target_shared_scale);
+    std::array<std::array<Interval,3>,3> target_interval{};
+    for (int column=0;column<3;++column)
+        for (int row=0;row<4;++row) {
+            const double center=target_center[row][column];
+            const double radius=upward(
+                target_radius[row][column]+relative_rounding_radius);
+            if (row<3) {
+                cell.target(row,column)=center;
+                cell.target_radius(row,column)=radius;
+                target_interval[row][column]=
+                    {downward(center-radius),upward(center+radius)};
+            } else {
+                cell.target_w[column]=center;
+                cell.target_w_radius[column]=radius;
+                if (!(center-radius>0.0))
+                    throw std::runtime_error(
+                        "common-refinement target interval left the positive cone");
+            }
+        }
+    if (!std::isfinite(triangle.target_shadow_twofold_error_bound) ||
+        triangle.target_shadow_twofold_error_bound<0.0)
+        throw std::runtime_error(
+            "common-refinement target Twofold bound is invalid");
+    cell.twofold_error_bound=triangle.target_shadow_twofold_error_bound;
+    cell.target_determinant=interval_determinant(target_interval);
+    double target_abs_lower=0.0,target_abs_upper=0.0;
+    if (cell.target_determinant.lower>0.0) {
+        target_abs_lower=cell.target_determinant.lower;
+        target_abs_upper=cell.target_determinant.upper;
+    } else if (cell.target_determinant.upper<0.0) {
+        target_abs_lower=-cell.target_determinant.upper;
+        target_abs_upper=-cell.target_determinant.lower;
+    } else {
+        throw std::runtime_error(
+            "common-refinement target determinant interval contains zero");
+    }
+    if (owner_face.index!=cell.final_face ||
+        (owner_face.ray.determinant()>0.0)!=
+            (cell.target.determinant()>0.0))
+        throw std::runtime_error(
+            "common-refinement target orientation disagrees with its final face");
+    // The cold Gamma coefficients are the authoritative owner-cone support.
+    // Their nonnegative intervals prove containment, and exact zero intervals
+    // retain owner-edge/vertex ancestry.  Replaying those coefficients through
+    // the cold universal rays/scales ties that proof to every hot target
+    // shadow, so neither side can be forged independently.
+    AtlasScalar face_scale=carrier.projective_scale[
+        owner_face.vertices[0]];
+    for (int basis=1;basis<3;++basis)
+        face_scale=std::min(face_scale,carrier.projective_scale[
+            owner_face.vertices[basis]]);
+    std::array<Interval,3> attenuation{};
+    for (int basis=0;basis<3;++basis) {
+        const AtlasScalar exact=exp(-(
+            carrier.projective_scale[owner_face.vertices[basis]]-
+            face_scale));
+        const double center=exact.convert_to<double>();
+        const double cast_error=
+            abs(exact-AtlasScalar(center)).convert_to<double>();
+        attenuation[basis]=centered_interval(
+            center,cast_error==0.0 ? 0.0 : upward(cast_error));
+        if (!(attenuation[basis].lower>0.0))
+            throw std::runtime_error(
+                "cold projective attenuation lacks a positive interval");
+    }
+    // build_common_refinement scales wide.gamma in place before forming the
+    // target numerator.  The serialized Gamma and that numerator therefore
+    // already share the Gamma gauge; only the serialized source denominator
+    // and the paired hot-shadow gauge remain to be undone here.
+    const long long replay_exponent=-static_cast<long long>(
+        cold.source_exponent)-static_cast<long long>(
+            triangle.target_shadow_power_of_two_exponent);
+    if (replay_exponent<std::numeric_limits<int>::min() ||
+        replay_exponent>std::numeric_limits<int>::max())
+        throw std::runtime_error(
+            "cold target replay exponent is outside the int range");
+    const double replay_scale=std::ldexp(
+        1.0,static_cast<int>(replay_exponent));
+    if (!(replay_scale>0.0) || !std::isfinite(replay_scale))
+        throw std::runtime_error(
+            "cold target replay scale is not finite and positive");
+    for (int corner=0;corner<3;++corner) {
+        std::array<Interval,3> gamma{};
+        Interval gamma_sum{0.0,0.0};
+        for (int basis=0;basis<3;++basis) {
+            gamma[basis]=centered_interval(
+                cold.gamma(basis,corner),
+                cold.gamma_radius(basis,corner));
+            if (gamma[basis].lower<0.0)
+                throw std::runtime_error(
+                    "cold Gamma carrier has a negative lower bound");
+            cell.zero_owner_support[corner][basis]=
+                gamma[basis].lower==0.0 && gamma[basis].upper==0.0;
+            gamma_sum=interval_add(gamma_sum,gamma[basis]);
+        }
+        if (!(gamma_sum.lower>0.0))
+            throw std::runtime_error(
+                "cold Gamma carrier column has no positive support");
+        std::array<Interval,4> numerator{
+            Interval{0.0,0.0},Interval{0.0,0.0},
+            Interval{0.0,0.0},Interval{0.0,0.0}};
+        for (int basis=0;basis<3;++basis) {
+            const Interval weight=interval_multiply(
+                gamma[basis],attenuation[basis]);
+            numerator[3]=interval_add(numerator[3],weight);
+            for (int coordinate=0;coordinate<3;++coordinate) {
+                const int vertex=owner_face.vertices[basis];
+                const UniversalOwnerRay& ray=carrier.owner_rays[vertex];
+                const Interval ray_component=centered_interval(
+                    vector_component(ray.value,coordinate),
+                    vector_component(ray.radius,coordinate));
+                numerator[coordinate]=interval_add(
+                    numerator[coordinate],
+                    interval_multiply(weight,ray_component));
+            }
+        }
+        for (int coordinate=0;coordinate<4;++coordinate) {
+            Interval expected=interval_divide_positive(
+                numerator[coordinate],cold_source_sigma[corner]);
+            expected=interval_multiply(
+                expected,{replay_scale,replay_scale});
+            const Interval hot=coordinate<3 ?
+                target_interval[coordinate][corner] :
+                centered_interval(cell.target_w[corner],
+                                  cell.target_w_radius[corner]);
+            if (expected.lower<hot.lower || expected.upper>hot.upper)
+                throw std::runtime_error(
+                    "cold Gamma/source replay escaped the hot target interval");
+        }
+    }
+    const double target_product=
+        (cell.target.col(0).norm()+cell.target_radius.col(0).norm())*
+        (cell.target.col(1).norm()+cell.target_radius.col(1).norm())*
+        (cell.target.col(2).norm()+cell.target_radius.col(2).norm());
+    cell.target_determinant_margin=target_abs_lower/target_product;
+    if (!(target_product>0.0) ||
+        !(cell.target_determinant_margin>normalized_margin_gate))
+        throw std::runtime_error(
+            "common-refinement target matrix lacks a determinant margin");
+    cell.target_inverse=cell.target.inverse();
+    if (!cell.target_inverse.allFinite() ||
+        (cell.target*cell.target_inverse-Eigen::Matrix3d::Identity())
+                .cwiseAbs().maxCoeff()>public_roundtrip_gate)
+        throw std::runtime_error(
+            "common-refinement target inverse failed its residual gate");
+    const Eigen::Matrix3d perturbation=
+        cell.target_inverse.cwiseAbs()*cell.target_radius;
+    cell.target_inverse_residual=infinity_norm(perturbation);
+    if (!std::isfinite(cell.target_inverse_residual) ||
+        !(cell.target_inverse_residual<1.0))
+        throw std::runtime_error(
+            "common-refinement target inverse interval has rho at least one");
+
+    const auto source_face=map.normalized_input.faces[cell.input_face];
+    for (int vertex:source_face)
+        if (vertex<0 ||
+            vertex>=static_cast<int>(map.normalized_input.vertices.size()))
+            throw std::runtime_error(
+                "source face has an invalid vertex index");
+    const Vec3 a=map.normalized_input.vertices[source_face[0]];
+    const Vec3 b=map.normalized_input.vertices[source_face[1]];
+    const Vec3 c=map.normalized_input.vertices[source_face[2]];
+    cell.source_doubled_area=norm(cross(b-a,c-a));
+    const double edge_scale=std::max({norm(b-a),norm(c-a),norm(c-b)});
+    const double physical_area_error=upward(
+        64.0*evaluation_epsilon*edge_scale*edge_scale);
+    cell.source_doubled_area_lower=downward(
+        cell.source_doubled_area-physical_area_error);
+    cell.source_doubled_area_upper=upward(
+        cell.source_doubled_area+physical_area_error);
+    if (!std::isfinite(cell.source_doubled_area+edge_scale) ||
+        !(cell.source_doubled_area_lower>0.0) ||
+        !(cell.source_doubled_area_lower>
+            normalized_margin_gate*edge_scale*edge_scale))
+        throw std::runtime_error(
+            "source physical face lacks a strict area margin");
+    (void)target_abs_upper;
+    return cell;
+}
+
+struct PreparedEvaluationMap {
+    DecodedUniversalCarrier carrier;
+    std::vector<PreparedOwnerFace> owner_face;
+    OwnerFaceIndex owner_index;
+    std::vector<PreparedEvaluationCell> cell;
+    std::vector<std::vector<std::size_t>> cells_by_input_face;
+    std::vector<std::vector<std::size_t>> cells_by_final_face;
+    std::vector<std::vector<int>> owner_faces_by_vertex;
+    std::unordered_map<std::uint64_t,std::vector<int>> owner_faces_by_edge;
+};
+
+PreparedEvaluationMap prepare_evaluation_map(
+    const FactorizedMap& map) {
+    validate_precenter_map(map);
+    PreparedEvaluationMap output;
+    output.carrier=decode_universal_carrier(map);
+    output.owner_face=prepare_owner_faces(map,output.carrier);
+    output.owner_index=build_owner_face_index(output.owner_face);
+    output.cell.reserve(map.common_refinement.size());
+    output.cells_by_input_face.resize(map.normalized_input.faces.size());
+    output.cells_by_final_face.resize(map.final_intrinsic_mesh.faces.size());
+    output.owner_faces_by_vertex.resize(
+        map.final_intrinsic_mesh.vertices.size());
+    for (std::size_t index=0;index<map.common_refinement.size();++index) {
+        const int final_face=map.common_refinement[index].final_face;
+        if (final_face<0 ||
+            final_face>=static_cast<int>(output.owner_face.size()))
+            throw std::runtime_error(
+                "common-refinement cell has an invalid final face");
+        output.cell.push_back(prepare_evaluation_cell(
+            map,index,output.owner_face[final_face],output.carrier));
+    }
+    for (std::size_t index=0;index<output.cell.size();++index) {
+        output.cells_by_input_face[output.cell[index].input_face]
+            .push_back(index);
+        output.cells_by_final_face[output.cell[index].final_face]
+            .push_back(index);
+    }
+    for (int face_index=0;
+         face_index<static_cast<int>(output.owner_face.size());++face_index) {
+        const auto vertices=output.owner_face[face_index].vertices;
+        for (int vertex:vertices)
+            output.owner_faces_by_vertex[vertex].push_back(face_index);
+        for (int edge=0;edge<3;++edge)
+            output.owner_faces_by_edge[edge_key(
+                vertices[edge],vertices[(edge+1)%3])].push_back(face_index);
+    }
+    for (auto& incident:output.owner_faces_by_vertex)
+        std::sort(incident.begin(),incident.end());
+    for (auto& [key,incident]:output.owner_faces_by_edge) {
+        (void)key;
+        std::sort(incident.begin(),incident.end());
+    }
+    return output;
+}
+
+struct LocatedOwnerFaces {
+    std::vector<int> faces;
+    int stratum_dimension=-1;
+    std::array<int,3> stratum_vertices{-1,-1,-1};
+    std::array<double,3> stratum_weights{};
+    std::array<double,3> stratum_weight_error{};
+};
+
+struct OwnerLocationCandidate {
+    int face=-1;
+    bool interior=false;
+    int stratum_dimension=-1;
+    std::array<int,3> stratum_vertices{-1,-1,-1};
+    std::array<double,3> stratum_weights{};
+    std::array<double,3> stratum_weight_error{};
+};
+
+bool point_in_box(const Eigen::Vector3d& point,
+                  const Eigen::Vector3d& lower,
+                  const Eigen::Vector3d& upper) {
+    for (int axis=0;axis<3;++axis)
+        if (point[axis]<lower[axis] || point[axis]>upper[axis])
+            return false;
+    return true;
+}
+
+std::vector<int> indexed_owner_face_candidates(
+    const PreparedEvaluationMap& prepared,const Eigen::Vector3d& query) {
+    if (prepared.owner_index.node.empty())
+        throw std::runtime_error("universal owner face index has no root");
+    std::vector<int> output;
+    std::vector<int> stack{0};
+    while (!stack.empty()) {
+        const int node_index=stack.back();
+        stack.pop_back();
+        if (node_index<0 ||
+            node_index>=static_cast<int>(prepared.owner_index.node.size()))
+            throw std::runtime_error(
+                "universal owner face index has an invalid child");
+        const OwnerFaceIndexNode& node=
+            prepared.owner_index.node[node_index];
+        if (!point_in_box(query,node.lower,node.upper)) continue;
+        if (node.count!=0) {
+            for (std::size_t item=node.begin;
+                 item<node.begin+node.count;++item) {
+                const int face=prepared.owner_index.order[item];
+                if (point_in_box(query,
+                        prepared.owner_face[face].box_lower,
+                        prepared.owner_face[face].box_upper))
+                    output.push_back(face);
+            }
+        } else {
+            // Reverse push preserves the deterministic left-to-right walk.
+            stack.push_back(node.right);
+            stack.push_back(node.left);
+        }
+    }
+    std::sort(output.begin(),output.end());
+    output.erase(std::unique(output.begin(),output.end()),output.end());
+    return output;
+}
+
+OwnerLocationCandidate classify_owner_face(
+    const PreparedOwnerFace& face,const Eigen::Vector3d& query) {
+    const Eigen::Vector3d z=face.inverse*query;
+    if (!z.allFinite())
+        throw std::runtime_error(
+            "universal owner face solve returned a non-finite coefficient");
+    const double solve_residual=
+        (face.ray*z-query).cwiseAbs().maxCoeff();
+    const double perturbation_error=face.inverse_residual/
+        (1.0-face.inverse_residual)*z.cwiseAbs().maxCoeff();
+    const double inverse_norm=infinity_norm(face.inverse);
+    const double z_error=upward(
+        inverse_norm*(solve_residual+32.0*evaluation_epsilon)+
+        perturbation_error+16.0*evaluation_epsilon*
+            z.cwiseAbs().maxCoeff());
+    if (!std::isfinite(z_error))
+        throw std::runtime_error(
+            "universal owner face solve lacks a finite error bound");
+    const double z_sum=z.sum();
+    const double z_sum_error=3.0*z_error;
+    for (int coordinate=0;coordinate<3;++coordinate)
+        if (z[coordinate]+z_error<0.0)
+            return {};
+    if (z_sum+z_sum_error<=0.0) return {};
+    if (!(z_sum-z_sum_error>0.0))
+        throw std::runtime_error(
+            "universal owner face radial gauge is unresolved");
+
+    const double coefficient_scale=std::max(
+        std::abs(z_sum),z.cwiseAbs().maxCoeff());
+    std::vector<std::pair<int,int>> active;
+    bool has_zero_support=false;
+    for (int coordinate=0;coordinate<3;++coordinate) {
+        if (z[coordinate]-z_error>
+            normalized_margin_gate*coefficient_scale) {
+            active.emplace_back(face.vertices[coordinate],coordinate);
+        } else if (z[coordinate]-z_error<=0.0 &&
+                   z[coordinate]+z_error>=0.0) {
+            has_zero_support=true;
+        } else {
+            throw std::runtime_error(
+                "universal owner-face support is unresolved");
+        }
+    }
+    if (active.empty())
+        throw std::runtime_error(
+            "universal owner-face candidate has no positive support");
+    if (!has_zero_support && active.size()!=3)
+        throw std::runtime_error(
+            "universal owner-face support classification is inconsistent");
+
+    OwnerLocationCandidate result;
+    result.face=face.index;
+    result.interior=active.size()==3 && !has_zero_support;
+    result.stratum_dimension=static_cast<int>(active.size())-1;
+    std::sort(active.begin(),active.end(),
+        [](const auto& first,const auto& second) {
+            return first.first<second.first;
+        });
+    double active_sum=0.0;
+    for (const auto [vertex,coordinate]:active) {
+        (void)vertex;
+        active_sum+=z[coordinate];
+    }
+    const double active_sum_error=active.size()*z_error;
+    if (!(active_sum-active_sum_error>0.0))
+        throw std::runtime_error(
+            "universal owner stratum normalization is unresolved");
+    for (std::size_t index=0;index<active.size();++index) {
+        const auto [vertex,coordinate]=active[index];
+        result.stratum_vertices[index]=vertex;
+        result.stratum_weights[index]=z[coordinate]/active_sum;
+        result.stratum_weight_error[index]=upward(
+            (z_error*std::abs(active_sum)+
+             std::abs(z[coordinate])*active_sum_error)/
+            ((active_sum-active_sum_error)*
+             (active_sum-active_sum_error)));
+    }
+    return result;
+}
+
+LocatedOwnerFaces locate_owner_faces(
+    const PreparedEvaluationMap& prepared,const Eigen::Vector3d& query) {
+    std::vector<OwnerLocationCandidate> candidates;
+    for (const int face_index:
+         indexed_owner_face_candidates(prepared,query)) {
+        OwnerLocationCandidate candidate=classify_owner_face(
+            prepared.owner_face[face_index],query);
+        if (candidate.face>=0) candidates.push_back(std::move(candidate));
+    }
+    if (candidates.empty())
+        throw std::runtime_error(
+            "sphere direction is uncovered by the universal owner index");
+    std::vector<std::size_t> interiors;
+    for (std::size_t index=0;index<candidates.size();++index)
+        if (candidates[index].interior) interiors.push_back(index);
+    if (interiors.size()>1 ||
+        (interiors.size()==1 && candidates.size()!=1))
+        throw std::runtime_error(
+            "universal owner-face index found an overlap");
+
+    LocatedOwnerFaces result;
+    if (interiors.size()==1) {
+        const OwnerLocationCandidate& selected=
+            candidates[interiors.front()];
+        result.faces={selected.face};
+        result.stratum_dimension=2;
+        result.stratum_vertices=selected.stratum_vertices;
+        result.stratum_weights=selected.stratum_weights;
+        result.stratum_weight_error=selected.stratum_weight_error;
+        return result;
+    }
+
+    const OwnerLocationCandidate& reference=candidates.front();
+    if (reference.stratum_dimension<0 ||
+        reference.stratum_dimension>1)
+        throw std::runtime_error(
+            "universal owner boundary lacks an edge or vertex stratum");
+    for (const OwnerLocationCandidate& candidate:candidates) {
+        if (candidate.interior ||
+            candidate.stratum_dimension!=reference.stratum_dimension ||
+            candidate.stratum_vertices!=reference.stratum_vertices)
+            throw std::runtime_error(
+                "universal owner boundary candidates disagree topologically");
+        for (int coordinate=0;
+             coordinate<=reference.stratum_dimension;++coordinate)
+            if (std::abs(candidate.stratum_weights[coordinate]-
+                         reference.stratum_weights[coordinate])>
+                public_roundtrip_gate+
+                candidate.stratum_weight_error[coordinate]+
+                reference.stratum_weight_error[coordinate])
+                throw std::runtime_error(
+                    "universal owner boundary candidates disagree on weights");
+        result.faces.push_back(candidate.face);
+    }
+    std::sort(result.faces.begin(),result.faces.end());
+    result.faces.erase(std::unique(result.faces.begin(),result.faces.end()),
+                       result.faces.end());
+    std::vector<int> expected;
+    if (reference.stratum_dimension==0) {
+        expected=prepared.owner_faces_by_vertex[
+            reference.stratum_vertices[0]];
+    } else {
+        const auto found=prepared.owner_faces_by_edge.find(edge_key(
+            reference.stratum_vertices[0],reference.stratum_vertices[1]));
+        if (found!=prepared.owner_faces_by_edge.end()) expected=found->second;
+    }
+    if (expected.size()<2 || result.faces!=expected)
+        throw std::runtime_error(
+            "universal owner boundary lacks complete certified adjacency");
+    result.stratum_dimension=reference.stratum_dimension;
+    result.stratum_vertices=reference.stratum_vertices;
+    result.stratum_weights=reference.stratum_weights;
+    result.stratum_weight_error=reference.stratum_weight_error;
+    return result;
+}
+
+bool cell_certifies_owner_boundary(
+    const PreparedEvaluationCell& cell,const PreparedOwnerFace& owner,
+    const LocatedOwnerFaces& location,const Eigen::Vector3d& alpha,
+    const Eigen::Vector3d& alpha_error) {
+    if (location.stratum_dimension==2) return true;
+    for (int basis=0;basis<3;++basis) {
+        bool active_owner_vertex=false;
+        for (int index=0;index<=location.stratum_dimension;++index)
+            active_owner_vertex=active_owner_vertex ||
+                owner.vertices[basis]==location.stratum_vertices[index];
+        if (active_owner_vertex) continue;
+        for (int corner=0;corner<3;++corner) {
+            if (cell.zero_owner_support[corner][basis]) continue;
+            if ((alpha-alpha_error)[corner]>normalized_margin_gate ||
+                std::abs(alpha[corner])>
+                    alpha_error[corner]+barycentric_tolerance)
+                return false;
+        }
+    }
+    return true;
+}
+
+struct CandidateEvaluation {
+    ForwardEvaluation forward;
+    Eigen::Vector3d source_barycentric=Eigen::Vector3d::Zero();
+    Eigen::Vector3d source_barycentric_error=Eigen::Vector3d::Zero();
+    bool interior=false;
+    bool boundary_certified=false;
+    bool external_source_boundary=false;
+};
+
+std::array<double,3> canonical_cell_barycentric(Eigen::Vector3d alpha) {
+    for (int coordinate=0;coordinate<3;++coordinate)
+        if (alpha[coordinate]<0.0 &&
+            alpha[coordinate]>=-barycentric_tolerance)
+            alpha[coordinate]=0.0;
+    const double sum=alpha.sum();
+    if (!(sum>0.0) || !alpha.allFinite())
+        throw std::runtime_error("cell barycentric gauge vanished");
+    alpha/=sum;
+    return {alpha[0],alpha[1],alpha[2]};
+}
+
+CandidateEvaluation evaluate_prepared_cell(
+    const FactorizedMap& map,const PreparedEvaluationCell& cell,
+    const Eigen::Vector3d& input_barycentric,
+    const Eigen::Vector3d& alpha,const Eigen::Vector3d& alpha_error,
+    bool interior,bool boundary_certified,
+    bool external_source_boundary) {
+    CandidateEvaluation result;
+    result.interior=interior;
+    result.boundary_certified=boundary_certified;
+    result.external_source_boundary=external_source_boundary;
+    result.source_barycentric=input_barycentric;
+    result.source_barycentric_error=
+        cell.source.cwiseAbs()*alpha_error;
+    result.source_barycentric_error.array()+=
+        16.0*evaluation_epsilon*
+        std::max(1.0,input_barycentric.cwiseAbs().maxCoeff());
+    Eigen::Vector3d ray=Eigen::Vector3d::Zero();
+    for (int coordinate=0;coordinate<3;++coordinate) {
+        long double wide=0.0L;
+        const RefinementTriangle& triangle=
+            map.common_refinement[cell.index];
+        for (int corner=0;corner<3;++corner)
+            wide+=static_cast<long double>(alpha[corner])*(
+                static_cast<long double>(vector_component(
+                    triangle.target_shadow_high[corner],coordinate))+
+                static_cast<long double>(vector_component(
+                    triangle.target_shadow_correction[corner],coordinate)));
+        ray[coordinate]=static_cast<double>(wide);
+    }
+    Eigen::Vector3d ray_error=
+        cell.target_radius*alpha.cwiseAbs()+
+        cell.target.cwiseAbs()*alpha_error;
+    ray_error.array()+=
+        16.0*evaluation_epsilon*cell.target_shared_scale*
+        std::max(1.0,alpha.cwiseAbs().sum());
+    const double target_w=cell.target_w.dot(alpha);
+    const double target_w_error=
+        cell.target_w_radius.dot(alpha.cwiseAbs())+
+        cell.target_w.cwiseAbs().dot(alpha_error)+
+        16.0*evaluation_epsilon*cell.target_shared_scale*
+            std::max(1.0,alpha.cwiseAbs().sum());
+    if (!(target_w-target_w_error>0.0) ||
+        !std::isfinite(target_w+target_w_error))
+        throw std::runtime_error(
+            "query target homogeneous interval left the positive cone");
+    const double ray_error_norm=ray_error.norm();
+    const double ray_norm=ray.norm();
+    const double ray_norm_lower=downward(ray_norm-ray_error_norm);
+    const double ray_norm_upper=upward(ray_norm+ray_error_norm);
+    if (!(ray_norm_lower>0.0) || !std::isfinite(ray_norm_upper))
+        throw std::runtime_error(
+            "common-refinement target ray interval contains the origin");
+    const double ray_margin=ray_norm_lower/ray_norm_upper;
+    if (!(ray_margin>normalized_margin_gate))
+        throw std::runtime_error(
+            "common-refinement target ray lacks a normalized margin");
+    const Eigen::Vector3d unit=ray/ray_norm;
+    if (!unit.allFinite() ||
+        std::abs(unit.norm()-1.0)>unit_query_tolerance)
+        throw std::runtime_error(
+            "common-refinement target radialization left the unit sphere");
+
+    double target_abs_lower=0.0,target_abs_upper=0.0;
+    if (cell.target_determinant.lower>0.0) {
+        target_abs_lower=cell.target_determinant.lower;
+        target_abs_upper=cell.target_determinant.upper;
+    } else {
+        target_abs_lower=-cell.target_determinant.upper;
+        target_abs_upper=-cell.target_determinant.lower;
+    }
+    const double log_lower=
+        std::log(target_abs_lower)-
+        std::log(cell.source_determinant_upper)-
+        3.0*std::log(ray_norm_upper)-
+        std::log(cell.source_doubled_area_upper);
+    const double log_upper=
+        std::log(target_abs_upper)-
+        std::log(cell.source_determinant_lower)-
+        3.0*std::log(ray_norm_lower)-
+        std::log(cell.source_doubled_area_lower);
+    if (!std::isfinite(log_lower+log_upper) || log_upper<log_lower ||
+        log_upper-log_lower>public_log_jacobian_width_gate)
+        throw std::runtime_error(
+            "pointwise log-area-Jacobian interval exceeds its error gate");
+
+    const double log_jacobian=
+        std::log(std::abs(cell.target.determinant()))-
+        std::log(std::abs(cell.source_determinant))-
+        3.0*std::log(ray_norm)-std::log(cell.source_doubled_area);
+    if (log_jacobian<log_lower || log_jacobian>log_upper)
+        throw std::runtime_error(
+            "central log-area Jacobian escaped its certified interval");
+    const Eigen::Vector3d recovered=
+        cell.source*alpha;
+    const double source_roundtrip=(recovered-input_barycentric).norm();
+    const Eigen::Vector3d inverse_ray=cell.target_inverse*unit;
+    const double inverse_sum=inverse_ray.sum();
+    double inverse_roundtrip=std::numeric_limits<double>::infinity();
+    if (inverse_sum>0.0 && inverse_ray.allFinite())
+        inverse_roundtrip=(inverse_ray/inverse_sum-alpha/alpha.sum()).norm();
+    const double roundtrip=std::max(source_roundtrip,inverse_roundtrip);
+    if (!std::isfinite(roundtrip) || roundtrip>public_roundtrip_gate)
+        throw std::runtime_error(
+            "common-refinement point failed its roundtrip gate");
+
+    const double carrier_error=upward(
+        2.0*ray_error_norm/ray_norm_lower+
+        cell.twofold_error_bound/ray_norm_lower+
+        16.0*evaluation_epsilon);
+    if (!std::isfinite(carrier_error) || carrier_error>public_roundtrip_gate)
+        throw std::runtime_error(
+            "common-refinement target carrier exceeds its error gate");
+
+    result.forward.precenter_sphere=eigen_vec3(unit);
+    result.forward.log_area_jacobian=log_jacobian;
+    result.forward.input_face=cell.input_face;
+    result.forward.final_face=cell.final_face;
+    result.forward.refinement_cell=cell.index;
+    result.forward.cell_barycentric=canonical_cell_barycentric(alpha);
+    result.forward.on_boundary=!interior;
+    EvaluationCertificate& certificate=result.forward.certificate;
+    certificate.certified=true;
+    certificate.candidate_cells=1;
+    certificate.agreeing_boundary_cells=interior ? 0 : 1;
+    certificate.source_determinant_margin=cell.source_determinant_margin;
+    certificate.target_determinant_margin=cell.target_determinant_margin;
+    certificate.minimum_cell_margin=(alpha-alpha_error).minCoeff();
+    certificate.target_ray_margin=ray_margin;
+    certificate.target_inverse_residual=cell.target_inverse_residual;
+    certificate.carrier_error_bound=carrier_error;
+    certificate.roundtrip_error_bound=roundtrip;
+    certificate.log_area_jacobian_error_bound=upward(
+        std::max(log_jacobian-log_lower,log_upper-log_jacobian)+
+        8.0*evaluation_epsilon*std::max(1.0,std::abs(log_jacobian)));
+    return result;
+}
+
+void require_forward_agreement(const CandidateEvaluation& first,
+                               const CandidateEvaluation& second) {
+    const Vec3 a=first.forward.precenter_sphere;
+    const Vec3 b=second.forward.precenter_sphere;
+    const double error=norm(a-b);
+    const double allowance=public_roundtrip_gate+
+        first.forward.certificate.carrier_error_bound+
+        second.forward.certificate.carrier_error_bound;
+    if (!std::isfinite(error) || error>allowance)
+        throw std::runtime_error(
+            "boundary common-refinement candidates disagree");
+}
+
+struct SourceStratum {
+    int dimension=-1;
+    int face=-1;
+    std::array<int,3> vertices{-1,-1,-1};
+    std::array<double,3> weights{};
+    std::array<double,3> weight_error{};
+};
+
+SourceStratum source_stratum(const FactorizedMap& map,
+                             const CandidateEvaluation& candidate) {
+    SourceStratum result;
+    const auto face=map.normalized_input.faces[
+        candidate.forward.input_face];
+    std::vector<std::pair<int,double>> active;
+    std::vector<double> active_error;
+    for (int corner=0;corner<3;++corner) {
+        const double value=candidate.source_barycentric[corner];
+        const double error=candidate.source_barycentric_error[corner];
+        if (value-error>normalized_margin_gate) {
+            active.emplace_back(face[corner],
+                                value);
+            active_error.push_back(error);
+        } else if (std::abs(value)>error+barycentric_tolerance) {
+            throw std::runtime_error(
+                "inverse source stratum support is unresolved");
+        }
+    }
+    if (active.empty())
+        throw std::runtime_error(
+            "inverse candidate has no certified source stratum");
+    std::vector<std::pair<std::pair<int,double>,double>> ordered;
+    for (std::size_t index=0;index<active.size();++index)
+        ordered.push_back({active[index],active_error[index]});
+    std::sort(ordered.begin(),ordered.end(),
+        [](const auto& a,const auto& b) {
+            return a.first.first<b.first.first;
+        });
+    double sum=0.0;
+    double sum_error=0.0;
+    for (const auto& item:ordered) {
+        sum+=item.first.second;
+        sum_error+=item.second;
+    }
+    if (!(sum-sum_error>0.0))
+        throw std::runtime_error(
+            "inverse source stratum normalization is unresolved");
+    result.dimension=static_cast<int>(ordered.size())-1;
+    result.face=result.dimension==2 ? candidate.forward.input_face : -1;
+    for (std::size_t index=0;index<ordered.size();++index) {
+        result.vertices[index]=ordered[index].first.first;
+        result.weights[index]=ordered[index].first.second/sum;
+        result.weight_error[index]=upward(
+            (ordered[index].second*std::abs(sum)+
+             std::abs(ordered[index].first.second)*sum_error)/
+            ((sum-sum_error)*(sum-sum_error)));
+    }
+    return result;
+}
+
+void require_inverse_agreement(const FactorizedMap& map,
+                               const CandidateEvaluation& first,
+                               const CandidateEvaluation& second) {
+    require_forward_agreement(first,second);
+    const SourceStratum a=source_stratum(map,first);
+    const SourceStratum b=source_stratum(map,second);
+    if (a.dimension!=b.dimension || a.face!=b.face ||
+        a.vertices!=b.vertices)
+        throw std::runtime_error(
+            "inverse boundary candidates occupy different source strata");
+    for (int coordinate=0;coordinate<=a.dimension;++coordinate)
+        if (std::abs(a.weights[coordinate]-b.weights[coordinate])>
+            public_roundtrip_gate+a.weight_error[coordinate]+
+                b.weight_error[coordinate])
+            throw std::runtime_error(
+                "inverse boundary candidates disagree on source weights");
+}
+
+CandidateEvaluation select_candidates(
+    const FactorizedMap& map,std::vector<CandidateEvaluation> candidates,
+    bool inverse) {
+    if (candidates.empty())
+        throw std::runtime_error(
+            "point was not covered by the common refinement");
+    std::vector<std::size_t> interiors;
+    for (std::size_t index=0;index<candidates.size();++index) {
+        if (candidates[index].interior) interiors.push_back(index);
+        else if (!candidates[index].boundary_certified)
+            throw std::runtime_error(
+                "cell membership is neither strict interior nor certified boundary");
+    }
+    if (interiors.size()>1)
+        throw std::runtime_error(
+            "point lies in overlapping common-refinement interiors");
+    if (interiors.size()==1 && candidates.size()!=1)
+        throw std::runtime_error(
+            "strict interior overlaps another common-refinement candidate");
+    if (candidates.size()==1 && interiors.empty() &&
+        (inverse || !candidates.front().external_source_boundary))
+        throw std::runtime_error(
+            "lone common-refinement boundary candidate lacks certified adjacency");
+    for (std::size_t left=0;left<candidates.size();++left)
+        for (std::size_t right=left+1;right<candidates.size();++right) {
+            if (inverse)
+                require_inverse_agreement(
+                    map,candidates[left],candidates[right]);
+            else
+                require_forward_agreement(candidates[left],candidates[right]);
+        }
+    std::size_t selected=0;
+    if (interiors.size()==1) {
+        selected=interiors.front();
+    } else {
+        selected=static_cast<std::size_t>(std::distance(
+            candidates.begin(),std::min_element(
+                candidates.begin(),candidates.end(),
+                [](const CandidateEvaluation& a,const CandidateEvaluation& b) {
+                    return a.forward.refinement_cell<
+                           b.forward.refinement_cell;
+                })));
+    }
+    CandidateEvaluation output=candidates[selected];
+    output.forward.certificate.candidate_cells=candidates.size();
+    output.forward.certificate.agreeing_boundary_cells=
+        interiors.empty() ? candidates.size() : 0;
+    return output;
+}
+
+EvaluationCertificate empty_batch_certificate() {
+    EvaluationCertificate result;
+    result.certified=true;
+    result.source_determinant_margin=1.0;
+    result.target_determinant_margin=1.0;
+    result.minimum_cell_margin=1.0;
+    result.target_ray_margin=1.0;
+    return result;
+}
+
+void accumulate_certificate(EvaluationCertificate& batch,
+                            const EvaluationCertificate& query) {
+    batch.candidate_cells+=query.candidate_cells;
+    batch.agreeing_boundary_cells+=query.agreeing_boundary_cells;
+    batch.source_determinant_margin=std::min(
+        batch.source_determinant_margin,query.source_determinant_margin);
+    batch.target_determinant_margin=std::min(
+        batch.target_determinant_margin,query.target_determinant_margin);
+    batch.minimum_cell_margin=std::min(
+        batch.minimum_cell_margin,query.minimum_cell_margin);
+    batch.target_ray_margin=std::min(
+        batch.target_ray_margin,query.target_ray_margin);
+    batch.target_inverse_residual=std::max(
+        batch.target_inverse_residual,query.target_inverse_residual);
+    batch.carrier_error_bound=std::max(
+        batch.carrier_error_bound,query.carrier_error_bound);
+    batch.roundtrip_error_bound=std::max(
+        batch.roundtrip_error_bound,query.roundtrip_error_bound);
+    batch.log_area_jacobian_error_bound=std::max(
+        batch.log_area_jacobian_error_bound,
+        query.log_area_jacobian_error_bound);
+}
+
+bool certified_external_source_boundary(
+    const PreparedEvaluationCell& cell,
+    const Eigen::Vector3d& query_barycentric,
+    const Eigen::Vector3d& alpha,const Eigen::Vector3d& alpha_error) {
+    for (int opposite=0;opposite<3;++opposite) {
+        if ((alpha-alpha_error)[opposite]>barycentric_tolerance ||
+            (alpha+alpha_error)[opposite]<-barycentric_tolerance)
+            continue;
+        const int first=(opposite+1)%3;
+        const int second=(opposite+2)%3;
+        for (int raw=0;raw<3;++raw)
+            if (query_barycentric[raw]<=barycentric_tolerance &&
+                std::abs(cell.source(raw,first))<=
+                    barycentric_tolerance &&
+                std::abs(cell.source(raw,second))<=
+                    barycentric_tolerance)
+                return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+ForwardBatch evaluate_batch(const FactorizedMap& map,
+                            std::span<const SurfaceLocation> queries) {
+    const PreparedEvaluationMap prepared=prepare_evaluation_map(map);
+
+    ForwardBatch batch;
+    batch.evaluations.reserve(queries.size());
+    batch.certificate=empty_batch_certificate();
+    for (std::size_t query_index=0;query_index<queries.size();++query_index) {
+        try {
+            const SurfaceLocation& query=queries[query_index];
+            if (query.input_face<0 ||
+                query.input_face>=static_cast<int>(
+                    map.normalized_input.faces.size()))
+                throw std::out_of_range(
+                    "input face is outside the factorized map");
+            const std::array<double,3> normalized_barycentric=
+                normalize_barycentric(query.barycentric,"input");
+            const Eigen::Vector3d barycentric{
+                normalized_barycentric[0],normalized_barycentric[1],
+                normalized_barycentric[2]};
+            std::vector<CandidateEvaluation> candidates;
+            for (std::size_t prepared_index:
+                 prepared.cells_by_input_face[query.input_face]) {
+                const PreparedEvaluationCell& cell=
+                    prepared.cell[prepared_index];
+                const Eigen::Vector3d alpha=
+                    cell.source_inverse*barycentric;
+                if (!alpha.allFinite())
+                    throw std::runtime_error(
+                        "source cell solve returned a non-finite coordinate");
+                const double solve_residual=
+                    (cell.source*alpha-barycentric).cwiseAbs().maxCoeff();
+                const double alpha_error_scalar=upward(
+                    infinity_norm(cell.source_inverse)*solve_residual+
+                    32.0*evaluation_epsilon*
+                        std::max(1.0,alpha.cwiseAbs().maxCoeff()));
+                const Eigen::Vector3d alpha_error=
+                    Eigen::Vector3d::Constant(alpha_error_scalar);
+                bool outside=false;
+                for (int coordinate=0;coordinate<3;++coordinate)
+                    outside=outside ||
+                        alpha[coordinate]+alpha_error[coordinate]<
+                            -barycentric_tolerance;
+                if (outside) continue;
+                const bool interior=(alpha-alpha_error).minCoeff()>
+                    normalized_margin_gate;
+                bool boundary_certified=false;
+                for (int coordinate=0;coordinate<3;++coordinate)
+                    boundary_certified=boundary_certified ||
+                        ((alpha-alpha_error)[coordinate]<=
+                             barycentric_tolerance &&
+                         (alpha+alpha_error)[coordinate]>=
+                             -barycentric_tolerance);
+                if (!interior && !boundary_certified)
+                    throw std::runtime_error(
+                        "source cell membership lacks an interior or boundary margin");
+                const bool external_source_boundary=
+                    certified_external_source_boundary(
+                        cell,barycentric,alpha,alpha_error);
+                candidates.push_back(evaluate_prepared_cell(
+                    map,cell,barycentric,alpha,alpha_error,interior,
+                    boundary_certified,external_source_boundary));
+            }
+            CandidateEvaluation selected=select_candidates(
+                map,std::move(candidates),false);
+            batch.evaluations.push_back(selected.forward);
+            accumulate_certificate(
+                batch.certificate,selected.forward.certificate);
+        } catch (const std::exception& error) {
+            throw std::runtime_error(
+                "forward query "+std::to_string(query_index)+": "+
+                error.what());
+        }
+    }
+    return batch;
+}
+
+InverseBatch inverse_precenter_batch(const FactorizedMap& map,
+                                     std::span<const Vec3> queries) {
+    const PreparedEvaluationMap prepared=prepare_evaluation_map(map);
+    InverseBatch batch;
+    batch.evaluations.reserve(queries.size());
+    batch.certificate=empty_batch_certificate();
+    for (std::size_t query_index=0;query_index<queries.size();++query_index) {
+        try {
+            const Vec3 normalized_query=normalize_unit_query(
+                queries[query_index]);
+            const Eigen::Vector3d query=eigen_vec3(normalized_query);
+            const LocatedOwnerFaces located=locate_owner_faces(
+                prepared,query);
+            std::vector<CandidateEvaluation> candidates;
+            for (const int final_face:located.faces)
+              for (const std::size_t prepared_index:
+                   prepared.cells_by_final_face[final_face]) {
+                const PreparedEvaluationCell& cell=
+                    prepared.cell[prepared_index];
+                const Eigen::Vector3d z=cell.target_inverse*query;
+                if (!z.allFinite()) continue;
+                const double solve_residual=
+                    (cell.target*z-query).cwiseAbs().maxCoeff();
+                const double perturbation_error=
+                    cell.target_inverse_residual/
+                    (1.0-cell.target_inverse_residual)*
+                    z.cwiseAbs().maxCoeff();
+                const double z_error_scalar=upward(
+                    infinity_norm(cell.target_inverse)*solve_residual+
+                    perturbation_error+32.0*evaluation_epsilon*
+                        std::max(1.0,z.cwiseAbs().maxCoeff()));
+                const double z_sum=z.sum();
+                const double z_sum_error=3.0*z_error_scalar;
+                if (!(z_sum-z_sum_error>0.0)) continue;
+                bool outside=false;
+                for (int coordinate=0;coordinate<3;++coordinate)
+                    outside=outside ||
+                        z[coordinate]+z_error_scalar<
+                            -barycentric_tolerance*z_sum;
+                if (outside) continue;
+                const Eigen::Vector3d alpha=z/z_sum;
+                const double denominator_lower=z_sum-z_sum_error;
+                Eigen::Vector3d alpha_error;
+                for (int coordinate=0;coordinate<3;++coordinate)
+                    alpha_error[coordinate]=upward(
+                        (z_error_scalar*std::abs(z_sum)+
+                         std::abs(z[coordinate])*z_sum_error)/
+                        (denominator_lower*denominator_lower));
+                const bool interior=(alpha-alpha_error).minCoeff()>
+                    normalized_margin_gate;
+                bool boundary_certified=false;
+                for (int coordinate=0;coordinate<3;++coordinate)
+                    boundary_certified=boundary_certified ||
+                        ((alpha-alpha_error)[coordinate]<=
+                             barycentric_tolerance &&
+                         (alpha+alpha_error)[coordinate]>=
+                             -barycentric_tolerance);
+                if (!interior && !boundary_certified)
+                    throw std::runtime_error(
+                        "target cell membership lacks an interior or boundary margin");
+                if (!cell_certifies_owner_boundary(
+                        cell,prepared.owner_face[final_face],located,
+                        alpha,alpha_error))
+                    throw std::runtime_error(
+                        "target boundary lacks exact cold Gamma ancestry");
+                Eigen::Vector3d source=cell.source*alpha;
+                const double source_sum=source.sum();
+                if (!(source_sum>0.0) || !source.allFinite()) continue;
+                source/=source_sum;
+                if (source.minCoeff()<-barycentric_tolerance) continue;
+                CandidateEvaluation candidate=evaluate_prepared_cell(
+                    map,cell,source,alpha,alpha_error,interior,
+                    boundary_certified,false);
+                const double query_roundtrip=norm(
+                    candidate.forward.precenter_sphere-normalized_query);
+                if (!std::isfinite(query_roundtrip) ||
+                    query_roundtrip>public_roundtrip_gate+
+                        candidate.forward.certificate.carrier_error_bound)
+                    throw std::runtime_error(
+                        "inverse cell failed its forward roundtrip gate");
+                candidate.forward.certificate.roundtrip_error_bound=std::max(
+                    candidate.forward.certificate.roundtrip_error_bound,
+                    query_roundtrip);
+                candidates.push_back(std::move(candidate));
+            }
+            CandidateEvaluation selected=select_candidates(
+                map,std::move(candidates),true);
+            InverseEvaluation output;
+            output.source.input_face=selected.forward.input_face;
+            output.source.barycentric={
+                selected.source_barycentric[0],
+                selected.source_barycentric[1],
+                selected.source_barycentric[2]};
+            output.precenter_sphere=selected.forward.precenter_sphere;
+            output.log_area_jacobian=
+                selected.forward.log_area_jacobian;
+            output.final_face=selected.forward.final_face;
+            output.refinement_cell=selected.forward.refinement_cell;
+            output.cell_barycentric=
+                selected.forward.cell_barycentric;
+            output.on_boundary=selected.forward.on_boundary;
+            output.certificate=selected.forward.certificate;
+            batch.evaluations.push_back(output);
+            accumulate_certificate(batch.certificate,output.certificate);
+        } catch (const std::exception& error) {
+            throw std::runtime_error(
+                "inverse query "+std::to_string(query_index)+": "+
+                error.what());
+        }
+    }
+    return batch;
+}
+
 Vec3 evaluate(const FactorizedMap& map, int input_face,
               const std::array<double, 3>& barycentric) {
-    if (input_face < 0 ||
-        input_face >= static_cast<int>(map.normalized_input.faces.size()))
-        throw std::out_of_range("input face is outside the factorized map");
-    const double bary_sum = barycentric[0] + barycentric[1] + barycentric[2];
-    if (std::abs(bary_sum - 1.0) > 1e-10 ||
-        *std::min_element(barycentric.begin(), barycentric.end()) < -1e-10)
-        throw std::invalid_argument("input barycentric coordinates are outside the triangle");
-
-    double best_margin = -std::numeric_limits<double>::infinity();
-    ChargeRayInput best{};
-    bool found = false;
-    for (const RefinementTriangle& triangle : map.common_refinement) {
-        if (triangle.input_face != input_face) continue;
-        Eigen::Matrix3d source;
-        bool valid_source=true;
-        for (int column = 0; column < 3; ++column) {
-            const double sigma=triangle.source_homogeneous[column][0]+
-                               triangle.source_homogeneous[column][1]+
-                               triangle.source_homogeneous[column][2];
-            if (!(sigma>0.0) || !std::isfinite(sigma)) {
-                valid_source=false;
-                break;
-            }
-            for (int row = 0; row < 3; ++row)
-                source(row, column) =
-                    triangle.source_homogeneous[column][row]/sigma;
-        }
-        if (!valid_source) continue;
-        const Eigen::Vector3d coordinate = source.fullPivLu().solve(
-            Eigen::Vector3d{barycentric[0], barycentric[1], barycentric[2]});
-        if (!coordinate.allFinite()) continue;
-        const double margin = coordinate.minCoeff();
-        if (margin < -1e-9 || margin <= best_margin) continue;
-        double target_w=0.0,target_w_radius=0.0;
-        for (int corner = 0; corner < 3; ++corner) {
-            target_w+=coordinate[corner]*(
-                triangle.target_shadow_high[corner].w+
-                triangle.target_shadow_correction[corner].w);
-            target_w_radius+=std::abs(coordinate[corner])*
-                std::abs(triangle.target_shadow_residual[corner].w);
-        }
-        if (!(target_w>target_w_radius) ||
-            !std::isfinite(target_w+target_w_radius))
-            continue;
-        best.value=triangle.target_shadow_high;
-        best.correction=triangle.target_shadow_correction;
-        best.radius=triangle.target_shadow_residual;
-        for (int corner=0;corner<3;++corner)
-            best.coefficient[corner]=coordinate[corner];
-        best_margin = margin;
-        found = true;
-    }
-    if (!found)
-        throw std::runtime_error("point was not covered by the common refinement");
-    if (!map.mobius_translation_center_corrections.empty() &&
-        map.mobius_translation_center_corrections.size()!=
-            map.mobius_translation_centers.size())
-        throw std::runtime_error(
-            "factorized map has inconsistent Mobius center corrections");
-    if (map.mobius_translation_centers.size()>1)
-        throw std::runtime_error(
-            "factorized map did not retain one canonical Mobius center");
-    Vec3 center{},correction{};
-    std::array<ChargeScalar,3> exact_center{};
-    if (!map.mobius_translation_centers.empty()) {
-        center=map.mobius_translation_centers.front();
-        if (!map.mobius_translation_center_corrections.empty())
-            correction=map.mobius_translation_center_corrections.front();
-        const auto high_low=charge_center(center,correction);
-        for (int coordinate=0;coordinate<3;++coordinate) {
-            if (map.format_version>=7) {
-                exact_center[coordinate]=ChargeScalar(
-                    map.mobius_translation_center_binary512[coordinate]);
-                if (abs(exact_center[coordinate]-high_low[coordinate])>
-                    ChargeScalar("1e-30"))
-                    throw std::runtime_error(
-                        "factorized map exact Mobius center disagrees with its "
-                        "high-plus-low compatibility view");
-            } else {
-                exact_center[coordinate]=high_low[coordinate];
-            }
-        }
-    }
-    constexpr double public_action_budget=2.5e-11/1024.0;
-    const PreparedChargeCenter prepared_center=
-        prepare_charge_center(exact_center);
-    return filtered_charge_point(
-        best,prepared_center,public_action_budget).point;
+    const std::array<SurfaceLocation,1> query{
+        SurfaceLocation{input_face,barycentric}};
+    return evaluate_batch(map,query).evaluations.front().precenter_sphere;
 }
 
 Mesh read_off(const std::string& path) {
