@@ -2,6 +2,8 @@
 
 #include <Eigen/LU>
 
+#include <boost/multiprecision/cpp_bin_float.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -797,12 +799,20 @@ int main() {
         {0,{1.0,0.0,0.0}}}};
     const auto tetra_forward=result_evaluator.evaluate_batch(tetra_locations);
     std::array<reya::rivin::Vec3,3> tetra_directions{};
+    double tetra_maximum_inverse_residual=0.0;
     for (int index=0;index<3;++index) {
         tetra_directions[index]=
             tetra_forward.evaluations[index].precenter_sphere;
+        tetra_maximum_inverse_residual=std::max(
+            tetra_maximum_inverse_residual,
+            tetra_forward.evaluations[index].certificate
+                .target_inverse_residual);
         require(tetra_forward.evaluations[index].on_boundary==(index>0),
                 "tetrahedron boundary classification is not deterministic");
     }
+    require(tetra_forward.certificate.target_inverse_residual==
+                tetra_maximum_inverse_residual,
+            "forward batch did not retain its maximum target inverse residual");
     const auto tetra_inverse=
         result_evaluator.inverse_precenter_batch(tetra_directions);
     for (int index=0;index<3;++index) {
@@ -986,12 +996,105 @@ int main() {
                 ill_inverse.evaluations.size()==1,
             "exact owner cap BVH lost an ill-conditioned interior direction");
 
+    // The old target gate cast the Atlas inverse to binary64 and multiplied
+    // that rounded matrix back by the target.  This nonsingular triangular
+    // target has a healthy normalized determinant margin, but that obsolete
+    // product exceeds 1e-10.  Pointwise Atlas Cramer coordinates remain
+    // precise enough for the unchanged public forward/inverse gates.
+    const std::array<reya::rivin::Vec3,3> ill_target_ray{{
+        {70.353474379845807,0,0},
+        {-0.0017991843554644527,0.97083728350748189,0},
+        {-4.0*44543.283054702762,10.680219962792055,
+         0.11936503600408378}}};
+    Eigen::Matrix3d old_target_matrix;
+    for (int column=0;column<3;++column) {
+        old_target_matrix(0,column)=ill_target_ray[column].x;
+        old_target_matrix(1,column)=ill_target_ray[column].y;
+        old_target_matrix(2,column)=ill_target_ray[column].z;
+    }
+    using TestWide=boost::multiprecision::number<
+        boost::multiprecision::cpp_bin_float<512>>;
+    const TestWide wide_a=old_target_matrix(0,0);
+    const TestWide wide_b=old_target_matrix(0,1);
+    const TestWide wide_c=old_target_matrix(0,2);
+    const TestWide wide_d=old_target_matrix(1,1);
+    const TestWide wide_e=old_target_matrix(1,2);
+    const TestWide wide_f=old_target_matrix(2,2);
+    const TestWide wide_inverse_00=TestWide(1)/wide_a;
+    const TestWide wide_inverse_01=-wide_b/(wide_a*wide_d);
+    const TestWide wide_inverse_02=(wide_b*wide_e-wide_c*wide_d)/
+        (wide_a*wide_d*wide_f);
+    const TestWide wide_inverse_11=TestWide(1)/wide_d;
+    const TestWide wide_inverse_12=-wide_e/(wide_d*wide_f);
+    const TestWide wide_inverse_22=TestWide(1)/wide_f;
+    Eigen::Matrix3d old_rounded_exact_inverse=Eigen::Matrix3d::Zero();
+    old_rounded_exact_inverse(0,0)=wide_inverse_00.convert_to<double>();
+    old_rounded_exact_inverse(0,1)=
+        wide_inverse_01.convert_to<double>();
+    old_rounded_exact_inverse(0,2)=
+        wide_inverse_02.convert_to<double>();
+    old_rounded_exact_inverse(1,1)=wide_inverse_11.convert_to<double>();
+    old_rounded_exact_inverse(1,2)=
+        wide_inverse_12.convert_to<double>();
+    old_rounded_exact_inverse(2,2)=wide_inverse_22.convert_to<double>();
+    require((old_target_matrix*old_rounded_exact_inverse-
+                Eigen::Matrix3d::Identity()).cwiseAbs().maxCoeff()>1e-10,
+            "ill-conditioned target fixture did not fail the old product gate");
+    const auto ill_target=owner_face_map(ill_target_ray);
+    reya::rivin::PreparedFactorizedMapEvaluator ill_target_evaluator{
+        reya::rivin::FactorizedMap(ill_target)};
+    const auto ill_target_forward=
+        ill_target_evaluator.evaluate_batch(ill_location);
+    const std::array<reya::rivin::Vec3,1> ill_target_direction{{
+        ill_target_forward.evaluations[0].precenter_sphere}};
+    const auto ill_target_inverse=
+        ill_target_evaluator.inverse_precenter_batch(ill_target_direction);
+    const auto& ill_target_receipt=
+        ill_target_forward.evaluations[0].certificate;
+    const auto emitted=ill_target_forward.evaluations[0].precenter_sphere;
+    const TestWide exact_z0=wide_inverse_00*TestWide(emitted.x)+
+        wide_inverse_01*TestWide(emitted.y)+
+        wide_inverse_02*TestWide(emitted.z);
+    const TestWide exact_z1=wide_inverse_11*TestWide(emitted.y)+
+        wide_inverse_12*TestWide(emitted.z);
+    const TestWide exact_z2=wide_inverse_22*TestWide(emitted.z);
+    const TestWide exact_z_sum=exact_z0+exact_z1+exact_z2;
+    const TestWide exact_third=TestWide(1)/TestWide(3);
+    const TestWide delta0=exact_z0/exact_z_sum-exact_third;
+    const TestWide delta1=exact_z1/exact_z_sum-exact_third;
+    const TestWide delta2=exact_z2/exact_z_sum-exact_third;
+    const TestWide exact_emitted_discrepancy=sqrt(
+        delta0*delta0+delta1*delta1+delta2*delta2);
+    require(ill_target_forward.certificate.certified &&
+                ill_target_inverse.certificate.certified &&
+                ill_target_receipt.target_inverse_residual>0.0 &&
+                ill_target_receipt.target_inverse_residual<1e-10 &&
+                TestWide(ill_target_receipt.target_inverse_residual)>=
+                    exact_emitted_discrepancy &&
+                ill_target_receipt.roundtrip_error_bound>=
+                    ill_target_receipt.target_inverse_residual &&
+                ill_target_forward.certificate.target_inverse_residual==
+                    ill_target_receipt.target_inverse_residual &&
+                ill_target_inverse.certificate.target_inverse_residual==
+                    ill_target_inverse.evaluations[0].certificate
+                        .target_inverse_residual,
+            "Atlas target Cramer route rejected a nonsingular target");
+
     const auto zero_owner=owner_face_map({{
         {1,0,0},{0,1,0},{1,1,0}}});
     require(preparation_failure(zero_owner).find(
                 "universal owner face exact determinant is zero")!=
                 std::string::npos,
             "exactly singular owner face escaped its zero determinant gate");
+    auto singular_target=identity_map;
+    singular_target.common_refinement[0].target_shadow_high[2]=
+        singular_target.common_refinement[0].target_shadow_high[0];
+    singular_target.universal_carrier=make_unit_owner_carrier(
+        singular_target,0,17);
+    require(preparation_failure(std::move(singular_target)).find(
+                "target determinant interval contains zero")!=
+                std::string::npos,
+            "exactly singular target escaped constructor rejection");
 
     // A shared dyadic gauge changes neither q nor log J.  The error receipt
     // must therefore be relative to the whole cell, never to an absolute 1.

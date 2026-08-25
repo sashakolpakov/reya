@@ -11912,8 +11912,6 @@ struct PreparedEvaluationCell {
     Eigen::Matrix3d source_inverse=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d target=Eigen::Matrix3d::Zero();
     Eigen::Matrix3d target_radius=Eigen::Matrix3d::Zero();
-    Eigen::Matrix3d target_inverse=Eigen::Matrix3d::Zero();
-    Eigen::Matrix3d target_inverse_radius=Eigen::Matrix3d::Zero();
     std::array<AtlasVec3,3> target_adjugate_row{};
     AtlasScalar exact_target_determinant=0;
     Eigen::Vector3d target_w=Eigen::Vector3d::Zero();
@@ -11925,7 +11923,6 @@ struct PreparedEvaluationCell {
     double target_determinant_value=0.0;
     double source_determinant_margin=0.0;
     double target_determinant_margin=0.0;
-    double target_inverse_residual=0.0;
     double source_doubled_area=0.0;
     double source_doubled_area_lower=0.0;
     double source_doubled_area_upper=0.0;
@@ -11933,6 +11930,48 @@ struct PreparedEvaluationCell {
     double twofold_error_bound=0.0;
     std::array<std::array<bool,3>,3> zero_owner_support{};
 };
+
+struct ExactTargetCramerSolution {
+    std::array<AtlasScalar,3> coordinate{};
+    AtlasScalar sum=0;
+};
+
+ExactTargetCramerSolution solve_exact_target_cramer(
+    const PreparedEvaluationCell& cell,const AtlasVec3& right_hand_side) {
+    if (cell.exact_target_determinant==0)
+        throw std::runtime_error(
+            "common-refinement exact target matrix is singular");
+    ExactTargetCramerSolution result;
+    for (int coordinate=0;coordinate<3;++coordinate) {
+        result.coordinate[coordinate]=atlas_dot(
+            cell.target_adjugate_row[coordinate],right_hand_side)/
+            cell.exact_target_determinant;
+        result.sum+=result.coordinate[coordinate];
+    }
+    return result;
+}
+
+Interval exact_normalized_coordinate_discrepancy(
+    const ExactTargetCramerSolution& solved,
+    const Eigen::Vector3d& reference) {
+    if (!(solved.sum>0))
+        throw std::runtime_error(
+            "exact target inverse lacks a positive radial gauge");
+    const AtlasScalar reference_sum=
+        AtlasScalar(reference[0])+AtlasScalar(reference[1])+
+        AtlasScalar(reference[2]);
+    if (!(reference_sum>0))
+        throw std::runtime_error(
+            "reference cell coordinate has no positive mass");
+    std::array<AtlasScalar,3> delta{};
+    for (int coordinate=0;coordinate<3;++coordinate)
+        delta[coordinate]=
+            solved.coordinate[coordinate]/solved.sum-
+            AtlasScalar(reference[coordinate])/reference_sum;
+    const AtlasScalar discrepancy=sqrt(
+        delta[0]*delta[0]+delta[1]*delta[1]+delta[2]*delta[2]);
+    return atlas_cast_interval(discrepancy);
+}
 
 std::array<double,3> normalize_barycentric(
     const std::array<double,3>& input,const char* label) {
@@ -12281,54 +12320,6 @@ PreparedEvaluationCell prepare_evaluation_cell(
         !(cell.target_determinant_margin>normalized_margin_gate))
         throw std::runtime_error(
             "common-refinement target matrix lacks a determinant margin");
-    for (int row=0;row<3;++row) {
-        const std::array<AtlasScalar,3> exact_inverse_row{
-            cell.target_adjugate_row[row].x/
-                cell.exact_target_determinant,
-            cell.target_adjugate_row[row].y/
-                cell.exact_target_determinant,
-            cell.target_adjugate_row[row].z/
-                cell.exact_target_determinant};
-        for (int column=0;column<3;++column) {
-            const AtlasScalar& exact=exact_inverse_row[column];
-            const double center=exact.convert_to<double>();
-            cell.target_inverse(row,column)=center;
-            cell.target_inverse_radius(row,column)=
-                atlas_cast_radius(exact,center);
-        }
-    }
-    if (!cell.target_inverse.allFinite() ||
-        (cell.target*cell.target_inverse-Eigen::Matrix3d::Identity())
-                .cwiseAbs().maxCoeff()>public_roundtrip_gate)
-        throw std::runtime_error(
-            "common-refinement target inverse failed its residual gate");
-    cell.target_inverse_residual=0.0;
-    for (int row=0;row<3;++row) {
-        double row_residual=0.0;
-        for (int column=0;column<3;++column) {
-            Interval product{0.0,0.0};
-            for (int inner=0;inner<3;++inner)
-                product=interval_add(product,interval_multiply(
-                    centered_interval(
-                        cell.target_inverse(row,inner),
-                        cell.target_inverse_radius(row,inner)),
-                    centered_interval(
-                        cell.target(inner,column),
-                        cell.target_radius(inner,column))));
-            product=interval_subtract(
-                product,{row==column ? 1.0 : 0.0,
-                         row==column ? 1.0 : 0.0});
-            row_residual+=std::max(
-                std::abs(product.lower),std::abs(product.upper));
-        }
-        cell.target_inverse_residual=std::max(
-            cell.target_inverse_residual,row_residual);
-    }
-    if (!std::isfinite(cell.target_inverse_residual) ||
-        !(cell.target_inverse_residual<1.0))
-        throw std::runtime_error(
-            "common-refinement target inverse interval has rho at least one");
-
     const auto source_face=map.normalized_input.faces[cell.input_face];
     for (int vertex:source_face)
         if (vertex<0 ||
@@ -12780,11 +12771,13 @@ CandidateEvaluation evaluate_prepared_cell(
     const Eigen::Vector3d recovered=
         cell.source*alpha;
     const double source_roundtrip=(recovered-input_barycentric).norm();
-    const Eigen::Vector3d inverse_ray=cell.target_inverse*unit;
-    const double inverse_sum=inverse_ray.sum();
-    double inverse_roundtrip=std::numeric_limits<double>::infinity();
-    if (inverse_sum>0.0 && inverse_ray.allFinite())
-        inverse_roundtrip=(inverse_ray/inverse_sum-alpha/alpha.sum()).norm();
+    const ExactTargetCramerSolution exact_inverse=
+        solve_exact_target_cramer(cell,{
+            AtlasScalar(unit[0]),AtlasScalar(unit[1]),
+            AtlasScalar(unit[2])});
+    const Interval inverse_discrepancy=
+        exact_normalized_coordinate_discrepancy(exact_inverse,alpha);
+    const double inverse_roundtrip=inverse_discrepancy.upper;
     const double roundtrip=std::max(source_roundtrip,inverse_roundtrip);
     if (!std::isfinite(roundtrip) || roundtrip>public_roundtrip_gate)
         throw std::runtime_error(
@@ -12813,7 +12806,9 @@ CandidateEvaluation evaluate_prepared_cell(
     certificate.target_determinant_margin=cell.target_determinant_margin;
     certificate.minimum_cell_margin=(alpha-alpha_error).minCoeff();
     certificate.target_ray_margin=ray_margin;
-    certificate.target_inverse_residual=cell.target_inverse_residual;
+    // Outward-rounded projective closure for this emitted binary64 direction:
+    // ||Cramer(q)/sum(Cramer(q)) - alpha/sum(alpha)||_2.
+    certificate.target_inverse_residual=inverse_roundtrip;
     certificate.carrier_error_bound=carrier_error;
     certificate.roundtrip_error_bound=roundtrip;
     certificate.log_area_jacobian_error_bound=upward(
@@ -13160,13 +13155,9 @@ InverseBatch PreparedFactorizedMapEvaluator::inverse_precenter_batch(
                    prepared.cells_by_final_face[final_face]) {
                 const PreparedEvaluationCell& cell=
                     prepared.cell[prepared_index];
-                std::array<AtlasScalar,3> exact_z{};
-                for (int coordinate=0;coordinate<3;++coordinate)
-                    exact_z[coordinate]=atlas_dot(
-                        cell.target_adjugate_row[coordinate],exact_query)/
-                        cell.exact_target_determinant;
-                const AtlasScalar exact_z_sum=
-                    exact_z[0]+exact_z[1]+exact_z[2];
+                const ExactTargetCramerSolution exact_solution=
+                    solve_exact_target_cramer(cell,exact_query);
+                const AtlasScalar& exact_z_sum=exact_solution.sum;
                 if (!(exact_z_sum>0)) continue;
                 const double z_sum=exact_z_sum.convert_to<double>();
                 const Interval z_sum_interval=
@@ -13180,7 +13171,7 @@ InverseBatch PreparedFactorizedMapEvaluator::inverse_precenter_batch(
                 bool exact_boundary=false;
                 for (int coordinate=0;coordinate<3;++coordinate) {
                     const AtlasScalar exact_alpha=
-                        exact_z[coordinate]/exact_z_sum;
+                        exact_solution.coordinate[coordinate]/exact_z_sum;
                     const double center=exact_alpha.convert_to<double>();
                     const Interval enclosure=
                         atlas_cast_interval(exact_alpha);
