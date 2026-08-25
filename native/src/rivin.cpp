@@ -13018,9 +13018,44 @@ bool certified_external_source_boundary(
 
 }  // namespace
 
-ForwardBatch evaluate_batch(const FactorizedMap& map,
-                            std::span<const SurfaceLocation> queries) {
-    const PreparedEvaluationMap prepared=prepare_evaluation_map(map);
+struct PreparedFactorizedMapEvaluator::Impl {
+    FactorizedMap map;
+    PreparedEvaluationMap prepared;
+    EvaluatorPreparationReceipt receipt;
+
+    explicit Impl(FactorizedMap&& input)
+        : map(std::move(input)) {
+        const auto started=std::chrono::steady_clock::now();
+        prepared=prepare_evaluation_map(map);
+        receipt.prepare_count=1;
+        receipt.prepare_wall_seconds=std::chrono::duration<double>(
+            std::chrono::steady_clock::now()-started).count();
+        if (!std::isfinite(receipt.prepare_wall_seconds) ||
+            receipt.prepare_wall_seconds<0.0)
+            throw std::runtime_error(
+                "evaluator preparation produced an invalid duration");
+    }
+};
+
+PreparedFactorizedMapEvaluator::PreparedFactorizedMapEvaluator(
+    FactorizedMap&& map)
+    : impl_(std::make_unique<const Impl>(std::move(map))) {}
+
+PreparedFactorizedMapEvaluator::~PreparedFactorizedMapEvaluator()=default;
+
+PreparedFactorizedMapEvaluator::PreparedFactorizedMapEvaluator(
+    PreparedFactorizedMapEvaluator&&) noexcept=default;
+
+PreparedFactorizedMapEvaluator&
+PreparedFactorizedMapEvaluator::operator=(
+    PreparedFactorizedMapEvaluator&&) noexcept=default;
+
+ForwardBatch PreparedFactorizedMapEvaluator::evaluate_batch(
+    std::span<const SurfaceLocation> queries) const {
+    if (!impl_)
+        throw std::logic_error("prepared evaluator was moved from");
+    const FactorizedMap& map=impl_->map;
+    const PreparedEvaluationMap& prepared=impl_->prepared;
 
     ForwardBatch batch;
     batch.evaluations.reserve(queries.size());
@@ -13095,9 +13130,12 @@ ForwardBatch evaluate_batch(const FactorizedMap& map,
     return batch;
 }
 
-InverseBatch inverse_precenter_batch(const FactorizedMap& map,
-                                     std::span<const Vec3> queries) {
-    const PreparedEvaluationMap prepared=prepare_evaluation_map(map);
+InverseBatch PreparedFactorizedMapEvaluator::inverse_precenter_batch(
+    std::span<const Vec3> queries) const {
+    if (!impl_)
+        throw std::logic_error("prepared evaluator was moved from");
+    const FactorizedMap& map=impl_->map;
+    const PreparedEvaluationMap& prepared=impl_->prepared;
     InverseBatch batch;
     batch.evaluations.reserve(queries.size());
     batch.certificate=empty_batch_certificate();
@@ -13214,11 +13252,23 @@ InverseBatch inverse_precenter_batch(const FactorizedMap& map,
     return batch;
 }
 
-Vec3 evaluate(const FactorizedMap& map, int input_face,
-              const std::array<double, 3>& barycentric) {
-    const std::array<SurfaceLocation,1> query{
-        SurfaceLocation{input_face,barycentric}};
-    return evaluate_batch(map,query).evaluations.front().precenter_sphere;
+EvaluatorPreparationReceipt
+PreparedFactorizedMapEvaluator::preparation_receipt() const {
+    if (!impl_)
+        throw std::logic_error("prepared evaluator was moved from");
+    return impl_->receipt;
+}
+
+int PreparedFactorizedMapEvaluator::pole() const {
+    if (!impl_)
+        throw std::logic_error("prepared evaluator was moved from");
+    return impl_->map.pole;
+}
+
+int PreparedFactorizedMapEvaluator::format_version() const {
+    if (!impl_)
+        throw std::logic_error("prepared evaluator was moved from");
+    return impl_->map.format_version;
 }
 
 Mesh read_off(const std::string& path) {

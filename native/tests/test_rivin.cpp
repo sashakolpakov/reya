@@ -7,10 +7,14 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <iostream>
 #include <limits>
+#include <mutex>
 #include <stdexcept>
 #include <string>
+#include <thread>
+#include <type_traits>
 #include <vector>
 
 void require(bool condition, const char* message) {
@@ -242,6 +246,84 @@ long double decode_atlas512_record(
     const long double value=std::ldexp(fraction,exponent);
     return sign==2 ? -value : value;
 }
+
+reya::rivin::Vec3 evaluate_one(
+    const reya::rivin::PreparedFactorizedMapEvaluator& evaluator,
+    int input_face,const std::array<double,3>& barycentric) {
+    const std::array<reya::rivin::SurfaceLocation,1> query{{
+        {input_face,barycentric}}};
+    return evaluator.evaluate_batch(query).evaluations.front().precenter_sphere;
+}
+
+bool same_evaluation_certificate(
+    const reya::rivin::EvaluationCertificate& first,
+    const reya::rivin::EvaluationCertificate& second) {
+    return first.certified==second.certified &&
+        first.candidate_cells==second.candidate_cells &&
+        first.agreeing_boundary_cells==second.agreeing_boundary_cells &&
+        first.source_determinant_margin==second.source_determinant_margin &&
+        first.target_determinant_margin==second.target_determinant_margin &&
+        first.minimum_cell_margin==second.minimum_cell_margin &&
+        first.target_ray_margin==second.target_ray_margin &&
+        first.target_inverse_residual==second.target_inverse_residual &&
+        first.carrier_error_bound==second.carrier_error_bound &&
+        first.roundtrip_error_bound==second.roundtrip_error_bound &&
+        first.log_area_jacobian_error_bound==
+            second.log_area_jacobian_error_bound;
+}
+
+bool same_forward_batch(const reya::rivin::ForwardBatch& first,
+                        const reya::rivin::ForwardBatch& second) {
+    if (!same_evaluation_certificate(first.certificate,second.certificate) ||
+        first.evaluations.size()!=second.evaluations.size()) return false;
+    for (std::size_t index=0;index<first.evaluations.size();++index) {
+        const auto& a=first.evaluations[index];
+        const auto& b=second.evaluations[index];
+        if (a.precenter_sphere.x!=b.precenter_sphere.x ||
+            a.precenter_sphere.y!=b.precenter_sphere.y ||
+            a.precenter_sphere.z!=b.precenter_sphere.z ||
+            a.log_area_jacobian!=b.log_area_jacobian ||
+            a.input_face!=b.input_face || a.final_face!=b.final_face ||
+            a.refinement_cell!=b.refinement_cell ||
+            a.cell_barycentric!=b.cell_barycentric ||
+            a.on_boundary!=b.on_boundary ||
+            !same_evaluation_certificate(a.certificate,b.certificate))
+            return false;
+    }
+    return true;
+}
+
+bool same_inverse_batch(const reya::rivin::InverseBatch& first,
+                        const reya::rivin::InverseBatch& second) {
+    if (!same_evaluation_certificate(first.certificate,second.certificate) ||
+        first.evaluations.size()!=second.evaluations.size()) return false;
+    for (std::size_t index=0;index<first.evaluations.size();++index) {
+        const auto& a=first.evaluations[index];
+        const auto& b=second.evaluations[index];
+        if (a.source.input_face!=b.source.input_face ||
+            a.source.barycentric!=b.source.barycentric ||
+            a.precenter_sphere.x!=b.precenter_sphere.x ||
+            a.precenter_sphere.y!=b.precenter_sphere.y ||
+            a.precenter_sphere.z!=b.precenter_sphere.z ||
+            a.log_area_jacobian!=b.log_area_jacobian ||
+            a.final_face!=b.final_face ||
+            a.refinement_cell!=b.refinement_cell ||
+            a.cell_barycentric!=b.cell_barycentric ||
+            a.on_boundary!=b.on_boundary ||
+            !same_evaluation_certificate(a.certificate,b.certificate))
+            return false;
+    }
+    return true;
+}
+
+static_assert(std::is_move_constructible_v<
+              reya::rivin::PreparedFactorizedMapEvaluator>);
+static_assert(std::is_move_assignable_v<
+              reya::rivin::PreparedFactorizedMapEvaluator>);
+static_assert(!std::is_copy_constructible_v<
+              reya::rivin::PreparedFactorizedMapEvaluator>);
+static_assert(!std::is_copy_assignable_v<
+              reya::rivin::PreparedFactorizedMapEvaluator>);
 
 int main() {
     using reya::rivin::Mesh;
@@ -492,9 +574,10 @@ int main() {
     require(map_json.find("\"common_refinement\"") != std::string::npos,
             "factorized map serialization omitted the common refinement");
     require(result.certificate.absolute_sphere_area_error < 1e-6, "sphere area rejected");
-    const auto tetra_center = reya::rivin::evaluate(result.map, 0, {1.0 / 3.0,
-                                                                    1.0 / 3.0,
-                                                                    1.0 / 3.0});
+    reya::rivin::PreparedFactorizedMapEvaluator result_evaluator{
+        reya::rivin::FactorizedMap(result.map)};
+    const auto tetra_center=evaluate_one(
+        result_evaluator,0,{1.0/3.0,1.0/3.0,1.0/3.0});
     require(std::abs(std::sqrt(tetra_center.x * tetra_center.x +
                                tetra_center.y * tetra_center.y +
                                tetra_center.z * tetra_center.z) - 1.0) < 1e-12,
@@ -507,8 +590,9 @@ int main() {
             opposite_pole_face = face;
     require(opposite_pole_face >= 0,
             "regular tetrahedron lacks a face opposite the puncture");
-    const auto opposite_center = reya::rivin::evaluate(
-        result.map, opposite_pole_face, {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0});
+    const auto opposite_center=evaluate_one(
+        result_evaluator,opposite_pole_face,
+        {1.0/3.0,1.0/3.0,1.0/3.0});
     require(std::isfinite(opposite_center.x + opposite_center.y +
                           opposite_center.z),
             "opposite-pole face center hit the old zero spatial ray");
@@ -519,7 +603,7 @@ int main() {
     for (int corner = 0; corner < 3; ++corner) {
         std::array<double, 3> bary{};
         bary[corner] = 1.0;
-        const auto mapped = reya::rivin::evaluate(result.map, 0, bary);
+        const auto mapped=evaluate_one(result_evaluator,0,bary);
         const auto expected = result.spherical_mesh.vertices[tetrahedron.faces[0][corner]];
         const double error = std::sqrt((mapped.x - expected.x) * (mapped.x - expected.x) +
                                        (mapped.y - expected.y) * (mapped.y - expected.y) +
@@ -549,8 +633,10 @@ int main() {
     // the cold-to-hot replay exponent.
     filtered_map.universal_carrier=make_unit_owner_carrier(
         filtered_map,0,17);
-    const auto ordinary_zero_center=reya::rivin::evaluate(
-        filtered_map,0,{0.2,0.3,0.5});
+    reya::rivin::PreparedFactorizedMapEvaluator filtered_evaluator{
+        reya::rivin::FactorizedMap(filtered_map)};
+    const auto ordinary_zero_center=evaluate_one(
+        filtered_evaluator,0,{0.2,0.3,0.5});
     const long double ordinary_norm=std::sqrt(
         0.2L*0.2L+0.3L*0.3L+0.5L*0.5L);
     const reya::rivin::Vec3 ordinary_oracle{
@@ -564,13 +650,21 @@ int main() {
     require(ordinary_error<=2.5e-11/1024.0,
             "ordinary zero-center binary64 action escaped its wide oracle");
 
-    // Closed-form B=X=I contract, including the scalar-to-batch delegation,
-    // inverse normalization, Jacobian, empty batches, and indexed failures.
+    // Closed-form B=X=I contract, including one eager preparation, inverse
+    // normalization, Jacobian, empty batches, and indexed failures.
     const reya::rivin::FactorizedMap identity_map=filtered_map;
+    reya::rivin::PreparedFactorizedMapEvaluator identity_evaluator{
+        reya::rivin::FactorizedMap(identity_map)};
+    const auto identity_preparation=
+        identity_evaluator.preparation_receipt();
+    require(identity_preparation.prepare_count==1 &&
+                std::isfinite(identity_preparation.prepare_wall_seconds) &&
+                identity_preparation.prepare_wall_seconds>=0.0,
+            "identity evaluator was not prepared exactly once");
     const std::array<reya::rivin::SurfaceLocation,1> identity_location{{
         {0,{0.2,0.3,0.5}}}};
-    const auto identity_forward=reya::rivin::evaluate_batch(
-        identity_map,identity_location);
+    const auto identity_forward=
+        identity_evaluator.evaluate_batch(identity_location);
     require(identity_forward.certificate.certified &&
                 identity_forward.evaluations.size()==1 &&
                 identity_forward.evaluations[0].certificate.certified,
@@ -586,11 +680,11 @@ int main() {
                         ordinary_zero_center.y,
                     identity_forward.evaluations[0].precenter_sphere.z-
                         ordinary_zero_center.z))<1e-15,
-            "legacy scalar evaluate did not delegate to the batch result");
+            "prepared identity evaluator changed its point result");
     const std::array<reya::rivin::Vec3,1> identity_direction{{
         identity_forward.evaluations[0].precenter_sphere}};
-    const auto identity_inverse=reya::rivin::inverse_precenter_batch(
-        identity_map,identity_direction);
+    const auto identity_inverse=
+        identity_evaluator.inverse_precenter_batch(identity_direction);
     require(identity_inverse.certificate.certified &&
                 identity_inverse.evaluations.size()==1 &&
                 identity_inverse.evaluations[0].source.input_face==0,
@@ -602,17 +696,16 @@ int main() {
                 "B=X=I inverse missed its source barycentric coordinate");
     const std::vector<reya::rivin::SurfaceLocation> no_locations;
     const std::vector<reya::rivin::Vec3> no_directions;
-    require(reya::rivin::evaluate_batch(identity_map,no_locations)
+    require(identity_evaluator.evaluate_batch(no_locations)
                     .certificate.certified &&
-                reya::rivin::inverse_precenter_batch(
-                    identity_map,no_directions).certificate.certified,
+                identity_evaluator.inverse_precenter_batch(no_directions)
+                    .certificate.certified,
             "empty bidirectional batch was not vacuously certified");
     bool indexed_inverse_failure=false;
     try {
         const std::array<reya::rivin::Vec3,2> mixed_queries{{
             identity_direction[0],{2,0,0}}};
-        (void)reya::rivin::inverse_precenter_batch(
-            identity_map,mixed_queries);
+        (void)identity_evaluator.inverse_precenter_batch(mixed_queries);
     } catch (const std::runtime_error& error) {
         indexed_inverse_failure=
             std::string(error.what()).find("inverse query 1:")!=
@@ -620,6 +713,81 @@ int main() {
     }
     require(indexed_inverse_failure,
             "inverse batch did not fail all-or-nothing at the query index");
+    const auto identity_preparation_after_use=
+        identity_evaluator.preparation_receipt();
+    require(identity_preparation_after_use.prepare_count==
+                identity_preparation.prepare_count &&
+                identity_preparation_after_use.prepare_wall_seconds==
+                    identity_preparation.prepare_wall_seconds,
+            "forward/inverse calls repeated evaluator preparation");
+
+    // Const batch calls share only immutable prepared state.  Exercise the
+    // same handle concurrently and require bit-identical serial receipts.
+    std::exception_ptr concurrent_failure;
+    std::mutex concurrent_failure_mutex;
+    std::vector<std::thread> evaluator_threads;
+    for (int thread_index=0;thread_index<4;++thread_index) {
+        evaluator_threads.emplace_back([&] {
+            try {
+                for (int iteration=0;iteration<4;++iteration) {
+                    require(same_forward_batch(
+                                identity_evaluator.evaluate_batch(
+                                    identity_location),identity_forward),
+                            "concurrent forward evaluation changed its result");
+                    require(same_inverse_batch(
+                                identity_evaluator.inverse_precenter_batch(
+                                    identity_direction),identity_inverse),
+                            "concurrent inverse evaluation changed its result");
+                }
+            } catch (...) {
+                std::lock_guard<std::mutex> lock(concurrent_failure_mutex);
+                if (!concurrent_failure)
+                    concurrent_failure=std::current_exception();
+            }
+        });
+    }
+    for (auto& thread:evaluator_threads) thread.join();
+    if (concurrent_failure) std::rethrow_exception(concurrent_failure);
+    require(identity_evaluator.preparation_receipt().prepare_count==1,
+            "concurrent const calls repeated evaluator preparation");
+
+    // The pimpl owns the moved map and remains valid after the originating
+    // map and moved-from handle have both been destroyed.
+    auto lifetime_evaluator=[&] {
+        reya::rivin::FactorizedMap local_map=identity_map;
+        reya::rivin::PreparedFactorizedMapEvaluator source{
+            std::move(local_map)};
+        reya::rivin::PreparedFactorizedMapEvaluator destination{
+            std::move(source)};
+        bool moved_from_rejected=false;
+        try {
+            (void)source.preparation_receipt();
+        } catch (const std::logic_error&) {
+            moved_from_rejected=true;
+        }
+        require(moved_from_rejected,
+                "move construction left the source evaluator callable");
+        return destination;
+    }();
+    reya::rivin::PreparedFactorizedMapEvaluator move_assignment_target{
+        reya::rivin::FactorizedMap(identity_map)};
+    move_assignment_target=std::move(lifetime_evaluator);
+    require(same_forward_batch(
+                move_assignment_target.evaluate_batch(identity_location),
+                identity_forward) &&
+            same_inverse_batch(
+                move_assignment_target.inverse_precenter_batch(
+                    identity_direction),identity_inverse) &&
+            move_assignment_target.preparation_receipt().prepare_count==1,
+            "move-owned evaluator lost its prepared map lifetime");
+    bool move_assignment_source_rejected=false;
+    try {
+        (void)lifetime_evaluator.format_version();
+    } catch (const std::logic_error&) {
+        move_assignment_source_rejected=true;
+    }
+    require(move_assignment_source_rejected,
+            "move assignment left the source evaluator callable");
 
     // The regular tetrahedron exercises true closed-surface boundary
     // agreement at an interior point, a shared edge, and a shared vertex.
@@ -627,8 +795,7 @@ int main() {
         {0,{0.2,0.3,0.5}},
         {0,{0.5,0.5,0.0}},
         {0,{1.0,0.0,0.0}}}};
-    const auto tetra_forward=reya::rivin::evaluate_batch(
-        result.map,tetra_locations);
+    const auto tetra_forward=result_evaluator.evaluate_batch(tetra_locations);
     std::array<reya::rivin::Vec3,3> tetra_directions{};
     for (int index=0;index<3;++index) {
         tetra_directions[index]=
@@ -636,8 +803,8 @@ int main() {
         require(tetra_forward.evaluations[index].on_boundary==(index>0),
                 "tetrahedron boundary classification is not deterministic");
     }
-    const auto tetra_inverse=reya::rivin::inverse_precenter_batch(
-        result.map,tetra_directions);
+    const auto tetra_inverse=
+        result_evaluator.inverse_precenter_batch(tetra_directions);
     for (int index=0;index<3;++index) {
         const auto& inverse=tetra_inverse.evaluations[index];
         const auto inverse_face=result.map.normalized_input.faces[
@@ -674,8 +841,8 @@ int main() {
         {0,{0.2-jacobian_step,0.3,0.5+jacobian_step}},
         {0,{0.2,0.3+jacobian_step,0.5-jacobian_step}},
         {0,{0.2,0.3-jacobian_step,0.5+jacobian_step}}}};
-    const auto jacobian_batch=reya::rivin::evaluate_batch(
-        result.map,jacobian_locations);
+    const auto jacobian_batch=
+        result_evaluator.evaluate_batch(jacobian_locations);
     const auto difference=[](reya::rivin::Vec3 a,reya::rivin::Vec3 b) {
         return reya::rivin::Vec3{a.x-b.x,a.y-b.y,a.z-b.z};
     };
@@ -709,22 +876,39 @@ int main() {
                 analytic_jacobian<1e-6,
             "pointwise log-area Jacobian failed its finite-difference audit");
 
-    const auto forward_rejects=[&](const reya::rivin::FactorizedMap& map,
-                                   reya::rivin::SurfaceLocation location) {
+    const auto preparation_failure=[](reya::rivin::FactorizedMap map) {
         try {
+            reya::rivin::PreparedFactorizedMapEvaluator evaluator{
+                std::move(map)};
+            (void)evaluator;
+        } catch (const std::exception& error) {
+            return std::string(error.what());
+        }
+        return std::string{};
+    };
+    const auto preparation_rejects=[&](reya::rivin::FactorizedMap map) {
+        return !preparation_failure(std::move(map)).empty();
+    };
+    const auto forward_rejects=[](reya::rivin::FactorizedMap map,
+                                  reya::rivin::SurfaceLocation location) {
+        try {
+            reya::rivin::PreparedFactorizedMapEvaluator evaluator{
+                std::move(map)};
             const std::array<reya::rivin::SurfaceLocation,1> query{{location}};
-            (void)reya::rivin::evaluate_batch(map,query);
+            (void)evaluator.evaluate_batch(query);
         } catch (const std::exception&) {
             return true;
         }
         return false;
     };
-    const auto forward_failure=[&](
-            const reya::rivin::FactorizedMap& map,
+    const auto forward_failure=[](
+            reya::rivin::FactorizedMap map,
             reya::rivin::SurfaceLocation location) {
         try {
+            reya::rivin::PreparedFactorizedMapEvaluator evaluator{
+                std::move(map)};
             const std::array<reya::rivin::SurfaceLocation,1> query{{location}};
-            (void)reya::rivin::evaluate_batch(map,query);
+            (void)evaluator.evaluate_batch(query);
         } catch (const std::exception& error) {
             return std::string(error.what());
         }
@@ -787,23 +971,24 @@ int main() {
                 Eigen::Matrix3d::Identity()).cwiseAbs().maxCoeff()>1e-10,
             "ill-conditioned owner fixture did not fail the old inverse gate");
     const auto ill_owner=owner_face_map(ill_owner_ray);
+    reya::rivin::PreparedFactorizedMapEvaluator ill_evaluator{
+        reya::rivin::FactorizedMap(ill_owner)};
     const std::array<reya::rivin::SurfaceLocation,1> ill_location{{
         {0,{1.0/3.0,1.0/3.0,1.0/3.0}}}};
-    const auto ill_forward=reya::rivin::evaluate_batch(
-        ill_owner,ill_location);
+    const auto ill_forward=ill_evaluator.evaluate_batch(ill_location);
     require(ill_forward.certificate.certified,
             "exact owner cap rejected an ill-conditioned nonsingular face");
     const std::array<reya::rivin::Vec3,1> ill_direction{{
         ill_forward.evaluations[0].precenter_sphere}};
-    const auto ill_inverse=reya::rivin::inverse_precenter_batch(
-        ill_owner,ill_direction);
+    const auto ill_inverse=ill_evaluator.inverse_precenter_batch(
+        ill_direction);
     require(ill_inverse.certificate.certified &&
                 ill_inverse.evaluations.size()==1,
             "exact owner cap BVH lost an ill-conditioned interior direction");
 
     const auto zero_owner=owner_face_map({{
         {1,0,0},{0,1,0},{1,1,0}}});
-    require(forward_failure(zero_owner,identity_location[0]).find(
+    require(preparation_failure(zero_owner).find(
                 "universal owner face exact determinant is zero")!=
                 std::string::npos,
             "exactly singular owner face escaped its zero determinant gate");
@@ -829,8 +1014,10 @@ int main() {
     }
     gauge_scaled_map.universal_carrier=make_unit_owner_carrier(
         gauge_scaled_map,0,17);
-    const auto gauge_forward=reya::rivin::evaluate_batch(
-        gauge_scaled_map,identity_location).evaluations[0];
+    reya::rivin::PreparedFactorizedMapEvaluator gauge_evaluator{
+        std::move(gauge_scaled_map)};
+    const auto gauge_forward=
+        gauge_evaluator.evaluate_batch(identity_location).evaluations[0];
     require(std::hypot(
                 gauge_forward.precenter_sphere.x-ordinary_zero_center.x,
                 std::hypot(
@@ -843,35 +1030,35 @@ int main() {
 
     auto wrong_version=identity_map;
     wrong_version.format_version=7;
-    require(forward_rejects(wrong_version,identity_location[0]),
+    require(preparation_rejects(std::move(wrong_version)),
             "bidirectional evaluator accepted a non-v8 map");
     auto wrong_exact_target_count=identity_map;
     --wrong_exact_target_count.universal_carrier.target_value_count;
-    require(forward_rejects(wrong_exact_target_count,identity_location[0]),
+    require(preparation_rejects(std::move(wrong_exact_target_count)),
             "evaluator accepted inconsistent exact-target payload metadata");
     auto exact_center_map=identity_map;
     exact_center_map.mobius_translation_center_binary512[0]="1e-30";
-    require(forward_rejects(exact_center_map,identity_location[0]),
+    require(preparation_rejects(std::move(exact_center_map)),
             "precenter evaluator ignored a nonzero exact Mobius center");
     auto centered_provenance=identity_map;
     centered_provenance.mobius_original_translation_moves=1;
-    require(forward_rejects(centered_provenance,identity_location[0]),
+    require(preparation_rejects(std::move(centered_provenance)),
             "precenter evaluator ignored Mobius move provenance");
 
     auto reversed_source=identity_map;
     std::swap(reversed_source.common_refinement[0].source_homogeneous[1],
               reversed_source.common_refinement[0].source_homogeneous[2]);
-    require(forward_rejects(reversed_source,identity_location[0]),
+    require(preparation_rejects(std::move(reversed_source)),
             "evaluator accepted a reversed source cell");
     auto reversed_target=identity_map;
     std::swap(reversed_target.common_refinement[0].target_shadow_high[1],
               reversed_target.common_refinement[0].target_shadow_high[2]);
-    require(forward_rejects(reversed_target,identity_location[0]),
+    require(preparation_rejects(std::move(reversed_target)),
             "evaluator accepted a target cell reversed against its owner");
     auto outside_owner_cone=identity_map;
     outside_owner_cone.common_refinement[0].target_shadow_high[2]=
         {-1,-1,1,1};
-    require(forward_rejects(outside_owner_cone,identity_location[0]),
+    require(preparation_rejects(std::move(outside_owner_cone)),
             "same-orientation target escaped its declared final-face cone");
     const auto rewrite_first_gamma=[&](
         reya::rivin::FactorizedMap& map,std::size_t limb,double value) {
@@ -895,16 +1082,16 @@ int main() {
     for (auto& residual:
          enclosing_cold_gamma.common_refinement[0].target_shadow_residual)
         residual={1e-12,1e-12,1e-12,1e-12};
-    require(reya::rivin::evaluate_batch(
-                enclosing_cold_gamma,identity_location)
-                    .certificate.certified,
+    reya::rivin::PreparedFactorizedMapEvaluator enclosing_evaluator{
+        std::move(enclosing_cold_gamma)};
+    require(enclosing_evaluator.evaluate_batch(identity_location)
+                .certificate.certified,
             "independently wider cold and hot enclosures lost their exact target");
     auto corrupt_cold_gamma=identity_map;
     rewrite_first_gamma(
         corrupt_cold_gamma,0,
         1.0+256.0*std::numeric_limits<double>::epsilon());
-    require(forward_rejects(
-                corrupt_cold_gamma,identity_location[0]),
+    require(preparation_rejects(std::move(corrupt_cold_gamma)),
             "exact target accepted a disjoint cold Gamma replay");
     const auto rewrite_first_exact_target=[&](
         reya::rivin::FactorizedMap& map,double value) {
@@ -919,7 +1106,7 @@ int main() {
     };
     auto corrupt_exact_target=identity_map;
     rewrite_first_exact_target(corrupt_exact_target,0.5);
-    require(forward_rejects(corrupt_exact_target,identity_location[0]),
+    require(preparation_rejects(std::move(corrupt_exact_target)),
             "corrupt exact target remained linked to cold and hot carriers");
     auto malformed_exact_target=identity_map;
     auto malformed_bytes=decode_base64(
@@ -933,7 +1120,7 @@ int main() {
         encode_base64(malformed_bytes);
     malformed_exact_target.universal_carrier.payload_hash=
         fnv1a64_hex(malformed_bytes);
-    require(forward_rejects(malformed_exact_target,identity_location[0]),
+    require(preparation_rejects(std::move(malformed_exact_target)),
             "malformed exact target record was decoded");
     auto forged_cold_gamma=identity_map;
     auto forged_bytes=decode_base64(
@@ -955,7 +1142,7 @@ int main() {
         encode_base64(forged_bytes);
     forged_cold_gamma.universal_carrier.payload_hash=
         fnv1a64_hex(forged_bytes);
-    require(forward_rejects(forged_cold_gamma,identity_location[0]),
+    require(preparation_rejects(std::move(forged_cold_gamma)),
             "hot target accepted an independently forged cold Gamma carrier");
     auto duplicate_overlap=identity_map;
     duplicate_overlap.common_refinement.push_back(
@@ -994,7 +1181,7 @@ int main() {
         const std::array<reya::rivin::Vec3,1> antipode{{
             {-ordinary_zero_center.x,-ordinary_zero_center.y,
              -ordinary_zero_center.z}}};
-        (void)reya::rivin::inverse_precenter_batch(identity_map,antipode);
+        (void)identity_evaluator.inverse_precenter_batch(antipode);
     } catch (const std::runtime_error&) {
         antipode_rejected=true;
     }
@@ -1023,11 +1210,12 @@ int main() {
         coincident_sheets,0,17);
     bool coincident_sheets_rejected=false;
     try {
+        reya::rivin::PreparedFactorizedMapEvaluator coincident_evaluator{
+            std::move(coincident_sheets)};
         const double edge_radius=std::sqrt(0.5);
         const std::array<reya::rivin::Vec3,1> edge_query{{
             {edge_radius,edge_radius,0}}};
-        (void)reya::rivin::inverse_precenter_batch(
-            coincident_sheets,edge_query);
+        (void)coincident_evaluator.inverse_precenter_batch(edge_query);
     } catch (const std::runtime_error&) {
         coincident_sheets_rejected=true;
     }
@@ -1042,14 +1230,7 @@ int main() {
         reya::rivin::Vec4{1e-17,-2,1,1},
         reya::rivin::Vec4{-1,1,-1,1}};
     filtered_map.common_refinement={filtered_cell};
-    bool near_origin_carrier_rejected=false;
-    try {
-        (void)reya::rivin::evaluate(
-            filtered_map,0,{1.0/3.0,1.0/3.0,1.0/3.0});
-    } catch (const std::runtime_error&) {
-        near_origin_carrier_rejected=true;
-    }
-    require(near_origin_carrier_rejected,
+    require(preparation_rejects(std::move(filtered_map)),
             "bidirectional evaluator accepted an uncertified near-origin carrier");
 
     // A deliberately non-Delaunay equatorial edge in this triangular
@@ -1076,8 +1257,10 @@ int main() {
     const std::array<reya::rivin::SurfaceLocation,2> crossing_edge_locations{{
         {0,{0.0,0.5,0.5}},
         {3,{0.0,0.5,0.5}}}};
-    const auto crossing_edge_forward=reya::rivin::evaluate_batch(
-        crossing_result.map,crossing_edge_locations);
+    reya::rivin::PreparedFactorizedMapEvaluator crossing_evaluator{
+        reya::rivin::FactorizedMap(crossing_result.map)};
+    const auto crossing_edge_forward=
+        crossing_evaluator.evaluate_batch(crossing_edge_locations);
     const auto crossing_edge_a=
         crossing_edge_forward.evaluations[0].precenter_sphere;
     const auto crossing_edge_b=
@@ -1088,11 +1271,10 @@ int main() {
             "crossing-bipyramid shared source edge was not continuous");
     const std::array<reya::rivin::Vec3,1> crossing_edge_direction{{
         crossing_edge_a}};
-    const auto crossing_edge_inverse=reya::rivin::inverse_precenter_batch(
-        crossing_result.map,crossing_edge_direction);
+    const auto crossing_edge_inverse=
+        crossing_evaluator.inverse_precenter_batch(crossing_edge_direction);
     const auto crossing_edge_inverse_again=
-        reya::rivin::inverse_precenter_batch(
-            crossing_result.map,crossing_edge_direction);
+        crossing_evaluator.inverse_precenter_batch(crossing_edge_direction);
     // The inverse API receives only the emitted binary64 direction, not the
     // forward boundary provenance.  Its exact Atlas coordinates lie strictly
     // inside one cell after that rounding, so it must not proximity-snap the
@@ -1339,6 +1521,8 @@ int main() {
     require(irregular_result.certificate.precenter_intrinsic_orientation_valid &&
                 irregular_result.map.mobius_translation_centers.empty(),
             "irregular tetrahedron did not retain a certified precenter map");
+    reya::rivin::PreparedFactorizedMapEvaluator irregular_evaluator{
+        reya::rivin::FactorizedMap(irregular_result.map)};
 
     // Independent public-interface coverage oracle: uniformly subdivide every
     // input face eight times and evaluate the midpoint of all 4^8 children.
@@ -1374,8 +1558,7 @@ int main() {
                 (triangle.a[0]+triangle.b[0]+triangle.c[0])/3,
                 (triangle.a[1]+triangle.b[1]+triangle.c[1])/3,
                 (triangle.a[2]+triangle.b[2]+triangle.c[2])/3};
-            const auto point=reya::rivin::evaluate(
-                irregular_result.map,face,bary);
+            const auto point=evaluate_one(irregular_evaluator,face,bary);
             const double radius=std::sqrt(
                 point.x*point.x+point.y*point.y+point.z*point.z);
             require(std::isfinite(point.x+point.y+point.z+radius),

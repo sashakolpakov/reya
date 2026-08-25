@@ -42,6 +42,9 @@ _HIERARCHY_FACE_BUDGET = 8192
 _TOPOLOGY_TOLERANCE = 1e-9
 _CONDITION_GUARD_FACTOR = 256.0
 _POINT_GUARD_FACTOR = 32768.0
+_NATIVE_EVALUATOR_LIFECYCLE = (
+    "move-owned-eager-single-preparation-per-factorized-map-v1"
+)
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,9 @@ class IntrinsicUniformizationReceipt:
     normalized_lumped_mass_gap: float
     map_format_version: int
     native_wall_seconds: float
+    native_evaluator_prepare_count: int
+    native_evaluator_prepare_wall_seconds: float
+    native_evaluator_lifecycle: str
     native_newton_steps: int
     native_common_refinement_triangles: int
     native_signed_spherical_area: float
@@ -1139,6 +1145,19 @@ def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
     )
     if native_map.pole != pole or native_map.format_version != 8:
         raise RuntimeError("native intrinsic map changed its fixed pole contract")
+    evaluator_preparation = dict(native_map.evaluator_preparation_receipt)
+    evaluator_prepare_count = int(evaluator_preparation["prepare_count"])
+    evaluator_prepare_wall_seconds = float(
+        evaluator_preparation["prepare_wall_seconds"]
+    )
+    evaluator_lifecycle = str(evaluator_preparation["lifecycle"])
+    if (
+        evaluator_prepare_count != 1
+        or not np.isfinite(evaluator_prepare_wall_seconds)
+        or evaluator_prepare_wall_seconds < 0.0
+        or evaluator_lifecycle != _NATIVE_EVALUATOR_LIFECYCLE
+    ):
+        raise RuntimeError("native evaluator violated its eager lifecycle contract")
 
     quadrature = hierarchy.quadrature
     quadrature_location = CarrierLocation(
@@ -1156,6 +1175,8 @@ def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
     )
     if not vertex_receipt.certified:
         raise RuntimeError("native proxy vertices were not certified")
+    if dict(native_map.evaluator_preparation_receipt) != evaluator_preparation:
+        raise RuntimeError("native evaluator preparation receipt changed after use")
 
     features = quadrature.log_density - log_jacobian
     centering = mobius_center(
@@ -1188,6 +1209,9 @@ def uniformize_bulk_hierarchy(hierarchy: BulkHierarchy) -> HierarchicalBulkMap:
         normalized_lumped_mass_gap=pole_mass - runner_up_mass,
         map_format_version=int(native_map.format_version),
         native_wall_seconds=float(certificate["wall_seconds"]),
+        native_evaluator_prepare_count=evaluator_prepare_count,
+        native_evaluator_prepare_wall_seconds=evaluator_prepare_wall_seconds,
+        native_evaluator_lifecycle=evaluator_lifecycle,
         native_newton_steps=int(certificate["newton_steps"]),
         native_common_refinement_triangles=int(
             certificate["common_refinement_triangles"]

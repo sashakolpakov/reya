@@ -198,12 +198,27 @@ def test_certified_intrinsic_map_composes_with_forced_multiround_hierarchy(
 
     mapping = uniformize_bulk_hierarchy(receipt)
     intrinsic = mapping.uniformization
+    preparation_before = dict(
+        mapping._native_map.evaluator_preparation_receipt
+    )
     assert intrinsic.algorithm == "certified-rivin-factorized-map-v8"
     assert (
         intrinsic.pole_rule
         == "unique-maximum-vertex-lumped-physical-quadrature-v1"
     )
     assert intrinsic.map_format_version == 8
+    assert intrinsic.native_evaluator_prepare_count == 1
+    assert np.isfinite(intrinsic.native_evaluator_prepare_wall_seconds)
+    assert intrinsic.native_evaluator_prepare_wall_seconds >= 0.0
+    assert (
+        intrinsic.native_evaluator_lifecycle
+        == "move-owned-eager-single-preparation-per-factorized-map-v1"
+    )
+    assert preparation_before == {
+        "prepare_count": intrinsic.native_evaluator_prepare_count,
+        "prepare_wall_seconds": intrinsic.native_evaluator_prepare_wall_seconds,
+        "lifecycle": intrinsic.native_evaluator_lifecycle,
+    }
     assert intrinsic.normalized_lumped_mass_gap > 0.0
     assert intrinsic.native_common_refinement_triangles >= len(
         receipt.final_mesh.faces
@@ -286,6 +301,10 @@ def test_certified_intrinsic_map_composes_with_forced_multiround_hierarchy(
         expected_points,
         rtol=0.0,
         atol=hierarchy._mesh_point_tolerance(receipt.levels[0]),
+    )
+    assert (
+        dict(mapping._native_map.evaluator_preparation_receipt)
+        == preparation_before
     )
 
 

@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Eigen3 REQUIRED NO_MODULE)
 find_package(Boost REQUIRED)
+find_package(Threads REQUIRED)
 
 add_library(reya_rivin_core src/rivin.cpp)
 target_include_directories(reya_rivin_core PUBLIC include)
@@ -29,5 +30,5 @@ target_link_libraries(reya-rivin PRIVATE reya_rivin_core)
 
 enable_testing()
 add_executable(reya-rivin-test tests/test_rivin.cpp)
-target_link_libraries(reya-rivin-test PRIVATE reya_rivin_core)
+target_link_libraries(reya-rivin-test PRIVATE reya_rivin_core Threads::Threads)
 add_test(NAME reya-rivin-native COMMAND reya-rivin-test)

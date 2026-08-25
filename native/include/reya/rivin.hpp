@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
@@ -412,22 +413,48 @@ struct InverseBatch {
     EvaluationCertificate certificate;
 };
 
+struct EvaluatorPreparationReceipt {
+    std::size_t prepare_count = 0;
+    double prepare_wall_seconds = 0.0;
+};
+
+// The only public evaluation route.  Construction eagerly consumes and
+// validates one factorized map, then owns its immutable decoded carrier and
+// indices for the evaluator's complete lifetime.
+class PreparedFactorizedMapEvaluator final {
+  public:
+    explicit PreparedFactorizedMapEvaluator(FactorizedMap&& map);
+    ~PreparedFactorizedMapEvaluator();
+
+    PreparedFactorizedMapEvaluator(
+        PreparedFactorizedMapEvaluator&&) noexcept;
+    PreparedFactorizedMapEvaluator& operator=(
+        PreparedFactorizedMapEvaluator&&) noexcept;
+
+    PreparedFactorizedMapEvaluator(
+        const PreparedFactorizedMapEvaluator&) = delete;
+    PreparedFactorizedMapEvaluator& operator=(
+        const PreparedFactorizedMapEvaluator&) = delete;
+
+    ForwardBatch evaluate_batch(
+        std::span<const SurfaceLocation> queries) const;
+    InverseBatch inverse_precenter_batch(
+        std::span<const Vec3> queries) const;
+
+    EvaluatorPreparationReceipt preparation_receipt() const;
+    int pole() const;
+    int format_version() const;
+
+  private:
+    struct Impl;
+    std::unique_ptr<const Impl> impl_;
+};
+
 // Construct the certified intrinsic, factorized map for one caller-selected
 // pole and stop before continuous-charge/Mobius centering.  The input must
 // already be a repaired, closed genus-zero proxy. Solver parameters and
 // topology repair are intentionally not public execution choices.
 Result uniformize_intrinsic(const Mesh& input, int pole);
-// Evaluate one all-or-nothing batch through the sole version-8 precenter
-// common refinement.  A failed query is reported with its batch index.
-ForwardBatch evaluate_batch(const FactorizedMap& map,
-                            std::span<const SurfaceLocation> queries);
-// Invert unit sphere directions through that same carrier.  Interior overlap,
-// incomplete boundary adjacency, and sheet-stratum disagreement fail closed.
-InverseBatch inverse_precenter_batch(const FactorizedMap& map,
-                                     std::span<const Vec3> queries);
-// Compatibility scalar; intentionally delegates to evaluate_batch.
-Vec3 evaluate(const FactorizedMap& map, int input_face,
-              const std::array<double, 3>& barycentric);
 Mesh read_off(const std::string& path);
 void write_off(const Mesh& mesh, const std::string& path);
 std::string certificate_json(const Certificate& certificate);

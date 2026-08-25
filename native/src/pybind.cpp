@@ -22,9 +22,13 @@ using reya::rivin::Certificate;
 using reya::rivin::EvaluationCertificate;
 using reya::rivin::FactorizedMap;
 using reya::rivin::Mesh;
+using reya::rivin::PreparedFactorizedMapEvaluator;
 using reya::rivin::Result;
 using reya::rivin::SurfaceLocation;
 using reya::rivin::Vec3;
+
+constexpr const char* evaluator_lifecycle =
+    "move-owned-eager-single-preparation-per-factorized-map-v1";
 
 py::dict evaluation_receipt(const EvaluationCertificate& value) {
     py::dict result;
@@ -93,10 +97,9 @@ void require_certified_result(const Result& result, int pole) {
 
 class CertifiedFactorizedMap {
   public:
-    CertifiedFactorizedMap(Result&& result, int pole)
-        : map_(std::move(result.map)),
-          certificate_json_(reya::rivin::certificate_json(result.certificate)),
-          pole_(pole) {}
+    CertifiedFactorizedMap(FactorizedMap&& map,std::string certificate_json)
+        : evaluator_(std::move(map)),
+          certificate_json_(std::move(certificate_json)) {}
 
     py::tuple forward(const I64Array& face_indices,
                       const F64Array& barycentric) const {
@@ -125,7 +128,7 @@ class CertifiedFactorizedMap {
         reya::rivin::ForwardBatch batch;
         {
             py::gil_scoped_release release;
-            batch = reya::rivin::evaluate_batch(map_, queries);
+            batch = evaluator_.evaluate_batch(queries);
         }
         if (!batch.certificate.certified ||
             batch.evaluations.size() != static_cast<std::size_t>(count))
@@ -164,7 +167,7 @@ class CertifiedFactorizedMap {
         reya::rivin::InverseBatch batch;
         {
             py::gil_scoped_release release;
-            batch = reya::rivin::inverse_precenter_batch(map_, queries);
+            batch = evaluator_.inverse_precenter_batch(queries);
         }
         if (!batch.certificate.certified ||
             batch.evaluations.size() != static_cast<std::size_t>(count))
@@ -189,13 +192,21 @@ class CertifiedFactorizedMap {
     }
 
     const std::string& certificate_json() const { return certificate_json_; }
-    int pole() const { return pole_; }
-    int format_version() const { return map_.format_version; }
+    int pole() const { return evaluator_.pole(); }
+    int format_version() const { return evaluator_.format_version(); }
+
+    py::dict evaluator_preparation_receipt() const {
+        const auto receipt=evaluator_.preparation_receipt();
+        py::dict result;
+        result["prepare_count"]=receipt.prepare_count;
+        result["prepare_wall_seconds"]=receipt.prepare_wall_seconds;
+        result["lifecycle"]=evaluator_lifecycle;
+        return result;
+    }
 
   private:
-    FactorizedMap map_;
+    PreparedFactorizedMapEvaluator evaluator_;
     std::string certificate_json_;
-    int pole_ = -1;
 };
 
 std::unique_ptr<CertifiedFactorizedMap> uniformize_intrinsic(
@@ -230,13 +241,17 @@ std::unique_ptr<CertifiedFactorizedMap> uniformize_intrinsic(
         }
         mesh.faces.push_back(triangle);
     }
-    Result result;
+    std::unique_ptr<CertifiedFactorizedMap> output;
     {
         py::gil_scoped_release release;
-        result = reya::rivin::uniformize_intrinsic(mesh, pole);
+        Result result=reya::rivin::uniformize_intrinsic(mesh, pole);
+        require_certified_result(result, pole);
+        std::string certificate_json=
+            reya::rivin::certificate_json(result.certificate);
+        output=std::make_unique<CertifiedFactorizedMap>(
+            std::move(result.map),std::move(certificate_json));
     }
-    require_certified_result(result, pole);
-    return std::make_unique<CertifiedFactorizedMap>(std::move(result), pole);
+    return output;
 }
 
 }  // namespace
@@ -255,7 +270,10 @@ PYBIND11_MODULE(_rivin, module) {
             "certificate_json", &CertifiedFactorizedMap::certificate_json)
         .def_property_readonly("pole", &CertifiedFactorizedMap::pole)
         .def_property_readonly(
-            "format_version", &CertifiedFactorizedMap::format_version);
+            "format_version", &CertifiedFactorizedMap::format_version)
+        .def_property_readonly(
+            "evaluator_preparation_receipt",
+            &CertifiedFactorizedMap::evaluator_preparation_receipt);
     module.def(
         "_uniformize_intrinsic", &uniformize_intrinsic,
         py::arg("vertices").noconvert(), py::arg("faces").noconvert(),
