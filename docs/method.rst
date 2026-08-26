@@ -110,10 +110,14 @@ Work and stored state
      - :math:`O(n)`
      - :math:`O(1)`
      - One ``3 x 3`` symmetric eigendecomposition
-   * - Four-candidate production score
+   * - Four-candidate proposal score
      - :math:`O((n+m)\log\max(n,m))`
      - :math:`O(n+m)`
      - Exact bidirectional nearest-charge queries for four sign choices
+   * - Descriptor-consistent candidate refinement
+     - :math:`O((n_v+m_v)\log\max(n_v,m_v))`
+     - :math:`O(n_v+m_v)`
+     - One trimmed-pair ``3 x 3`` Procrustes solve; four solves plus charge re-scoring only below the ambiguity-margin threshold
    * - Moment-score diagnostic
      - :math:`O(n+m)`
      - :math:`O(1)` after reduction

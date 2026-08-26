@@ -1188,6 +1188,12 @@ def run_pair(
             ],
             trim_fraction=solver_options["trim_fraction"],
             alignment_score_mode=solver_options["alignment_score_mode"],
+            rotation_refinement_fraction=solver_options[
+                "rotation_refinement_fraction"
+            ],
+            rotation_candidate_rescore_margin=solver_options[
+                "rotation_candidate_rescore_margin"
+            ],
         )
         registration_seconds = time.perf_counter() - registration_started
 
@@ -1257,6 +1263,55 @@ def run_pair(
                     "candidate_margin": alignment.candidate_margin,
                     "source_eigengap": alignment.source_eigengap,
                     "target_eigengap": alignment.target_eigengap,
+                },
+                "rotation_refinement": (
+                    None
+                    if result.rotation_refinement is None
+                    else {
+                        "fraction": result.rotation_refinement.fraction,
+                        "correspondence_count": (
+                            result.rotation_refinement.correspondence_count
+                        ),
+                        "retained_count": result.rotation_refinement.retained_count,
+                        "descriptor_residual_threshold": (
+                            result.rotation_refinement.descriptor_residual_threshold
+                        ),
+                        "angular_update": result.rotation_refinement.angular_update,
+                        "initial_candidate_index": (
+                            result.rotation_refinement.initial_candidate_index
+                        ),
+                        "selected_candidate_index": (
+                            result.rotation_refinement.selected_candidate_index
+                        ),
+                        "candidate_scores": (
+                            None
+                            if result.rotation_refinement.candidate_scores is None
+                            else result.rotation_refinement.candidate_scores.tolist()
+                        ),
+                        "candidate_margin": (
+                            result.rotation_refinement.candidate_margin
+                        ),
+                        "candidate_angular_updates": (
+                            None
+                            if result.rotation_refinement.candidate_angular_updates
+                            is None
+                            else result.rotation_refinement.candidate_angular_updates.tolist()
+                        ),
+                        "score_measure": result.rotation_refinement.score_measure,
+                        "candidate_rescore_margin_threshold": (
+                            result.rotation_refinement.candidate_rescore_margin_threshold
+                        ),
+                    }
+                ),
+                "discrete_correspondence": {
+                    "query_count": len(raw_source),
+                    "unique_repaired_target_vertices": int(
+                        len(np.unique(result.src_to_dst[: len(raw_source)]))
+                    ),
+                    "unique_repaired_target_fraction": float(
+                        len(np.unique(result.src_to_dst[: len(raw_source)]))
+                        / len(raw_source)
+                    ),
                 },
                 "surface_transfer": {
                     "queries_located": len(result.surface_transfer.face_indices),
@@ -1335,6 +1390,24 @@ def main() -> None:
     parser.add_argument("--correspondence-feature-weight", type=float, default=1.0)
     parser.add_argument("--trim-fraction", type=float, default=1.0)
     parser.add_argument(
+        "--rotation-refinement-fraction",
+        type=float,
+        default=0.7,
+        help=(
+            "retain this fraction of descriptor-consistent provisional vertex "
+            "pairs for one SO(3) refinement pass; zero disables refinement"
+        ),
+    )
+    parser.add_argument(
+        "--rotation-candidate-rescore-margin",
+        type=float,
+        default=1e-3,
+        help=(
+            "refine and re-score all four sign candidates when the initial "
+            "nearest-charge margin is at or below this value; zero disables"
+        ),
+    )
+    parser.add_argument(
         "--alignment-score-mode",
         choices=("nearest", "moments", "hybrid"),
         default="nearest",
@@ -1352,6 +1425,15 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.geodesic_samples < 0:
         parser.error("--geodesic-samples must be non-negative")
+    if not (
+        arguments.rotation_refinement_fraction == 0.0
+        or 0.0 < arguments.rotation_refinement_fraction <= 1.0
+    ):
+        parser.error(
+            "--rotation-refinement-fraction must be zero or in (0, 1]"
+        )
+    if arguments.rotation_candidate_rescore_margin < 0.0:
+        parser.error("--rotation-candidate-rescore-margin must be non-negative")
     if arguments.verify_only and arguments.pair_ids:
         parser.error("--pair cannot be combined with --verify-only")
     if arguments.verify_only and arguments.query_details_directory is not None:
@@ -1413,6 +1495,10 @@ def main() -> None:
         "feature_weight": arguments.feature_weight,
         "correspondence_feature_weight": arguments.correspondence_feature_weight,
         "trim_fraction": arguments.trim_fraction,
+        "rotation_refinement_fraction": arguments.rotation_refinement_fraction,
+        "rotation_candidate_rescore_margin": (
+            arguments.rotation_candidate_rescore_margin
+        ),
         "alignment_score_mode": arguments.alignment_score_mode,
         "parameterization_method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,

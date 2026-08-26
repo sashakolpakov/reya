@@ -279,6 +279,7 @@ def spherical_parameterize(
                 f,
                 _cotangent_laplacian(v, f),
                 anchor_trials=flash_anchor_trials,
+                allow_harmonic_fallback=False,
             )
         except RuntimeError as cotangent_error:
             flash_initializer = "mean-value fallback"
@@ -294,6 +295,8 @@ def spherical_parameterize(
                     "FLASH cotangent and mean-value initializers both failed; "
                     f"cotangent: {cotangent_error}; mean-value: {mean_value_error}"
                 ) from mean_value_error
+        if flash_fixed_fraction is None:
+            flash_initializer += " harmonic fallback"
         performed_iterations = 0
         radial_deviation = 0.0
     else:

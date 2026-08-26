@@ -195,6 +195,80 @@ def test_flash_fallback_is_staged_and_reports_the_selected_fraction(
         )
 
 
+def test_flash_retains_certified_harmonic_map_after_corrections_fail(monkeypatch):
+    vertices = np.zeros((4, 3))
+    faces = np.array([[0, 1, 2], [0, 1, 3]])
+    calls = []
+    harmonic = np.full((4, 3), 7.0)
+
+    monkeypatch.setattr(
+        conformal, "_triangle_quality", lambda _v, _f: np.array([2.0, 1.0])
+    )
+
+    def failed_correction(_v, _f, _laplacian, _anchor, fixed_fraction):
+        calls.append(("corrected", fixed_fraction))
+        raise RuntimeError("correction failed")
+
+    def valid_harmonic(_v, _f, _laplacian, anchor):
+        calls.append(("harmonic", anchor))
+        return harmonic
+
+    monkeypatch.setattr(conformal, "_flash_with_anchor", failed_correction)
+    monkeypatch.setattr(
+        conformal, "_harmonic_sphere_with_anchor", valid_harmonic
+    )
+    monkeypatch.setattr(
+        conformal,
+        "_signed_spherical_areas",
+        lambda sphere, _faces: (
+            np.full(2, 2.0 * np.pi)
+            if sphere is harmonic
+            else np.array([-1.0, 1.0])
+        ),
+    )
+
+    sphere, attempt, fixed_fraction = conformal.flash_spherical_map(
+        vertices, faces, sparse.eye(4), anchor_trials=2
+    )
+
+    first_harmonic = next(i for i, call in enumerate(calls) if call[0] == "harmonic")
+    assert all(call[0] == "corrected" for call in calls[:first_harmonic])
+    assert sphere is harmonic
+    assert attempt == 1
+    assert fixed_fraction is None
+
+
+def test_flash_can_defer_harmonic_fallback_to_the_positive_initializer(monkeypatch):
+    vertices = np.zeros((4, 3))
+    faces = np.array([[0, 1, 2], [0, 1, 3]])
+    monkeypatch.setattr(
+        conformal, "_triangle_quality", lambda _v, _f: np.array([2.0, 1.0])
+    )
+    def failed_correction(*_args, **_kwargs):
+        raise RuntimeError("failed")
+
+    monkeypatch.setattr(conformal, "_flash_with_anchor", failed_correction)
+    harmonic_called = False
+
+    def forbidden_harmonic(*_args, **_kwargs):
+        nonlocal harmonic_called
+        harmonic_called = True
+        return np.zeros((4, 3))
+
+    monkeypatch.setattr(conformal, "_harmonic_sphere_with_anchor", forbidden_harmonic)
+
+    with pytest.raises(RuntimeError, match="FLASH failed"):
+        conformal.flash_spherical_map(
+            vertices,
+            faces,
+            sparse.eye(4),
+            anchor_trials=2,
+            allow_harmonic_fallback=False,
+        )
+
+    assert harmonic_called is False
+
+
 @pytest.mark.parametrize("rule,samples_per_face", [("triangle-3", 3), ("triangle-7", 7)])
 def test_continuous_area_charge_centers_one_map_then_transports_vertices(
     rule, samples_per_face

@@ -6,6 +6,7 @@ from scipy.spatial import cKDTree
 
 from reya import mobius_transform, register_spherical_maps, register_weighted_sphere
 from reya import inertia as inertia_module
+from reya import registration as registration_module
 
 from ._meshes import rotation
 
@@ -87,6 +88,11 @@ def test_reused_nearest_trees_match_per_candidate_tree_scores():
     )
 
     assert result.nearest_candidate_scores is not None
+    assert result.candidate_rotations.shape == (4, 3, 3)
+    assert np.all(np.linalg.det(result.candidate_rotations) > 0.0)
+    assert np.array_equal(
+        result.rotation, result.candidate_rotations[result.selected_candidate_index]
+    )
     assert np.allclose(
         result.nearest_candidate_scores,
         legacy_scores,
@@ -258,4 +264,160 @@ def test_negative_correspondence_feature_weight_is_rejected():
             src_features=feature,
             dst_features=feature,
             correspondence_feature_weight=-1.0,
+        )
+
+
+def test_descriptor_consistent_rotation_refinement_is_permutation_invariant():
+    rng = np.random.default_rng(58)
+    source = rng.normal(size=(160, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    expected = rotation()
+    target_order = rng.permutation(len(source))
+    inverse = np.argsort(target_order)
+    target = (source @ expected.T)[target_order]
+    feature = np.linspace(-20.0, 20.0, len(source))
+    target_feature = feature[target_order]
+    initial = rotation(0.17) @ expected
+
+    refined, diagnostic = registration_module._descriptor_consistent_rotation(
+        source,
+        target,
+        initial,
+        feature,
+        target_feature,
+        100.0,
+        1.0,
+    )
+    source_order = rng.permutation(len(source))
+    reordered, _ = registration_module._descriptor_consistent_rotation(
+        source[source_order],
+        target,
+        initial,
+        feature[source_order],
+        target_feature,
+        100.0,
+        1.0,
+    )
+
+    assert diagnostic is not None
+    assert diagnostic.retained_count == len(source)
+    assert np.allclose(refined, expected, atol=1e-12)
+    assert np.allclose(reordered, expected, atol=1e-12)
+    selected = cKDTree(target).query(source @ refined.T)[1]
+    assert np.array_equal(selected, inverse)
+
+
+def test_refined_charge_score_can_rescue_the_wrong_initial_sign_candidate():
+    rng = np.random.default_rng(612)
+    source = rng.normal(size=(500, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    expected = rotation(0.61)
+    target_order = rng.permutation(len(source))
+    target = (source @ expected.T)[target_order]
+    source_feature = (
+        1.4 * source[:, 0]
+        + 0.8 * source[:, 1] * source[:, 2]
+        + 0.2 * source[:, 2] ** 3
+    )
+    target_feature = source_feature[target_order]
+    source_weights = np.exp(0.5 * source_feature)
+    target_weights = source_weights[target_order]
+    flips = [
+        np.diag(signs)
+        for signs in ((-1, -1, 1), (-1, 1, -1), (1, -1, -1), (1, 1, 1))
+    ]
+    candidates = np.asarray([flip @ expected for flip in flips])
+    alignment = inertia_module.InertiaAlignment(
+        rotation=candidates[0],
+        candidate_rotations=candidates,
+        score_mode="nearest",
+        selected_candidate_index=0,
+        candidate_scores=np.arange(4.0),
+        moment_candidate_scores=np.arange(4.0),
+        nearest_candidate_scores=np.arange(4.0),
+        source_eigenvalues=np.arange(3.0),
+        target_eigenvalues=np.arange(3.0),
+        source_eigengap=0.1,
+        target_eigengap=0.1,
+        candidate_margin=0.1,
+    )
+
+    refined, diagnostic = registration_module._refine_rotation_candidates(
+        alignment,
+        source,
+        target,
+        source_feature,
+        target_feature,
+        1.0,
+        0.7,
+        1.0,
+        score_source=source,
+        score_target=target,
+        score_source_weights=source_weights,
+        score_target_weights=target_weights,
+        score_source_features=source_feature,
+        score_target_features=target_feature,
+        score_feature_weight=0.25,
+        trim_fraction=1.0,
+        score_measure="synthetic point charge",
+    )
+
+    assert diagnostic is not None
+    assert diagnostic.initial_candidate_index == 0
+    assert diagnostic.selected_candidate_index == 3
+    assert diagnostic.candidate_scores is not None
+    assert diagnostic.candidate_scores[3] < 1e-20
+    assert np.allclose(refined, expected, atol=1e-12)
+
+    _, clear_margin_diagnostic = registration_module._refine_rotation_candidates(
+        alignment,
+        source,
+        target,
+        source_feature,
+        target_feature,
+        1.0,
+        0.7,
+        1e-3,
+        score_source=source,
+        score_target=target,
+        score_source_weights=source_weights,
+        score_target_weights=target_weights,
+        score_source_features=source_feature,
+        score_target_features=target_feature,
+        score_feature_weight=0.25,
+        trim_fraction=1.0,
+        score_measure="synthetic point charge",
+    )
+    assert clear_margin_diagnostic is not None
+    assert clear_margin_diagnostic.selected_candidate_index == 0
+    assert clear_margin_diagnostic.candidate_scores is None
+
+
+def test_invalid_rotation_refinement_fraction_is_rejected():
+    rng = np.random.default_rng(59)
+    points = rng.normal(size=(20, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    with pytest.raises(ValueError, match="rotation_refinement_fraction"):
+        registration_module._descriptor_consistent_rotation(
+            points,
+            points,
+            np.eye(3),
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            1.01,
+        )
+
+
+def test_negative_candidate_rescore_margin_is_rejected():
+    rng = np.random.default_rng(613)
+    points = rng.normal(size=(30, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    with pytest.raises(ValueError, match="rotation_candidate_rescore_margin"):
+        register_spherical_maps(
+            points,
+            points,
+            src_features=points[:, 0],
+            dst_features=points[:, 0],
+            rotation_candidate_rescore_margin=-1.0,
         )

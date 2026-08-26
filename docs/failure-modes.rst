@@ -115,8 +115,12 @@ but is not a scientific accuracy success. Cat's continuous transfer locates all
 queries; appended cap centers cannot improve the reported population by adding
 unevaluated cases.
 
-Three-iteration reviews stopped without a universal SHREC/cat correction.
-Descriptor and mutual-anchor variants did not safely dominate their controls.
-A fixed weighted-residual excision improved cat but regressed SHREC, so it is a
-recorded lead rather than the default. Continuity can extend a fitted global
-rotation over an omitted patch; it cannot infer that patch's semantic match.
+The earlier three-iteration review's weighted-residual excision was not safe:
+it improved cat but regressed SHREC. The production replacement is narrower
+and label-free. It retains the 70% of provisional vertex pairs with the lowest
+standardized log-density residual, and fits one proper rotation. Only an
+initial candidate margin at or below ``1e-3`` triggers four-branch refinement
+and continuous original-area charge re-scoring. In the current five-pair rerun
+it improves cat median E/PCK@0.10 from
+0.10178/0.4901 to 0.08016/0.62644 without the SHREC regression. This corrects a
+global spherical gauge; it still cannot infer a locally missing semantic match.

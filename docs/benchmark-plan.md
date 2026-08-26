@@ -108,16 +108,17 @@ embedded compression disc. The cat continuous-transfer evidence is limited to
 the evaluated query set because unused spherical faces can remain severely
 compressed.
 
-The bounded three-iteration review leaves SHREC limited by sparse semantic
-descriptor calibration and cat by a compact non-rigid/descriptor-mismatch
-region. Fixed HKS, multiscale descriptors, reciprocal matching, and a
-mutual-anchor warp did not safely dominate controls. One fixed weighted-
-90th-percentile residual excision improved cat E median/PCK from
-0.10178/0.4901 to 0.09294/0.5362, but regressed SHREC from 0.08879/0.6111 to
-0.09280/0.5833. It remains a cat-specific lead, not a universal default:
-continuity supports extending the fitted global map, not reconstructing the
-excluded region's semantics. Move to reverse/additional and held-out pairs
-rather than tuning these same rows further.
+The bounded review still rules out the attempted local fixes: fixed HKS,
+multiscale descriptors, reciprocal matching, mutual anchors, and the earlier
+weighted-residual excision did not safely dominate controls. A fixed global
+gauge correction does: retain the 70% of provisional pairs with the lowest
+standardized log-density residual and fit one proper rotation. An initial
+candidate margin at or below `1e-3` triggers the same update on all four sign
+branches followed by continuous original-area charge re-scoring. The current
+full rerun improves cat E median/PCK from 0.10178/0.4901 to
+0.08016/0.62644 and SHREC to 0.08768/0.63889. It does not reconstruct local
+semantics; reverse/additional and held-out pairs still come before further
+tuning.
 
 ## 4. Established complete-shape benchmarks
 

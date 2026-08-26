@@ -796,6 +796,18 @@ candidates. We therefore did not adopt excision: continuity makes the removed
 mass a bounded perturbation, but does not guarantee that re-estimating a
 global rotation from the remainder improves correspondence.
 
+The current implementation uses a different, global gauge correction. For
+the selected sign branch it forms provisional sphere--log-density vertex
+pairs, retains the lowest-residual 70\%, and fits one proper Procrustes
+rotation. If the initial nearest-charge candidate margin is at most
+$10^{-3}$, it applies the same update to all four sign branches and re-scores
+them on the continuous original-area charge. No ground-truth labels enter
+this rule. A full five-pair rerun improves cat median E/PCK from
+$.101783/.490141$ to $.080157/.626443$ and SHREC to $.087678/.638889$;
+the wolf gates and SCAPE software alarm remain passing. This post-v2 result
+corrects a global spherical gauge and does not establish a local semantic
+refinement.
+
 \subsection{High-resolution TOSCA scope audit}
 
 In a separate, earlier pinned scope-audit receipt, we fetched two original

@@ -11,6 +11,7 @@ from .inertia import InertiaAlignment, register_weighted_sphere, weighted_inerti
 from .parameterization import ParameterizationResult, spherical_parameterize
 from .registration import (
     RegistrationResult,
+    RotationRefinement,
     register_nonrigid,
     register_parameterizations,
     register_spherical_maps,
@@ -31,6 +32,7 @@ __all__ = [
     "InertiaAlignment",
     "ParameterizationResult",
     "RegistrationResult",
+    "RotationRefinement",
     "SurfaceTransfer",
     "GeneratorCycle",
     "HandleCompression",

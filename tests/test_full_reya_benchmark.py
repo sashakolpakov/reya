@@ -275,6 +275,28 @@ def test_precomputed_parameterizations_use_the_same_registration_core() -> None:
     )
 
 
+def test_precomputed_parameterizations_can_skip_continuous_surface_transfer() -> None:
+    vertices, faces = asymmetric_surface(1)
+    source = spherical_parameterize(vertices, faces)
+    target = spherical_parameterize(vertices, faces)
+
+    result = register_parameterizations(
+        source,
+        target,
+        compute_surface_transfer=False,
+    )
+
+    assert np.array_equal(result.src_to_dst, np.arange(len(vertices)))
+    assert result.surface_transfer is None
+
+
+def test_surface_transfer_requires_target_vertices() -> None:
+    vertices, faces = asymmetric_surface(1)
+    source = spherical_parameterize(vertices, faces)
+    with pytest.raises(ValueError, match="dst_vertices are required"):
+        register_parameterizations(source, source)
+
+
 def test_quality_gates_report_every_observation() -> None:
     pair = {
         "quality_gate_scope": "software_no_regression",

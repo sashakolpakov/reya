@@ -6,8 +6,10 @@ surfaces.
 `reya` is the spherical, non-rigid analogue of E-Init. A conformal map removes
 the deformation, a conformal barycenter removes the three non-compact Möbius
 degrees of freedom, and an area-weighted inertia tensor reduces the remaining
-rotation to four candidates. The production high-level API selects among them
-with a symmetric nearest-charge mismatch in sphere-plus-log-density space;
+rotation to four candidates. The production high-level API gives the selected
+branch a descriptor-consistent SO(3) update; when the initial score margin is
+ambiguous it updates and re-scores all four branches with a symmetric
+nearest-charge mismatch in sphere-plus-log-density space;
 third- and fourth-order moment scores remain recorded diagnostics and the
 backward-compatible low-level default.
 
@@ -34,9 +36,9 @@ For the normalized surface-area measure pushed to the sphere:
 2. integrate the original-area charge with positive triangle quadrature and
    apply damped hyperbolic translations until its first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
-4. score the four proper axis-sign choices by symmetric bidirectional
-   nearest-charge mismatch, retaining weighted moments of orders 3 and 4 for
-   audit;
+4. give the selected axis-sign branch one descriptor-consistent SO(3)
+   refinement; if its margin is at most ``1e-3``, refine and re-score all four
+   proper branches by symmetric bidirectional nearest-charge mismatch;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
 
@@ -53,7 +55,10 @@ with deterministic anchor retries. It uses cotangent weights first and a
 positive mean-value initializer only when the cotangent charts fail. Within
 each initializer it exhausts the registered fixed-fraction schedule before a
 staged `0.7, 0.8` continuation, so the fallback cannot silently replace an
-already reproducible accepted map. CMCF remains available with
+already reproducible accepted map. If every corrected positive mean-value map
+fails, the underlying harmonic sphere is retained only when every face is
+positive and its signed area is one complete `4π` sphere; the cotangent path
+cannot bypass the positive initializer this way. CMCF remains available with
 `parameterization_method="cmcf"` for ablation. `reya` rejects the input or
 result unless it verifies topology, finite positive input triangle area,
 positive spherical area for every pre-centering face, total spherical area
@@ -109,10 +114,24 @@ verification, took 481.1415 seconds.
 Nearest-charge sign scoring fixes the SCAPE failure: its E median changes from
 0.222369 to 0.031160 and PCK@0.10 from 0.08976 to 0.95544. SHREC and cat retain
 real descriptor/non-rigid limitations after bounded three-iteration reviews.
-A fixed one-pass residual excision improved cat E median to 0.09294 and PCK to
-0.5362 but regressed SHREC to 0.09280 and 0.5833, so it was not promoted.
-Continuity lets the chosen global map be extended over an excised region; it
-does not by itself recover the omitted semantic correspondence.
+A label-free one-pass residual refinement now improves cat E median from
+0.10178 to about 0.0802 and PCK@0.10 from 0.4901 to about 0.6264 without the
+earlier SHREC regression. It fits one proper rotation from the 70% of
+provisional pairs with the smallest standardized log-density residual. An
+initial margin above ``1e-3`` keeps the already-selected sign; ambiguous cases
+apply the same rule to all four signs and select with the continuous
+original-area charge. This remains a global gauge correction, not a local
+non-rigid refinement.
+
+The current five-pair rerun completes every row and passes every existing gate:
+
+| Pair | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic |
+|---|---:|---:|---:|
+| TOSCA `wolf0 -> wolf1` | 0.01874049 | 0.98020258 | 0.02199975 |
+| TOSCA `wolf0 -> wolf2` | 0.03554762 | 0.89111418 | 0.04240028 |
+| SHREC07 `5 -> 6` | 0.08767791 | 0.63888889 | 0.10195765 |
+| SCAPE `mesh000 -> mesh001` | 0.03123038 | 0.95552000 | 0.03544938 |
+| TOSCA `cat0 -> cat1` | 0.08015699 | 0.62644296 | 0.09188909 |
 
 The current edge-geodesic evaluator constructs one weighted edge for each
 unique undirected target-mesh edge. The legacy COO construction inserted the
@@ -206,6 +225,20 @@ zero rejections. Its manifest is
 writes the checked schema-v1 sidecars beneath their run key. Expanded
 calibration and held-out pairs still come before scientific accuracy claims or
 the declared topology-stratum sweeps.
+
+Audit and run the official BeCoS protocol with:
+
+```bash
+python benchmarks/audit_becos_protocol.py /path/to/becos-code \
+  --output /tmp/becos-protocol-audit.json
+python benchmarks/benchmark_becos.py /path/to/generated/becos \
+  --split test --output /tmp/reya-becos.json
+```
+
+The public exact-protocol preparation path, its deterministic correction for
+BeCoS's pinned native remesher, and the checked two-pair TOSCA F2F result are
+documented in [`docs/becos.rst`](docs/becos.rst). A full 142-pair claim remains
+gated by the benchmark's manually licensed/account-gated source datasets.
 
 Reproduce the controlled failure surface with:
 

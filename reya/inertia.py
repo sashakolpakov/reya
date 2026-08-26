@@ -23,6 +23,7 @@ class InertiaAlignment:
     source_eigengap: float
     target_eigengap: float
     candidate_margin: float
+    candidate_rotations: np.ndarray | None = None
 
 
 def _measure(points: np.ndarray, weights: np.ndarray, name: str) -> tuple[np.ndarray, np.ndarray]:
@@ -327,6 +328,7 @@ def register_weighted_sphere(
     ordered_scores = np.sort(score_array)
     return InertiaAlignment(
         rotation=candidates[best],
+        candidate_rotations=np.asarray(candidates),
         score_mode=score_mode,
         selected_candidate_index=best,
         candidate_scores=score_array,

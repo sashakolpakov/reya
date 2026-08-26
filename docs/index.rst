@@ -25,6 +25,12 @@ remain auditable diagnostics. No rotational grid search is performed.
    also retains one schema-validated, checksummed query sidecar per pair under
    its run key.
 
+   The current label-free residual-rotation pass has also completed the same
+   five-pair gate: cat median E/PCK@.10 improve from 0.10178/0.49014 to
+   0.08016/0.62644, SHREC improves to 0.08768/0.63889, and all existing gates
+   remain passing. Ambiguous sign branches are re-scored only when the initial
+   nearest-charge margin is at most ``1e-3``.
+
 .. important::
 
    REYA now beats the authors' unmodified Möbius Registration pipeline on both
@@ -57,6 +63,7 @@ remain auditable diagnostics. No rotational grid search is performed.
    :caption: Evidence
 
    evidence
+   becos
    reproduce
    benchmark-plan
 

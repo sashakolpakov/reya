@@ -11,6 +11,9 @@ High-level registration
 .. autoclass:: reya.RegistrationResult
    :members:
 
+.. autoclass:: reya.RotationRefinement
+   :members:
+
 Spherical alignment
 -------------------
 

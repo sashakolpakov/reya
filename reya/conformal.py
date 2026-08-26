@@ -184,12 +184,11 @@ def _linear_beltrami_map(
     return _solve_fixed(operator, fixed, planar[fixed])
 
 
-def _flash_with_anchor(
+def _harmonic_sphere_with_anchor(
     vertices: np.ndarray,
     faces: np.ndarray,
     laplacian: sparse.spmatrix,
     anchor_index: int,
-    fixed_fraction: float,
 ) -> np.ndarray:
     anchor = faces[anchor_index]
     values = _planar_triangle(vertices, anchor)
@@ -214,7 +213,21 @@ def _flash_with_anchor(
     )
     if north_scale <= 0.0 or south_scale <= 0.0:
         raise RuntimeError("FLASH pole rescaling is singular")
-    sphere = _inverse_stereographic(z * np.sqrt(north_scale * south_scale) / north_scale)
+    return _inverse_stereographic(
+        z * np.sqrt(north_scale * south_scale) / north_scale
+    )
+
+
+def _flash_with_anchor(
+    vertices: np.ndarray,
+    faces: np.ndarray,
+    laplacian: sparse.spmatrix,
+    anchor_index: int,
+    fixed_fraction: float,
+) -> np.ndarray:
+    sphere = _harmonic_sphere_with_anchor(
+        vertices, faces, laplacian, anchor_index
+    )
 
     north_denominator = 1.0 + sphere[:, 2]
     if np.any(north_denominator <= np.finfo(float).tiny):
@@ -235,12 +248,16 @@ def flash_spherical_map(
     laplacian: sparse.spmatrix,
     *,
     anchor_trials: int = 8,
-) -> tuple[np.ndarray, int, float]:
+    allow_harmonic_fallback: bool = True,
+) -> tuple[np.ndarray, int, float | None]:
     """Return a FLASH spherical conformal map and the number of anchor attempts.
 
-    Several high-quality anchor triangles are tried deterministically.  A trial
+    Several high-quality anchor triangles are tried deterministically. A trial
     is eligible only when all faces have one orientation and their signed areas
-    sum to one sphere.  The caller applies stricter scale-aware certification.
+    sum to one sphere. ``allow_harmonic_fallback`` retains an uncorrected chart
+    only after every corrected fraction fails; the high-level API enables that
+    path only for its positive mean-value solve. The caller applies stricter
+    scale-aware certification.
     """
     if anchor_trials < 1:
         raise ValueError("anchor_trials must be positive")
@@ -252,9 +269,9 @@ def flash_spherical_map(
 
     def search(
         fractions: tuple[float, ...],
-    ) -> tuple[float, np.ndarray, int, float] | None:
+    ) -> tuple[float, np.ndarray, int, float | None] | None:
         nonlocal orientation_rejections, coverage_rejections
-        best: tuple[float, np.ndarray, int, float] | None = None
+        best: tuple[float, np.ndarray, int, float | None] | None = None
         for attempt, anchor_index in enumerate(
             quality_order[:candidate_count], start=1
         ):
@@ -282,6 +299,35 @@ def flash_spherical_map(
                     errors.append(str(error))
         return best
 
+    def search_harmonic_fallback() -> tuple[float, np.ndarray, int, float | None] | None:
+        """Retain a certified positive harmonic map if correction destabilizes it."""
+        nonlocal orientation_rejections, coverage_rejections
+        best: tuple[float, np.ndarray, int, float | None] | None = None
+        for attempt, anchor_index in enumerate(
+            quality_order[:candidate_count], start=1
+        ):
+            try:
+                sphere = _harmonic_sphere_with_anchor(
+                    vertices, faces, laplacian, int(anchor_index)
+                )
+                areas = _signed_spherical_areas(sphere, faces)
+                if np.median(areas) < 0.0:
+                    sphere = -sphere
+                    areas = -areas
+                if np.any(areas <= 0.0):
+                    orientation_rejections += 1
+                    continue
+                area_error = abs(float(areas.sum()) - 4.0 * np.pi)
+                if area_error > 1e-6 * 4.0 * np.pi:
+                    coverage_rejections += 1
+                    continue
+                score = float(np.quantile(areas, 0.001))
+                if best is None or score > best[0]:
+                    best = (score, sphere, attempt, None)
+            except (RuntimeError, ValueError) as error:
+                errors.append(str(error))
+        return best
+
     best = search(_FLASH_FIXED_FRACTIONS)
     if best is None:
         # Preserve every map accepted by the registered schedule.  These extra
@@ -289,6 +335,13 @@ def flash_spherical_map(
         # rejected inputs, rather than new candidates that could silently
         # replace an already reproducible result.
         best = search(_FLASH_FALLBACK_FIXED_FRACTIONS)
+    if best is None and allow_harmonic_fallback:
+        # The Beltrami correction is a quality refinement, not a validity
+        # prerequisite. Positive mean-value harmonic maps already satisfy a
+        # discrete maximum principle. Keep one only after every registered
+        # corrected schedule failed, and subject it to the same orientation
+        # and one-sphere coverage certificates.
+        best = search_harmonic_fallback()
     if best is None:
         detail = (
             f"orientation rejects={orientation_rejections}, "

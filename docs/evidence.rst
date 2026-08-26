@@ -90,14 +90,18 @@ when writing and when recovering a completed checkpoint. These sidecars make
 the observed distributions auditable; they do not turn the three software
 alarms into scientific accuracy passes.
 
-The bounded three-iteration review did not produce a safe universal SHREC/cat
-refinement. Fixed HKS, multiscale descriptors, reciprocal matching, and a
-mutual-anchor warp failed to dominate their controls. A single fixed weighted-
-90th-percentile residual excision improved cat E median/PCK from
-0.10178/0.4901 to 0.09294/0.5362, but regressed SHREC from 0.08879/0.6111 to
-0.09280/0.5833. It is therefore a promising cat-specific lead, not the
-production default. Continuity permits extending the fitted global map over an
-excised patch; it does not reconstruct the excluded semantic correspondence.
+The earlier bounded review did not find a safe local warp: fixed HKS,
+multiscale descriptors, reciprocal matching, mutual anchors, and a weighted-
+residual excision all failed to dominate their controls. A different global
+correction does. The current production path retains the 70% of provisional
+pairs with the lowest standardized log-density residual and fits one proper
+Procrustes rotation. When the initial candidate margin is at most ``1e-3``, it
+applies that rule to all four branches and re-scores them on the continuous
+original-area charge. In the current full smoke rerun, cat E
+median/PCK@0.10 improve from 0.10178/0.4901 to 0.08016/0.62644; SHREC improves
+to 0.08768/0.63889 rather than regressing. This is still a global spherical
+gauge correction, not evidence that an excluded patch's semantics were
+reconstructed.
 
 The SHREC07 source is converted from genus one by a deterministic tree--cotree
 generator cut and two recorded caps. Each SCAPE endpoint is normalized by

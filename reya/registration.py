@@ -23,10 +23,12 @@ class RegistrationResult:
     map and is therefore deliberately independent of the discrete density
     tie-breaker.
 
-    By default, positive three-point triangle quadrature determines both
-    hyperbolic centering and the charge measure used by symmetric
-    nearest-charge candidate scoring. The resulting global transform is then
-    evaluated at vertices; vertex pairs do not drive alignment.
+    By default, positive three-point triangle quadrature determines hyperbolic
+    centering and the charge measure used by symmetric nearest-charge scoring.
+    The selected inertia sign receives one descriptor-consistent vertex
+    Procrustes update. If its initial score margin is ambiguous, all four signs
+    receive that update and are re-scored on the continuous charge. No
+    ground-truth correspondence labels drive alignment.
     """
 
     rotation: np.ndarray
@@ -39,10 +41,29 @@ class RegistrationResult:
     alignment: InertiaAlignment | None = None
     surface_transfer: SurfaceTransfer | None = None
     geometric_src_to_dst: np.ndarray | None = None
+    rotation_refinement: RotationRefinement | None = None
 
     @property
     def mean_angular_error(self) -> float:
         return float(np.mean(self.angular_distances))
+
+
+@dataclass(frozen=True)
+class RotationRefinement:
+    """Diagnostics for one descriptor-consistent SO(3) refinement pass."""
+
+    fraction: float
+    correspondence_count: int
+    retained_count: int
+    descriptor_residual_threshold: float
+    angular_update: float
+    initial_candidate_index: int | None = None
+    selected_candidate_index: int | None = None
+    candidate_scores: np.ndarray | None = None
+    candidate_margin: float | None = None
+    candidate_angular_updates: np.ndarray | None = None
+    score_measure: str | None = None
+    candidate_rescore_margin_threshold: float | None = None
 
 
 def _unit(points: np.ndarray, name: str) -> np.ndarray:
@@ -98,6 +119,31 @@ def _nearest_correspondences(
     return indices.astype(np.int64), angular
 
 
+def _standardized_features(
+    source_features: np.ndarray,
+    target_features: np.ndarray,
+    source_count: int,
+    target_count: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    source_values = np.asarray(source_features, dtype=float)
+    target_values = np.asarray(target_features, dtype=float)
+    if source_values.ndim == 1:
+        source_values = source_values[:, None]
+    if target_values.ndim == 1:
+        target_values = target_values[:, None]
+    if (
+        source_values.shape[0] != source_count
+        or target_values.shape[0] != target_count
+        or source_values.shape[1] != target_values.shape[1]
+    ):
+        raise ValueError("feature arrays must match their points and each other")
+    if not np.all(np.isfinite(source_values)) or not np.all(np.isfinite(target_values)):
+        raise ValueError("feature arrays must contain only finite values")
+    scale = np.std(np.vstack((source_values, target_values)), axis=0)
+    scale[scale < 1e-12] = 1.0
+    return source_values / scale, target_values / scale
+
+
 def _feature_correspondences(
     source: np.ndarray,
     target: np.ndarray,
@@ -112,32 +158,267 @@ def _feature_correspondences(
     if source_features is None or feature_weight == 0.0:
         selected = geometric
     else:
-        source_values = np.asarray(source_features, dtype=float)
-        target_values = np.asarray(target_features, dtype=float)
-        if source_values.ndim == 1:
-            source_values = source_values[:, None]
-        if target_values.ndim == 1:
-            target_values = target_values[:, None]
-        if (
-            source_values.shape[0] != len(source)
-            or target_values.shape[0] != len(target)
-            or source_values.shape[1] != target_values.shape[1]
-        ):
-            raise ValueError("feature arrays must match their points and each other")
-        scale = np.std(np.vstack((source_values, target_values)), axis=0)
-        scale[scale < 1e-12] = 1.0
+        source_values, target_values = _standardized_features(
+            source_features, target_features, len(source), len(target)
+        )
         aligned = source @ rotation.T
         source_query = np.hstack(
-            (aligned, feature_weight * source_values / scale)
+            (aligned, feature_weight * source_values)
         )
         target_query = np.hstack(
-            (target, feature_weight * target_values / scale)
+            (target, feature_weight * target_values)
         )
         selected = cKDTree(target_query).query(source_query)[1].astype(np.int64)
     aligned = source @ rotation.T
     chord = np.linalg.norm(aligned - target[selected], axis=1)
     angular = 2.0 * np.arcsin(np.clip(chord / 2.0, 0.0, 1.0))
     return selected, angular, geometric
+
+
+def _weighted_trimmed_mean(
+    values: np.ndarray, weights: np.ndarray, keep: float
+) -> float:
+    order = np.argsort(values, kind="stable")
+    ordered_values = values[order]
+    ordered_weights = weights[order]
+    remaining = keep
+    total = 0.0
+    used = 0.0
+    for value, weight in zip(ordered_values, ordered_weights, strict=True):
+        take = min(float(weight), remaining)
+        total += take * float(value)
+        used += take
+        remaining -= take
+        if remaining <= 1e-15:
+            break
+    return total / max(used, np.finfo(float).tiny)
+
+
+def _symmetric_rotation_score(
+    source: np.ndarray,
+    target: np.ndarray,
+    rotation: np.ndarray,
+    source_weights: np.ndarray,
+    target_weights: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+    trim_fraction: float,
+) -> float:
+    """Score an arbitrary SO(3) transform by the registered charge mismatch."""
+    if feature_weight < 0.0:
+        raise ValueError("feature_weight must be non-negative")
+    if not 0.0 < trim_fraction <= 1.0:
+        raise ValueError("trim_fraction must be in (0, 1]")
+    source_weight = np.asarray(source_weights, dtype=float)
+    target_weight = np.asarray(target_weights, dtype=float)
+    if (
+        source_weight.shape != (len(source),)
+        or target_weight.shape != (len(target),)
+        or np.any(source_weight <= 0.0)
+        or np.any(target_weight <= 0.0)
+        or not np.all(np.isfinite(source_weight))
+        or not np.all(np.isfinite(target_weight))
+    ):
+        raise ValueError("rotation score weights must be finite and positive")
+    source_weight = source_weight / source_weight.sum()
+    target_weight = target_weight / target_weight.sum()
+
+    aligned = source @ rotation.T
+    if source_features is None and target_features is None:
+        source_query = aligned
+        target_query = target
+    elif source_features is None or target_features is None:
+        raise ValueError("rotation score features must be provided together")
+    else:
+        source_values, target_values = _standardized_features(
+            source_features, target_features, len(source), len(target)
+        )
+        source_query = np.hstack((aligned, feature_weight * source_values))
+        target_query = np.hstack((target, feature_weight * target_values))
+    forward = cKDTree(target_query).query(source_query)[0] ** 2
+    reverse = cKDTree(source_query).query(target_query)[0] ** 2
+    return _weighted_trimmed_mean(
+        forward, source_weight, trim_fraction
+    ) + _weighted_trimmed_mean(reverse, target_weight, trim_fraction)
+
+
+def _descriptor_consistent_rotation(
+    source: np.ndarray,
+    target: np.ndarray,
+    rotation: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+    fraction: float,
+) -> tuple[np.ndarray, RotationRefinement | None]:
+    if fraction == 0.0:
+        return rotation, None
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("rotation_refinement_fraction must be zero or in (0, 1]")
+    if source_features is None or target_features is None or feature_weight == 0.0:
+        return rotation, None
+
+    initial, _, _ = _feature_correspondences(
+        source,
+        target,
+        rotation,
+        source_features,
+        target_features,
+        feature_weight,
+    )
+    source_values, target_values = _standardized_features(
+        source_features, target_features, len(source), len(target)
+    )
+    residuals = np.linalg.norm(source_values - target_values[initial], axis=1)
+    retained_count = max(3, int(np.ceil(fraction * len(source))))
+    retained = np.argsort(residuals, kind="stable")[:retained_count]
+
+    covariance = source[retained].T @ target[initial[retained]]
+    left, singular_values, right_transpose = np.linalg.svd(covariance)
+    if singular_values[-1] <= 64.0 * np.finfo(float).eps * singular_values[0]:
+        raise ValueError("descriptor-consistent rotation refinement is rank deficient")
+    refined = right_transpose.T @ left.T
+    if np.linalg.det(refined) < 0.0:
+        right_transpose[-1] *= -1.0
+        refined = right_transpose.T @ left.T
+    if not np.allclose(refined.T @ refined, np.eye(3), atol=1e-8) or np.linalg.det(
+        refined
+    ) < 1.0 - 1e-8:
+        raise RuntimeError("descriptor-consistent refinement returned an invalid rotation")
+    update = refined @ rotation.T
+    angular_update = float(
+        np.arccos(np.clip((np.trace(update) - 1.0) / 2.0, -1.0, 1.0))
+    )
+    return refined, RotationRefinement(
+        fraction=fraction,
+        correspondence_count=len(source),
+        retained_count=retained_count,
+        descriptor_residual_threshold=float(residuals[retained[-1]]),
+        angular_update=angular_update,
+    )
+
+
+def _refine_rotation_candidates(
+    alignment: InertiaAlignment,
+    refinement_source: np.ndarray,
+    refinement_target: np.ndarray,
+    refinement_source_features: np.ndarray | None,
+    refinement_target_features: np.ndarray | None,
+    correspondence_feature_weight: float,
+    fraction: float,
+    candidate_rescore_margin: float,
+    *,
+    score_source: np.ndarray,
+    score_target: np.ndarray,
+    score_source_weights: np.ndarray,
+    score_target_weights: np.ndarray,
+    score_source_features: np.ndarray | None,
+    score_target_features: np.ndarray | None,
+    score_feature_weight: float,
+    trim_fraction: float,
+    score_measure: str,
+) -> tuple[np.ndarray, RotationRefinement | None]:
+    """Refine one clear sign branch, or re-score all four when ambiguous."""
+    if candidate_rescore_margin < 0.0:
+        raise ValueError("rotation_candidate_rescore_margin must be non-negative")
+    if fraction == 0.0:
+        return alignment.rotation, None
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("rotation_refinement_fraction must be zero or in (0, 1]")
+    if (
+        refinement_source_features is None
+        or refinement_target_features is None
+        or correspondence_feature_weight == 0.0
+    ):
+        return alignment.rotation, None
+
+    if (
+        alignment.score_mode != "nearest"
+        or candidate_rescore_margin == 0.0
+        or alignment.candidate_margin > candidate_rescore_margin
+    ):
+        refined, diagnostic = _descriptor_consistent_rotation(
+            refinement_source,
+            refinement_target,
+            alignment.rotation,
+            refinement_source_features,
+            refinement_target_features,
+            correspondence_feature_weight,
+            fraction,
+        )
+        if diagnostic is None:
+            raise RuntimeError("descriptor rotation refinement omitted diagnostics")
+        return refined, RotationRefinement(
+            fraction=diagnostic.fraction,
+            correspondence_count=diagnostic.correspondence_count,
+            retained_count=diagnostic.retained_count,
+            descriptor_residual_threshold=(
+                diagnostic.descriptor_residual_threshold
+            ),
+            angular_update=diagnostic.angular_update,
+            initial_candidate_index=alignment.selected_candidate_index,
+            selected_candidate_index=alignment.selected_candidate_index,
+            score_measure=(
+                "initial alignment score; score mode or candidate margin did "
+                "not activate nearest-charge post-refinement re-scoring"
+            ),
+            candidate_rescore_margin_threshold=candidate_rescore_margin,
+        )
+
+    candidate_rotations = np.asarray(alignment.candidate_rotations, dtype=float)
+    if candidate_rotations.shape != (4, 3, 3):
+        raise RuntimeError("weighted E-Init omitted its four SO(3) candidates")
+    refined_rotations = []
+    refinements = []
+    scores = []
+    for candidate in candidate_rotations:
+        refined, diagnostic = _descriptor_consistent_rotation(
+            refinement_source,
+            refinement_target,
+            candidate,
+            refinement_source_features,
+            refinement_target_features,
+            correspondence_feature_weight,
+            fraction,
+        )
+        if diagnostic is None:
+            raise RuntimeError("descriptor candidate refinement omitted diagnostics")
+        refined_rotations.append(refined)
+        refinements.append(diagnostic)
+        scores.append(
+            _symmetric_rotation_score(
+                score_source,
+                score_target,
+                refined,
+                score_source_weights,
+                score_target_weights,
+                score_source_features,
+                score_target_features,
+                score_feature_weight,
+                trim_fraction,
+            )
+        )
+    score_array = np.asarray(scores)
+    selected = int(np.argmin(score_array))
+    ordered = np.sort(score_array)
+    chosen = refinements[selected]
+    return refined_rotations[selected], RotationRefinement(
+        fraction=chosen.fraction,
+        correspondence_count=chosen.correspondence_count,
+        retained_count=chosen.retained_count,
+        descriptor_residual_threshold=chosen.descriptor_residual_threshold,
+        angular_update=chosen.angular_update,
+        initial_candidate_index=alignment.selected_candidate_index,
+        selected_candidate_index=selected,
+        candidate_scores=score_array,
+        candidate_margin=float(ordered[1] - ordered[0]),
+        candidate_angular_updates=np.asarray(
+            [diagnostic.angular_update for diagnostic in refinements]
+        ),
+        score_measure=score_measure,
+        candidate_rescore_margin_threshold=candidate_rescore_margin,
+    )
 
 
 def register_spherical_maps(
@@ -152,14 +433,19 @@ def register_spherical_maps(
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
     alignment_score_mode: str = "nearest",
+    rotation_refinement_fraction: float = 0.7,
+    rotation_candidate_rescore_margin: float = 1e-3,
     centering_tolerance: float = 1e-10,
 ) -> RegistrationResult:
     """Canonically center and align two point measures on S².
 
     If the two inputs differ by a Möbius map, conformal centering reduces that
     ambiguity to a proper rotation. ``einit`` resolves the rotation and its
-    discrete sign ambiguity.  When features are supplied, ``src_to_dst`` uses
-    nearest neighbours in the augmented sphere-and-feature coordinates while
+    discrete sign ambiguity. When features are supplied, the selected branch
+    receives one descriptor-consistent rotation update; if its initial margin
+    is small, all four branches are updated and re-scored by the weighted input
+    charge. ``src_to_dst`` then uses nearest neighbours in augmented
+    sphere-and-feature coordinates while
     ``geometric_src_to_dst`` records the sphere-only result.
     """
     source = _unit(src_points, "src_points")
@@ -187,7 +473,31 @@ def register_spherical_maps(
         trim_fraction=trim_fraction,
         alignment_score_mode=alignment_score_mode,
     )
-    rotation = alignment.rotation
+    source_score_weights = (
+        np.ones(len(source)) if src_weights is None else np.asarray(src_weights)
+    )
+    target_score_weights = (
+        np.ones(len(target)) if dst_weights is None else np.asarray(dst_weights)
+    )
+    rotation, refinement = _refine_rotation_candidates(
+        alignment,
+        src_centered.points,
+        dst_centered.points,
+        src_features,
+        dst_features,
+        correspondence_feature_weight,
+        rotation_refinement_fraction,
+        rotation_candidate_rescore_margin,
+        score_source=src_centered.points,
+        score_target=dst_centered.points,
+        score_source_weights=source_score_weights,
+        score_target_weights=target_score_weights,
+        score_source_features=src_features,
+        score_target_features=dst_features,
+        score_feature_weight=feature_weight,
+        trim_fraction=trim_fraction,
+        score_measure="centered input point charge",
+    )
     indices, angular, geometric = _feature_correspondences(
         src_centered.points,
         dst_centered.points,
@@ -204,18 +514,22 @@ def register_spherical_maps(
         target_sphere=dst_centered.points,
         alignment=alignment,
         geometric_src_to_dst=geometric,
+        rotation_refinement=refinement,
     )
 
 
 def register_parameterizations(
     source: ParameterizationResult,
     target: ParameterizationResult,
-    dst_vertices: np.ndarray,
+    dst_vertices: np.ndarray | None = None,
     *,
     feature_weight: float = 0.25,
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
     alignment_score_mode: str = "nearest",
+    rotation_refinement_fraction: float = 0.7,
+    rotation_candidate_rescore_margin: float = 1e-3,
+    compute_surface_transfer: bool = True,
 ) -> RegistrationResult:
     """Register two already-computed Full REYA parameterizations.
 
@@ -236,8 +550,9 @@ def register_parameterizations(
         or target.charge_features is None
     ):
         raise RuntimeError("parameterization did not return its alignment charge")
-    # The charge determines one global alignment. Correspondences are evaluated
-    # only after that solve, at the original mesh vertices below.
+    # The charge proposes and scores the four global sign branches. A fixed
+    # descriptor-consistent vertex pass updates the selected branch, or all
+    # four when the initial margin is ambiguous; no benchmark labels enter.
     alignment = _align(
         source.charge_points,
         target.charge_points,
@@ -249,7 +564,25 @@ def register_parameterizations(
         trim_fraction=trim_fraction,
         alignment_score_mode=alignment_score_mode,
     )
-    rotation = alignment.rotation
+    rotation, refinement = _refine_rotation_candidates(
+        alignment,
+        source.sphere_vertices,
+        target.sphere_vertices,
+        source.vertex_log_scale[:, None],
+        target.vertex_log_scale[:, None],
+        correspondence_feature_weight,
+        rotation_refinement_fraction,
+        rotation_candidate_rescore_margin,
+        score_source=source.charge_points,
+        score_target=target.charge_points,
+        score_source_weights=source.charge_weights,
+        score_target_weights=target.charge_weights,
+        score_source_features=source.charge_features[:, None],
+        score_target_features=target.charge_features[:, None],
+        score_feature_weight=feature_weight,
+        trim_fraction=trim_fraction,
+        score_measure="continuous original-area parameterization charge",
+    )
     indices, angular, geometric = _feature_correspondences(
         source.sphere_vertices,
         target.sphere_vertices,
@@ -258,20 +591,26 @@ def register_parameterizations(
         target.vertex_log_scale[:, None],
         correspondence_feature_weight,
     )
-    if target.precenter_sphere_vertices is None:
-        raise RuntimeError("target parameterization omitted its certified base mesh")
-    centered_queries = source.sphere_vertices @ rotation.T
-    precenter_queries, _ = apply_mobius_sequence(
-        centered_queries,
-        target.centering.transform_centers,
-        inverse=True,
-    )
-    transfer = locate_spherical_points(
-        target.precenter_sphere_vertices,
-        target.faces,
-        precenter_queries,
-        surface_vertices=np.asarray(dst_vertices, dtype=float),
-    )
+    transfer = None
+    if compute_surface_transfer:
+        if dst_vertices is None:
+            raise ValueError(
+                "dst_vertices are required when compute_surface_transfer is true"
+            )
+        if target.precenter_sphere_vertices is None:
+            raise RuntimeError("target parameterization omitted its certified base mesh")
+        centered_queries = source.sphere_vertices @ rotation.T
+        precenter_queries, _ = apply_mobius_sequence(
+            centered_queries,
+            target.centering.transform_centers,
+            inverse=True,
+        )
+        transfer = locate_spherical_points(
+            target.precenter_sphere_vertices,
+            target.faces,
+            precenter_queries,
+            surface_vertices=np.asarray(dst_vertices, dtype=float),
+        )
     return RegistrationResult(
         rotation=rotation,
         src_to_dst=indices,
@@ -283,6 +622,7 @@ def register_parameterizations(
         alignment=alignment,
         surface_transfer=transfer,
         geometric_src_to_dst=geometric,
+        rotation_refinement=refinement,
     )
 
 
@@ -298,6 +638,9 @@ def register_nonrigid(
     correspondence_feature_weight: float = 1.0,
     trim_fraction: float = 1.0,
     alignment_score_mode: str = "nearest",
+    rotation_refinement_fraction: float = 0.7,
+    rotation_candidate_rescore_margin: float = 1e-3,
+    compute_surface_transfer: bool = True,
     parameterization_method: str = "flash",
     flash_anchor_trials: int = 8,
     centering_measure: str = "triangle-3",
@@ -329,4 +672,7 @@ def register_nonrigid(
         correspondence_feature_weight=correspondence_feature_weight,
         trim_fraction=trim_fraction,
         alignment_score_mode=alignment_score_mode,
+        rotation_refinement_fraction=rotation_refinement_fraction,
+        rotation_candidate_rescore_margin=rotation_candidate_rescore_margin,
+        compute_surface_transfer=compute_surface_transfer,
     )
