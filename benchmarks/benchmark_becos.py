@@ -34,6 +34,11 @@ from reya._validation import triangle_areas
 
 
 THRESHOLDS = np.linspace(0.0, 1.0, 100)
+REFERENCE_CONSUMER_COMMIT = "6a86eb09af8805e030fcd77d46e1788daf0b5e43"
+REFERENCE_CONSUMER_ROOT = (
+    "https://github.com/TWeissberg/chirality/blob/"
+    f"{REFERENCE_CONSUMER_COMMIT}"
+)
 
 
 def _sha256(path: Path) -> str:
@@ -628,12 +633,13 @@ def main() -> None:
                 "mean matching accuracy at 100 linspace thresholds over [0, 1], "
                 "reported x100; trapezoidal integral retained separately"
             ),
-            "reference_consumer": (
-                "https://github.com/TWeissberg/chirality/blob/main/chi_3dv.py"
+            "reference_consumer_repository": (
+                "https://github.com/TWeissberg/chirality"
             ),
+            "reference_consumer_commit": REFERENCE_CONSUMER_COMMIT,
+            "reference_consumer": f"{REFERENCE_CONSUMER_ROOT}/chi_3dv.py",
             "reference_geodesic_generator": (
-                "https://github.com/TWeissberg/chirality/blob/main/"
-                "generate_geodesic.py"
+                f"{REFERENCE_CONSUMER_ROOT}/generate_geodesic.py"
             ),
             "geodesic_skipped": arguments.skip_geodesic,
         },

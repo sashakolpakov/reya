@@ -3,6 +3,20 @@
   "schema_version": 3,
   "results": [
     {
+      "path": "docs/_data/becos_tosca_f2f_no_refinement.json",
+      "bytes": 24122,
+      "sha256": "985bf8d8d9e46bc08cfc4478bc5775ccbcdd2e3936a243bf2387cee2ea1e6003",
+      "record_count": 2,
+      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --geodesic-mode reference-matrix --rotation-refinement-fraction 0 --output docs/_data/becos_tosca_f2f_no_refinement.json"
+    },
+    {
+      "path": "docs/_data/becos_tosca_f2f_reference.json",
+      "bytes": 25272,
+      "sha256": "bee0e8983ec001d10af8e92d4dd4178db87cdf66a0e572185060dc6a500515b7",
+      "record_count": 2,
+      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --geodesic-mode reference-matrix --output docs/_data/becos_tosca_f2f_reference.json"
+    },
+    {
       "path": "docs/_data/core_scaling.json",
       "bytes": 1703,
       "sha256": "a4daafdf6ff8b616515aebcf2186f5226942e523e4ce03bb0b795372a8c7884c",

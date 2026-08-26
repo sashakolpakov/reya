@@ -33,6 +33,16 @@ remain auditable diagnostics. No rotational grid search is performed.
 
 .. important::
 
+   The official BeCoS F2F protocol is now executable and has a checked
+   reference-matrix receipt for its two fully public test pairs. Both complete
+   without rejection; robust-heat AUC is 92.4717 and 92.2996 (macro 92.3856).
+   The matched no-refinement macro is 68.0578 because pair 120 selects the
+   wrong sign branch before ambiguity-triggered re-scoring.
+   This is 2 of 142, both same-family Victoria pairs, so it is evidence that
+   the pipeline runs—not a ranking against the paper's full aggregate.
+
+.. important::
+
    REYA now beats the authors' unmodified Möbius Registration pipeline on both
    public TOSCA wolf pairs tested: lower Euclidean and edge-geodesic error and
    3.4--4.2 times lower cold-pair wall time. This is a real complete-shape

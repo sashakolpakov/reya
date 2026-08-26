@@ -100,12 +100,26 @@ it as follows::
        --split test --output /tmp/reya-becos-tosca-f2f.json
 
 That command deliberately uses the bounded-memory ``edge-graph`` distance
-mode. To reproduce the public downstream evaluator's distance calculation,
-first run its ``generate_geodesic.py`` for each pair so that the pair folder
-contains ``1_geodesics.pt``, then add ``--geodesic-mode reference-matrix``.
-That mode reads tensors with ``weights_only=True``, verifies their dimensions
-and hash-records them; it fails closed when the asset or a sufficiently recent
-PyTorch is unavailable.
+mode for a quick local check. The checked result instead uses the public
+downstream evaluator's robust heat matrices. Pin that evaluator and generate
+the matrices before the final run::
+
+   git clone https://github.com/TWeissberg/chirality.git /tmp/chirality
+   git -C /tmp/chirality checkout 6a86eb09af8805e030fcd77d46e1788daf0b5e43
+   /path/to/chirality-python /tmp/chirality/generate_geodesic.py \
+       /tmp/becos-generated test 114
+   /path/to/chirality-python /tmp/chirality/generate_geodesic.py \
+       /tmp/becos-generated test 120
+   python benchmarks/benchmark_becos.py /tmp/becos-generated \
+       --split test --geodesic-mode reference-matrix \
+       --output docs/_data/becos_tosca_f2f_reference.json
+
+The public generator writes source and target matrices; REYA consumes only
+``1_geodesics.pt``. Reference mode reads tensors with ``weights_only=True``,
+verifies their dimensions, and hash-records them. It fails closed when an
+asset or a sufficiently recent PyTorch is unavailable. The checked target
+matrix SHA-256 values are recorded in the result receipt, as is the exact
+consumer commit.
 
 The official remesher leaves three small boundary loops in each of these F2F
 meshes. The runner records and bounds an index-preserving centroid-fan
@@ -114,16 +128,41 @@ in the checked realization). ``--no-cap-full-shape-boundaries`` makes this a
 hard rejection. Partial BeCoS settings remain out of scope; they are never
 silently completed as full shapes.
 
-The checked deterministic realization completes both pairs. Under the public
-consumer's 100-threshold arithmetic-mean convention, pair 114 reports
-edge-graph AUC 91.9053 (trapezoidal integral 92.3230), median 0.06719, and
-PCK@0.10 0.71567. Pair 120 reports AUC 91.6705 (trapezoidal integral 92.0815),
-median 0.06522, and PCK@0.10 0.71590. The two-pair macro mean-threshold AUC is
-91.7879, and the corresponding macro trapezoidal integral is 92.2022. Pair 120
-also exercises the refined-candidate rescue: the initial charge score selected
-sign candidate 2 by only 0.000186, while post-refinement continuous-charge
-scoring selects candidate 1. Its median/PCK@0.10 change from 0.53154/0.07265 to
-0.06522/0.71590.
+The checked deterministic reference-matrix realization completes both pairs
+with no rejection:
+
+.. list-table:: Public BeCoS F2F slice under the pinned robust-heat metric
+   :header-rows: 1
+
+   * - Pair
+     - AUC
+     - Trap. AUC
+     - Median G
+     - PCK@0.10
+   * - 114: Victoria4 to Victoria24
+     - 92.4717
+     - 92.8951
+     - 0.06133
+     - 0.75060
+   * - 120: Victoria1 to Victoria0
+     - 92.2996
+     - 92.7169
+     - 0.05900
+     - 0.76007
+
+The two-pair macro mean-threshold AUC is 92.3856 and the query-weighted value
+is 92.3815. The complete receipt is
+``docs/_data/becos_tosca_f2f_reference.json`` (SHA-256 prefix
+``bee0e8983ec0``). Pair 120 also exercises the refined-candidate rescue: the
+initial charge score selected sign candidate 2 by only 0.000186, while
+post-refinement continuous-charge scoring selects candidate 1. In the matched
+reference-matrix ablation, disabling the refinement gives pair-120 AUC/median/
+PCK@0.10 of 43.7039/0.49985/0.07805; enabling it gives
+92.2996/0.05900/0.76007. Pair 114 changes only slightly, from AUC 92.4117 to
+92.4717. The corresponding two-pair macro AUC changes from 68.0578 to 92.3856.
+The no-refinement receipt is
+``docs/_data/becos_tosca_f2f_no_refinement.json`` (SHA-256 prefix
+``985bf8d8d9e4``).
 
 Comparison boundary
 -------------------
@@ -131,13 +170,12 @@ Comparison boundary
 The paper's full 142-pair F2F aggregate AUC values are 88.75 for unsupervised
 DPFM, 88.72 for supervised GeomFmaps, 87.45 for ULRSSM, and 73.23 for Smooth
 Shells. Its supervised-DPFM number is internally inconsistent: Figure 6 says
-90.02 while Table 4 says 90.20. REYA's two-pair edge-graph proxy is not a
-head-to-head win regardless of which paper value is used: these are easier,
-same-family Victoria pairs rather than the paper's 142-pair cross-dataset test;
-the distance engine differs; and the runner reports both the downstream
-consumer's discrete mean-threshold convention and a trapezoidal integral. A
-valid ranking requires acquiring all eight source components, using the same
-distance assets and AUC implementation, and running the entire pinned split.
+90.02 while Table 4 says 90.20. REYA's two-pair value is not a head-to-head win
+regardless of which paper value is used: these are the only publicly available
+same-family Victoria pairs, whereas the paper averages all 142 predominantly
+cross-dataset test pairs. The distance generator and mean-threshold convention
+are now matched, but the query population is not. A valid ranking requires
+acquiring all eight source components and running the entire pinned split.
 
 The Baden--Crane--Kazhdan Möbius Registration executable is not one of that
 published BeCoS table's rows. This repository's matched Crane comparison is on

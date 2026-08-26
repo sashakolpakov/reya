@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from benchmarks.benchmark_becos import becos_metrics, discover_pairs, run_pair
+from benchmarks.benchmark_becos import (
+    REFERENCE_CONSUMER_COMMIT,
+    becos_metrics,
+    discover_pairs,
+    run_pair,
+)
 
 from ._meshes import asymmetric_surface, rotation
 
@@ -161,3 +167,35 @@ def test_becos_auc_matches_the_100_threshold_consumer_convention() -> None:
     assert metric["trapezoidal_auc_x100"] == trapezoidal
     assert metric["threshold_count"] == 100
     assert metric["pck_0.10"] == 1 / 3
+
+
+def test_checked_public_becos_receipts_use_the_matched_reference_protocol() -> None:
+    root = Path(__file__).resolve().parents[1] / "docs" / "_data"
+    refined = json.loads((root / "becos_tosca_f2f_reference.json").read_text())
+    ablation = json.loads(
+        (root / "becos_tosca_f2f_no_refinement.json").read_text()
+    )
+
+    for payload in (refined, ablation):
+        assert payload["summary"]["passed"] is True
+        assert payload["summary"]["completed_pairs"] == 2
+        assert payload["summary"]["rejected_pairs"] == 0
+        assert payload["metric_policy"]["reference_consumer_commit"] == (
+            REFERENCE_CONSUMER_COMMIT
+        )
+        assert payload["options"]["geodesic_mode"] == "reference-matrix"
+        assert [record["pair_id"] for record in payload["records"]] == [
+            "114",
+            "120",
+        ]
+        assert all(
+            record["evaluation"]["normalized_geodesic"]["distance_mode"]
+            == "reference-matrix"
+            for record in payload["records"]
+        )
+
+    assert refined["summary"]["macro_pair_auc_x100"] == pytest.approx(92.3856224341)
+    assert ablation["summary"]["macro_pair_auc_x100"] == pytest.approx(68.0577875151)
+    rescued = refined["records"][1]["diagnostics"]["rotation_refinement"]
+    assert rescued["initial_candidate_index"] == 2
+    assert rescued["selected_candidate_index"] == 1

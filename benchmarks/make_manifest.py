@@ -14,6 +14,16 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "becos_tosca_f2f_no_refinement.json": (
+        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
+        "--geodesic-mode reference-matrix --rotation-refinement-fraction 0 "
+        "--output docs/_data/becos_tosca_f2f_no_refinement.json"
+    ),
+    "becos_tosca_f2f_reference.json": (
+        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
+        "--geodesic-mode reference-matrix "
+        "--output docs/_data/becos_tosca_f2f_reference.json"
+    ),
     "core_scaling.json": "python benchmarks/benchmark_core.py",
     "crane_same_machine.json": "python benchmarks/benchmark_crane.py --crane-bin <path>",
     "failure_surface.json": "python benchmarks/benchmark_failure_surface.py",

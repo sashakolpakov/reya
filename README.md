@@ -232,13 +232,17 @@ Audit and run the official BeCoS protocol with:
 python benchmarks/audit_becos_protocol.py /path/to/becos-code \
   --output /tmp/becos-protocol-audit.json
 python benchmarks/benchmark_becos.py /path/to/generated/becos \
-  --split test --output /tmp/reya-becos.json
+  --split test --geodesic-mode reference-matrix \
+  --output /tmp/reya-becos.json
 ```
 
 The public exact-protocol preparation path, its deterministic correction for
-BeCoS's pinned native remesher, and the checked two-pair TOSCA F2F result are
-documented in [`docs/becos.rst`](docs/becos.rst). A full 142-pair claim remains
-gated by the benchmark's manually licensed/account-gated source datasets.
+BeCoS's pinned native remesher, the pinned robust-heat evaluator, and the
+checked two-pair TOSCA F2F receipt are documented in
+[`docs/becos.rst`](docs/becos.rst). The checked reference-matrix run completes
+both public pairs with macro AUC 92.3856, versus 68.0578 in the matched
+no-refinement ablation. A full 142-pair claim remains gated by the benchmark's
+manually licensed/account-gated source datasets.
 
 Reproduce the controlled failure surface with:
 

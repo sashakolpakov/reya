@@ -53,10 +53,17 @@ registered-accuracy gates; the SHREC, SCAPE, and cat checks are software
 no-regression alarms, not scientific accuracy thresholds. Replacing moment
 sign selection by an exact symmetric nearest-charge score corrects the SCAPE
 sign choice: median normalized Euclidean error falls from $.22237$ to $.03116$
-and PCK at $.10$ rises from $.08976$ to $.95544$. SHREC and cat remain limited,
-and no broad validation claim is made for either. Deterministic, bounded
-topology adapters make those three rows executable, but the repairs and
-extremely small positive spherical faces remain important limitations.
+and PCK at $.10$ rises from $.08976$ to $.95544$. A fixed, label-free
+rotation refinement retains the 70\% most log-density-consistent provisional
+pairs, fits one proper Procrustes rotation, and re-scores all four sign branches
+only when their initial margin is at most $10^{-3}$. It improves cat median
+error/PCK from $.10178/.49014$ to $.08016/.62644$. On the two fully public
+pairs in BeCoS's 142-pair full-to-full test split, the same implementation
+completes both without rejection and obtains robust-heat AUC $92.3856$; both
+are same-family Victoria pairs, so this is an execution result, not a
+full-split ranking. Deterministic, bounded topology adapters make these rows
+executable, but the repairs and extremely small positive spherical faces
+remain important limitations.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -97,17 +104,23 @@ Our contributions are:
   \item constant-size third- and fourth-moment signatures selecting the sign
   candidate after one linear pass, plus an exact symmetric nearest-charge
   selector for the production mesh API;
+  \item a label-free, one-pass proper Procrustes gauge correction using the
+  70\% most log-density-consistent provisional pairs, with ambiguity-triggered
+  re-scoring of all four sign branches;
   \item explicit conditioning diagnostics and robustness bounds;
   \item a numerical contract rejecting collapsed, flipped, unstable, or
-  topologically invalid spherical maps; and
+  topologically invalid spherical maps;
   \item a public, hash-checked full-shape experiment separating density-aware
-  vertex correspondence, sphere-only lookup, and smooth surface transfer; and
+  vertex correspondence, sphere-only lookup, and smooth surface transfer;
   \item a seven-family high-resolution TOSCA scope audit that reports rejected
-  maps instead of scoring invalid correspondences; and
+  maps instead of scoring invalid correspondences;
   \item a hash-pinned five-pair smoke protocol spanning dense-numbered and
   official-landmark correspondence, with deterministic bounded boundary,
   vertex-link, and handle adapters, checkpointed stage receipts, and explicit
-  separation between registered-accuracy and software-no-regression checks.
+  separation between registered-accuracy and software-no-regression checks;
+  \item an executable, hash-pinned BeCoS full-to-full consumer, including a
+  checked robust-heat receipt for the two test pairs whose inputs are fully
+  public without account- or email-gated datasets.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -209,8 +222,55 @@ labels. The moment score remains the linear-time theoretical selector and a
 recorded diagnostic; the versioned v2 smoke run selects
 by~\eqref{eq:nearest-score}.
 
+\subsection{Label-free residual rotation refinement}
+
+Finite meshes, non-isometry, and imperfect spherical charts can leave a small
+residual rotational gauge even after the best inertia sign branch is chosen.
+We correct only that global gauge. Let $x_i=\widehat u_M(p_i)$ and
+$y_j=\widehat u_N(q_j)$ be centered sphere vertices, and let
+$\ell_M,\ell_N$ be log conformal area scales divided by their pooled standard
+deviation. For a proposed rotation $R$, form provisional, label-free pairs
+\begin{equation}\label{eq:refinement-pairs}
+ \pi_R(i)=\arg\min_j\left(
+ \lVert Rx_i-y_j\rVert^2+
+ \lambda_c^2\lvert\ell_M(p_i)-\ell_N(q_j)\rvert^2\right),
+\end{equation}
+where the production value is $\lambda_c=1$. Rank the pairs by descriptor
+residual
+\begin{equation}
+ d_i=\lvert\ell_M(p_i)-\ell_N(q_{\pi_R(i)})\rvert
+\end{equation}
+and retain the lowest fraction $\alpha=0.70$, with at least three pairs. This
+ordering uses neither benchmark ground truth nor spatial residual, so a
+provisional spherical mismatch alone cannot select its own inliers.
+
+For retained index set $I_\alpha$, define
+\begin{equation}
+ C_R=\sum_{i\in I_\alpha}x_i y_{\pi_R(i)}^\top=U\Sigma V^\top.
+\end{equation}
+When $C_R$ has full rank, the one-pass update is the proper orthogonal
+Procrustes solution
+\begin{equation}\label{eq:procrustes-refinement}
+ \widetilde R=V\,\operatorname{diag}
+ \left(1,1,\det(VU^\top)\right)U^\top.
+\end{equation}
+The covariance is deliberately uncentered: $x_i,y_j$ are directions on the
+already hyperbolically centered sphere, and translation is not part of the
+remaining gauge. There is no iterative closest-point loop.
+
+Let $s_{(1)}\leq s_{(2)}$ be the two lowest initial scores among the four sign
+candidates and $\delta=s_{(2)}-s_{(1)}$. If nearest-charge selection is active
+and $\delta\leq\varepsilon_R=10^{-3}$, we apply
+Eqs.~\eqref{eq:refinement-pairs}--\eqref{eq:procrustes-refinement} to all four
+candidates, re-evaluate the four refined rotations with the symmetric
+continuous original-area charge in Eq.~\eqref{eq:nearest-score}, and take the
+new minimum. Otherwise only the initially selected branch is refined. The
+retained count, residual cutoff, angular update, initial and final branch,
+post-refinement scores, and both margins are recorded. A rank-deficient fit or
+a matrix outside $\SO$ is rejected.
+
 The aligned sphere supports two deliberately different outputs. Let
-$\ell_M(p)$ denote standardized log conformal area scale and let
+$\ell_M(p)$ denote the same standardized log conformal area scale and let
 $\lambda\geq0$. For vertex correspondence we query target vertices with
 \begin{equation}\label{eq:augmented-query}
  q_M(p)=
@@ -226,15 +286,24 @@ being mistaken for a smooth bijective map.
 \begin{algorithm}[t]
 \caption{REYA initialization with a configurable sign selector}\label{alg:reya}
 \begin{algorithmic}[1]
-\Require Genus-zero surfaces $M,N$ and selector $S$ (moment or nearest-charge)
+\Require Genus-zero surfaces $M,N$, selector $S$, retention $\alpha$, ambiguity
+threshold $\varepsilon_R$
 \State $u_M\gets\operatorname{Uniformize}(M)$,
        $u_N\gets\operatorname{Uniformize}(N)$
 \State $\mu\gets(u_M)_\#a_M$, $\nu\gets(u_N)_\#a_N$
 \State $\mu\gets\operatorname{HyperbolicCenter}(\mu)$
 \State $\nu\gets\operatorname{HyperbolicCenter}(\nu)$
 \State eigendecompose $E_\mu$ and $E_\nu$
-\State $D^*\gets\arg\min_D S(R_D)$ over the four proper candidates
-\State $R\gets U_\nu D^*U_\mu^\top$
+\State score all four proper candidates $R_D=U_\nu D U_\mu^\top$
+\State $D^*\gets\arg\min_D S(R_D)$; $R\gets R_{D^*}$
+\If{log-density descriptors are supplied and $\alpha>0$}
+  \If{$S$ is nearest-charge and $s_{(2)}-s_{(1)}\leq\varepsilon_R$}
+    \State refine all four $R_D$ by~\eqref{eq:procrustes-refinement}
+    \State $R\gets\arg\min_{\widetilde R_D}S_{\rm NN}(\widetilde R_D)$
+  \Else
+    \State $R\gets\widetilde R_{D^*}$ by~\eqref{eq:procrustes-refinement}
+  \EndIf
+\EndIf
 \State query target vertices with $q_M(p)$ from~\eqref{eq:augmented-query}
 \State locate $Ru_M(p)$ in the target spherical triangulation
 \State \Return density-aware vertex IDs and smooth barycentric transfer
@@ -245,7 +314,12 @@ For quadrature sizes $n,m$ and $I$ centering iterations, centering costs
 $O(I(n+m))$ with $3\times3$ solves. Inertia and fixed-order moments cost
 $O(n+m)$. The four moment comparisons are constant size. Exact
 nearest-neighbour selection builds two trees and performs four bidirectional
-query batches, adding $O((n+m)\log(n+m))$ time. Surface transfer uses a target
+query batches, adding $O((n+m)\log(n+m))$ time. One selected-branch refinement
+adds a target-vertex tree, $n_v$ queries, a residual sort, and a $3\times3$
+SVD, or $O((n_v+m_v)\log(n_v+m_v))$ time and $O(n_v+m_v)$ memory. When the
+margin triggers, the constant factor rises to four refinement passes and four
+bidirectional continuous-charge re-scores; the asymptotic order is unchanged.
+Surface transfer uses a target
 face-center tree followed by adjacency walks and barycentric interpolation;
 its observed cost is near $O((n+m)\log m)$ on regular meshes.
 
@@ -284,6 +358,28 @@ to signs. Orientation leaves four choices. Equivariance gives
 $T_k(R_\#\mu)=R^{\otimes k}T_k(\mu)$, so the true candidate has zero score.
 Signature uniqueness selects it, and the spherical composition equals $F$.
 \end{proof}
+
+\begin{proposition}[Proper residual gauge update]\label{prop:proper-refinement}
+If $C_R$ in Eq.~\eqref{eq:procrustes-refinement} has full rank, then
+$\widetilde R\in\SO$ and it minimizes
+\[
+ \sum_{i\in I_\alpha}\lVert Qx_i-y_{\pi_R(i)}\rVert^2
+ \quad\text{over }Q\in\SO.
+\]
+Consequently the refinement preserves unit directions and orientation and
+cannot reintroduce the non-compact M\"obius gauge.
+\end{proposition}
+
+\begin{proof}
+The determinant correction in Eq.~\eqref{eq:procrustes-refinement} makes the
+orthogonal SVD factor proper. Expanding the squared objective reduces its
+minimization to maximizing $\operatorname{tr}(QC_R)$; the corrected SVD is the
+standard maximizer. Every member of $\SO$ preserves norms and orientation.
+\end{proof}
+
+This proposition is conditional on the provisional pairs. It proves that the
+update is a valid rotation, not that density consistency identifies a semantic
+map or that the update improves every surface pair.
 
 \begin{proposition}[Generic identifiability]
 For a finite spherical measure whose atom positions and positive weights are
@@ -493,7 +589,10 @@ three and four. Log conformal scale augments both the candidate signature and
 the final vertex query. The low-level weighted-sphere routine retains moment
 selection as its compatibility default, whereas the production mesh APIs and
 smoke runner use the exact untrimmed nearest-charge score in
-Eq.~\eqref{eq:nearest-score}. After rotation, the mesh API applies the
+Eq.~\eqref{eq:nearest-score}. The mesh APIs then use the fixed
+$\alpha=0.70$ descriptor-consistent rotation pass; their ambiguity threshold
+is $\varepsilon_R=10^{-3}$. These are development choices, not values selected
+on a held-out validation set. After rotation, the mesh API applies the
 inverse target-centering composition, then locates each source direction in the
 certified pre-centering target spherical triangulation, intersects
 the corresponding planar triangle, and returns its face index and barycentric
@@ -796,17 +895,19 @@ candidates. We therefore did not adopt excision: continuity makes the removed
 mass a bounded perturbation, but does not guarantee that re-estimating a
 global rotation from the remainder improves correspondence.
 
-The current implementation uses a different, global gauge correction. For
-the selected sign branch it forms provisional sphere--log-density vertex
-pairs, retains the lowest-residual 70\%, and fits one proper Procrustes
-rotation. If the initial nearest-charge candidate margin is at most
-$10^{-3}$, it applies the same update to all four sign branches and re-scores
-them on the continuous original-area charge. No ground-truth labels enter
-this rule. A full five-pair rerun improves cat median E/PCK from
-$.101783/.490141$ to $.080157/.626443$ and SHREC to $.087678/.638889$;
-the wolf gates and SCAPE software alarm remain passing. This post-v2 result
-corrects a global spherical gauge and does not establish a local semantic
-refinement.
+\paragraph{Fixed refinement ablation.}
+Against the frozen v2 receipt, the label-free pass in
+Eqs.~\eqref{eq:refinement-pairs}--\eqref{eq:procrustes-refinement} improves cat
+median E/PCK from $.101783/.490141$ to $.080157/.626443$ and SHREC from
+$.088785/.611111$ to $.087678/.638889$. Wolf0--wolf1 moves from
+$.0201/.9784$ to $.01874/.98020$; wolf0--wolf2 median improves from $.0397$
+to $.03555$ while PCK moves from $.8930$ to $.89111$; and SCAPE remains at
+$.03123/.95552$ up to the reported precision. All ten gates remain passing.
+Cat nevertheless predicts only 5,426
+unique target vertices for 27,894 queries (19.45\%); the update corrects a
+global spherical gauge but does not establish a local, bijective, or semantic
+refinement. The 70\% retention and $10^{-3}$ ambiguity threshold were fixed on
+this development panel and still require held-out validation.
 
 \subsection{High-resolution TOSCA scope audit}
 
@@ -838,6 +939,56 @@ target: a globally bijective high-resolution uniformizer. Because the
 Stage~3 runner now uses a revised signed-area predicate and fixed-fraction
 schedule, this separate audit must be rerun rather than retroactively
 reinterpreted.
+
+\subsection{Public BeCoS full-to-full slice}
+
+We audit the hash-pinned BeCoS pairing artifacts and implement their declared
+mesh-0-to-mesh-1 correspondence direction, target-area normalization, and
+100-threshold arithmetic-mean AUC convention~\cite{ehm2025becos}. The official
+full-to-full test split has 142 pairs but depends on eight source datasets;
+FAUST, SMAL, and both DT4D components require accounts, forms, email approval,
+or manual placement. Only pairs 114 (Victoria4 to Victoria24) and 120
+(Victoria1 to Victoria0) have both endpoints in the public TOSCA component.
+We generate those pairs with BeCoS's requested face counts and composed remesh
+correspondence. Its remesher leaves three small boundary loops in each mesh;
+the bounded index-preserving centroid-fan adapter closes 33--35 edges before
+parameterization.
+
+For evaluation we use the public downstream consumer's robust heat matrices,
+pinned at commit \texttt{6a86eb09af88}; their full SHA-256 hashes and the mesh
+and correspondence hashes are stored in the checked receipt. Table~\ref{tab:becos}
+reports the result. Both rows complete without rejection.
+
+\begin{table}[t]
+\centering
+\caption{Public BeCoS F2F slice, robust-heat target geodesics.}
+\label{tab:becos}
+\begin{tabular}{lrrr}
+\toprule
+pair & AUC & median G & PCK@.10\\
+\midrule
+114: Victoria4--24 & 92.4717 & .06133 & .75060\\
+120: Victoria1--0  & 92.2996 & .05900 & .76007\\
+\midrule
+macro               & 92.3856 & --- & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The matched no-refinement macro AUC is 68.0578. Pair 114 changes only from
+92.4117 to 92.4717, whereas pair 120 changes from AUC/median/PCK
+$43.7039/.49985/.07805$ to $92.2996/.05900/.76007$. On pair 120 the initial
+nearest-charge scores select branch 2 by a margin of only $.000186$; refining
+and re-scoring all four branches selects branch 1. Thus this is a direct
+label-free ambiguity rescue, not a choice made from ground truth.
+
+The two-pair macro numerically exceeds the published full-split aggregates,
+whose best reported value is about 90.2, but it is not a valid ranking: these
+are the only two same-family public pairs, while the published number averages
+all 142 predominantly cross-dataset cases. The matched distance engine and AUC
+convention remove two protocol differences, not the selection difference. We
+therefore claim executable public coverage and a controlled refinement
+ablation, not full BeCoS superiority.
 
 \subsection{Controlled failure surface}
 
@@ -948,7 +1099,7 @@ the sensitivity introduced by topology repair. The separate high-resolution
 TOSCA audit must be rerun with the revised signed-area predicate and
 fixed-fraction schedule, and a bijective backend remains the preferred route
 to valid coverage there. The protocol can then be extended to FAUST, broader
-SCAPE, SHREC'20, and full/partial BeCoS protocols~\cite{bogo2014faust,anguelov2005scape,
+SCAPE, SHREC'20, and the remaining full and partial BeCoS pairs~\cite{bogo2014faust,anguelov2005scape,
 bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
 unsupervised functional-map method, and a current deformation-based
@@ -958,9 +1109,10 @@ initialization from identical refinement.
 
 Required ablations are: uniform versus area weights; no, Euclidean, and
 conformal centering; nearest-neighbor versus moment scores; moment orders;
-conformal-scale feature; parameterization backend; and four signs versus all
-24 proper signed permutations under eigenvalue crossings. No state-of-the-art
-claim is made until these experiments and current baselines are complete.
+conformal-scale feature; Procrustes retention and ambiguity thresholds;
+parameterization backend; and four signs versus all 24 proper signed
+permutations under eigenvalue crossings. No state-of-the-art claim is made
+until these experiments and current baselines are complete.
 
 \section{Limitations}
 
@@ -979,6 +1131,17 @@ globally injective by construction. The very small positive spherical faces on
 TOSCA wolf, the values as small as $3.46\times10^{-25}$ in Stage~3, and the
 fourteen rejected maps in the separate earlier high-resolution audit make this
 numerical limitation visible.
+
+The residual rotation pass is self-consistent, not an oracle: a wrong
+provisional branch can also contain mutually density-consistent pairs. The
+proper-Procrustes certificate guarantees only an element of $\SO$, not a
+correct semantic map or improvement on every pair. Its 70\% retention and
+$10^{-3}$ ambiguity threshold were fixed on the five-pair development smoke
+panel, not selected on held-out data. Cat's 19.45\% unique-target coverage
+shows that a better median can coexist with substantial many-to-one collapse.
+The BeCoS evidence is likewise only 2 of 142 F2F test pairs; the other inputs
+are absent because their licenses or acquisition paths require user-provided
+datasets. The two public same-family rows cannot estimate full-split accuracy.
 
 All three topology adapters change the domain. Boundary and seam caps introduce
 new geometry, while vertex-link normalization introduces coincident vertices;
@@ -1000,7 +1163,9 @@ REYA transfers ellipsoid initialization from Euclidean rigid registration to
 spherical non-rigid correspondence. Hyperbolic centering removes the
 non-compact M\"obius gauge; area-weighted inertia reduces the remaining
 rotation to four choices; and either tiny higher-moment tensors or an exact
-nearest-charge criterion select among them.
+nearest-charge criterion select among them. A fixed descriptor-consistent
+proper-Procrustes pass then corrects the residual rotational gauge and
+reconsiders all four branches only under an explicit small-margin test.
 The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
@@ -1011,10 +1176,12 @@ that gate. The hash-pinned Stage~3 v2 protocol completes 5/5 pairs and passes
 all ten versioned checks after deterministic bounded topology preprocessing.
 The two wolf rows pass registered-accuracy gates; SHREC, SCAPE, and cat pass
 only software-no-regression alarms. Exact nearest-charge selection fixes the
-wrong SCAPE sign on this pair, while SHREC and cat remain limited and their
-repaired topology and compressed spherical faces preclude a broader claim.
-Broader valid panels and current baselines
-remain open. This separation of theorem, certificate, pointwise gain,
+wrong SCAPE sign; the label-free rotation pass improves cat but does not cure
+its many-to-one map. On the public BeCoS subset it raises matched robust-heat
+macro AUC from 68.0578 to 92.3856 by rescuing one ambiguous sign branch. That
+subset contains only two same-family Victoria pairs out of 142, so broader
+valid panels and current baselines remain open. This separation of theorem,
+certificate, pointwise gain,
 execution coverage, and quality-gated evidence is the basis for the next
 evaluation campaign.
 
