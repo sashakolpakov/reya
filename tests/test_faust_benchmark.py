@@ -482,6 +482,10 @@ def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
     assert len(compact["integrity"]["source_aggregate_sha256"]) == 64
     assert compact["integrity"]["source_shards"][0]["file"] == "shard-0.json"
     assert compact["status_counts"] == {"completed": 12}
+    assert compact["method_pair_distributions"]["reya_density_vertex"][
+        "threshold_counts"
+    ]["pair_median_at_most_0.10"] == 10
+    assert compact["paired_method_comparison"]["pairs_reya_has_lower_median"] == 12
     assert compact["numeric_decade_analysis"]["same_decade"][
         "reya_density_vertex"
     ]["pair_count"] == 4

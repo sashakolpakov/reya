@@ -118,6 +118,39 @@ def _primary(records: list[dict[str, Any]], method: str) -> dict[str, Any]:
     }
 
 
+def _threshold_counts(records: list[dict[str, Any]], method: str) -> dict[str, int]:
+    medians = np.asarray(_method_values(records, method, "median"))
+    pck = np.asarray(_method_values(records, method, "pck_0.10"))
+    return {
+        "pair_median_at_most_0.025": int(np.count_nonzero(medians <= 0.025)),
+        "pair_median_at_most_0.05": int(np.count_nonzero(medians <= 0.05)),
+        "pair_median_at_most_0.10": int(np.count_nonzero(medians <= 0.10)),
+        "pair_median_at_most_0.20": int(np.count_nonzero(medians <= 0.20)),
+        "pair_median_at_least_0.50": int(np.count_nonzero(medians >= 0.50)),
+        "pair_pck_0.10_at_least_0.50": int(np.count_nonzero(pck >= 0.50)),
+        "pair_pck_0.10_at_least_0.75": int(np.count_nonzero(pck >= 0.75)),
+        "pair_pck_0.10_at_least_0.90": int(np.count_nonzero(pck >= 0.90)),
+        "pair_pck_0.10_at_least_0.95": int(np.count_nonzero(pck >= 0.95)),
+    }
+
+
+def _paired_method_comparison(records: list[dict[str, Any]]) -> dict[str, Any]:
+    reya_median = np.asarray(_method_values(records, METHODS[0], "median"))
+    sphere_median = np.asarray(_method_values(records, METHODS[1], "median"))
+    reya_pck = np.asarray(_method_values(records, METHODS[0], "pck_0.10"))
+    sphere_pck = np.asarray(_method_values(records, METHODS[1], "pck_0.10"))
+    ratio = sphere_median / np.maximum(reya_median, np.finfo(float).tiny)
+    return {
+        "definition": "paired directed-pair comparison; positive changes favor REYA",
+        "pairs_reya_has_lower_median": int(np.count_nonzero(reya_median < sphere_median)),
+        "pairs_equal_median": int(np.count_nonzero(reya_median == sphere_median)),
+        "pairs_reya_has_higher_pck_0.10": int(np.count_nonzero(reya_pck > sphere_pck)),
+        "sphere_to_reya_pair_median_ratio": _distribution(ratio),
+        "sphere_minus_reya_pair_median": _distribution(sphere_median - reya_median),
+        "reya_minus_sphere_pair_pck_0.10": _distribution(reya_pck - sphere_pck),
+    }
+
+
 def _pair_extreme(record: dict[str, Any]) -> dict[str, Any]:
     metric = record["methods"]["reya_density_vertex"]
     return {
@@ -295,6 +328,9 @@ def build_summary(
             for metric in METRICS
         }
         method_distributions[method]["primary"] = _primary(completed, method)
+        method_distributions[method]["threshold_counts"] = _threshold_counts(
+            completed, method
+        )
 
     by_median = sorted(
         completed,
@@ -328,6 +364,7 @@ def build_summary(
         "status_counts": dict(sorted(statuses.items())),
         "aggregate_summary": aggregate.get("summary"),
         "method_pair_distributions": method_distributions,
+        "paired_method_comparison": _paired_method_comparison(completed),
         "reya_pair_extremes": {
             "best_20_by_median": [_pair_extreme(record) for record in by_median[:20]],
             "worst_20_by_median": [_pair_extreme(record) for record in reversed(by_median[-20:])],
