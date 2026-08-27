@@ -23,6 +23,7 @@ from benchmarks.benchmark_faust_registrations import (
     summarize,
 )
 from benchmarks.aggregate_faust_results import aggregate
+from benchmarks.compare_faust_selector_results import compare
 from benchmarks.summarize_faust_results import build_summary
 from reya import CenteringResult, ParameterizationResult
 
@@ -540,3 +541,135 @@ def test_faust_cycle_selector_holdout_is_disjoint_and_predeclared() -> None:
     ]["rotation_candidate_recovery_margin"]
     assert len(protocol["baseline"]["runner_code_sha256"]) == 64
     assert len(protocol["baseline"]["archive_sha256"]) == 64
+
+
+def _selector_comparison_fixture(
+    pair_ids: list[str], *, rescore_margin: float, git_sha: str, shard_count: int
+) -> dict:
+    payload = _compact_summary_fixture(pair_ids)
+    payload["run_contract"] = {
+        "git_sha": git_sha,
+        "runner_code_sha256": "r" * 64,
+        "archive_sha256": "a" * 64,
+        "shard_count": shard_count,
+        "aggregated_shard_count": shard_count,
+        "pair_ids_sha256": "pairs",
+        "parameterization_options": {"method": "flash"},
+        "registration_options": {
+            "feature_weight": 0.25,
+            "rotation_candidate_rescore_margin": rescore_margin,
+            "rotation_candidate_recovery_margin": 0.005,
+            "rotation_candidate_recovery_ratio": 0.75,
+        },
+    }
+    payload["archive"] = {"sha256": "a" * 64, "path": "/external/faust.zip"}
+    payload["parameterizations"] = [{"mesh": "fixture", "cache": "same"}]
+    payload["run_key"] = _canonical_digest(payload["run_contract"])
+    return payload
+
+
+def test_faust_selector_comparison_applies_frozen_holdout_checks(
+    tmp_path: Path,
+) -> None:
+    mesh_ids = ("000", "001", "050", "051")
+    pair_ids = [
+        f"{source}-to-{target}"
+        for source in mesh_ids
+        for target in mesh_ids
+        if source != target
+    ]
+    baseline = _selector_comparison_fixture(
+        pair_ids, rescore_margin=0.001, git_sha="baseline", shard_count=2
+    )
+    candidate = json.loads(json.dumps(baseline))
+    candidate["run_contract"]["git_sha"] = "candidate"
+    candidate["run_contract"]["shard_count"] = 3
+    candidate["run_contract"]["aggregated_shard_count"] = 3
+    candidate["run_contract"]["registration_options"][
+        "rotation_candidate_rescore_margin"
+    ] = 0.005
+    for record in candidate["records"]:
+        if int(record["source"]) < 50:
+            continue
+        metric = record["methods"]["reya_density_vertex"]
+        metric["median"] *= 0.5
+        metric["pck_0.10"] = min(1.0, metric["pck_0.10"] + 0.05)
+        refinement = record["diagnostics"]["rotation_refinement"]
+        refinement["selected_candidate_index"] = (
+            refinement["selected_candidate_index"] + 1
+        ) % 4
+    candidate["run_key"] = _canonical_digest(candidate["run_contract"])
+    candidate["summary"] = summarize(candidate["records"])
+    protocol = {
+        "protocol": "fixture",
+        "baseline": {
+            "runner_code_sha256": "r" * 64,
+            "archive_sha256": "a" * 64,
+            "rotation_candidate_rescore_margin": 0.001,
+        },
+        "candidate": {"rotation_candidate_rescore_margin": 0.005},
+    }
+    baseline_path = tmp_path / "baseline.json"
+    candidate_path = tmp_path / "candidate.json"
+    protocol_path = tmp_path / "protocol.json"
+    baseline_path.write_text(json.dumps(baseline))
+    candidate_path.write_text(json.dumps(candidate))
+    protocol_path.write_text(json.dumps(protocol))
+
+    result = compare(
+        baseline,
+        candidate,
+        protocol,
+        baseline_path=baseline_path,
+        candidate_path=candidate_path,
+        protocol_path=protocol_path,
+        expected_pair_ids=pair_ids,
+        expected_holdout_pairs=6,
+    )
+
+    assert result["holdout_accepted"] is True
+    assert all(result["holdout_acceptance_checks"].values())
+    assert result["selector_changes"]["changed_pair_count"] == 6
+    assert result["split_results"]["holdout_sources_050_099"]["candidate"][
+        "pair_count"
+    ] == 6
+    assert result["declared_option_change"]["runner_code_sha256_equal"] is True
+
+
+def test_faust_selector_comparison_rejects_an_extra_option_change(
+    tmp_path: Path,
+) -> None:
+    pair_ids = ["000-to-050", "050-to-000"]
+    baseline = _selector_comparison_fixture(
+        pair_ids, rescore_margin=0.001, git_sha="baseline", shard_count=1
+    )
+    candidate = json.loads(json.dumps(baseline))
+    candidate["run_contract"]["registration_options"][
+        "rotation_candidate_rescore_margin"
+    ] = 0.005
+    candidate["run_contract"]["registration_options"]["feature_weight"] = 0.5
+    candidate["run_key"] = _canonical_digest(candidate["run_contract"])
+    protocol = {
+        "protocol": "fixture",
+        "baseline": {
+            "runner_code_sha256": "r" * 64,
+            "archive_sha256": "a" * 64,
+            "rotation_candidate_rescore_margin": 0.001,
+        },
+        "candidate": {"rotation_candidate_rescore_margin": 0.005},
+    }
+    paths = [tmp_path / name for name in ("baseline.json", "candidate.json", "protocol.json")]
+    for path, payload in zip(paths, (baseline, candidate, protocol), strict=True):
+        path.write_text(json.dumps(payload))
+
+    with pytest.raises(ValueError, match="differ beyond"):
+        compare(
+            baseline,
+            candidate,
+            protocol,
+            baseline_path=paths[0],
+            candidate_path=paths[1],
+            protocol_path=paths[2],
+            expected_pair_ids=pair_ids,
+            expected_holdout_pairs=1,
+        )
