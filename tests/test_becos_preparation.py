@@ -3,9 +3,15 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from benchmarks.prepare_becos_f2f import _availability, _shape_path
+from benchmarks import prepare_becos_f2f as becos_preparation
+from benchmarks.prepare_becos_f2f import (
+    _availability,
+    _same_triangulation_count_adapters,
+    _shape_path,
+)
 from benchmarks import prepare_becos_reference_geodesics as geodesic_preparation
 from benchmarks.prepare_becos_tosca_f2f_slice import (
     FAST_SIMPLIFICATION_ORIGINAL_HEADER_SHA256,
@@ -61,6 +67,33 @@ def test_available_pair_audit_preserves_official_ids_and_reports_exact_paths(
         }
     ]
     assert _shape_path(tmp_path, pairs[0][0]) == present
+
+
+def test_smal_identity_count_comes_from_present_endpoint_without_template_mesh(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cow = tmp_path / "smal" / "cows" / "cow.ply"
+    cow.parent.mkdir(parents=True)
+    cow.write_bytes(b"registered cow")
+    pairs = [
+        (
+            _shape("tosca", "cat10", "data/tosca-off/cat10.off"),
+            _shape("smal", "cows/cow", "data/smal/cows/cow.ply"),
+        )
+    ]
+    vertices = np.zeros((3_889, 3))
+    faces = np.zeros((7_774, 3), dtype=np.int64)
+    monkeypatch.setattr(
+        becos_preparation, "_read_mesh", lambda path: (vertices, faces)
+    )
+
+    counts, receipts = _same_triangulation_count_adapters(pairs, tmp_path, [0])
+
+    assert counts == {"smal": 3_889}
+    assert receipts[0]["vertex_count"] == 3_889
+    assert receipts[0]["endpoint_assets"][0]["sha256"] == hashlib.sha256(
+        b"registered cow"
+    ).hexdigest()
 
 
 def test_reference_consumer_verification_is_hash_pinned(

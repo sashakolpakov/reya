@@ -1,0 +1,52 @@
+{
+  "preparation": "pinned public BeCoS target robust-heat geodesics",
+  "created_utc": "2026-08-27T14:08:59.616731+00:00",
+  "reference_consumer_commit": "6a86eb09af8805e030fcd77d46e1788daf0b5e43",
+  "reference_consumer_files_sha256": {
+    "generate_geodesic.py": "117b33e28445f668d16c3be5e0506e9cbae711712b911a486a604791e4076c3a",
+    "dataloaders/mesh_container.py": "33128475612ee600eec2a755484c855e77203320679c44fe43cc5bd25432b84b",
+    "pyFM/mesh/geometry.py": "dc21f2655a7d26447863bb239495d34a9303ecbb598db046d1344bd6efec2454",
+    "pyFM/mesh/trimesh.py": "b805c33572a5b468440c5b2745b29e118a64c56966869a62b2571050a572fe93"
+  },
+  "dataset_root": "/private/tmp/becos-cow-doc-generated",
+  "versions": {
+    "numpy": "2.5.2",
+    "scipy": "1.18.1",
+    "torch": "2.12.1",
+    "potpourri3d": "1.4.0",
+    "robust-laplacian": "1.1.0",
+    "trimesh": "5.0.0",
+    "plyfile": "1.1.5"
+  },
+  "environment": {
+    "python": "3.14.6",
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O"
+  },
+  "pair_count": 1,
+  "pairs": [
+    {
+      "split": "test",
+      "pair_id": "18",
+      "target": {
+        "file": "1_cows_cow_alph4.off",
+        "sha256": "c0f237c54ffc2344b457d646275167730dd66944780c3c3c8d07a3b8059bf773",
+        "vertices": 9687
+      },
+      "matrix": {
+        "file": "1_geodesics.pt",
+        "shape": [
+          9687,
+          9687
+        ],
+        "dtype": "torch.float32",
+        "minimum": -0.0003227682701022472,
+        "maximum": 2.557806084504734,
+        "negative_entries": 2,
+        "bytes": 375353477,
+        "sha256": "61fccaaa82ddaa3c6e1d8f42ab590637d289d02aa8503ab9968c326a26648f11"
+      },
+      "elapsed_seconds": 13.5988507080001
+    }
+  ],
+  "total_elapsed_seconds": 13.661469124999712
+}

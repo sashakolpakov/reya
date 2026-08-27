@@ -44,6 +44,9 @@ non-rigid spherical correspondence.
    * - Per-query audit layer
      - Ordered predictions, E/G errors, and continuous face/barycentric transfer
      - ``query_details/<run-key>/*.query-details-v1.npz``
+   * - Official BeCoS F2F subset
+     - Ten pinned full-to-full rows with robust-heat target geodesics
+     - ``becos_available_f2f_reference.json`` and ``becos_cow_f2f_reference.json``
 
 The checked broad receipt completes all five production-smoke rows and reports
 ``passed=true``. Its meaning is deliberately narrow: the two wolf accuracy

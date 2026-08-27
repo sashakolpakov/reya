@@ -205,17 +205,97 @@ def _install_import_stubs() -> None:
     sys.modules["utils.shape_util"] = shape_util
 
 
-def _official_correspondence_runtime(official_root: Path) -> dict[str, Any]:
+def _official_correspondence_runtime(
+    official_root: Path,
+    same_triangulation_counts: dict[str, int] | None = None,
+) -> dict[str, Any]:
     sys.path.insert(0, str(official_root))
     _install_import_stubs()
     graph_module = importlib.import_module("preprocessing.corres_graph")
     correspondence_module = importlib.import_module("corres_comp.corres")
+    counts = {} if same_triangulation_counts is None else same_triangulation_counts
+    original_reader = getattr(
+        correspondence_module,
+        "_reya_original_read_corres_same_dataset",
+        correspondence_module.read_corres_same_dataset,
+    )
+    correspondence_module._reya_original_read_corres_same_dataset = original_reader
+
+    def read_same_triangulation(
+        general_config: dict[str, Any],
+        source: dict[str, Any],
+        target: dict[str, Any],
+        data_dir: str,
+    ) -> np.ndarray:
+        count = counts.get(source["org_dataset"])
+        if count is not None:
+            # The official consumer represents a declared same-triangulation
+            # edge by i -> i. It normally opens the source mesh only to infer
+            # this length. Deriving the count from a present endpoint avoids a
+            # hidden dependency on an unused intermediate-template geometry.
+            return np.arange(count, dtype=np.int64)
+        return original_reader(general_config, source, target, data_dir)
+
+    correspondence_module.read_corres_same_dataset = read_same_triangulation
     return {
         "graph": graph_module.build_adjacency_graph(plot_graph=False),
         "get_shortest_path": graph_module.get_shortest_path,
         "get_corr_for_path": correspondence_module.get_corr_for_path,
         "combine_corres_paths": correspondence_module.combine_corres_paths,
     }
+
+
+def _same_triangulation_count_adapters(
+    pairs: list[tuple[dict, dict]], data_root: Path, available: list[int]
+) -> tuple[dict[str, int], list[dict[str, Any]]]:
+    """Resolve geometry-free identity edges from supplied endpoint meshes.
+
+    SMAL's official configuration declares one common triangulation, but its
+    correspondence graph routes every category through a horse template. That
+    intermediate mesh is opened only to determine the identity-array length;
+    neither its vertices nor faces enter correspondence composition. Verify a
+    single common count across the available SMAL endpoints and record every
+    asset from which it was established.
+    """
+    observations: dict[str, dict[str, Any]] = {}
+    counts: set[int] = set()
+    for pair_id in available:
+        for shape in pairs[pair_id]:
+            if shape["org_dataset"] != "smal":
+                continue
+            path = _shape_path(data_root, shape)
+            key = str(path.resolve())
+            if key in observations:
+                continue
+            vertices, faces = _read_mesh(path)
+            counts.add(len(vertices))
+            observations[key] = {
+                "path": key,
+                "sha256": _sha256(path),
+                "vertices": len(vertices),
+                "faces": len(faces),
+            }
+    if not observations:
+        return {}, []
+    if len(counts) != 1:
+        raise ValueError(
+            "official same-triangulation SMAL endpoints have inconsistent "
+            f"vertex counts: {sorted(counts)}"
+        )
+    count = counts.pop()
+    if count < 4:
+        raise ValueError("official SMAL endpoint has fewer than four vertices")
+    return {"smal": count}, [
+        {
+            "dataset": "smal",
+            "vertex_count": count,
+            "semantics": (
+                "official same_triangulation identity i -> i; intermediate "
+                "template geometry is not consumed"
+            ),
+            "endpoint_assets": list(observations.values()),
+        }
+    ]
 
 
 def _remeshed_p2p(
@@ -326,6 +406,7 @@ def main() -> None:
     parser.add_argument("data_root", type=Path)
     parser.add_argument("output_root", type=Path)
     parser.add_argument("--fast-simplification-source", type=Path, required=True)
+    parser.add_argument("--receipt", type=Path)
     parser.add_argument("--pair", action="append", type=int, dest="pair_ids")
     parser.add_argument(
         "--skip-missing",
@@ -381,7 +462,15 @@ def main() -> None:
     except (OSError, RuntimeError, ValueError) as error:
         parser.error(str(error))
 
-    runtime = _official_correspondence_runtime(official_root)
+    try:
+        same_triangulation_counts, count_adapters = (
+            _same_triangulation_count_adapters(pairs, data_root, available)
+        )
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    runtime = _official_correspondence_runtime(
+        official_root, same_triangulation_counts
+    )
     receipts = []
     reproducibility_witness = None
     for pair_id in available:
@@ -525,6 +614,7 @@ def main() -> None:
             **deterministic_remesher,
             "reproducibility_witness": reproducibility_witness,
         },
+        "same_triangulation_count_adapters": count_adapters,
         "extrinsic_policy": (
             "omit dataset scaling, rigid alignment, and random rotations; REYA and "
             "target-area-normalized geodesic error are invariant to these transforms"
@@ -532,7 +622,12 @@ def main() -> None:
         "pairs": receipts,
     }
     output_root.mkdir(parents=True, exist_ok=True)
-    receipt_path = output_root / "becos-f2f-preparation-receipt.json"
+    receipt_path = (
+        arguments.receipt
+        if arguments.receipt is not None
+        else output_root / "becos-f2f-preparation-receipt.json"
+    )
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
     receipt_path.write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt, indent=2))
 

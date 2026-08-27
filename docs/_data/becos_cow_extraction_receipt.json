@@ -1,0 +1,88 @@
+{
+  "preparation": "targeted registered-SMAL cow extraction for BeCoS F2F",
+  "created_utc": "2026-08-27T14:08:28.181986+00:00",
+  "archive": {
+    "path": "/Users/sasha/Downloads/cows_results.tgz",
+    "bytes": 4138695,
+    "sha256": "4e2f0db8355f186d4763ed2f8cbf3e9ba601783e2dc1b7c0506899d32fe1d43a"
+  },
+  "data_root": "/private/tmp/becos-cow-doc-data",
+  "output_directory": "/private/tmp/becos-cow-doc-data/smal/cows",
+  "expected_endpoint_count": 8,
+  "extracted_endpoint_count": 8,
+  "ignored_archive_members": 42,
+  "outputs": [
+    {
+      "member": "cows/Davis_cow_00000.ply",
+      "file": "Davis_cow_00000.ply",
+      "bytes": 147905,
+      "sha256": "c98d32c11936a7294d472529e15d2da0c5670b4786a0638dbee3e7b51009377b",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/Davis_cow_00000.ply"
+    },
+    {
+      "member": "cows/cow2.ply",
+      "file": "cow2.ply",
+      "bytes": 147905,
+      "sha256": "786636642f6ab7fb84377f7b1bb93ef354a17c28157dafed0a5a66aa95bba3ef",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/cow2.ply"
+    },
+    {
+      "member": "cows/cow_alph.ply",
+      "file": "cow_alph.ply",
+      "bytes": 147905,
+      "sha256": "7a7214efa6c1e2db437f00ea2cb50b9d6e6c8f396b3510a35dcf2dc84e137a60",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/cow_alph.ply"
+    },
+    {
+      "member": "cows/cow_alph4.ply",
+      "file": "cow_alph4.ply",
+      "bytes": 147905,
+      "sha256": "554ae5dd545e5f2f87b86719633a81f426d0e8d79a28b434692bb51c9878941b",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/cow_alph4.ply"
+    },
+    {
+      "member": "cows/cow_alph5.ply",
+      "file": "cow_alph5.ply",
+      "bytes": 147905,
+      "sha256": "8c8a6bdc1f9f0d9e6c177606e95484dd58ba9addcb2f5855c7436435364c5d85",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/cow_alph5.ply"
+    },
+    {
+      "member": "cows/muybridge_076_04.ply",
+      "file": "muybridge_076_04.ply",
+      "bytes": 147905,
+      "sha256": "d953de89fd72571eef7abd988e7ed1154eba788d0caeacebb9c47de922b38789",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/muybridge_076_04.ply"
+    },
+    {
+      "member": "cows/muybridge_087_04.ply",
+      "file": "muybridge_087_04.ply",
+      "bytes": 147905,
+      "sha256": "62a4749ddda5834c9b956f73263cb109ef2eac6bb85f7d977dc66c70df6b37c3",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/muybridge_087_04.ply"
+    },
+    {
+      "member": "cows/timthumb.ply",
+      "file": "timthumb.ply",
+      "bytes": 147905,
+      "sha256": "ae7e0e43525b17fcc8214ab2b0e5249881588d1e0bfb1620d03fd0c7953c04a9",
+      "vertices": 3889,
+      "faces": 7774,
+      "output": "/private/tmp/becos-cow-doc-data/smal/cows/timthumb.ply"
+    }
+  ]
+}

@@ -37,12 +37,13 @@ remain auditable diagnostics. No rotational grid search is performed.
 .. important::
 
    The official BeCoS F2F protocol now has a checked reference-matrix receipt
-   for all nine test rows constructible from installed TOSCA, SCAPE, KIDS, and
-   supplied FAUST inputs. All 9/9 complete without rejection at macro AUC
-   90.0767. The wider branch audit raises the corresponding diagnostic from
-   75.1246, but its thresholds were chosen after inspecting these test rows.
+   for all ten test rows constructible from installed TOSCA, SCAPE, KIDS, and
+   supplied FAUST and registered-SMAL cow inputs. All 10/10 complete without
+   rejection at macro AUC 89.9925. The wider branch audit raises the
+   corresponding diagnostic from 76.5356, but its thresholds were chosen after
+   inspecting test rows.
    The result is therefore post-hoc, not a ranking against the paper's complete
-   split. All remaining 133 official rows require missing DT4D or SMAL inputs.
+   split. All remaining 132 official rows require missing DT4D inputs.
 
 .. important::
 

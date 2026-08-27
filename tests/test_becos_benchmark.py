@@ -287,30 +287,65 @@ def test_checked_available_becos_receipt_preserves_official_pair_ids() -> None:
     preparation = json.loads(
         (root / "becos_f2f_preparation_receipt.json").read_text()
     )
+    cow_preparation = json.loads(
+        (root / "becos_cow_f2f_preparation_receipt.json").read_text()
+    )
+    cow_extraction = json.loads(
+        (root / "becos_cow_extraction_receipt.json").read_text()
+    )
     geodesics = json.loads(
         (root / "becos_reference_geodesic_receipt.json").read_text()
     )
+    cow_geodesics = json.loads(
+        (root / "becos_cow_reference_geodesic_receipt.json").read_text()
+    )
 
-    official_ids = ["27", "46", "54", "67", "73", "83", "114", "120", "135"]
+    official_ids = [
+        "18",
+        "27",
+        "46",
+        "54",
+        "67",
+        "73",
+        "83",
+        "114",
+        "120",
+        "135",
+    ]
     assert [record["pair_id"] for record in refined["records"]] == official_ids
     assert refined["summary"] == {
-        "requested_pairs": 9,
-        "completed_pairs": 9,
+        "requested_pairs": 10,
+        "completed_pairs": 10,
         "rejected_pairs": 0,
         "passed": True,
-        "macro_pair_auc_x100": pytest.approx(90.07670368038926),
-        "query_weighted_auc_x100": pytest.approx(90.03778085032837),
+        "macro_pair_auc_x100": pytest.approx(89.99249663026178),
+        "query_weighted_auc_x100": pytest.approx(89.96172862686194),
     }
     assert refined["metric_policy"]["reference_consumer_commit"] == (
         REFERENCE_CONSUMER_COMMIT
     )
     assert preparation["requested_pair_count"] == 142
-    assert preparation["prepared_pair_ids"] == [int(value) for value in official_ids]
+    assert preparation["prepared_pair_ids"] == [
+        int(value) for value in official_ids[1:]
+    ]
     assert preparation["missing_pair_count"] == 133
     assert all(
         "dt4d" in record["pair"] or "smal" in record["pair"]
         for record in preparation["missing_pairs"]
     )
+    assert cow_preparation["prepared_pair_ids"] == [18]
+    assert cow_preparation["same_triangulation_count_adapters"][0][
+        "vertex_count"
+    ] == 3_889
+    remaining = [
+        record for record in preparation["missing_pairs"] if record["pair_id"] != 18
+    ]
+    assert len(remaining) == 132
+    assert all("dt4d" in record["pair"] for record in remaining)
+    assert cow_extraction["archive"]["sha256"] == (
+        "4e2f0db8355f186d4763ed2f8cbf3e9ba601783e2dc1b7c0506899d32fe1d43a"
+    )
+    assert cow_extraction["extracted_endpoint_count"] == 8
     assert geodesics["reference_consumer_commit"] == REFERENCE_CONSUMER_COMMIT
     assert [record["pair_id"] for record in geodesics["pairs"]] == [
         "27",
@@ -321,10 +356,17 @@ def test_checked_available_becos_receipt_preserves_official_pair_ids() -> None:
         "83",
         "135",
     ]
+    assert [record["pair_id"] for record in cow_geodesics["pairs"]] == ["18"]
     generated_hashes = {
         record["pair_id"]: record["matrix"]["sha256"]
         for record in geodesics["pairs"]
     }
+    generated_hashes.update(
+        {
+            record["pair_id"]: record["matrix"]["sha256"]
+            for record in cow_geodesics["pairs"]
+        }
+    )
     for record in refined["records"]:
         if record["pair_id"] in generated_hashes:
             assert record["assets"]["target_geodesic_matrix"]["sha256"] == (

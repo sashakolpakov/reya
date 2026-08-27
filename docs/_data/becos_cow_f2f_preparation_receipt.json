@@ -1,0 +1,143 @@
+{
+  "preparation": "pinned official BeCoS full-to-full available-pair adapter",
+  "created_utc": "2026-08-27T14:08:39.764330+00:00",
+  "official_commit": "56985518904251bb0da84288516c24b5078d9854",
+  "official_pairing_sha256": "5571307731fa6e885f0dfad8055465562eb355dc09ec1e5675b9eccf54163f26",
+  "official_correspondence_assets_sha256": {
+    "config/adjacency_matrix.csv": "69a0914ef4b407ef44f57b36c23dc9728426384b0c8e97a54ed7bf69e3ddfaae",
+    "config/templates_all.csv": "b07a5bb1a86a09af3da9378317b028e9f8e4e9160fca1c78f478fa7935869217",
+    "corres_comp/corres.py": "9aa335b33024f3dc81ab4f0c0e6ba2d4523d2b3a4b82c1939b2fbbcfa797c9bb",
+    "preprocessing/corres_graph.py": "f6d9fdc0737dd2e64ec0056c9777d53476739c89342a6ac3bcd35701ebea2c4c"
+  },
+  "data_root": "/private/tmp/becos-cow-doc-data",
+  "requested_pair_count": 1,
+  "requested_pair_ids": [
+    18
+  ],
+  "prepared_pair_count": 1,
+  "prepared_pair_ids": [
+    18
+  ],
+  "missing_pair_count": 0,
+  "missing_pairs": [],
+  "versions": {
+    "numpy": "1.24.4",
+    "libigl": "2.5.1",
+    "fast-simplification": "0.1.7",
+    "trimesh": "4.4.0"
+  },
+  "deterministic_remesher": {
+    "source_root": "/private/tmp/fast-simplification-0.1.7",
+    "source_sha256": {
+      "setup.py": "e2dbf80a103229fdee9a38649156b25825a9b0a308dabd2d483c220faac0ed81",
+      "fast_simplification/Simplify.h": "88ab59b377a4e2e0acd5e9937a75d2bc6f7459a2a5294efb3e5aca97e95caaf7",
+      "fast_simplification/_simplify.pyx": "83c6bc7c78df5d98318a9c4342d6386a029cc5881e3cc415a9d5d55e8131a901",
+      "fast_simplification/wrapper.h": "4831c61e9f919a0d1715d11276dad1b522b00dc1743153d975be0eccfada2a3e",
+      "fast_simplification/simplify.py": "7be9e7d802a504c215d82c47c05f355bd28b4d52f18b4c4542b93a902e78cec4",
+      "fast_simplification/_version.py": "3d30ed95f65b045dbc194021e053d286ba35851cf1c79d093c9d299383c52f79",
+      "fast_simplification/Replay.h": "48b8c33470da8deaa0a0b38917d0502e9392693aad9616bbf6ad28c17bacba1c",
+      "fast_simplification/wrapper_replay.h": "9a7026e1bb9177f2ec44e5e6e89ef95c56cd37192f2b9f03ecb6b884e8eb9e66",
+      "fast_simplification/_replay.pyx": "60220472e640c4992d5ad97e12a93d894baf5f67251cfb6197b7d6cc72f66199",
+      "fast_simplification/replay.py": "31154bca4f0f052758485b77837f11d42f5df19a1931c63d05a3d29f89c5f3ab"
+    },
+    "original_header_sha256": "3a40cc31021bf2f96db14c0cf196eb9320bba45b4b15709dc4a9310fa08fe823",
+    "patched_header_sha256": "88ab59b377a4e2e0acd5e9937a75d2bc6f7459a2a5294efb3e5aca97e95caaf7",
+    "patch": "/private/tmp/reya-faust/benchmarks/patches/fast-simplification-0.1.7-initialize-records.patch",
+    "patch_sha256": "d01d175a719276986ca5d6f4f3c94cabcbb28189731d3e94b3f78e780cbd4f00",
+    "native_extensions": {
+      "_simplify.cpython-39-darwin.so": "4a953e516c313c090bfa4dd5a091a24f08431741597ff2c5c0bd3f55c6eb0666",
+      "_replay.cpython-39-darwin.so": "ffb66f1ae757a3b2839e90a19edf33b45b0653b97b945a307811874fcafa96b5"
+    },
+    "reproducibility_witness": {
+      "mesh": "cat10",
+      "desired_faces": 18126,
+      "fresh_process_runs": 2,
+      "array_sha256": [
+        "4be0f323673127e3ec36023c0b327f4249bf99525ff6dce538ee6082efaaaaa4",
+        "240636bfd4654547039b9cf13a9918ca08a47fb0907d783d7d66dd5ac50e7a98",
+        "b2448bc59cc949daa56422a573a85d3c65f695ef9ad71a4ed14b090ef95c0cd8",
+        "ab13c41a5d849acc8f7278808f4f18958ca12ccdac42a3b96b6c78c7ed22f482"
+      ]
+    }
+  },
+  "same_triangulation_count_adapters": [
+    {
+      "dataset": "smal",
+      "vertex_count": 3889,
+      "semantics": "official same_triangulation identity i -> i; intermediate template geometry is not consumed",
+      "endpoint_assets": [
+        {
+          "path": "/private/tmp/becos-cow-doc-data/smal/cows/cow_alph4.ply",
+          "sha256": "554ae5dd545e5f2f87b86719633a81f426d0e8d79a28b434692bb51c9878941b",
+          "vertices": 3889,
+          "faces": 7774
+        }
+      ]
+    }
+  ],
+  "extrinsic_policy": "omit dataset scaling, rigid alignment, and random rotations; REYA and target-area-normalized geodesic error are invariant to these transforms",
+  "pairs": [
+    {
+      "split": "test",
+      "pair_id": 18,
+      "pair": "tosca:cat10 -> smal:cows/cow_alph4",
+      "source_input": {
+        "path": "/private/tmp/becos-cow-doc-data/tosca-off/cat10.off",
+        "sha256": "e45d02b3f1d5eb8a302434981fbcf829760ae4fda4cb6b279d174cd2194cc1d4"
+      },
+      "target_input": {
+        "path": "/private/tmp/becos-cow-doc-data/smal/cows/cow_alph4.ply",
+        "sha256": "554ae5dd545e5f2f87b86719633a81f426d0e8d79a28b434692bb51c9878941b"
+      },
+      "source": {
+        "vertices": 9078,
+        "faces": 18126,
+        "desired_faces": 18126
+      },
+      "target": {
+        "vertices": 9687,
+        "faces": 19370,
+        "desired_faces": 19371
+      },
+      "correspondence_path_01": [
+        "tosca:cat10",
+        "tosca:cat0",
+        "tosca:dog0",
+        "tosca:horse0",
+        "smal:horses/muybridge_075_04",
+        "smal:cows/cow_alph4"
+      ],
+      "correspondence_path_10": [
+        "smal:cows/cow_alph4",
+        "smal:horses/muybridge_075_04",
+        "tosca:horse0",
+        "tosca:dog0",
+        "tosca:cat0",
+        "tosca:cat10"
+      ],
+      "ground_truth_01": {
+        "queries": 9078,
+        "matched": 9078,
+        "unique_targets": 2306
+      },
+      "outputs": {
+        "0_cat10.off": {
+          "bytes": 827584,
+          "sha256": "3ddbc4b7bf1df375b45535e557a1e68708f69d807c2d092cf774f85f81617888"
+        },
+        "1_cows_cow_alph4.off": {
+          "bytes": 903239,
+          "sha256": "c0f237c54ffc2344b457d646275167730dd66944780c3c3c8d07a3b8059bf773"
+        },
+        "corres_01.npy": {
+          "bytes": 72752,
+          "sha256": "353a2b75f4597b26349ea28f2387cf644ae8c1f2e6c8bcf669c6ee599b1ea117"
+        },
+        "corres_10.npy": {
+          "bytes": 77624,
+          "sha256": "dd80b3fb116eba905c5f5d707c35dfa0ae45a4c98e55b1a00029033410d2c02e"
+        }
+      }
+    }
+  ]
+}

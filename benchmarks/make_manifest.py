@@ -15,10 +15,31 @@ MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
     "becos_available_f2f_reference.json": (
-        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
-        "--pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 "
-        "--pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix "
+        "python benchmarks/aggregate_becos_results.py "
+        "docs/_data/becos_nine_f2f_reference.json "
+        "docs/_data/becos_cow_f2f_reference.json "
         "--output docs/_data/becos_available_f2f_reference.json"
+    ),
+    "becos_cow_extraction_receipt.json": (
+        "python benchmarks/prepare_becos_smal_cows.py <cows_results.tgz> "
+        "<source data> --receipt docs/_data/becos_cow_extraction_receipt.json"
+    ),
+    "becos_cow_f2f_preparation_receipt.json": (
+        "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> "
+        "<source data> <generated cow root> --fast-simplification-source "
+        "<patched v0.1.7 source> --pair 18 --receipt "
+        "docs/_data/becos_cow_f2f_preparation_receipt.json"
+    ),
+    "becos_cow_f2f_reference.json": (
+        "python benchmarks/benchmark_becos.py <generated cow root> --split test "
+        "--pair 18 --geodesic-mode reference-matrix --output "
+        "docs/_data/becos_cow_f2f_reference.json"
+    ),
+    "becos_cow_reference_geodesic_receipt.json": (
+        "python benchmarks/prepare_becos_reference_geodesics.py "
+        "<generated cow root> <pinned chirality checkout> --dependency-root "
+        "<pinned dependency directory> --split test --pair 18 --receipt "
+        "docs/_data/becos_cow_reference_geodesic_receipt.json"
     ),
     "becos_f2f_preparation_receipt.json": (
         "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> "
@@ -31,6 +52,12 @@ COMMANDS = {
         "--pair 27 --pair 73 --geodesic-mode reference-matrix "
         "--rotation-candidate-recovery-margin 0 "
         "--output docs/_data/becos_faust_branch_recovery_ablation.json"
+    ),
+    "becos_nine_f2f_reference.json": (
+        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
+        "--pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 "
+        "--pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix "
+        "--output docs/_data/becos_nine_f2f_reference.json"
     ),
     "becos_reference_geodesic_receipt.json": (
         "python benchmarks/prepare_becos_reference_geodesics.py "

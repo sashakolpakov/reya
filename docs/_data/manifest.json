@@ -4,10 +4,38 @@
   "results": [
     {
       "path": "docs/_data/becos_available_f2f_reference.json",
-      "bytes": 111665,
-      "sha256": "2a7acd4e2b6dc584832262819bc226dca0b770792c13e8240c11544f59ba3110",
-      "record_count": 9,
-      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 --pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix --output docs/_data/becos_available_f2f_reference.json"
+      "bytes": 123610,
+      "sha256": "9e92856100fa8432d2a1ddb1771bbbe78b9cd571179b7608d397e4e87da2b014",
+      "record_count": 10,
+      "generating_command": "python benchmarks/aggregate_becos_results.py docs/_data/becos_nine_f2f_reference.json docs/_data/becos_cow_f2f_reference.json --output docs/_data/becos_available_f2f_reference.json"
+    },
+    {
+      "path": "docs/_data/becos_cow_extraction_receipt.json",
+      "bytes": 3045,
+      "sha256": "748d7ccd4aa07b9e0e99a11c0cf86fceb10bca51a8ae70f8715aa1e4d2293b5d",
+      "record_count": 0,
+      "generating_command": "python benchmarks/prepare_becos_smal_cows.py <cows_results.tgz> <source data> --receipt docs/_data/becos_cow_extraction_receipt.json"
+    },
+    {
+      "path": "docs/_data/becos_cow_f2f_preparation_receipt.json",
+      "bytes": 5947,
+      "sha256": "abc3a71465b140cb56a30708854671f221a72aac37eab626091b745335300c06",
+      "record_count": 0,
+      "generating_command": "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> <source data> <generated cow root> --fast-simplification-source <patched v0.1.7 source> --pair 18 --receipt docs/_data/becos_cow_f2f_preparation_receipt.json"
+    },
+    {
+      "path": "docs/_data/becos_cow_f2f_reference.json",
+      "bytes": 13592,
+      "sha256": "6f4cbf6e7bce41bada1768732af163c4317df6fcf40f62e07be6ccc9c869f2cb",
+      "record_count": 1,
+      "generating_command": "python benchmarks/benchmark_becos.py <generated cow root> --split test --pair 18 --geodesic-mode reference-matrix --output docs/_data/becos_cow_f2f_reference.json"
+    },
+    {
+      "path": "docs/_data/becos_cow_reference_geodesic_receipt.json",
+      "bytes": 1737,
+      "sha256": "721a34021839fa652e0f263f1cc970af3a23ce6d764b714e76ad90bf9605e832",
+      "record_count": 0,
+      "generating_command": "python benchmarks/prepare_becos_reference_geodesics.py <generated cow root> <pinned chirality checkout> --dependency-root <pinned dependency directory> --split test --pair 18 --receipt docs/_data/becos_cow_reference_geodesic_receipt.json"
     },
     {
       "path": "docs/_data/becos_f2f_preparation_receipt.json",
@@ -22,6 +50,13 @@
       "sha256": "b54af947585cddd70d7943c1f0a25778a8653af1c4d32452da2aeb3578690794",
       "record_count": 2,
       "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --pair 27 --pair 73 --geodesic-mode reference-matrix --rotation-candidate-recovery-margin 0 --output docs/_data/becos_faust_branch_recovery_ablation.json"
+    },
+    {
+      "path": "docs/_data/becos_nine_f2f_reference.json",
+      "bytes": 111665,
+      "sha256": "2a7acd4e2b6dc584832262819bc226dca0b770792c13e8240c11544f59ba3110",
+      "record_count": 9,
+      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 --pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix --output docs/_data/becos_nine_f2f_reference.json"
     },
     {
       "path": "docs/_data/becos_reference_geodesic_receipt.json",

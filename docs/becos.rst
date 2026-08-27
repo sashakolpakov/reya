@@ -46,26 +46,31 @@ partial-to-full counts are 19,742/284/269 and the partial-to-partial counts are
 Available official coverage
 ---------------------------
 
-The supplied MPI FAUST archive, together with the installed TOSCA, SCAPE, and
-KIDS assets, makes nine exact official test rows constructible. The original
-``MPI-FAUST.zip`` passed ``unzip -t`` and has SHA-256
+The supplied MPI FAUST and registered-SMAL cow archives, together with the
+installed TOSCA, SCAPE, and KIDS assets, make ten exact official test rows
+constructible. The original ``MPI-FAUST.zip`` passed ``unzip -t`` and has SHA-256
 ``38bedf32cf50e0e3a7e37e607739ff75d24c118c84b727378a6cdf6986c28929``;
 the preparation receipt independently records hashes for the four consumed
-registrations (090, 095, 097, and 098). The available official IDs are
-``27, 46, 54, 67, 73, 83, 114, 120, 135``. They include cross-dataset
-TOSCA--FAUST, SCAPE--KIDS, and SCAPE--TOSCA rows as well as same-dataset
-FAUST, SCAPE, and TOSCA rows.
+registrations (090, 095, 097, and 098). The cow archive has SHA-256
+``4e2f0db8355f186d4763ed2f8cbf3e9ba601783e2dc1b7c0506899d32fe1d43a``
+and contains all eight expected 3,889-vertex registered meshes. The available
+official IDs are ``18, 27, 46, 54, 67, 73, 83, 114, 120, 135``. They include
+TOSCA--SMAL, TOSCA--FAUST, SCAPE--KIDS, and SCAPE--TOSCA rows as well as
+same-dataset FAUST, SCAPE, and TOSCA rows.
 
-The other 133 rows are not silently dropped or renumbered. Every one requires
-at least one missing DT4D or SMAL endpoint: 90 DT4D-animal self pairs, 10
+The other 132 rows are not silently dropped or renumbered. Every one requires
+at least one missing DT4D endpoint: 90 DT4D-animal self pairs, 10
 DT4D-animal--TOSCA, 7 DT4D-animal--SMAL, 2 DT4D-animal--SHREC'20, 7
 DT4D-human self pairs, 6 DT4D-human--FAUST, 5 DT4D-human--TOSCA, 3
-DT4D-human--SCAPE, 2 DT4D-human--KIDS, and 1 SMAL--TOSCA. The checked
-``becos_f2f_preparation_receipt.json`` contains all 133 official IDs, labels,
-and exact missing paths. Thus FAUST is no longer a blocker; DT4D and SMAL are.
+DT4D-human--SCAPE, and 2 DT4D-human--KIDS. The base
+``becos_f2f_preparation_receipt.json`` and supplemental
+``becos_cow_f2f_preparation_receipt.json`` preserve the official IDs, labels,
+input hashes, and correspondence paths. Removing newly available ID 18 from
+the base inventory leaves exactly those 132 DT4D-dependent rows. Thus FAUST
+and SMAL are no longer independent blockers; DT4D is the sole remaining one.
 
-Licensed DT4D and SMAL inputs
------------------------------
+Licensed DT4D and supplied SMAL inputs
+---------------------------------------
 
 `OpenDataLab's DeformingThings4D entry
 <https://opendatalab.com/OpenDataLab/DeformingThings4D>`_ is a catalog record,
@@ -95,8 +100,18 @@ not contain BeCoS's registered animal meshes. The official BeCoS acquisition
 instructions instead require the SMAL result archives; this F2F test split
 uses eight PLY files from ``cows_results.tgz``: ``Davis_cow_00000``, ``cow2``,
 ``cow_alph``, ``cow_alph4``, ``cow_alph5``, ``muybridge_076_04``,
-``muybridge_087_04``, and ``timthumb``. They belong under
-``data/smal/cows/``.
+``muybridge_087_04``, and ``timthumb``. The targeted extractor reads no pickle
+payload, verifies all PLY headers and hashes, and writes only those endpoints
+under ``data/smal/cows/``::
+
+   python benchmarks/prepare_becos_smal_cows.py \
+       /path/to/cows_results.tgz /path/to/source-data \
+       --receipt /tmp/becos-cows-extraction.json
+
+The official correspondence graph routes pair 18 through an unavailable SMAL
+horse only to obtain an identity-array length. The preparer now verifies the
+common count from the supplied cow endpoint and records that geometry-free
+adapter; no horse geometry enters the composed correspondence.
 
 Run the read-only audit at any time to recompute the inventory::
 
@@ -160,11 +175,11 @@ generate only the target matrices::
        /tmp/becos-generated /tmp/chirality \
        --dependency-root /path/to/pinned/geodesic-dependencies \
        --split test \
-       --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 \
+       --pair 18 --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 \
        --pair 83 --pair 135
    python benchmarks/benchmark_becos.py /tmp/becos-generated \
        --split test --geodesic-mode reference-matrix \
-       --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 \
+       --pair 18 --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 \
        --pair 83 --pair 114 --pair 120 --pair 135 \
        --output docs/_data/becos_available_f2f_reference.json
 
@@ -174,10 +189,10 @@ new generator verifies four core files from consumer commit
 freshly generated pair-114 tensor was element-for-element identical to the
 legacy matrix: 94,887,081 float32 entries with zero differing entries.
 
-Nine-pair result
-----------------
+Ten-pair result
+---------------
 
-All nine available rows complete without rejection under the pinned robust
+All ten available rows complete without rejection under the pinned robust
 heat metric:
 
 .. list-table:: Available official BeCoS F2F rows
@@ -187,6 +202,10 @@ heat metric:
      - AUC
      - Median G
      - PCK@0.10
+   * - 18: TOSCA cat10 to SMAL cow_alph4
+     - 89.2346
+     - 0.09044
+     - 0.56070
    * - 27: Victoria25 to FAUST 090
      - 90.8239
      - 0.06915
@@ -224,11 +243,14 @@ heat metric:
      - 0.08480
      - 0.59267
 
-The macro mean-threshold AUC is ``90.0767036804`` and the query-weighted value
-is ``90.0377808503``. The full receipt is
+The macro mean-threshold AUC is ``89.9924966303`` and the query-weighted value
+is ``89.9617286269``. The full receipt is generated by combining the
+protocol-identical nine-row and cow shards with
+``benchmarks/aggregate_becos_results.py``; it is
 ``docs/_data/becos_available_f2f_reference.json`` (SHA-256 prefix
-``2a7acd4e2b6d``). The pairing/preparation and geodesic-generation receipts
-have SHA-256 prefixes ``50263722e1d2`` and ``f71636e954ed`` respectively.
+``9e92856100fa``). The cow extraction, pairing/preparation, geodesic, and
+result-shard receipts have SHA-256 prefixes ``748d7ccd4aa0``,
+``abc3a71465b1``, ``721a34021839``, and ``6f4cbf6e7bce`` respectively.
 
 Post-hoc branch-recovery ablation
 ---------------------------------
@@ -239,18 +261,19 @@ half-turn. In a wider initial-margin audit band (``0.001 < margin <= 0.005``),
 the implementation now refines all four candidates and changes branch only
 when its median spherical mismatch on the label-free density-consistent pairs
 is at most 75% of the initial branch's value. The ratios are 0.5113 and 0.3096
-for IDs 27 and 73. The other seven available rows retain their prior winner.
+for IDs 27 and 73. The other eight available rows retain their prior winner.
 
 With that recovery disabled, IDs 27 and 73 obtain AUC 23.9973 and 23.7460;
 with it they obtain 90.8239 and 91.4883. Combining the disabled-recovery rows
-with the unchanged seven gives a nine-row macro of 75.1246, versus 90.0767
+with the unchanged eight gives a ten-row macro of 76.5356, versus 89.9925
 after recovery. The two-row control is
 ``docs/_data/becos_faust_branch_recovery_ablation.json`` (SHA-256 prefix
 ``b54af947585c``).
 
 The rule is label-free when executed, but its audit band and 75% threshold were
-chosen after inspecting failures on these BeCoS test rows and checking all nine
-available rows. Consequently 90.0767 is a post-hoc diagnostic/software-repair
+chosen after inspecting failures on the original nine-row BeCoS panel. The cow
+row was added later and retains its initial branch, but the aggregate remains
+test-informed. Consequently 89.9925 is a post-hoc diagnostic/software-repair
 result, not an unbiased held-out estimate.
 
 Comparison boundary
@@ -258,11 +281,11 @@ Comparison boundary
 
 The BeCoS paper's Table 4 full-split AUC values are 90.20 for supervised DPFM,
 88.75 for unsupervised DPFM, 88.72 for supervised GeomFmaps, 87.45 for
-ULRSSM, and 73.23 for Smooth Shells. The nine-row value is numerically 0.12
-below supervised DPFM and 1.33 above unsupervised DPFM, but that juxtaposition
-is not a ranking: REYA covers 9/142 selected-by-availability rows, while the
+ULRSSM, and 73.23 for Smooth Shells. The ten-row value is numerically 0.21
+below supervised DPFM and 1.24 above unsupervised DPFM, but that juxtaposition
+is not a ranking: REYA covers 10/142 selected-by-availability rows, while the
 paper aggregates the complete test split, and REYA's recovery parameters are
-test-informed. A valid head-to-head result requires the 133 DT4D/SMAL-gated
+test-informed. A valid head-to-head result requires the 132 DT4D-gated
 rows with the already pinned IDs and metric.
 
 The Baden--Crane--Kazhdan Möbius Registration executable is not a row in the

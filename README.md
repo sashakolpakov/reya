@@ -256,12 +256,12 @@ python benchmarks/benchmark_becos.py /path/to/generated/becos --split test \
 The exact-protocol preparation path, its deterministic correction for BeCoS's
 pinned native remesher, the pinned robust-heat evaluator, and all receipts are
 documented in [`docs/becos.rst`](docs/becos.rst). With the supplied MPI FAUST
-archive, the available official panel expands from 2 to 9 of 142 rows and
-includes cross-dataset pairs. All nine complete without rejection at macro AUC
-90.0767. The wider sign-recovery rule raises the matched nine-row diagnostic
-from 75.1246, but its thresholds were selected after inspecting these test
-failures, so this is explicitly post-hoc rather than a leaderboard estimate.
-The remaining 133 exact rows all require missing DT4D and/or SMAL inputs.
+and registered-SMAL cow archives, the available official panel expands from 2
+to 10 of 142 rows and includes cross-dataset pairs. All ten complete without
+rejection at macro AUC 89.9925. The wider sign-recovery rule raises the matched
+ten-row diagnostic from 76.5356, but its thresholds were selected after
+inspecting test failures, so this is explicitly post-hoc rather than a
+leaderboard estimate. Each of the remaining 132 exact rows requires DT4D.
 
 The OpenDataLab DT4D page is a catalog entry rather than a data mirror: its
 file tree points to the authors' licensed request form. After the resulting
@@ -275,8 +275,17 @@ python benchmarks/prepare_becos_dt4d.py /path/to/becos-code \
 ```
 
 The supplied ``smalV1.0.tgz`` is the parametric SMAL model, not the registered
-shape release consumed by BeCoS. The eight test endpoints are in SMAL's
-account-gated ``cows_results.tgz`` archive.
+shape release consumed by BeCoS. Safely extract and validate all eight BeCoS
+test endpoints from the supplied ``cows_results.tgz`` with:
+
+```bash
+python benchmarks/prepare_becos_smal_cows.py /path/to/cows_results.tgz \
+  /path/to/source-data --receipt /tmp/becos-cows-extraction.json
+```
+
+That archive unlocks official pair 18, TOSCA ``cat10`` to SMAL
+``cow_alph4``. Its pinned robust-heat result is AUC 89.2346, median normalized
+geodesic error 0.09044, and PCK@0.10 0.56070.
 
 Audit or run all 9,900 directed correspondences among the 100 common-template
 FAUST training registrations without extracting the 1.3 GB zip:
