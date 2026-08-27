@@ -73,7 +73,11 @@ def test_summary_counts_rejections_separately() -> None:
             "collection": "TOSCA",
             "family": "wolf",
             "topology": boundary_topology,
-            "parameterization": {"attempted": True, "certified": False},
+            "parameterization": {
+                "attempted": False,
+                "certified": False,
+                "failure_stage": "completion",
+            },
         },
     ]
     observed = summarize(records)
@@ -82,7 +86,9 @@ def test_summary_counts_rejections_separately() -> None:
     assert observed["defect_strata"][DEFECT_STRATA[2]] == 1
     assert observed["repair_requirements"]["boundary_surgery"] == 1
     assert observed["parameterizations_certified"] == 1
+    assert observed["parameterizations_attempted"] == 1
     assert observed["parameterizations_rejected"] == 1
+    assert observed["rejected_before_parameterization"] == 1
 
 
 def test_clean_sphere_and_closed_torus_have_distinct_strata() -> None:

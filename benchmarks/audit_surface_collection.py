@@ -427,6 +427,11 @@ def summarize(records: list[dict]) -> dict:
     strata = Counter(record["topology"]["defect_stratum"] for record in records)
     attempted = [record for record in records if record["parameterization"]["attempted"]]
     certified = [record for record in attempted if record["parameterization"]["certified"]]
+    rejected = [
+        record
+        for record in records
+        if record["parameterization"].get("certified") is False
+    ]
     return {
         "mesh_count": len(records),
         "collections": dict(sorted(collections.items())),
@@ -461,7 +466,10 @@ def summarize(records: list[dict]) -> dict:
         },
         "parameterizations_attempted": len(attempted),
         "parameterizations_certified": len(certified),
-        "parameterizations_rejected": len(attempted) - len(certified),
+        "parameterizations_rejected": len(rejected),
+        "rejected_before_parameterization": sum(
+            not record["parameterization"]["attempted"] for record in rejected
+        ),
     }
 
 
