@@ -20,7 +20,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from benchmarks.audit_tosca_off import topology
 from benchmarks.benchmark_tosca_wolf import _off
-from reya import cap_boundary_loops, spherical_parameterize
+from reya import (
+    cap_boundary_loops,
+    compress_handles,
+    normalize_vertex_links,
+    spherical_parameterize,
+)
 
 
 COLLECTIONS = {
@@ -425,6 +430,11 @@ def audit_one(
     parameterize: bool,
     parameterization_method: str,
     flash_anchor_trials: int,
+    repair_topology: bool,
+    max_split_vertices: int,
+    max_link_components: int,
+    max_generator_cycle_edges: int,
+    max_cut_boundary_length_fraction: float,
     max_boundary_length_fraction: float,
     max_boundary_edges: int,
 ) -> dict:
@@ -447,10 +457,107 @@ def audit_one(
         record["parameterization"] = {"attempted": False}
         return record
 
+    repaired_vertices = vertices
+    repaired_faces = faces
+    repaired_topology = record["topology"]
+    repairs: list[dict] = []
+    if repair_topology:
+        try:
+            if (
+                repaired_topology["nonmanifold_edges"] == 0
+                and repaired_topology["boundary_edges"] == 0
+                and repaired_topology["disconnected_vertex_links"] > 0
+            ):
+                before = repaired_topology
+                normalization = normalize_vertex_links(
+                    repaired_vertices,
+                    repaired_faces,
+                    max_split_vertices=max_split_vertices,
+                    max_link_components=max_link_components,
+                )
+                repaired_vertices = normalization.vertices
+                repaired_faces = normalization.faces
+                repairs.append(
+                    {
+                        "operation": "normalize_vertex_links",
+                        "original_indices_preserved": bool(
+                            np.array_equal(repaired_vertices[: len(vertices)], vertices)
+                        ),
+                        "added_vertices": len(normalization.splits),
+                        "affected_original_vertices": len(
+                            {split.original_vertex for split in normalization.splits}
+                        ),
+                        "limits": {
+                            "max_split_vertices": max_split_vertices,
+                            "max_link_components": max_link_components,
+                        },
+                    }
+                )
+                repaired_topology = stratified_topology(
+                    repaired_vertices, repaired_faces
+                )
+                repairs[-1]["before"] = before
+                repairs[-1]["after"] = repaired_topology
+            if repaired_topology["inferred_orientable_genus"] == 1:
+                before = repaired_topology
+                compression = compress_handles(
+                    repaired_vertices,
+                    repaired_faces,
+                    max_handles=1,
+                    max_generator_cycle_edges=max_generator_cycle_edges,
+                    max_cut_boundary_length_fraction=(
+                        max_cut_boundary_length_fraction
+                    ),
+                )
+                repaired_vertices = compression.vertices
+                repaired_faces = compression.faces
+                repairs.append(
+                    {
+                        "operation": "compress_handles",
+                        "original_indices_preserved": bool(
+                            np.array_equal(repaired_vertices[: len(vertices)], vertices)
+                        ),
+                        "selected_cycle_edges": len(
+                            compression.selected_cycle.vertices
+                        ),
+                        "cut_boundary_length_fraction": (
+                            compression.cut_boundary_length_fraction
+                        ),
+                        "added_vertices": compression.added_vertices,
+                        "added_faces": compression.added_faces,
+                        "limits": {
+                            "max_handles": 1,
+                            "max_generator_cycle_edges": (
+                                max_generator_cycle_edges
+                            ),
+                            "max_cut_boundary_length_fraction": (
+                                max_cut_boundary_length_fraction
+                            ),
+                        },
+                    }
+                )
+                repaired_topology = stratified_topology(
+                    repaired_vertices, repaired_faces
+                )
+                repairs[-1]["before"] = before
+                repairs[-1]["after"] = repaired_topology
+        except (RuntimeError, ValueError) as error:
+            record["repairs"] = repairs
+            record["parameterization"] = {
+                "attempted": False,
+                "certified": False,
+                "failure_stage": "topology repair",
+                "error": str(error),
+            }
+            return record
+    record["repairs"] = repairs
+    if repairs:
+        record["topology_after_repairs"] = repaired_topology
+
     try:
         completion = cap_boundary_loops(
-            vertices,
-            faces,
+            repaired_vertices,
+            repaired_faces,
             max_boundary_length_fraction=max_boundary_length_fraction,
             max_boundary_edges=max_boundary_edges,
         )
@@ -611,6 +718,17 @@ def main() -> None:
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument(
+        "--repair-topology",
+        action="store_true",
+        help="apply bounded disconnected-link and genus-one repair adapters",
+    )
+    parser.add_argument("--max-split-vertices", type=int, default=8)
+    parser.add_argument("--max-link-components", type=int, default=4)
+    parser.add_argument("--max-generator-cycle-edges", type=int, default=64)
+    parser.add_argument(
+        "--max-cut-boundary-length-fraction", type=float, default=0.1
+    )
     parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
     parser.add_argument("--max-boundary-edges", type=int, default=512)
     parser.add_argument("--output", required=True, type=Path)
@@ -629,6 +747,13 @@ def main() -> None:
         parser.error("--workers must be positive")
     if arguments.flash_anchor_trials < 1:
         parser.error("--flash-anchor-trials must be positive")
+    if (
+        arguments.max_split_vertices < 1
+        or arguments.max_link_components < 2
+        or arguments.max_generator_cycle_edges < 3
+        or arguments.max_cut_boundary_length_fraction <= 0.0
+    ):
+        parser.error("topology-repair limits are invalid")
     collections = arguments.collection or list(COLLECTIONS)
     meshes = discover(arguments.data_root, collections)
     if arguments.shape:
@@ -660,6 +785,13 @@ def main() -> None:
         "topology_only": arguments.topology_only,
         "parameterization_method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,
+        "repair_topology": arguments.repair_topology,
+        "max_split_vertices": arguments.max_split_vertices,
+        "max_link_components": arguments.max_link_components,
+        "max_generator_cycle_edges": arguments.max_generator_cycle_edges,
+        "max_cut_boundary_length_fraction": (
+            arguments.max_cut_boundary_length_fraction
+        ),
         "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
         "max_boundary_edges": arguments.max_boundary_edges,
         "inventory": inventory,
@@ -707,6 +839,11 @@ def main() -> None:
                 not arguments.topology_only,
                 arguments.parameterization_method,
                 arguments.flash_anchor_trials,
+                arguments.repair_topology,
+                arguments.max_split_vertices,
+                arguments.max_link_components,
+                arguments.max_generator_cycle_edges,
+                arguments.max_cut_boundary_length_fraction,
                 arguments.max_boundary_length_fraction,
                 arguments.max_boundary_edges,
             )
@@ -722,6 +859,11 @@ def main() -> None:
                     not arguments.topology_only,
                     arguments.parameterization_method,
                     arguments.flash_anchor_trials,
+                    arguments.repair_topology,
+                    arguments.max_split_vertices,
+                    arguments.max_link_components,
+                    arguments.max_generator_cycle_edges,
+                    arguments.max_cut_boundary_length_fraction,
                     arguments.max_boundary_length_fraction,
                     arguments.max_boundary_edges,
                 ): (collection, path.name)
@@ -758,6 +900,16 @@ def main() -> None:
         "parameterization_policy": {
             "method": arguments.parameterization_method,
             "flash_anchor_trials": arguments.flash_anchor_trials,
+        },
+        "topology_repair_policy": {
+            "enabled": arguments.repair_topology,
+            "max_split_vertices": arguments.max_split_vertices,
+            "max_link_components": arguments.max_link_components,
+            "max_handles": 1,
+            "max_generator_cycle_edges": arguments.max_generator_cycle_edges,
+            "max_cut_boundary_length_fraction": (
+                arguments.max_cut_boundary_length_fraction
+            ),
         },
         "summary": summarize(records),
         "records": records,

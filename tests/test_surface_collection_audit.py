@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 
+import benchmarks.audit_surface_collection as surface_audit
 from benchmarks.audit_surface_collection import (
     DEFECT_STRATA,
     _append_checkpoint,
     _checkpoint_records,
+    audit_one,
     family,
     stratified_topology,
     summarize,
@@ -160,3 +164,90 @@ def test_surface_audit_checkpoint_round_trip_and_truncated_tail(tmp_path) -> Non
     recovered = _checkpoint_records(path, "run-key", {"TOSCA/wolf0"})
 
     assert recovered == {"TOSCA/wolf0": record}
+
+
+def test_surface_audit_applies_and_receipts_vertex_link_repair(
+    tmp_path, monkeypatch
+) -> None:
+    mesh = tmp_path / "SCAPE" / "Meshes" / "mesh000.off"
+    mesh.parent.mkdir(parents=True)
+    vertices = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [-1.0, 0.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, 0.0, -1.0],
+        ]
+    )
+    faces = np.vstack((tetrahedron(), tetrahedron()))
+    faces[4:] = np.where(faces[4:] == 0, 0, faces[4:] + 3)
+    rows = ["OFF", f"{len(vertices)} {len(faces)} 0"]
+    rows.extend(" ".join(map(str, vertex)) for vertex in vertices)
+    rows.extend("3 " + " ".join(map(str, face)) for face in faces)
+    mesh.write_text("\n".join(rows) + "\n")
+
+    def passthrough_completion(repaired_vertices, repaired_faces, **_limits):
+        return SimpleNamespace(
+            vertices=repaired_vertices,
+            faces=repaired_faces,
+            boundary_edges=0,
+            boundary_loops=0,
+            added_vertices=0,
+            added_faces=0,
+            boundary_length_fraction=0.0,
+        )
+
+    def normalize_to_sphere(input_vertices, _input_faces, **_limits):
+        repaired_vertices = np.vstack((input_vertices, [[0.0, 0.0, 2.0]]))
+        ring = range(1, 7)
+        repaired_faces = []
+        for vertex in ring:
+            successor = 1 + vertex % 6
+            repaired_faces.extend(((0, vertex, successor), (7, successor, vertex)))
+        return SimpleNamespace(
+            vertices=repaired_vertices,
+            faces=np.asarray(repaired_faces, dtype=np.int64),
+            splits=(SimpleNamespace(original_vertex=0),),
+        )
+
+    monkeypatch.setattr(surface_audit, "normalize_vertex_links", normalize_to_sphere)
+    monkeypatch.setattr(surface_audit, "cap_boundary_loops", passthrough_completion)
+    monkeypatch.setattr(
+        surface_audit,
+        "spherical_parameterize",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            method="flash",
+            anchor_attempts=1,
+            flash_fixed_fraction=0.1,
+            min_spherical_face_area=1e-6,
+            sphere_area=4.0 * np.pi,
+            centering=SimpleNamespace(residual=0.0),
+        ),
+    )
+
+    observed = audit_one(
+        "SCAPE",
+        str(mesh),
+        str(tmp_path),
+        True,
+        "flash",
+        8,
+        True,
+        8,
+        4,
+        64,
+        0.1,
+        0.25,
+        512,
+    )
+
+    assert observed["topology"]["disconnected_vertex_links"] == 1
+    assert "topology_after_repairs" in observed, observed
+    assert observed["topology_after_repairs"]["disconnected_vertex_links"] == 0
+    assert observed["repairs"][0]["operation"] == "normalize_vertex_links"
+    assert observed["repairs"][0]["added_vertices"] == 1
+    assert observed["repairs"][0]["original_indices_preserved"] is True
+    assert observed["parameterization"]["certified"] is True
