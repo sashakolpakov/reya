@@ -16,7 +16,9 @@ from benchmarks.benchmark_faust_registrations import (
     parse_pair,
     save_parameterization_cache,
     select_pairs,
+    summarize,
 )
+from benchmarks.aggregate_faust_results import aggregate
 from reya import CenteringResult, ParameterizationResult
 
 
@@ -184,3 +186,106 @@ def test_identity_metric_is_exact() -> None:
     assert metric["median"] == 0.0
     assert metric["pck_0.10"] == 1.0
     assert metric["exact_vertex_fraction"] == 1.0
+
+
+def _faust_shard(shard_index: int, *, shard_count: int = 9_900) -> dict:
+    pairs = select_pairs(
+        None,
+        all_pairs=True,
+        shard_count=shard_count,
+        shard_index=shard_index,
+    )
+    pair_ids = [f"{source}-to-{target}" for source, target in pairs]
+    records = [
+        {
+            "pair_id": pair_id,
+            "source": source,
+            "target": target,
+            "status": "completed",
+            "methods": {
+                "reya_density_vertex": {"median": 0.01, "pck_0.10": 0.9}
+            },
+        }
+        for pair_id, (source, target) in zip(pair_ids, pairs, strict=True)
+    ]
+    contract = {
+        "benchmark": "REYA on MPI-FAUST registered training meshes",
+        "git_sha": "abc",
+        "runner_code_sha256": "runner",
+        "archive_sha256": "archive",
+        "pair_ids": pair_ids,
+        "all_pairs": True,
+        "shard_count": shard_count,
+        "shard_index": shard_index,
+        "max_pairs": None,
+        "parameterization_options": {"method": "flash"},
+        "registration_options": {"feature_weight": 0.25},
+        "prepare_only": False,
+        "environment": {"python": "test"},
+    }
+    parameterizations = [
+        {
+            "mesh": {"member": f"tr_reg_{mesh_id}.ply"},
+            "cache": {
+                "mesh_id": mesh_id,
+                "cache_key": f"cache-{mesh_id}",
+                "cache_hit": bool(shard_index),
+                "elapsed_seconds": float(shard_index),
+            },
+        }
+        for mesh_id in (f"{index:03d}" for index in range(100))
+    ]
+    return {
+        "benchmark": contract["benchmark"],
+        "scope": "registered meshes only",
+        "run_key": _canonical_digest(contract),
+        "run_contract": contract,
+        "archive": {"expected_sha256": "archive"},
+        "ground_truth": {"queries_per_pair": 6_890},
+        "pair_space": {
+            "selected_pairs": len(pair_ids),
+            "complete_directed_pairs": 9_900,
+            "shard_count": shard_count,
+            "shard_index": shard_index,
+        },
+        "topology": {"closed_genus_zero_validated_per_selected_mesh": True},
+        "parameterizations": parameterizations,
+        "summary": summarize(records),
+        "timing": {"total_elapsed_seconds": 2.0},
+        "peak_memory": {"process_peak_rss_bytes": 100 + shard_index},
+        "records": records,
+    }
+
+
+def test_faust_aggregation_verifies_shards_and_recomputes_summary(
+    tmp_path: Path,
+) -> None:
+    paths = []
+    for shard_index in (1, 0):
+        path = tmp_path / f"shard-{shard_index}.json"
+        path.write_text(json.dumps(_faust_shard(shard_index)))
+        paths.append(path)
+
+    combined = aggregate(paths, require_complete=False)
+
+    assert [record["pair_id"] for record in combined["records"]] == [
+        "000-to-001",
+        "000-to-002",
+    ]
+    assert combined["summary"]["selected_pairs"] == 2
+    assert combined["summary"]["macro_pair_pck_0.10"] == pytest.approx(0.9)
+    assert combined["pair_space"]["complete"] is False
+    assert [
+        source["shard_index"]
+        for source in combined["aggregation"]["source_results"]
+    ] == [0, 1]
+
+
+def test_faust_aggregation_refuses_to_label_partial_campaign_complete(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "shard-0.json"
+    path.write_text(json.dumps(_faust_shard(0)))
+
+    with pytest.raises(ValueError, match="omitted shard indices"):
+        aggregate([path])
