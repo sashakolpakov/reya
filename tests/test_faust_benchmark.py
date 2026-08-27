@@ -466,6 +466,9 @@ def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
         if source != target
     ]
     aggregate_payload = _compact_summary_fixture(pair_ids)
+    aggregate_payload["records"][-1]["diagnostics"]["rotation_refinement"][
+        "candidate_cycle_margin"
+    ] = None
     aggregate_path = tmp_path / "faust-full.json"
     aggregate_path.write_text(json.dumps(aggregate_payload))
 
@@ -488,6 +491,7 @@ def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
     assert len(compact["per_source"]) == 4
     assert compact["directed_reciprocity"]["unordered_pair_count"] == 6
     assert compact["rotation_refinement"]["changed_sign_branch"] == 6
+    assert compact["rotation_refinement"]["candidate_cycle_margin"]["missing"] == 1
     assert compact["reya_pair_extremes"]["worst_20_by_median"][0][
         "pair_id"
     ] == pair_ids[-1]

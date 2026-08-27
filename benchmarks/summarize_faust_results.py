@@ -80,6 +80,19 @@ def _distribution(values: Iterable[float]) -> dict[str, Any]:
     }
 
 
+def _optional_receipt_distribution(
+    receipts: list[dict[str, Any]], key: str
+) -> dict[str, Any]:
+    values = [
+        _finite_float(receipt[key], key)
+        for receipt in receipts
+        if receipt.get(key) is not None
+    ]
+    if not values:
+        return {"count": 0, "missing": len(receipts), "mean": None, "quantiles": None}
+    return {**_distribution(values), "missing": len(receipts) - len(values)}
+
+
 def _pair_id(source: str, target: str) -> str:
     return f"{source}-to-{target}"
 
@@ -229,17 +242,14 @@ def _refinement(records: list[dict[str, Any]]) -> dict[str, Any]:
         "initial_candidate_counts": dict(sorted(Counter(initial).items())),
         "selected_candidate_counts": dict(sorted(Counter(selected).items())),
         "selection_policy_counts": dict(sorted(policies.items())),
-        "candidate_margin": _distribution(
-            _finite_float(receipt["candidate_margin"], "candidate margin")
-            for receipt in refinements
+        "candidate_margin": _optional_receipt_distribution(
+            refinements, "candidate_margin"
         ),
-        "candidate_cycle_margin": _distribution(
-            _finite_float(receipt["candidate_cycle_margin"], "candidate cycle margin")
-            for receipt in refinements
+        "candidate_cycle_margin": _optional_receipt_distribution(
+            refinements, "candidate_cycle_margin"
         ),
-        "candidate_recovery_ratio": _distribution(
-            _finite_float(receipt["candidate_recovery_ratio"], "candidate recovery ratio")
-            for receipt in refinements
+        "candidate_recovery_ratio": _optional_receipt_distribution(
+            refinements, "candidate_recovery_ratio"
         ),
     }
 
