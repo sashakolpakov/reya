@@ -29,7 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from benchmarks.audit_surface_collection import stratified_topology
 from benchmarks.benchmark_tosca_wolf import _off, edge_graph
-from reya import cap_boundary_loops, register_parameterizations, spherical_parameterize
+from reya import (
+    cap_boundary_loops,
+    normalize_canceling_face_pairs,
+    normalize_vertex_links,
+    register_parameterizations,
+    spherical_parameterize,
+)
 from reya._validation import triangle_areas
 
 
@@ -222,10 +228,23 @@ def _refinement_receipt(result: Any) -> dict[str, Any] | None:
             if refinement.candidate_angular_updates is None
             else refinement.candidate_angular_updates.tolist()
         ),
+        "candidate_angular_medians": (
+            None
+            if refinement.candidate_angular_medians is None
+            else refinement.candidate_angular_medians.tolist()
+        ),
         "score_measure": refinement.score_measure,
+        "selection_policy": refinement.selection_policy,
         "candidate_rescore_margin_threshold": (
             refinement.candidate_rescore_margin_threshold
         ),
+        "candidate_recovery_margin_threshold": (
+            refinement.candidate_recovery_margin_threshold
+        ),
+        "candidate_recovery_ratio_threshold": (
+            refinement.candidate_recovery_ratio_threshold
+        ),
+        "candidate_recovery_ratio": refinement.candidate_recovery_ratio,
     }
 
 
@@ -235,12 +254,118 @@ def _prepare_full_shape(
     raw_topology: dict[str, Any],
     *,
     allow_boundary_caps: bool,
+    allow_singularity_repairs: bool,
     max_boundary_length_fraction: float,
     max_boundary_edges: int,
+    max_canceling_face_pairs: int,
+    max_apex_base_distance_fraction: float,
+    max_split_vertices: int,
+    max_link_components: int,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, Any] | None, dict[str, Any]]:
     if raw_topology["closed_genus_zero"]:
         return vertices, faces, None, raw_topology
-    requirements = raw_topology["repair_requirements"]
+
+    repaired_vertices = vertices
+    repaired_faces = faces
+    repaired_topology = raw_topology
+    repairs: list[dict[str, Any]] = []
+
+    if allow_singularity_repairs and repaired_topology["nonmanifold_edges"] > 0:
+        normalization = normalize_canceling_face_pairs(
+            repaired_vertices,
+            repaired_faces,
+            max_face_pairs=max_canceling_face_pairs,
+            max_apex_base_distance_fraction=max_apex_base_distance_fraction,
+        )
+        repaired_vertices = normalization.vertices
+        repaired_faces = normalization.faces
+        if not np.array_equal(repaired_vertices[: len(vertices)], vertices):
+            raise RuntimeError("canceling-face repair changed original BeCoS vertex indices")
+        repairs.append(
+            {
+                "operation": "normalize_canceling_face_pairs",
+                "algorithm": (
+                    "remove each isolated opposite-winding triangle pair and reuse "
+                    "its apex to split the two legitimate base-edge faces"
+                ),
+                "original_indices_preserved": True,
+                "vertex_count_preserved": True,
+                "face_count_preserved": True,
+                "repairs": [
+                    {
+                        "removed_faces": list(repair.removed_faces),
+                        "apex_vertex": repair.apex_vertex,
+                        "base_edge": list(repair.base_edge),
+                        "split_faces": list(repair.split_faces),
+                        "apex_base_distance_fraction": (
+                            repair.apex_base_distance_fraction
+                        ),
+                    }
+                    for repair in normalization.repairs
+                ],
+                "limits": {
+                    "max_canceling_face_pairs": max_canceling_face_pairs,
+                    "max_apex_base_distance_fraction": (
+                        max_apex_base_distance_fraction
+                    ),
+                },
+            }
+        )
+        repaired_topology = stratified_topology(repaired_vertices, repaired_faces)
+
+    can_split_links = (
+        allow_singularity_repairs
+        and repaired_topology["nonmanifold_edges"] == 0
+        and repaired_topology["boundary_edges"] == 0
+        and repaired_topology["disconnected_vertex_links"] > 0
+    )
+    if can_split_links:
+        normalization = normalize_vertex_links(
+            repaired_vertices,
+            repaired_faces,
+            max_split_vertices=max_split_vertices,
+            max_link_components=max_link_components,
+        )
+        repaired_vertices = normalization.vertices
+        repaired_faces = normalization.faces
+        if not np.array_equal(repaired_vertices[: len(vertices)], vertices):
+            raise RuntimeError("vertex-link repair changed original BeCoS vertex indices")
+        repairs.append(
+            {
+                "operation": "normalize_vertex_links",
+                "algorithm": (
+                    "duplicate a singular vertex for each smaller disconnected "
+                    "cyclic link component"
+                ),
+                "original_indices_preserved": True,
+                "face_count_preserved": True,
+                "added_vertices": len(normalization.vertices) - len(vertices),
+                "splits": [
+                    {
+                        "original_vertex": split.original_vertex,
+                        "repaired_vertex": split.repaired_vertex,
+                        "incident_faces": list(split.incident_faces),
+                        "link_neighbors": list(split.link_neighbors),
+                    }
+                    for split in normalization.splits
+                ],
+                "limits": {
+                    "max_split_vertices": max_split_vertices,
+                    "max_link_components": max_link_components,
+                },
+            }
+        )
+        repaired_topology = stratified_topology(repaired_vertices, repaired_faces)
+
+    if repaired_topology["closed_genus_zero"]:
+        receipt = repairs[0] if len(repairs) == 1 else {
+            "operation": "bounded_remesh_defect_pipeline",
+            "original_indices_preserved": True,
+            "steps": repairs,
+        }
+        return repaired_vertices, repaired_faces, receipt, repaired_topology
+
+    requirements = repaired_topology["repair_requirements"]
     boundary_only = (
         requirements["boundary_surgery"]
         and not requirements["vertex_surgery"]
@@ -252,8 +377,8 @@ def _prepare_full_shape(
             "no enabled bounded full-shape adapter"
         )
     completion = cap_boundary_loops(
-        vertices,
-        faces,
+        repaired_vertices,
+        repaired_faces,
         max_boundary_length_fraction=max_boundary_length_fraction,
         max_boundary_edges=max_boundary_edges,
     )
@@ -262,20 +387,27 @@ def _prepare_full_shape(
         raise RuntimeError("bounded boundary completion did not produce a closed sphere")
     if not np.array_equal(completion.vertices[: len(vertices)], vertices):
         raise RuntimeError("boundary completion changed original BeCoS vertex indices")
-    receipt = {
-        "operation": "cap_boundaries",
-        "algorithm": "one centroid fan per oriented boundary loop",
+    repairs.append(
+        {
+            "operation": "cap_boundaries",
+            "algorithm": "one centroid fan per oriented boundary loop",
+            "original_indices_preserved": True,
+            "boundary_edges": completion.boundary_edges,
+            "boundary_loops": completion.boundary_loops,
+            "added_vertices": completion.added_vertices,
+            "added_faces": completion.added_faces,
+            "boundary_length_fraction": completion.boundary_length_fraction,
+            "max_loop_length": completion.max_loop_length,
+            "limits": {
+                "max_boundary_length_fraction": max_boundary_length_fraction,
+                "max_boundary_edges": max_boundary_edges,
+            },
+        }
+    )
+    receipt = repairs[0] if len(repairs) == 1 else {
+        "operation": "bounded_remesh_defect_pipeline",
         "original_indices_preserved": True,
-        "boundary_edges": completion.boundary_edges,
-        "boundary_loops": completion.boundary_loops,
-        "added_vertices": completion.added_vertices,
-        "added_faces": completion.added_faces,
-        "boundary_length_fraction": completion.boundary_length_fraction,
-        "max_loop_length": completion.max_loop_length,
-        "limits": {
-            "max_boundary_length_fraction": max_boundary_length_fraction,
-            "max_boundary_edges": max_boundary_edges,
-        },
+        "steps": repairs,
     }
     return completion.vertices, completion.faces, receipt, repaired_topology
 
@@ -289,8 +421,13 @@ def run_pair(
     geodesic_mode: str = "edge-graph",
     geodesic_batch_size: int = 128,
     allow_boundary_caps: bool = True,
+    allow_singularity_repairs: bool = True,
     max_boundary_length_fraction: float = 0.25,
     max_boundary_edges: int = 512,
+    max_canceling_face_pairs: int = 8,
+    max_apex_base_distance_fraction: float = 0.01,
+    max_split_vertices: int = 8,
+    max_link_components: int = 4,
 ) -> dict[str, Any]:
     if geodesic_mode not in {"edge-graph", "reference-matrix"}:
         raise ValueError("geodesic_mode must be 'edge-graph' or 'reference-matrix'")
@@ -341,8 +478,13 @@ def run_pair(
             source_faces,
             source_topology,
             allow_boundary_caps=allow_boundary_caps,
+            allow_singularity_repairs=allow_singularity_repairs,
             max_boundary_length_fraction=max_boundary_length_fraction,
             max_boundary_edges=max_boundary_edges,
+            max_canceling_face_pairs=max_canceling_face_pairs,
+            max_apex_base_distance_fraction=max_apex_base_distance_fraction,
+            max_split_vertices=max_split_vertices,
+            max_link_components=max_link_components,
         )
         (
             parameterization_target_vertices,
@@ -354,8 +496,13 @@ def run_pair(
             target_faces,
             target_topology,
             allow_boundary_caps=allow_boundary_caps,
+            allow_singularity_repairs=allow_singularity_repairs,
             max_boundary_length_fraction=max_boundary_length_fraction,
             max_boundary_edges=max_boundary_edges,
+            max_canceling_face_pairs=max_canceling_face_pairs,
+            max_apex_base_distance_fraction=max_apex_base_distance_fraction,
+            max_split_vertices=max_split_vertices,
+            max_link_components=max_link_components,
         )
         record["topology"] = {
             "source": {
@@ -533,8 +680,22 @@ def main() -> None:
         action="store_true",
         help="reject even bounded boundary-only defects in full-to-full meshes",
     )
+    parser.add_argument(
+        "--no-repair-full-shape-remesh-singularities",
+        action="store_true",
+        help=(
+            "reject exact canceling-face and disconnected-link artifacts in "
+            "full-to-full remeshes"
+        ),
+    )
     parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
     parser.add_argument("--max-boundary-edges", type=int, default=512)
+    parser.add_argument("--max-canceling-face-pairs", type=int, default=8)
+    parser.add_argument(
+        "--max-apex-base-distance-fraction", type=float, default=0.01
+    )
+    parser.add_argument("--max-split-vertices", type=int, default=8)
+    parser.add_argument("--max-link-components", type=int, default=4)
     parser.add_argument("--flow-iterations", type=int, default=80)
     parser.add_argument("--step-size", type=float, default=0.1)
     parser.add_argument("--feature-weight", type=float, default=0.25)
@@ -543,6 +704,12 @@ def main() -> None:
     parser.add_argument("--rotation-refinement-fraction", type=float, default=0.7)
     parser.add_argument(
         "--rotation-candidate-rescore-margin", type=float, default=1e-3
+    )
+    parser.add_argument(
+        "--rotation-candidate-recovery-margin", type=float, default=5e-3
+    )
+    parser.add_argument(
+        "--rotation-candidate-recovery-ratio", type=float, default=0.75
     )
     parser.add_argument(
         "--alignment-score-mode",
@@ -561,6 +728,15 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.geodesic_batch_size < 1:
         parser.error("--geodesic-batch-size must be positive")
+    if arguments.max_boundary_edges < 1 or arguments.max_boundary_length_fraction <= 0:
+        parser.error("boundary-repair limits must be positive")
+    if (
+        arguments.max_canceling_face_pairs < 1
+        or arguments.max_apex_base_distance_fraction <= 0
+        or arguments.max_split_vertices < 1
+        or arguments.max_link_components < 2
+    ):
+        parser.error("remesh-singularity repair limits are invalid")
     if not (
         arguments.rotation_refinement_fraction == 0.0
         or 0.0 < arguments.rotation_refinement_fraction <= 1.0
@@ -568,6 +744,10 @@ def main() -> None:
         parser.error("--rotation-refinement-fraction must be zero or in (0, 1]")
     if arguments.rotation_candidate_rescore_margin < 0.0:
         parser.error("--rotation-candidate-rescore-margin must be non-negative")
+    if arguments.rotation_candidate_recovery_margin < 0.0:
+        parser.error("--rotation-candidate-recovery-margin must be non-negative")
+    if not 0.0 < arguments.rotation_candidate_recovery_ratio <= 1.0:
+        parser.error("--rotation-candidate-recovery-ratio must be in (0, 1]")
 
     started = time.perf_counter()
     try:
@@ -590,6 +770,12 @@ def main() -> None:
         "rotation_candidate_rescore_margin": (
             arguments.rotation_candidate_rescore_margin
         ),
+        "rotation_candidate_recovery_margin": (
+            arguments.rotation_candidate_recovery_margin
+        ),
+        "rotation_candidate_recovery_ratio": (
+            arguments.rotation_candidate_recovery_ratio
+        ),
     }
     records = []
     for completed, pair in enumerate(pairs, start=1):
@@ -601,8 +787,17 @@ def main() -> None:
             geodesic_mode=arguments.geodesic_mode,
             geodesic_batch_size=arguments.geodesic_batch_size,
             allow_boundary_caps=not arguments.no_cap_full_shape_boundaries,
+            allow_singularity_repairs=(
+                not arguments.no_repair_full_shape_remesh_singularities
+            ),
             max_boundary_length_fraction=arguments.max_boundary_length_fraction,
             max_boundary_edges=arguments.max_boundary_edges,
+            max_canceling_face_pairs=arguments.max_canceling_face_pairs,
+            max_apex_base_distance_fraction=(
+                arguments.max_apex_base_distance_fraction
+            ),
+            max_split_vertices=arguments.max_split_vertices,
+            max_link_components=arguments.max_link_components,
         )
         records.append(record)
         print(
@@ -617,8 +812,9 @@ def main() -> None:
         "dataset_root": str(arguments.dataset_root.resolve()),
         "split": arguments.split,
         "scope": (
-            "full-to-full meshes; bounded boundary-only remesh defects are adapted "
-            "explicitly, while partial settings remain out of scope"
+            "full-to-full meshes; bounded remesh singularities and boundary-only "
+            "defects are adapted explicitly, while partial settings remain out "
+            "of scope"
         ),
         "metric_policy": {
             "ground_truth": "official corres_01.npy, mesh 0 to mesh 1",
@@ -652,6 +848,17 @@ def main() -> None:
                 "enabled": not arguments.no_cap_full_shape_boundaries,
                 "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
                 "max_boundary_edges": arguments.max_boundary_edges,
+            },
+            "full_shape_remesh_singularity_adapter": {
+                "enabled": (
+                    not arguments.no_repair_full_shape_remesh_singularities
+                ),
+                "max_canceling_face_pairs": arguments.max_canceling_face_pairs,
+                "max_apex_base_distance_fraction": (
+                    arguments.max_apex_base_distance_fraction
+                ),
+                "max_split_vertices": arguments.max_split_vertices,
+                "max_link_components": arguments.max_link_components,
             },
         },
         "environment": {

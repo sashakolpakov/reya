@@ -26,9 +26,10 @@ class RegistrationResult:
     By default, positive three-point triangle quadrature determines hyperbolic
     centering and the charge measure used by symmetric nearest-charge scoring.
     The selected inertia sign receives one descriptor-consistent vertex
-    Procrustes update. If its initial score margin is ambiguous, all four signs
-    receive that update and are re-scored on the continuous charge. No
-    ground-truth correspondence labels drive alignment.
+    Procrustes update. A tight initial score margin activates continuous-charge
+    re-scoring of all four signs. A wider audit band permits branch recovery
+    only after a conservative robust-angular improvement. No ground-truth
+    correspondence labels drive alignment.
     """
 
     rotation: np.ndarray
@@ -62,8 +63,13 @@ class RotationRefinement:
     candidate_scores: np.ndarray | None = None
     candidate_margin: float | None = None
     candidate_angular_updates: np.ndarray | None = None
+    candidate_angular_medians: np.ndarray | None = None
     score_measure: str | None = None
+    selection_policy: str | None = None
     candidate_rescore_margin_threshold: float | None = None
+    candidate_recovery_margin_threshold: float | None = None
+    candidate_recovery_ratio_threshold: float | None = None
+    candidate_recovery_ratio: float | None = None
 
 
 def _unit(points: np.ndarray, name: str) -> np.ndarray:
@@ -309,6 +315,8 @@ def _refine_rotation_candidates(
     fraction: float,
     candidate_rescore_margin: float,
     *,
+    candidate_recovery_margin: float = 5e-3,
+    candidate_recovery_ratio: float = 0.75,
     score_source: np.ndarray,
     score_target: np.ndarray,
     score_source_weights: np.ndarray,
@@ -322,6 +330,10 @@ def _refine_rotation_candidates(
     """Refine one clear sign branch, or re-score all four when ambiguous."""
     if candidate_rescore_margin < 0.0:
         raise ValueError("rotation_candidate_rescore_margin must be non-negative")
+    if candidate_recovery_margin < 0.0:
+        raise ValueError("rotation_candidate_recovery_margin must be non-negative")
+    if not 0.0 < candidate_recovery_ratio <= 1.0:
+        raise ValueError("rotation_candidate_recovery_ratio must be in (0, 1]")
     if fraction == 0.0:
         return alignment.rotation, None
     if not 0.0 < fraction <= 1.0:
@@ -333,11 +345,17 @@ def _refine_rotation_candidates(
     ):
         return alignment.rotation, None
 
-    if (
-        alignment.score_mode != "nearest"
-        or candidate_rescore_margin == 0.0
-        or alignment.candidate_margin > candidate_rescore_margin
-    ):
+    charge_rescore = (
+        alignment.score_mode == "nearest"
+        and candidate_rescore_margin > 0.0
+        and alignment.candidate_margin <= candidate_rescore_margin
+    )
+    recovery_audit = (
+        alignment.score_mode == "nearest"
+        and candidate_recovery_margin > 0.0
+        and alignment.candidate_margin <= candidate_recovery_margin
+    )
+    if not charge_rescore and not recovery_audit:
         refined, diagnostic = _descriptor_consistent_rotation(
             refinement_source,
             refinement_target,
@@ -361,9 +379,12 @@ def _refine_rotation_candidates(
             selected_candidate_index=alignment.selected_candidate_index,
             score_measure=(
                 "initial alignment score; score mode or candidate margin did "
-                "not activate nearest-charge post-refinement re-scoring"
+                "not activate post-refinement candidate auditing"
             ),
+            selection_policy="refine the initially selected sign branch",
             candidate_rescore_margin_threshold=candidate_rescore_margin,
+            candidate_recovery_margin_threshold=candidate_recovery_margin,
+            candidate_recovery_ratio_threshold=candidate_recovery_ratio,
         )
 
     candidate_rotations = np.asarray(alignment.candidate_rotations, dtype=float)
@@ -372,6 +393,7 @@ def _refine_rotation_candidates(
     refined_rotations = []
     refinements = []
     scores = []
+    angular_medians = []
     for candidate in candidate_rotations:
         refined, diagnostic = _descriptor_consistent_rotation(
             refinement_source,
@@ -386,6 +408,15 @@ def _refine_rotation_candidates(
             raise RuntimeError("descriptor candidate refinement omitted diagnostics")
         refined_rotations.append(refined)
         refinements.append(diagnostic)
+        _, angular, _ = _feature_correspondences(
+            refinement_source,
+            refinement_target,
+            refined,
+            refinement_source_features,
+            refinement_target_features,
+            correspondence_feature_weight,
+        )
+        angular_medians.append(float(np.median(angular)))
         scores.append(
             _symmetric_rotation_score(
                 score_source,
@@ -400,7 +431,31 @@ def _refine_rotation_candidates(
             )
         )
     score_array = np.asarray(scores)
-    selected = int(np.argmin(score_array))
+    angular_median_array = np.asarray(angular_medians)
+    initial = alignment.selected_candidate_index
+    recovery_candidate = int(np.argmin(angular_median_array))
+    initial_angular_median = float(angular_median_array[initial])
+    recovery_ratio = float(
+        angular_median_array[recovery_candidate]
+        / max(initial_angular_median, np.finfo(float).tiny)
+    )
+    if charge_rescore:
+        selected = int(np.argmin(score_array))
+        selection_policy = "minimum continuous symmetric charge score"
+    elif (
+        recovery_candidate != initial
+        and recovery_ratio <= candidate_recovery_ratio
+    ):
+        selected = recovery_candidate
+        selection_policy = (
+            "robust angular recovery from the initial sign branch"
+        )
+    else:
+        selected = initial
+        selection_policy = (
+            "retain the initial sign branch; robust angular recovery did not "
+            "clear its improvement threshold"
+        )
     ordered = np.sort(score_array)
     chosen = refinements[selected]
     return refined_rotations[selected], RotationRefinement(
@@ -416,8 +471,13 @@ def _refine_rotation_candidates(
         candidate_angular_updates=np.asarray(
             [diagnostic.angular_update for diagnostic in refinements]
         ),
+        candidate_angular_medians=angular_median_array,
         score_measure=score_measure,
+        selection_policy=selection_policy,
         candidate_rescore_margin_threshold=candidate_rescore_margin,
+        candidate_recovery_margin_threshold=candidate_recovery_margin,
+        candidate_recovery_ratio_threshold=candidate_recovery_ratio,
+        candidate_recovery_ratio=recovery_ratio,
     )
 
 
@@ -435,6 +495,8 @@ def register_spherical_maps(
     alignment_score_mode: str = "nearest",
     rotation_refinement_fraction: float = 0.7,
     rotation_candidate_rescore_margin: float = 1e-3,
+    rotation_candidate_recovery_margin: float = 5e-3,
+    rotation_candidate_recovery_ratio: float = 0.75,
     centering_tolerance: float = 1e-10,
 ) -> RegistrationResult:
     """Canonically center and align two point measures on S².
@@ -442,9 +504,10 @@ def register_spherical_maps(
     If the two inputs differ by a Möbius map, conformal centering reduces that
     ambiguity to a proper rotation. ``einit`` resolves the rotation and its
     discrete sign ambiguity. When features are supplied, the selected branch
-    receives one descriptor-consistent rotation update; if its initial margin
-    is small, all four branches are updated and re-scored by the weighted input
-    charge. ``src_to_dst`` then uses nearest neighbours in augmented
+    receives one descriptor-consistent rotation update. A very small initial
+    margin activates charge re-scoring of all four branches; a wider audit band
+    permits a different branch only after a conservative robust-angular
+    improvement. ``src_to_dst`` then uses nearest neighbours in augmented
     sphere-and-feature coordinates while
     ``geometric_src_to_dst`` records the sphere-only result.
     """
@@ -488,6 +551,8 @@ def register_spherical_maps(
         correspondence_feature_weight,
         rotation_refinement_fraction,
         rotation_candidate_rescore_margin,
+        candidate_recovery_margin=rotation_candidate_recovery_margin,
+        candidate_recovery_ratio=rotation_candidate_recovery_ratio,
         score_source=src_centered.points,
         score_target=dst_centered.points,
         score_source_weights=source_score_weights,
@@ -529,6 +594,8 @@ def register_parameterizations(
     alignment_score_mode: str = "nearest",
     rotation_refinement_fraction: float = 0.7,
     rotation_candidate_rescore_margin: float = 1e-3,
+    rotation_candidate_recovery_margin: float = 5e-3,
+    rotation_candidate_recovery_ratio: float = 0.75,
     compute_surface_transfer: bool = True,
 ) -> RegistrationResult:
     """Register two already-computed Full REYA parameterizations.
@@ -573,6 +640,8 @@ def register_parameterizations(
         correspondence_feature_weight,
         rotation_refinement_fraction,
         rotation_candidate_rescore_margin,
+        candidate_recovery_margin=rotation_candidate_recovery_margin,
+        candidate_recovery_ratio=rotation_candidate_recovery_ratio,
         score_source=source.charge_points,
         score_target=target.charge_points,
         score_source_weights=source.charge_weights,
@@ -640,6 +709,8 @@ def register_nonrigid(
     alignment_score_mode: str = "nearest",
     rotation_refinement_fraction: float = 0.7,
     rotation_candidate_rescore_margin: float = 1e-3,
+    rotation_candidate_recovery_margin: float = 5e-3,
+    rotation_candidate_recovery_ratio: float = 0.75,
     compute_surface_transfer: bool = True,
     parameterization_method: str = "flash",
     flash_anchor_trials: int = 8,
@@ -674,5 +745,7 @@ def register_nonrigid(
         alignment_score_mode=alignment_score_mode,
         rotation_refinement_fraction=rotation_refinement_fraction,
         rotation_candidate_rescore_margin=rotation_candidate_rescore_margin,
+        rotation_candidate_recovery_margin=rotation_candidate_recovery_margin,
+        rotation_candidate_recovery_ratio=rotation_candidate_recovery_ratio,
         compute_surface_transfer=compute_surface_transfer,
     )

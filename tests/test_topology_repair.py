@@ -3,7 +3,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from reya import compress_handles, normalize_vertex_links
+from reya import (
+    compress_handles,
+    normalize_canceling_face_pairs,
+    normalize_vertex_links,
+)
 from reya._validation import triangle_areas, validate_closed_genus_zero
 
 from ._meshes import octasphere
@@ -54,6 +58,30 @@ def _double_pinched_sphere() -> tuple[np.ndarray, np.ndarray]:
     return vertices, faces
 
 
+def _sphere_with_canceling_flap() -> tuple[np.ndarray, np.ndarray]:
+    vertices = np.asarray(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [0.5, 0.0, 1e-3],
+        ]
+    )
+    faces = np.asarray(
+        [
+            [0, 2, 1],
+            [0, 1, 3],
+            [1, 2, 3],
+            [2, 0, 3],
+            [0, 1, 4],
+            [1, 0, 4],
+        ],
+        dtype=np.int64,
+    )
+    return vertices, faces
+
+
 def _torus(n_major: int = 10, n_minor: int = 6) -> tuple[np.ndarray, np.ndarray]:
     vertices = []
     for major in range(n_major):
@@ -86,7 +114,9 @@ def test_vertex_link_normalization_splits_only_the_smaller_link_component() -> N
     assert len(first.vertices) == len(vertices) + 1
     assert len(first.faces) == len(faces)
     assert np.array_equal(first.vertices[: len(vertices)], vertices)
-    assert np.array_equal(triangle_areas(first.vertices, first.faces), triangle_areas(vertices, faces))
+    assert np.array_equal(
+        triangle_areas(first.vertices, first.faces), triangle_areas(vertices, faces)
+    )
     assert np.array_equal(first.vertices, second.vertices)
     assert np.array_equal(first.faces, second.faces)
     assert first.splits == second.splits
@@ -97,6 +127,51 @@ def test_vertex_link_normalization_rejects_a_clean_sphere() -> None:
     vertices, faces = octasphere(1)
     with pytest.raises(ValueError, match="found no disconnected"):
         normalize_vertex_links(vertices, faces)
+
+
+def test_canceling_face_normalization_is_deterministic_and_count_preserving() -> None:
+    vertices, faces = _sphere_with_canceling_flap()
+
+    first = normalize_canceling_face_pairs(vertices, faces)
+    second = normalize_canceling_face_pairs(vertices, faces)
+
+    validate_closed_genus_zero(first.vertices, first.faces)
+    assert np.array_equal(first.vertices, vertices)
+    assert len(first.faces) == len(faces)
+    assert np.all(triangle_areas(first.vertices, first.faces) > 0.0)
+    assert np.array_equal(first.faces, second.faces)
+    assert first.repairs == second.repairs
+    assert first.repairs[0].removed_faces == (4, 5)
+    assert first.repairs[0].apex_vertex == 4
+    assert first.repairs[0].base_edge == (0, 1)
+
+
+def test_canceling_face_normalization_enforces_geometric_policy() -> None:
+    vertices, faces = _sphere_with_canceling_flap()
+
+    with pytest.raises(ValueError, match="too far from its base edge"):
+        normalize_canceling_face_pairs(
+            vertices,
+            faces,
+            max_apex_base_distance_fraction=1e-6,
+        )
+
+    clean_vertices, clean_faces = octasphere(1)
+    with pytest.raises(ValueError, match="found no eligible"):
+        normalize_canceling_face_pairs(clean_vertices, clean_faces)
+
+
+def test_canceling_face_normalization_does_not_depend_on_face_row_order() -> None:
+    vertices, faces = _sphere_with_canceling_flap()
+    # Interleave the two flap rows with the legitimate faces incident on their
+    # base edge. This guards the bookkeeping that repurposes those four rows.
+    order = np.asarray([4, 2, 1, 5, 0, 3])
+
+    repaired = normalize_canceling_face_pairs(vertices, faces[order])
+
+    validate_closed_genus_zero(repaired.vertices, repaired.faces)
+    assert len(repaired.faces) == len(faces)
+    assert np.all(triangle_areas(repaired.vertices, repaired.faces) > 0.0)
 
 
 def test_handle_compression_is_deterministic_and_preserves_the_raw_prefix() -> None:

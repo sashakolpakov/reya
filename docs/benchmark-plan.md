@@ -95,7 +95,7 @@ records file, semantic, and per-array hashes. Reproduce them by passing
 `--query-details-directory docs/_data/query_details` to
 `benchmarks/benchmark_full_reya.py`.
 
-All three topology adapters are deterministic and preserve the original vertex
+All three smoke topology adapters are deterministic and preserve the original vertex
 prefix. SHREC07 `5` uses a tree-cotree cut along a selected five-edge generator
 and caps the resulting two loops. Each SCAPE endpoint splits the smaller
 disconnected component of vertex 419's link, appending one vertex and
@@ -114,7 +114,9 @@ weighted-residual excision did not safely dominate controls. A fixed global
 gauge correction does: retain the 70% of provisional pairs with the lowest
 standardized log-density residual and fit one proper rotation. An initial
 candidate margin at or below `1e-3` triggers the same update on all four sign
-branches followed by continuous original-area charge re-scoring. The current
+branches followed by continuous original-area charge selection. A wider audit
+through `5e-3` changes branch only when robust angular mismatch falls to at
+most 75% of the initial value. The current
 full rerun improves cat E median/PCK from 0.10178/0.4901 to
 0.08016/0.62644 and SHREC to 0.08768/0.63889. It does not reconstruct local
 semantics; reverse/additional and held-out pairs still come before further

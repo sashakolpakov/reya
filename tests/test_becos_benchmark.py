@@ -8,10 +8,13 @@ import pytest
 
 from benchmarks.benchmark_becos import (
     REFERENCE_CONSUMER_COMMIT,
+    _prepare_full_shape,
     becos_metrics,
     discover_pairs,
     run_pair,
 )
+from benchmarks.audit_surface_collection import stratified_topology
+from reya._validation import validate_closed_genus_zero
 
 from ._meshes import asymmetric_surface, rotation
 
@@ -56,6 +59,29 @@ def _registration_options() -> dict:
         "alignment_score_mode": "nearest",
         "rotation_refinement_fraction": 0.7,
     }
+
+
+def _open_sphere_with_canceling_flap() -> tuple[np.ndarray, np.ndarray]:
+    vertices = np.asarray(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [0.5, 0.0, 1e-3],
+        ]
+    )
+    faces = np.asarray(
+        [
+            [0, 2, 1],
+            [0, 1, 3],
+            [2, 0, 3],
+            [0, 1, 4],
+            [1, 0, 4],
+        ],
+        dtype=np.int64,
+    )
+    return vertices, faces
 
 
 def test_becos_full_to_full_pair_runs_without_surface_locator(tmp_path: Path) -> None:
@@ -144,6 +170,57 @@ def test_becos_full_shape_boundary_adapter_preserves_raw_query_prefix(
     ]
 
 
+def test_becos_full_shape_adapter_composes_bounded_remesh_repairs() -> None:
+    vertices, faces = _open_sphere_with_canceling_flap()
+    raw_topology = stratified_topology(vertices, faces)
+
+    repaired_vertices, repaired_faces, receipt, repaired_topology = (
+        _prepare_full_shape(
+            vertices,
+            faces,
+            raw_topology,
+            allow_boundary_caps=True,
+            allow_singularity_repairs=True,
+            max_boundary_length_fraction=10.0,
+            max_boundary_edges=16,
+            max_canceling_face_pairs=1,
+            max_apex_base_distance_fraction=0.01,
+            max_split_vertices=1,
+            max_link_components=2,
+        )
+    )
+
+    validate_closed_genus_zero(repaired_vertices, repaired_faces)
+    assert repaired_topology["closed_genus_zero"] is True
+    assert np.array_equal(repaired_vertices[: len(vertices)], vertices)
+    assert receipt is not None
+    assert receipt["operation"] == "bounded_remesh_defect_pipeline"
+    assert [step["operation"] for step in receipt["steps"]] == [
+        "normalize_canceling_face_pairs",
+        "cap_boundaries",
+    ]
+
+
+def test_becos_full_shape_adapter_can_disable_singularity_repairs() -> None:
+    vertices, faces = _open_sphere_with_canceling_flap()
+    raw_topology = stratified_topology(vertices, faces)
+
+    with pytest.raises(ValueError, match="no enabled bounded"):
+        _prepare_full_shape(
+            vertices,
+            faces,
+            raw_topology,
+            allow_boundary_caps=True,
+            allow_singularity_repairs=False,
+            max_boundary_length_fraction=10.0,
+            max_boundary_edges=16,
+            max_canceling_face_pairs=1,
+            max_apex_base_distance_fraction=0.01,
+            max_split_vertices=1,
+            max_link_components=2,
+        )
+
+
 def test_becos_pair_discovery_uses_requested_official_folder_ids(tmp_path: Path) -> None:
     for pair_id in ("10", "2", "7"):
         (tmp_path / "test" / pair_id).mkdir(parents=True)
@@ -199,3 +276,61 @@ def test_checked_public_becos_receipts_use_the_matched_reference_protocol() -> N
     rescued = refined["records"][1]["diagnostics"]["rotation_refinement"]
     assert rescued["initial_candidate_index"] == 2
     assert rescued["selected_candidate_index"] == 1
+
+
+def test_checked_available_becos_receipt_preserves_official_pair_ids() -> None:
+    root = Path(__file__).resolve().parents[1] / "docs" / "_data"
+    refined = json.loads((root / "becos_available_f2f_reference.json").read_text())
+    ablation = json.loads(
+        (root / "becos_faust_branch_recovery_ablation.json").read_text()
+    )
+    preparation = json.loads(
+        (root / "becos_f2f_preparation_receipt.json").read_text()
+    )
+    geodesics = json.loads(
+        (root / "becos_reference_geodesic_receipt.json").read_text()
+    )
+
+    official_ids = ["27", "46", "54", "67", "73", "83", "114", "120", "135"]
+    assert [record["pair_id"] for record in refined["records"]] == official_ids
+    assert refined["summary"] == {
+        "requested_pairs": 9,
+        "completed_pairs": 9,
+        "rejected_pairs": 0,
+        "passed": True,
+        "macro_pair_auc_x100": pytest.approx(90.07670368038926),
+        "query_weighted_auc_x100": pytest.approx(90.03778085032837),
+    }
+    assert refined["metric_policy"]["reference_consumer_commit"] == (
+        REFERENCE_CONSUMER_COMMIT
+    )
+    assert preparation["requested_pair_count"] == 142
+    assert preparation["prepared_pair_ids"] == [int(value) for value in official_ids]
+    assert preparation["missing_pair_count"] == 133
+    assert all(
+        "dt4d" in record["pair"] or "smal" in record["pair"]
+        for record in preparation["missing_pairs"]
+    )
+    assert geodesics["reference_consumer_commit"] == REFERENCE_CONSUMER_COMMIT
+    assert [record["pair_id"] for record in geodesics["pairs"]] == [
+        "27",
+        "46",
+        "54",
+        "67",
+        "73",
+        "83",
+        "135",
+    ]
+    generated_hashes = {
+        record["pair_id"]: record["matrix"]["sha256"]
+        for record in geodesics["pairs"]
+    }
+    for record in refined["records"]:
+        if record["pair_id"] in generated_hashes:
+            assert record["assets"]["target_geodesic_matrix"]["sha256"] == (
+                generated_hashes[record["pair_id"]]
+            )
+    assert [record["pair_id"] for record in ablation["records"]] == ["27", "73"]
+    assert ablation["summary"]["macro_pair_auc_x100"] == pytest.approx(
+        23.871633952865903
+    )

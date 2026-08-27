@@ -14,6 +14,31 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "becos_available_f2f_reference.json": (
+        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
+        "--pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 "
+        "--pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix "
+        "--output docs/_data/becos_available_f2f_reference.json"
+    ),
+    "becos_f2f_preparation_receipt.json": (
+        "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> "
+        "<source data> <generated BeCoS root> --fast-simplification-source "
+        "<patched v0.1.7 source> --skip-missing; copy the generated preparation "
+        "receipt to docs/_data/becos_f2f_preparation_receipt.json"
+    ),
+    "becos_faust_branch_recovery_ablation.json": (
+        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
+        "--pair 27 --pair 73 --geodesic-mode reference-matrix "
+        "--rotation-candidate-recovery-margin 0 "
+        "--output docs/_data/becos_faust_branch_recovery_ablation.json"
+    ),
+    "becos_reference_geodesic_receipt.json": (
+        "python benchmarks/prepare_becos_reference_geodesics.py "
+        "<generated BeCoS root> <pinned chirality checkout> --dependency-root "
+        "<pinned dependency directory> --split test --pair 27 --pair 46 "
+        "--pair 54 --pair 67 --pair 73 --pair 83 --pair 135; copy the generated "
+        "receipt to docs/_data/becos_reference_geodesic_receipt.json"
+    ),
     "becos_tosca_f2f_no_refinement.json": (
         "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
         "--geodesic-mode reference-matrix --rotation-refinement-fraction 0 "
@@ -37,6 +62,11 @@ COMMANDS = {
         "--manifest benchmarks/manifests/full_reya_smoke_v2.json "
         "--checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v2.json "
         "--query-details-directory docs/_data/query_details"
+    ),
+    "full_reya_smoke_v3.json": (
+        "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> "
+        "--manifest benchmarks/manifests/full_reya_smoke_v2.json "
+        "--output docs/_data/full_reya_smoke_v3.json"
     ),
     "robustness.json": "python benchmarks/benchmark_robustness.py",
     "tosca_scope_audit.json": "python benchmarks/audit_tosca_off.py <data directory>",

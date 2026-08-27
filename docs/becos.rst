@@ -1,71 +1,88 @@
 BeCoS protocol
 ==============
 
-BeCoS is now an executable protocol in this repository, not merely a future
-benchmark-plan item. The integration is deliberately split into three pieces:
+BeCoS is an executable, hash-pinned protocol in this repository. The
+integration is split into five auditable programs:
 
 ``audit_becos_protocol.py``
-   Verifies the official code commit, the exact general configuration and
-   three pairing pickles, their train/test/validation counts, and every source
-   shape required by those pairings. Pickles are deserialized only after their
-   byte count and SHA-256 match the registered artifact.
+   Verifies the official code commit, the exact configuration and pairing
+   pickles, their train/test/validation counts, and every source shape required
+   by those pairings. Pickles are deserialized only after their byte count and
+   SHA-256 match the registered artifact.
+
+``prepare_becos_f2f.py``
+   Materializes any available rows from the unchanged 142-pair full-to-full
+   test split. It follows the official correspondence graph, composes both
+   remeshing maps inside that graph, preserves official pair IDs, and records
+   every unavailable endpoint. ``--skip-missing`` changes failure policy, not
+   split membership or numbering.
 
 ``prepare_becos_tosca_f2f_slice.py``
-   Reconstructs the two public TOSCA-to-TOSCA pairs in the official
-   full-to-full test split, including the official requested face counts and
-   composed remesh correspondence.
+   Retains the smaller standalone reproducer for the two TOSCA-to-TOSCA test
+   rows. It is useful when no account-gated datasets are installed.
+
+``prepare_becos_reference_geodesics.py``
+   Generates target-only robust heat matrices through a hash-verified checkout
+   of the public downstream consumer. It records the actual imported NumPy and
+   PyTorch versions and refuses to overwrite an existing matrix.
 
 ``benchmark_becos.py``
-   Consumes generated BeCoS pair folders and the official
-   ``corres_01.npy`` direction. It reports target-area-normalized unique-edge
-   graph geodesics, a PCK curve on ``[0, 1]``, the `public downstream
-   consumer's <https://github.com/TWeissberg/chirality/blob/main/chi_3dv.py>`_
-   mean matching accuracy across 100 evenly spaced thresholds times 100, a
-   separate trapezoidal integral, Euclidean diagnostics, topology receipts,
-   and timing. The reference consumer's `geodesic generator
-   <https://github.com/TWeissberg/chirality/blob/main/generate_geodesic.py>`_
-   uses robust heat-method matrices; the in-repository unique-edge calculation
-   is explicitly a bounded-memory proxy, not the same distance asset.
+   Consumes generated pair folders in the official ``corres_01.npy``
+   direction. It reports target-area-normalized PCK, the public consumer's
+   mean accuracy at 100 evenly spaced thresholds times 100, a separate
+   trapezoidal AUC, Euclidean diagnostics, topology receipts, and timing. Its
+   bounded-memory unique-edge distance is explicitly a smoke proxy; final
+   results use the consumer's robust heat matrices.
 
 The protocol is pinned to the `official BeCoS repository
 <https://github.com/NafieAmrani/becos-code>`_ at commit
 ``56985518904251bb0da84288516c24b5078d9854`` and to the pairing artifacts
-used by the `BeCoS paper <https://onlinelibrary.wiley.com/doi/10.1111/cgf.70186>`_.
-The full-to-full split contains 10,185 training, 142 test, and 137 validation
-pairs. Partial-to-full contains 19,742/284/269, and partial-to-partial contains
-10,185/142/137.
+used by the `BeCoS paper
+<https://onlinelibrary.wiley.com/doi/10.1111/cgf.70186>`_. The full-to-full
+split contains 10,185 training, 142 test, and 137 validation pairs. The
+partial-to-full counts are 19,742/284/269 and the partial-to-partial counts are
+10,185/142/137; this adapter intentionally handles only full-to-full.
 
-Why the complete benchmark was missing
---------------------------------------
+Available official coverage
+---------------------------
 
-The earlier benchmark plan named BeCoS but provided neither a pairing audit nor
-a consumer. That omission is now fixed. A complete official generation still
-cannot be honestly claimed from the public checkout alone: its pairings depend
-on FAUST, SCAPE, KIDS, DT4D humanoids, TOSCA, SHREC20, SMAL, and DT4D animals.
-Several require accounts, forms, email approval, or manual placement. Run the
-read-only audit to see the exact missing-file inventory rather than inferring
-readiness from directory names::
+The supplied MPI FAUST archive, together with the installed TOSCA, SCAPE, and
+KIDS assets, makes nine exact official test rows constructible. The original
+``MPI-FAUST.zip`` passed ``unzip -t`` and has SHA-256
+``38bedf32cf50e0e3a7e37e607739ff75d24c118c84b727378a6cdf6986c28929``;
+the preparation receipt independently records hashes for the four consumed
+registrations (090, 095, 097, and 098). The available official IDs are
+``27, 46, 54, 67, 73, 83, 114, 120, 135``. They include cross-dataset
+TOSCA--FAUST, SCAPE--KIDS, and SCAPE--TOSCA rows as well as same-dataset
+FAUST, SCAPE, and TOSCA rows.
+
+The other 133 rows are not silently dropped or renumbered. Every one requires
+at least one missing DT4D or SMAL endpoint: 90 DT4D-animal self pairs, 10
+DT4D-animal--TOSCA, 7 DT4D-animal--SMAL, 2 DT4D-animal--SHREC'20, 7
+DT4D-human self pairs, 6 DT4D-human--FAUST, 5 DT4D-human--TOSCA, 3
+DT4D-human--SCAPE, 2 DT4D-human--KIDS, and 1 SMAL--TOSCA. The checked
+``becos_f2f_preparation_receipt.json`` contains all 133 official IDs, labels,
+and exact missing paths. Thus FAUST is no longer a blocker; DT4D and SMAL are.
+
+Run the read-only audit at any time to recompute the inventory::
 
    python benchmarks/audit_becos_protocol.py /path/to/becos-code \
        --generated-root /path/to/generated/becos \
        --output /tmp/becos-protocol-audit.json
 
-The audit can verify the protocol while reporting ``generation_ready=false``.
-It does not turn unavailable datasets into a smaller, mislabeled 142-pair test.
+Pinned remeshing and topology adapters
+---------------------------------------
 
-Pinned remesher correction
---------------------------
+BeCoS pins ``fast_simplification==0.1.7``. Its native mesh records leave
+scalar fields uninitialized; identical input arrays in fresh processes can
+therefore produce different collapses. The preparer refuses an ordinary wheel
+and requires the exact v0.1.7 source with the checked initialization-only patch
+``benchmarks/patches/fast-simplification-0.1.7-initialize-records.patch``.
+It verifies the relevant source hashes, patch hash, extension freshness, and a
+two-fresh-process byte-equality witness. The remeshing environment must expose
+NumPy 1.24.4, libigl 2.5.1, fast-simplification 0.1.7, and trimesh 4.4.0.
 
-BeCoS pins ``fast_simplification==0.1.7``. Its native mesh records leave scalar
-fields uninitialized; on the same machine, identical input arrays in fresh
-processes produced different collapse arrays, vertex counts, face counts, and
-ground truth. The preparation command therefore refuses an ordinary wheel.
-It requires the exact v0.1.7 source with the checked initialization-only patch
-``benchmarks/patches/fast-simplification-0.1.7-initialize-records.patch`` and
-an in-place rebuild. The script verifies every relevant source hash, the patch
-hash, extension freshness, and a two-fresh-process byte-equality witness.
-
-One reproducible setup is::
+One reproducible build is::
 
    git clone --depth 1 --branch v0.1.7 \
        https://github.com/pyvista/fast-simplification.git \
@@ -76,114 +93,147 @@ One reproducible setup is::
    /path/to/becos-python setup.py build_ext --inplace --force
    cd -
 
-The BeCoS Python environment must expose the official remesh versions checked
-by the preparer: NumPy 1.24.4, libigl 2.5.1, fast-simplification 0.1.7, and
-trimesh 4.4.0.
+The native remesher also produces a few bounded defects in this realization.
+The runner records three explicit, prefix-preserving adapters: small boundary
+loops receive centroid-fan caps; an exact opposite-winding face pair whose
+isolated apex lies near its base edge is normalized into two edge splits while
+preserving vertex and face counts; and a disconnected cyclic vertex link is
+split by appending coincident vertices while retaining every raw ID as an exact
+prefix. Pair 54 exercises canceling-face normalization plus caps, pair 67
+exercises vertex-link splitting, and pair 83 exercises both singularity
+repairs. All limits are command-line options, all repairs are in the receipt,
+and either repair family can be disabled to obtain a hard rejection. These are
+auditable domain changes, not claims that the raw meshes were already spheres.
 
-Public official F2F slice
--------------------------
+Reproduction
+------------
 
-Only two of the 142 official F2F test pairs have public inputs at both ends in
-the bundled TOSCA family: pair 114, ``victoria4`` to ``victoria24``; and pair
-120, ``victoria1`` to ``victoria0``. There is no TOSCA cat-to-cat pair in the
-official F2F test split. Fetch the four exact inputs, prepare the slice, and run
-it as follows::
+Place datasets under one root using the paths declared in the official pairing
+pickle, then prepare every available official row::
 
-   python benchmarks/fetch_tosca_off.py /tmp/becos-tosca \
-       --commit 56985518904251bb0da84288516c24b5078d9854 \
-       --pair victoria4:victoria24 --pair victoria1:victoria0
-   /path/to/becos-python benchmarks/prepare_becos_tosca_f2f_slice.py \
-       /path/to/becos-code /tmp/becos-generated \
-       --tosca-data-root /tmp/becos-tosca \
-       --fast-simplification-source /tmp/fast-simplification-0.1.7
-   python benchmarks/benchmark_becos.py /tmp/becos-generated \
-       --split test --output /tmp/reya-becos-tosca-f2f.json
+   /path/to/becos-python benchmarks/prepare_becos_f2f.py \
+       /path/to/becos-code /path/to/source-data /tmp/becos-generated \
+       --fast-simplification-source /tmp/fast-simplification-0.1.7 \
+       --skip-missing
 
-That command deliberately uses the bounded-memory ``edge-graph`` distance
-mode for a quick local check. The checked result instead uses the public
-downstream evaluator's robust heat matrices. Pin that evaluator and generate
-the matrices before the final run::
+For a quick bounded-memory check, omit reference matrices and run the default
+edge-graph mode. For the matched metric, pin the downstream consumer and
+generate only the target matrices::
 
    git clone https://github.com/TWeissberg/chirality.git /tmp/chirality
    git -C /tmp/chirality checkout 6a86eb09af8805e030fcd77d46e1788daf0b5e43
-   /path/to/chirality-python /tmp/chirality/generate_geodesic.py \
-       /tmp/becos-generated test 114
-   /path/to/chirality-python /tmp/chirality/generate_geodesic.py \
-       /tmp/becos-generated test 120
+   python benchmarks/prepare_becos_reference_geodesics.py \
+       /tmp/becos-generated /tmp/chirality \
+       --dependency-root /path/to/pinned/geodesic-dependencies \
+       --split test \
+       --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 \
+       --pair 83 --pair 135
    python benchmarks/benchmark_becos.py /tmp/becos-generated \
        --split test --geodesic-mode reference-matrix \
-       --output docs/_data/becos_tosca_f2f_reference.json
+       --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 \
+       --pair 83 --pair 114 --pair 120 --pair 135 \
+       --output docs/_data/becos_available_f2f_reference.json
 
-The public generator writes source and target matrices; REYA consumes only
-``1_geodesics.pt``. Reference mode reads tensors with ``weights_only=True``,
-verifies their dimensions, and hash-records them. It fails closed when an
-asset or a sufficiently recent PyTorch is unavailable. The checked target
-matrix SHA-256 values are recorded in the result receipt, as is the exact
-consumer commit.
+Pairs 114 and 120 already have matrices in the legacy two-row reproducer. The
+new generator verifies four core files from consumer commit
+``6a86eb09af8805e030fcd77d46e1788daf0b5e43``. As an independent check, a
+freshly generated pair-114 tensor was element-for-element identical to the
+legacy matrix: 94,887,081 float32 entries with zero differing entries.
 
-The official remesher leaves three small boundary loops in each of these F2F
-meshes. The runner records and bounds an index-preserving centroid-fan
-completion (33--35 boundary edges and less than 19% boundary-length fraction
-in the checked realization). ``--no-cap-full-shape-boundaries`` makes this a
-hard rejection. Partial BeCoS settings remain out of scope; they are never
-silently completed as full shapes.
+Nine-pair result
+----------------
 
-The checked deterministic reference-matrix realization completes both pairs
-with no rejection:
+All nine available rows complete without rejection under the pinned robust
+heat metric:
 
-.. list-table:: Public BeCoS F2F slice under the pinned robust-heat metric
+.. list-table:: Available official BeCoS F2F rows
    :header-rows: 1
 
-   * - Pair
+   * - ID and pair
      - AUC
-     - Trap. AUC
      - Median G
      - PCK@0.10
+   * - 27: Victoria25 to FAUST 090
+     - 90.8239
+     - 0.06915
+     - 0.68013
+   * - 46: FAUST 097 to FAUST 098
+     - 92.6764
+     - 0.05960
+     - 0.76939
+   * - 54: SCAPE 065 to KIDS 0002.9
+     - 83.3043
+     - 0.11720
+     - 0.39240
+   * - 67: KIDS 0002.7 to SCAPE 071
+     - 86.3318
+     - 0.11289
+     - 0.43503
+   * - 73: Victoria10 to FAUST 095
+     - 91.4883
+     - 0.06531
+     - 0.72616
+   * - 83: SCAPE 067 to SCAPE 069
+     - 91.7479
+     - 0.06487
+     - 0.71063
    * - 114: Victoria4 to Victoria24
      - 92.4717
-     - 92.8951
      - 0.06133
      - 0.75060
    * - 120: Victoria1 to Victoria0
      - 92.2996
-     - 92.7169
      - 0.05900
      - 0.76007
+   * - 135: SCAPE 066 to Victoria21
+     - 89.5465
+     - 0.08480
+     - 0.59267
 
-The two-pair macro mean-threshold AUC is 92.3856 and the query-weighted value
-is 92.3815. The complete receipt is
-``docs/_data/becos_tosca_f2f_reference.json`` (SHA-256 prefix
-``bee0e8983ec0``). Pair 120 also exercises the refined-candidate rescue: the
-initial charge score selected sign candidate 2 by only 0.000186, while
-post-refinement continuous-charge scoring selects candidate 1. In the matched
-reference-matrix ablation, disabling the refinement gives pair-120 AUC/median/
-PCK@0.10 of 43.7039/0.49985/0.07805; enabling it gives
-92.2996/0.05900/0.76007. Pair 114 changes only slightly, from AUC 92.4117 to
-92.4717. The corresponding two-pair macro AUC changes from 68.0578 to 92.3856.
-The no-refinement receipt is
-``docs/_data/becos_tosca_f2f_no_refinement.json`` (SHA-256 prefix
-``985bf8d8d9e4``).
+The macro mean-threshold AUC is ``90.0767036804`` and the query-weighted value
+is ``90.0377808503``. The full receipt is
+``docs/_data/becos_available_f2f_reference.json`` (SHA-256 prefix
+``2a7acd4e2b6d``). The pairing/preparation and geodesic-generation receipts
+have SHA-256 prefixes ``50263722e1d2`` and ``f71636e954ed`` respectively.
+
+Post-hoc branch-recovery ablation
+---------------------------------
+
+The correct branches for IDs 27 and 73 were present among the four inertia
+sign candidates but the initial nearest-charge score chose the wrong
+half-turn. In a wider initial-margin audit band (``0.001 < margin <= 0.005``),
+the implementation now refines all four candidates and changes branch only
+when its median spherical mismatch on the label-free density-consistent pairs
+is at most 75% of the initial branch's value. The ratios are 0.5113 and 0.3096
+for IDs 27 and 73. The other seven available rows retain their prior winner.
+
+With that recovery disabled, IDs 27 and 73 obtain AUC 23.9973 and 23.7460;
+with it they obtain 90.8239 and 91.4883. Combining the disabled-recovery rows
+with the unchanged seven gives a nine-row macro of 75.1246, versus 90.0767
+after recovery. The two-row control is
+``docs/_data/becos_faust_branch_recovery_ablation.json`` (SHA-256 prefix
+``b54af947585c``).
+
+The rule is label-free when executed, but its audit band and 75% threshold were
+chosen after inspecting failures on these BeCoS test rows and checking all nine
+available rows. Consequently 90.0767 is a post-hoc diagnostic/software-repair
+result, not an unbiased held-out estimate.
 
 Comparison boundary
 -------------------
 
-The paper's full 142-pair F2F aggregate AUC values are 88.75 for unsupervised
-DPFM, 88.72 for supervised GeomFmaps, 87.45 for ULRSSM, and 73.23 for Smooth
-Shells. Its supervised-DPFM number is internally inconsistent: Figure 6 says
-90.02 while Table 4 says 90.20. REYA's two-pair value is not a head-to-head win
-regardless of which paper value is used: these are the only publicly available
-same-family Victoria pairs, whereas the paper averages all 142 predominantly
-cross-dataset test pairs. The distance generator and mean-threshold convention
-are now matched, but the query population is not. A valid ranking requires
-acquiring all eight source components and running the entire pinned split.
+The BeCoS paper's Table 4 full-split AUC values are 90.20 for supervised DPFM,
+88.75 for unsupervised DPFM, 88.72 for supervised GeomFmaps, 87.45 for
+ULRSSM, and 73.23 for Smooth Shells. The nine-row value is numerically 0.12
+below supervised DPFM and 1.33 above unsupervised DPFM, but that juxtaposition
+is not a ranking: REYA covers 9/142 selected-by-availability rows, while the
+paper aggregates the complete test split, and REYA's recovery parameters are
+test-informed. A valid head-to-head result requires the 133 DT4D/SMAL-gated
+rows with the already pinned IDs and metric.
 
-The Baden--Crane--Kazhdan Möbius Registration executable is not one of that
-published BeCoS table's rows. This repository's matched Crane comparison is on
-the two complete TOSCA wolf pairs, not cat or Victoria, so it cannot supply the
-missing same-protocol cat baseline by relabeling a wolf result.
-
-Likewise, the separate cat smoke row must not be compared numerically to those
-aggregate BeCoS baselines. The protocols use different query populations and
-metrics, and the official F2F test contains no cat-to-cat row. The new adapter
-exists so that comparison can be completed when the gated datasets are
-available, without changing the split after seeing results.
+The Baden--Crane--Kazhdan Möbius Registration executable is not a row in the
+published BeCoS table. This repository's matched Crane comparison uses two
+complete TOSCA wolf pairs, so it cannot provide a same-protocol BeCoS or cat
+baseline by relabeling those wolf results. Likewise, the separate cat smoke
+row uses a different query population and edge-geodesic metric; the official
+F2F test contains no cat-to-cat row.

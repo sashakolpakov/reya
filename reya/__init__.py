@@ -18,11 +18,14 @@ from .registration import (
 )
 from .transfer import SurfaceTransfer, locate_spherical_points
 from .topology_repair import (
+    CancelingFacePair,
+    CancelingFacePairNormalization,
     GeneratorCycle,
     HandleCompression,
     VertexLinkNormalization,
     VertexLinkSplit,
     compress_handles,
+    normalize_canceling_face_pairs,
     normalize_vertex_links,
 )
 
@@ -34,6 +37,8 @@ __all__ = [
     "RegistrationResult",
     "RotationRefinement",
     "SurfaceTransfer",
+    "CancelingFacePair",
+    "CancelingFacePairNormalization",
     "GeneratorCycle",
     "HandleCompression",
     "VertexLinkNormalization",
@@ -46,6 +51,7 @@ __all__ = [
     "locate_spherical_points",
     "register_weighted_sphere",
     "register_nonrigid",
+    "normalize_canceling_face_pairs",
     "normalize_vertex_links",
     "register_parameterizations",
     "register_spherical_maps",

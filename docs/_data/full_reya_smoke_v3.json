@@ -1,0 +1,2327 @@
+{
+  "benchmark": "full-reya-five-pair-smoke-v2",
+  "created_utc": "2026-08-27T01:01:48.743042+00:00",
+  "run_mode": "stage3_gate",
+  "run_key": "1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4",
+  "run_contract": {
+    "method": "Full REYA production Python correspondence pipeline",
+    "experimental_fast": false,
+    "certification_experiment": false,
+    "git_sha": "7ea2affc91d2c5647e26ab25468733312f641ff1",
+    "source_tree_sha256": "56a9c957c5077c53d2ae82cea0dc20da77f3694d059925abc8679aa282c0f79c",
+    "runner_sha256": "955278ea097c20ff08b99ced0293da667cf6337e6543b72c0f8addcf45432a2e",
+    "manifest_path": "/private/tmp/reya-cat-becos/benchmarks/manifests/full_reya_smoke_v2.json",
+    "manifest_sha256": "852775d1bcc258808ab6fd5dc5eb8ad3ae6a4516bc5354e11a4e8b90ba324ba9",
+    "python_executable": "/Users/sasha/.venvs/global/bin/python",
+    "python_executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "declared_dataset_archive_sha256": "ee007e8bae590f3aef226fd44178714481dd6233f2b1988c86af892d2ad0bbc5",
+    "input_mesh_sha256": {
+      "scape-mesh000": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+      "scape-mesh001": "e63717bbeeadca274aa03c5d29c41f57835fbbb3c49a25b73a5f896601bf330d",
+      "shrec07-5": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+      "shrec07-6": "7ba1e2ff925da185b1f9dcc91627e4e8e3d7a81a16909a3b0197402bb7858130",
+      "tosca-cat0": "3dba335bea9d4c9479b932febcc910f395a8d49353849acbea66c1fb5e6a5a1a",
+      "tosca-cat1": "150a44c2b32a541e1e39d474f010f23eca29dd3505707ab3f396a88a679e5cb7",
+      "tosca-wolf0": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+      "tosca-wolf1": "47f1022496c6a59868659dff4d3d15495df69a16de1d73b4048307660b2ea423",
+      "tosca-wolf2": "2efeb6f9907173183ee1cf7a091075274c1ceefabbec6530f434fb856ddbd67a"
+    },
+    "protocol_asset_sha256": {
+      "shrec-official-query": "3f0ebd5cb133bdbe219d139e632b8fc0445caf42e9671f7305dbbf82af7b5172",
+      "shrec07-5-landmarks": "c6ca1e8c3f8fdf2a0534698c7dbda7177b81aaea4a71c981c3e2d81675d97be2",
+      "shrec07-6-landmarks": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
+    },
+    "pair_ids": [
+      "tosca-wolf0-to-wolf1",
+      "tosca-wolf0-to-wolf2",
+      "shrec07-5-to-6",
+      "scape-mesh000-to-mesh001",
+      "tosca-cat0-to-cat1"
+    ],
+    "run_mode": "stage3_gate",
+    "solver_options": {
+      "flow_iterations": 80,
+      "step_size": 0.1,
+      "feature_weight": 0.25,
+      "correspondence_feature_weight": 1.0,
+      "trim_fraction": 1.0,
+      "rotation_refinement_fraction": 0.7,
+      "rotation_candidate_rescore_margin": 0.001,
+      "rotation_candidate_recovery_margin": 0.005,
+      "rotation_candidate_recovery_ratio": 0.75,
+      "alignment_score_mode": "nearest",
+      "parameterization_method": "flash",
+      "flash_anchor_trials": 8,
+      "centering_measure": "triangle-3"
+    },
+    "metric_options": {
+      "geodesic_samples": 512,
+      "skip_geodesic": false,
+      "normalization": "sqrt(raw target surface area)",
+      "edge_geodesic": "shortest paths on raw target mesh edges after assigning repaired-only predictions to their nearest raw target vertex",
+      "query_details": {
+        "enabled": false,
+        "schema_version": 1,
+        "format": "canonical-uncompressed-npz"
+      }
+    },
+    "runtime_environment": {
+      "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+      "architecture": "arm64",
+      "python": "3.14.6",
+      "python_compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+      "numpy": "2.4.4",
+      "scipy": "1.17.1"
+    }
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "python_compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1"
+  },
+  "dataset_verification": {
+    "verified": true,
+    "mesh_assets": {
+      "tosca-wolf0": {
+        "path": "Data/TOSCA/Meshes/wolf0.off",
+        "bytes": 249252,
+        "sha256": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+        "raw_topology_verified": true
+      },
+      "tosca-wolf1": {
+        "path": "Data/TOSCA/Meshes/wolf1.off",
+        "bytes": 249670,
+        "sha256": "47f1022496c6a59868659dff4d3d15495df69a16de1d73b4048307660b2ea423",
+        "raw_topology_verified": true
+      },
+      "tosca-wolf2": {
+        "path": "Data/TOSCA/Meshes/wolf2.off",
+        "bytes": 249841,
+        "sha256": "2efeb6f9907173183ee1cf7a091075274c1ceefabbec6530f434fb856ddbd67a",
+        "raw_topology_verified": true
+      },
+      "shrec07-5": {
+        "path": "Data/watertight_shrec07/Meshes/5.off",
+        "bytes": 965347,
+        "sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+        "raw_topology_verified": true
+      },
+      "shrec07-6": {
+        "path": "Data/watertight_shrec07/Meshes/6.off",
+        "bytes": 621222,
+        "sha256": "7ba1e2ff925da185b1f9dcc91627e4e8e3d7a81a16909a3b0197402bb7858130",
+        "raw_topology_verified": true
+      },
+      "scape-mesh000": {
+        "path": "Data/SCAPE/Meshes/mesh000.off",
+        "bytes": 784801,
+        "sha256": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+        "raw_topology_verified": true
+      },
+      "scape-mesh001": {
+        "path": "Data/SCAPE/Meshes/mesh001.off",
+        "bytes": 782249,
+        "sha256": "e63717bbeeadca274aa03c5d29c41f57835fbbb3c49a25b73a5f896601bf330d",
+        "raw_topology_verified": true
+      },
+      "tosca-cat0": {
+        "path": "Data/TOSCA/Meshes/cat0.off",
+        "bytes": 1745576,
+        "sha256": "3dba335bea9d4c9479b932febcc910f395a8d49353849acbea66c1fb5e6a5a1a",
+        "raw_topology_verified": true
+      },
+      "tosca-cat1": {
+        "path": "Data/TOSCA/Meshes/cat1.off",
+        "bytes": 1740568,
+        "sha256": "150a44c2b32a541e1e39d474f010f23eca29dd3505707ab3f396a88a679e5cb7",
+        "raw_topology_verified": true
+      }
+    },
+    "protocol_assets": {
+      "shrec-official-query": {
+        "path": "Results/Corr_SHREC.query",
+        "bytes": 4836,
+        "sha256": "3f0ebd5cb133bdbe219d139e632b8fc0445caf42e9671f7305dbbf82af7b5172"
+      },
+      "shrec07-5-landmarks": {
+        "path": "Data/watertight_shrec07/Corrs/5.vts",
+        "bytes": 1656,
+        "sha256": "c6ca1e8c3f8fdf2a0534698c7dbda7177b81aaea4a71c981c3e2d81675d97be2"
+      },
+      "shrec07-6-landmarks": {
+        "path": "Data/watertight_shrec07/Corrs/6.vts",
+        "bytes": 1656,
+        "sha256": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
+      }
+    },
+    "official_shrec_directed_pairs": 218,
+    "smoke_pairs": 5
+  },
+  "summary": {
+    "panel_pairs_declared": 5,
+    "pairs_selected": 5,
+    "pairs_completed": 5,
+    "pairs_rejected": 0,
+    "quality_gate_failures": 0,
+    "selected_checks_passed": true,
+    "passed": true
+  },
+  "timing": {
+    "dataset_verification_seconds": 14.84888391601271,
+    "total_elapsed_seconds": 896.0797364999889
+  },
+  "peak_memory": {
+    "process_peak_rss_bytes": 252493824,
+    "scope": "complete runner process"
+  },
+  "records": [
+    {
+      "pair_id": "tosca-wolf0-to-wolf1",
+      "panel_stratum": "clean_closed_genus_zero",
+      "source": "tosca-wolf0",
+      "target": "tosca-wolf1",
+      "source_sha256": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+      "target_sha256": "47f1022496c6a59868659dff4d3d15495df69a16de1d73b4048307660b2ea423",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 4344
+      },
+      "timing": {
+        "source_uniformization_seconds": 1.3665142089885194,
+        "target_uniformization_seconds": 1.3509072910237592,
+        "registration_seconds": 5.404119291983079,
+        "edge_geodesic_seconds": 10.365758917003404,
+        "pair_elapsed_seconds": 21.072612209012732
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 5.728886902928391e-13,
+          "centering_min_jacobian_eigenvalue": 0.4091895852988331,
+          "minimum_spherical_face_area": 2.1894637331947435e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 1.563651403763411e-12,
+          "centering_min_jacobian_eigenvalue": 0.4140700191906857,
+          "minimum_spherical_face_area": 2.169024103198753e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 3,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 1.0000000000000002,
+          "score_mode": "nearest",
+          "selected_candidate_index": 0,
+          "candidate_scores": [
+            0.0005172438661212848,
+            0.045577178385556624,
+            0.03130760738541074,
+            0.03212940347556055
+          ],
+          "moment_candidate_scores": [
+            0.0016377294267131879,
+            2.481838941878974,
+            2.355670438660714,
+            0.2075544777461374
+          ],
+          "nearest_candidate_scores": [
+            0.0005172438661212848,
+            0.045577178385556624,
+            0.03130760738541074,
+            0.03212940347556055
+          ],
+          "candidate_margin": 0.030790363519289453,
+          "source_eigengap": 0.023566679673569624,
+          "target_eigengap": 0.022963497012089936
+        },
+        "rotation_refinement": {
+          "fraction": 0.7,
+          "correspondence_count": 4344,
+          "retained_count": 3041,
+          "descriptor_residual_threshold": 0.006167879038423196,
+          "angular_update": 0.018689793508264517,
+          "initial_candidate_index": 0,
+          "selected_candidate_index": 0,
+          "candidate_scores": null,
+          "candidate_margin": null,
+          "candidate_angular_updates": null,
+          "candidate_angular_medians": null,
+          "score_measure": "initial alignment score; score mode or candidate margin did not activate post-refinement candidate auditing",
+          "selection_policy": "refine the initially selected sign branch",
+          "candidate_rescore_margin_threshold": 0.001,
+          "candidate_recovery_margin_threshold": 0.005,
+          "candidate_recovery_ratio_threshold": 0.75,
+          "candidate_recovery_ratio": null
+        },
+        "discrete_correspondence": {
+          "query_count": 4344,
+          "unique_repaired_target_vertices": 2797,
+          "unique_repaired_target_fraction": 0.6438766114180479
+        },
+        "surface_transfer": {
+          "queries_located": 4344,
+          "minimum_barycentric_coordinate": 7.137357418432341e-05,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 203358208,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 4344,
+        "population_count": 4344,
+        "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": null,
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.027915332581669308,
+            "median": 0.018740491169510973,
+            "p75": 0.04712687657822475,
+            "p90": 0.07092186778645525,
+            "p95": 0.08453944429675807,
+            "p99": 0.11035335136653597,
+            "pck_0.05": 0.77048802946593,
+            "pck_0.10": 0.9802025782688766
+          },
+          "exact_vertex_fraction": 0.3740791896869245,
+          "normalized_edge_geodesic": {
+            "mean": 0.041842705563046735,
+            "median": 0.0219997492277074,
+            "p75": 0.06389696697038429,
+            "p90": 0.11345023865878749,
+            "p95": 0.17821318764579586,
+            "p99": 0.2219070760639857,
+            "pck_0.05": 0.6689686924493554,
+            "pck_0.10": 0.8876611418047882
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.08460013641549918,
+            "median": 0.06378518879256802,
+            "p75": 0.16335097653860559,
+            "p90": 0.2133724806679732,
+            "p95": 0.22615827891325732,
+            "p99": 0.2696370212432384,
+            "pck_0.05": 0.42748618784530384,
+            "pck_0.10": 0.6475598526703499
+          },
+          "exact_vertex_fraction": 0.2916666666666667,
+          "normalized_edge_geodesic": {
+            "mean": 0.09981107092523674,
+            "median": 0.07963489274925313,
+            "p75": 0.18228247266154884,
+            "p90": 0.23921019292516,
+            "p95": 0.2545967092635183,
+            "p99": 0.2946401479677211,
+            "pck_0.05": 0.38651012891344383,
+            "pck_0.10": 0.5757366482504604
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.08585923748598064,
+            "median": 0.06352137417708094,
+            "p75": 0.16748145506199252,
+            "p90": 0.21392063898327657,
+            "p95": 0.22179341258767502,
+            "p99": 0.28132425282606016,
+            "pck_0.05": 0.427255985267035,
+            "pck_0.10": 0.6498618784530387
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.09979219152172467,
+            "median": 0.07953294669676828,
+            "p75": 0.18185970629714132,
+            "p90": 0.23843873308601862,
+            "p95": 0.2545967092635183,
+            "p99": 0.2946401479677211,
+            "pck_0.05": 0.3855893186003683,
+            "pck_0.10": 0.5729742173112339
+          }
+        }
+      },
+      "quality_gates": {
+        "scope": "registered_accuracy",
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.018740491169510973,
+            "relation": "<=",
+            "threshold": 0.025,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.9802025782688766,
+            "relation": ">=",
+            "threshold": 0.95,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "tosca-wolf0-to-wolf2",
+      "panel_stratum": "clean_closed_genus_zero_hard_alignment",
+      "source": "tosca-wolf0",
+      "target": "tosca-wolf2",
+      "source_sha256": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+      "target_sha256": "2efeb6f9907173183ee1cf7a091075274c1ceefabbec6530f434fb856ddbd67a",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 4344
+      },
+      "timing": {
+        "source_uniformization_seconds": 1.5254219160124194,
+        "target_uniformization_seconds": 1.1594883329817094,
+        "registration_seconds": 6.329118166002445,
+        "edge_geodesic_seconds": 10.48818662497797,
+        "pair_elapsed_seconds": 22.00365170900477
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 5.728886902928391e-13,
+          "centering_min_jacobian_eigenvalue": 0.4091895852988331,
+          "minimum_spherical_face_area": 2.1894637331947435e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 1.166817799474254e-15,
+          "centering_min_jacobian_eigenvalue": 0.4263473573889883,
+          "minimum_spherical_face_area": 2.236710614334399e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 0.9999999999999989,
+          "score_mode": "nearest",
+          "selected_candidate_index": 2,
+          "candidate_scores": [
+            0.03256520393159135,
+            0.03311884854611451,
+            0.007956805809969245,
+            0.04511150727936004
+          ],
+          "moment_candidate_scores": [
+            2.2522013542311643,
+            0.24504994083491705,
+            0.15354973884402368,
+            2.428787908177808
+          ],
+          "nearest_candidate_scores": [
+            0.03256520393159135,
+            0.03311884854611451,
+            0.007956805809969245,
+            0.04511150727936004
+          ],
+          "candidate_margin": 0.0246083981216221,
+          "source_eigengap": 0.023566679673569624,
+          "target_eigengap": 0.019414479972491207
+        },
+        "rotation_refinement": {
+          "fraction": 0.7,
+          "correspondence_count": 4344,
+          "retained_count": 3041,
+          "descriptor_residual_threshold": 0.013021526843687181,
+          "angular_update": 0.235196691623885,
+          "initial_candidate_index": 2,
+          "selected_candidate_index": 2,
+          "candidate_scores": null,
+          "candidate_margin": null,
+          "candidate_angular_updates": null,
+          "candidate_angular_medians": null,
+          "score_measure": "initial alignment score; score mode or candidate margin did not activate post-refinement candidate auditing",
+          "selection_policy": "refine the initially selected sign branch",
+          "candidate_rescore_margin_threshold": 0.001,
+          "candidate_recovery_margin_threshold": 0.005,
+          "candidate_recovery_ratio_threshold": 0.75,
+          "candidate_recovery_ratio": null
+        },
+        "discrete_correspondence": {
+          "query_count": 4344,
+          "unique_repaired_target_vertices": 1999,
+          "unique_repaired_target_fraction": 0.4601749539594843
+        },
+        "surface_transfer": {
+          "queries_located": 4344,
+          "minimum_barycentric_coordinate": 0.00019191248161505112,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 203358208,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 4344,
+        "population_count": 4344,
+        "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": null,
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.04571511763723387,
+            "median": 0.03554761632884708,
+            "p75": 0.05893189996641933,
+            "p90": 0.10530118305707344,
+            "p95": 0.12734223634300704,
+            "p99": 0.16877212452764562,
+            "pck_0.05": 0.6910681399631676,
+            "pck_0.10": 0.8911141804788214
+          },
+          "exact_vertex_fraction": 0.07297421731123388,
+          "normalized_edge_geodesic": {
+            "mean": 0.06069233845986092,
+            "median": 0.04240028337681849,
+            "p75": 0.08127119851164948,
+            "p90": 0.1469457722309774,
+            "p95": 0.185419240354411,
+            "p99": 0.23069440460110424,
+            "pck_0.05": 0.572744014732965,
+            "pck_0.10": 0.8066298342541437
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.1515052023948933,
+            "median": 0.15428532898464087,
+            "p75": 0.2363074046040843,
+            "p90": 0.2894756626071239,
+            "p95": 0.30815633628583944,
+            "p99": 0.32678694131652025,
+            "pck_0.05": 0.2580570902394107,
+            "pck_0.10": 0.343232044198895
+          },
+          "exact_vertex_fraction": 0.021408839779005526,
+          "normalized_edge_geodesic": {
+            "mean": 0.17509056078812676,
+            "median": 0.18972034235540886,
+            "p75": 0.2617405213898686,
+            "p90": 0.31826274418685047,
+            "p95": 0.34176805599724897,
+            "p99": 0.36233572542610043,
+            "pck_0.05": 0.22951197053407,
+            "pck_0.10": 0.32067219152854515
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.1523988093154554,
+            "median": 0.1538994488353128,
+            "p75": 0.23417866486794225,
+            "p90": 0.29419330266648147,
+            "p95": 0.31591578169503765,
+            "p99": 0.3296915428479593,
+            "pck_0.05": 0.26243093922651933,
+            "pck_0.10": 0.34507366482504603
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.17654247023204767,
+            "median": 0.1904664524643892,
+            "p75": 0.26197672650739223,
+            "p90": 0.3261571701834479,
+            "p95": 0.3528812400476418,
+            "p99": 0.3708586718931771,
+            "pck_0.05": 0.23089318600368325,
+            "pck_0.10": 0.32044198895027626
+          }
+        }
+      },
+      "quality_gates": {
+        "scope": "registered_accuracy",
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.03554761632884708,
+            "relation": "<=",
+            "threshold": 0.04,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.8911141804788214,
+            "relation": ">=",
+            "threshold": 0.88,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "shrec07-5-to-6",
+      "panel_stratum": "positive_genus_compression_disc_surgery",
+      "source": "shrec07-5",
+      "target": "shrec07-6",
+      "source_sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+      "target_sha256": "7ba1e2ff925da185b1f9dcc91627e4e8e3d7a81a16909a3b0197402bb7858130",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 15154,
+            "faces": 30308,
+            "edges": 45462,
+            "euler_characteristic": 0,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 15154,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 1,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": true
+            },
+            "defect_stratum": "positive_genus_compression_disc_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "compress_handles",
+              "seconds": 8.713611332990695,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 15154,
+                "faces": 30308,
+                "edges": 45462,
+                "euler_characteristic": 0,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 15154,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 1,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": true
+                },
+                "defect_stratum": "positive_genus_compression_disc_surgery"
+              },
+              "after": {
+                "vertices": 15161,
+                "faces": 30318,
+                "edges": 45477,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 15161,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "tree-cotree-cut-and-cap-v1",
+              "tree_root_vertex": 0,
+              "generator_candidates": [
+                {
+                  "generator_edge": [
+                    865,
+                    14890
+                  ],
+                  "cycle_vertices": [
+                    865,
+                    837,
+                    883,
+                    884,
+                    14890
+                  ],
+                  "cycle_edges": 5,
+                  "cycle_length": 0.04526109677582897
+                },
+                {
+                  "generator_edge": [
+                    772,
+                    819
+                  ],
+                  "cycle_vertices": [
+                    772,
+                    837,
+                    883,
+                    884,
+                    819
+                  ],
+                  "cycle_edges": 5,
+                  "cycle_length": 0.06021637588877149
+                }
+              ],
+              "selected_cycle": {
+                "generator_edge": [
+                  865,
+                  14890
+                ],
+                "vertices": [
+                  865,
+                  837,
+                  883,
+                  884,
+                  14890
+                ],
+                "edges": 5,
+                "length": 0.04526109677582897,
+                "duplicated_vertices": [
+                  15154,
+                  15155,
+                  15156,
+                  15157,
+                  15158
+                ]
+              },
+              "counts": {
+                "cut_boundary_edges": 10,
+                "cut_boundary_loops": 2,
+                "added_vertices": 7,
+                "added_faces": 10
+              },
+              "geometry": {
+                "cut_boundary_length_fraction": 0.05626829267730822
+              }
+            }
+          ],
+          "repaired": {
+            "vertices": 15161,
+            "faces": 30318,
+            "edges": 45477,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 15161,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 10098,
+            "faces": 20192,
+            "edges": 30288,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 10098,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 10098,
+            "faces": 20192,
+            "edges": 30288,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 10098,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "ordered_sparse_official_landmarks",
+        "expected_population": 36,
+        "symmetry_correction": "none",
+        "query_record_one_based": 5,
+        "source_landmarks_sha256": "c6ca1e8c3f8fdf2a0534698c7dbda7177b81aaea4a71c981c3e2d81675d97be2",
+        "target_landmarks_sha256": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
+      },
+      "timing": {
+        "source_uniformization_seconds": 40.67301325002336,
+        "target_uniformization_seconds": 26.25655316701159,
+        "registration_seconds": 58.36751695899875,
+        "edge_geodesic_seconds": 0.33672474999912083,
+        "pair_elapsed_seconds": 145.47402666698326
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 90954,
+          "centering_converged": true,
+          "centering_residual": 4.6349926616282944e-15,
+          "centering_min_jacobian_eigenvalue": 0.3652678640219155,
+          "minimum_spherical_face_area": 3.4605378987432934e-25,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 5,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.6
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 60576,
+          "centering_converged": true,
+          "centering_residual": 6.026259729376708e-11,
+          "centering_min_jacobian_eigenvalue": 0.2040389399263638,
+          "minimum_spherical_face_area": 3.7248116474115044e-23,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359174,
+          "absolute_coverage_error": 1.7763568394002505e-15,
+          "covers_sphere_once": true,
+          "anchor_attempts": 1,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.8
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 0.9999999999999994,
+          "score_mode": "nearest",
+          "selected_candidate_index": 3,
+          "candidate_scores": [
+            0.015373746136626266,
+            0.03600626204923417,
+            0.036115058292967975,
+            0.015058899623716692
+          ],
+          "moment_candidate_scores": [
+            0.6156238837173401,
+            1.986208841585746,
+            1.9587284557163636,
+            0.6085922552779576
+          ],
+          "nearest_candidate_scores": [
+            0.015373746136626266,
+            0.03600626204923417,
+            0.036115058292967975,
+            0.015058899623716692
+          ],
+          "candidate_margin": 0.00031484651290957476,
+          "source_eigengap": 0.05298235415729378,
+          "target_eigengap": 0.035386381480064864
+        },
+        "rotation_refinement": {
+          "fraction": 0.7,
+          "correspondence_count": 15161,
+          "retained_count": 10613,
+          "descriptor_residual_threshold": 0.02920635449234882,
+          "angular_update": 0.24859568311600502,
+          "initial_candidate_index": 3,
+          "selected_candidate_index": 3,
+          "candidate_scores": [
+            0.01155936755996764,
+            0.03544300903997315,
+            0.034977875369933575,
+            0.010838879716215173
+          ],
+          "candidate_margin": 0.000720487843752466,
+          "candidate_angular_updates": [
+            0.25062368302557714,
+            0.1306613680979481,
+            0.13847444311206586,
+            0.24859568311600502
+          ],
+          "candidate_angular_medians": [
+            0.08363792707372256,
+            0.11430650574999568,
+            0.1105751939203101,
+            0.07566499943545725
+          ],
+          "score_measure": "continuous original-area parameterization charge",
+          "selection_policy": "minimum continuous symmetric charge score",
+          "candidate_rescore_margin_threshold": 0.001,
+          "candidate_recovery_margin_threshold": 0.005,
+          "candidate_recovery_ratio_threshold": 0.75,
+          "candidate_recovery_ratio": 1.0
+        },
+        "discrete_correspondence": {
+          "query_count": 15154,
+          "unique_repaired_target_vertices": 3031,
+          "unique_repaired_target_fraction": 0.20001319783555496
+        },
+        "surface_transfer": {
+          "queries_located": 15161,
+          "minimum_barycentric_coordinate": 1.0777178988964448e-05,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 203358208,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 36,
+        "population_count": 36,
+        "sample_pair_index_sha256": "0a8debd26c46b3c7b1c0f2cd13e088848852c614fcd2f9fde84622e7b1ba4a00",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": null,
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.09115332626164246,
+            "median": 0.08767791377461027,
+            "p75": 0.11990648705771535,
+            "p90": 0.14915711253957004,
+            "p95": 0.17013644063302008,
+            "p99": 0.17738870856763597,
+            "pck_0.05": 0.1111111111111111,
+            "pck_0.10": 0.6388888888888888
+          },
+          "exact_vertex_fraction": 0.0,
+          "normalized_edge_geodesic": {
+            "mean": 0.10588323022862013,
+            "median": 0.10195764527206143,
+            "p75": 0.1373690827242276,
+            "p90": 0.17166615710720523,
+            "p95": 0.19889909970218217,
+            "p99": 0.22265018210068596,
+            "pck_0.05": 0.1111111111111111,
+            "pck_0.10": 0.5
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.20234323615321267,
+            "median": 0.1407927277420564,
+            "p75": 0.23773341940522902,
+            "p90": 0.4935382984745351,
+            "p95": 0.5635109066957718,
+            "p99": 0.5817622999381004,
+            "pck_0.05": 0.05555555555555555,
+            "pck_0.10": 0.3055555555555556
+          },
+          "exact_vertex_fraction": 0.0,
+          "normalized_edge_geodesic": {
+            "mean": 0.23387678189394936,
+            "median": 0.1509789346956033,
+            "p75": 0.3049324266297032,
+            "p90": 0.5290567871911369,
+            "p95": 0.6138519952527615,
+            "p99": 0.6565047013462918,
+            "pck_0.05": 0.027777777777777776,
+            "pck_0.10": 0.2222222222222222
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.20075250590210672,
+            "median": 0.13834170943199886,
+            "p75": 0.2339197988255472,
+            "p90": 0.48968357642404803,
+            "p95": 0.5591560673619942,
+            "p99": 0.5771520209780843,
+            "pck_0.05": 0.05555555555555555,
+            "pck_0.10": 0.3055555555555556
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.23346208966019327,
+            "median": 0.1509789346956033,
+            "p75": 0.3049324266297032,
+            "p90": 0.5269769152154089,
+            "p95": 0.6138519952527615,
+            "p99": 0.6538008677778453,
+            "pck_0.05": 0.027777777777777776,
+            "pck_0.10": 0.2222222222222222
+          }
+        }
+      },
+      "quality_gates": {
+        "scope": "software_no_regression",
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.08767791377461027,
+            "relation": "<=",
+            "threshold": 0.1,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.6388888888888888,
+            "relation": ">=",
+            "threshold": 0.6,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "scape-mesh000-to-mesh001",
+      "panel_stratum": "vertex_link_or_nonmanifold_surgery",
+      "source": "scape-mesh000",
+      "target": "scape-mesh001",
+      "source_sha256": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+      "target_sha256": "e63717bbeeadca274aa03c5d29c41f57835fbbb3c49a25b73a5f896601bf330d",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 12500,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 1,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 12500,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 1,
+            "disconnected_vertex_link_vertices": [
+              419
+            ],
+            "nonmanifold_vertex_links": 1,
+            "nonmanifold_vertex_link_vertices": [
+              419
+            ],
+            "max_vertex_link_components": 2,
+            "inferred_orientable_genus": null,
+            "repair_requirements": {
+              "vertex_surgery": true,
+              "boundary_surgery": false,
+              "compression_disc_surgery": null
+            },
+            "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "normalize_vertex_links",
+              "seconds": 4.1173680419742595,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 12500,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 1,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 12500,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 1,
+                "disconnected_vertex_link_vertices": [
+                  419
+                ],
+                "nonmanifold_vertex_links": 1,
+                "nonmanifold_vertex_link_vertices": [
+                  419
+                ],
+                "max_vertex_link_components": 2,
+                "inferred_orientable_genus": null,
+                "repair_requirements": {
+                  "vertex_surgery": true,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": null
+                },
+                "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+              },
+              "after": {
+                "vertices": 12501,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 12501,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "split-disconnected-link-components-v1",
+              "counts": {
+                "affected_original_vertices": 1,
+                "added_vertices": 1,
+                "reassigned_face_corners": 3,
+                "added_faces": 0,
+                "removed_faces": 0
+              },
+              "splits": [
+                {
+                  "original_vertex": 419,
+                  "repaired_vertex": 12500,
+                  "incident_faces": [
+                    4523,
+                    4524,
+                    4525
+                  ],
+                  "link_neighbors": [
+                    435,
+                    473,
+                    511
+                  ]
+                }
+              ]
+            }
+          ],
+          "repaired": {
+            "vertices": 12501,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 12501,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 12500,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 1,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 12500,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 1,
+            "disconnected_vertex_link_vertices": [
+              419
+            ],
+            "nonmanifold_vertex_links": 1,
+            "nonmanifold_vertex_link_vertices": [
+              419
+            ],
+            "max_vertex_link_components": 2,
+            "inferred_orientable_genus": null,
+            "repair_requirements": {
+              "vertex_surgery": true,
+              "boundary_surgery": false,
+              "compression_disc_surgery": null
+            },
+            "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "normalize_vertex_links",
+              "seconds": 4.3288233340135776,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 12500,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 1,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 12500,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 1,
+                "disconnected_vertex_link_vertices": [
+                  419
+                ],
+                "nonmanifold_vertex_links": 1,
+                "nonmanifold_vertex_link_vertices": [
+                  419
+                ],
+                "max_vertex_link_components": 2,
+                "inferred_orientable_genus": null,
+                "repair_requirements": {
+                  "vertex_surgery": true,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": null
+                },
+                "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+              },
+              "after": {
+                "vertices": 12501,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 12501,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "split-disconnected-link-components-v1",
+              "counts": {
+                "affected_original_vertices": 1,
+                "added_vertices": 1,
+                "reassigned_face_corners": 3,
+                "added_faces": 0,
+                "removed_faces": 0
+              },
+              "splits": [
+                {
+                  "original_vertex": 419,
+                  "repaired_vertex": 12500,
+                  "incident_faces": [
+                    4523,
+                    4524,
+                    4525
+                  ],
+                  "link_neighbors": [
+                    435,
+                    473,
+                    511
+                  ]
+                }
+              ]
+            }
+          ],
+          "repaired": {
+            "vertices": 12501,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 12501,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 12500
+      },
+      "timing": {
+        "source_uniformization_seconds": 5.573233959003119,
+        "target_uniformization_seconds": 27.998840332991676,
+        "registration_seconds": 46.13085983300698,
+        "edge_geodesic_seconds": 4.536605875007808,
+        "pair_elapsed_seconds": 102.67417016701074
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 74994,
+          "centering_converged": true,
+          "centering_residual": 1.1264894309539306e-15,
+          "centering_min_jacobian_eigenvalue": 0.32154492022913167,
+          "minimum_spherical_face_area": 8.051604676276572e-21,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 7,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 74994,
+          "centering_converged": true,
+          "centering_residual": 1.3510966570381446e-14,
+          "centering_min_jacobian_eigenvalue": 0.30395257816777665,
+          "minimum_spherical_face_area": 1.029317236458372e-20,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.8
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 1.0000000000000007,
+          "score_mode": "nearest",
+          "selected_candidate_index": 0,
+          "candidate_scores": [
+            0.00269006680722022,
+            0.009048265271955876,
+            0.00874758486225344,
+            0.002957457582860633
+          ],
+          "moment_candidate_scores": [
+            0.31583889661094355,
+            2.2054673839569037,
+            2.1981346114273275,
+            0.28117922610361185
+          ],
+          "nearest_candidate_scores": [
+            0.00269006680722022,
+            0.009048265271955876,
+            0.00874758486225344,
+            0.002957457582860633
+          ],
+          "candidate_margin": 0.00026739077564041317,
+          "source_eigengap": 0.038600249954402255,
+          "target_eigengap": 0.02514516561321913
+        },
+        "rotation_refinement": {
+          "fraction": 0.7,
+          "correspondence_count": 12501,
+          "retained_count": 8751,
+          "descriptor_residual_threshold": 0.010765868506467555,
+          "angular_update": 0.03702839651161963,
+          "initial_candidate_index": 0,
+          "selected_candidate_index": 0,
+          "candidate_scores": [
+            0.0023866848162845157,
+            0.008655726206565292,
+            0.008572413264224444,
+            0.0024962113783942273
+          ],
+          "candidate_margin": 0.00010952656210971162,
+          "candidate_angular_updates": [
+            0.03702839651161963,
+            0.03161691968124015,
+            0.03557540734433798,
+            0.04286472475315133
+          ],
+          "candidate_angular_medians": [
+            0.029484663434941227,
+            0.057201267665242604,
+            0.04501391205385469,
+            0.028286494402201347
+          ],
+          "score_measure": "continuous original-area parameterization charge",
+          "selection_policy": "minimum continuous symmetric charge score",
+          "candidate_rescore_margin_threshold": 0.001,
+          "candidate_recovery_margin_threshold": 0.005,
+          "candidate_recovery_ratio_threshold": 0.75,
+          "candidate_recovery_ratio": 0.9593629740633236
+        },
+        "discrete_correspondence": {
+          "query_count": 12500,
+          "unique_repaired_target_vertices": 5165,
+          "unique_repaired_target_fraction": 0.4132
+        },
+        "surface_transfer": {
+          "queries_located": 12501,
+          "minimum_barycentric_coordinate": 1.279376001084298e-06,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 203358208,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "index-stratified pair sample",
+        "sample_count": 512,
+        "population_count": 12500,
+        "sample_pair_index_sha256": "16ea7295ae72ad63a1fb3b9269c3e19fc336ec75b28e23645600074d2adf7cd6",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": null,
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.03918952648505806,
+            "median": 0.03123037618220434,
+            "p75": 0.05662647556475645,
+            "p90": 0.08022117932811876,
+            "p95": 0.09686895716806382,
+            "p99": 0.12110510833670991,
+            "pck_0.05": 0.6916,
+            "pck_0.10": 0.95552
+          },
+          "exact_vertex_fraction": 0.03968,
+          "normalized_edge_geodesic": {
+            "mean": 0.0490038767067075,
+            "median": 0.03544938293322021,
+            "p75": 0.0687102794363311,
+            "p90": 0.11003887821889348,
+            "p95": 0.12884070149140017,
+            "p99": 0.16176421607063607,
+            "pck_0.05": 0.62890625,
+            "pck_0.10": 0.86328125
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.15453743473534173,
+            "median": 0.08169819162068812,
+            "p75": 0.26975673533671696,
+            "p90": 0.4300761656481879,
+            "p95": 0.4942173577081751,
+            "p99": 0.5289191355051562,
+            "pck_0.05": 0.42408,
+            "pck_0.10": 0.53952
+          },
+          "exact_vertex_fraction": 0.03816,
+          "normalized_edge_geodesic": {
+            "mean": 0.16542272719083637,
+            "median": 0.08786528761551679,
+            "p75": 0.2755993024315804,
+            "p90": 0.4634334836833149,
+            "p95": 0.5368709815914476,
+            "p99": 0.5857028943257443,
+            "pck_0.05": 0.421875,
+            "pck_0.10": 0.525390625
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.15373770865759773,
+            "median": 0.08140860058160151,
+            "p75": 0.2667268882693901,
+            "p90": 0.42684207840008287,
+            "p95": 0.491403727674878,
+            "p99": 0.5216282308544312,
+            "pck_0.05": 0.42288,
+            "pck_0.10": 0.54048
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.1643174472444807,
+            "median": 0.08967720554911861,
+            "p75": 0.2721583359376756,
+            "p90": 0.4556735675000132,
+            "p95": 0.5323701266504811,
+            "p99": 0.5820372065251121,
+            "pck_0.05": 0.419921875,
+            "pck_0.10": 0.5234375
+          }
+        }
+      },
+      "quality_gates": {
+        "scope": "software_no_regression",
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.03123037618220434,
+            "relation": "<=",
+            "threshold": 0.05,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.95552,
+            "relation": ">=",
+            "threshold": 0.9,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "tosca-cat0-to-cat1",
+      "panel_stratum": "boundary_surgery",
+      "source": "tosca-cat0",
+      "target": "tosca-cat1",
+      "source_sha256": "3dba335bea9d4c9479b932febcc910f395a8d49353849acbea66c1fb5e6a5a1a",
+      "target_sha256": "150a44c2b32a541e1e39d474f010f23eca29dd3505707ab3f396a88a679e5cb7",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 27894,
+            "faces": 55712,
+            "edges": 83606,
+            "euler_characteristic": 0,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 27894,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 2,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": true,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "boundary_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "cap_boundaries",
+              "seconds": 6.612632791016949,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 27894,
+                "faces": 55712,
+                "edges": 83606,
+                "euler_characteristic": 0,
+                "boundary_edges": 76,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 27894,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 2,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": true,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "boundary_surgery"
+              },
+              "after": {
+                "vertices": 27896,
+                "faces": 55788,
+                "edges": 83682,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 27896,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "centroid-boundary-fans-v1",
+              "counts": {
+                "boundary_edges": 76,
+                "boundary_loops": 2,
+                "added_vertices": 2,
+                "added_faces": 76
+              },
+              "geometry": {
+                "boundary_length_fraction": 0.15603373374959026,
+                "max_loop_length": 10.910320012454426
+              }
+            }
+          ],
+          "repaired": {
+            "vertices": 27896,
+            "faces": 55788,
+            "edges": 83682,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 27896,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 27894,
+            "faces": 55712,
+            "edges": 83606,
+            "euler_characteristic": 0,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 27894,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 2,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": true,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "boundary_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "cap_boundaries",
+              "seconds": 7.081943917000899,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 27894,
+                "faces": 55712,
+                "edges": 83606,
+                "euler_characteristic": 0,
+                "boundary_edges": 76,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 27894,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 2,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": true,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "boundary_surgery"
+              },
+              "after": {
+                "vertices": 27896,
+                "faces": 55788,
+                "edges": 83682,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 27896,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "centroid-boundary-fans-v1",
+              "counts": {
+                "boundary_edges": 76,
+                "boundary_loops": 2,
+                "added_vertices": 2,
+                "added_faces": 76
+              },
+              "geometry": {
+                "boundary_length_fraction": 0.15398241799036227,
+                "max_loop_length": 10.91036695180118
+              }
+            }
+          ],
+          "repaired": {
+            "vertices": 27896,
+            "faces": 55788,
+            "edges": 83682,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 27896,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 27894
+      },
+      "timing": {
+        "source_uniformization_seconds": 61.66160083297291,
+        "target_uniformization_seconds": 68.96161829199991,
+        "registration_seconds": 407.5610919580213,
+        "edge_geodesic_seconds": 12.137850166996941,
+        "pair_elapsed_seconds": 589.9197417090181
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 167364,
+          "centering_converged": true,
+          "centering_residual": 6.774053790838252e-15,
+          "centering_min_jacobian_eigenvalue": 0.5617080917612239,
+          "minimum_spherical_face_area": 3.408070766582443e-24,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 5,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.5
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 167364,
+          "centering_converged": true,
+          "centering_residual": 6.473418370706213e-15,
+          "centering_min_jacobian_eigenvalue": 0.5006452103967052,
+          "minimum_spherical_face_area": 7.094632912474879e-24,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 1,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.6
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 1.000000000000002,
+          "score_mode": "nearest",
+          "selected_candidate_index": 2,
+          "candidate_scores": [
+            0.04004343103792032,
+            0.026981525780477793,
+            0.021792641748585792,
+            0.04942318482586623
+          ],
+          "moment_candidate_scores": [
+            0.642079312507729,
+            1.820215419280333,
+            0.4399327605341127,
+            2.1894839889408897
+          ],
+          "nearest_candidate_scores": [
+            0.04004343103792032,
+            0.026981525780477793,
+            0.021792641748585792,
+            0.04942318482586623
+          ],
+          "candidate_margin": 0.005188884031892001,
+          "source_eigengap": 0.03538766683599378,
+          "target_eigengap": 0.036795106245110065
+        },
+        "rotation_refinement": {
+          "fraction": 0.7,
+          "correspondence_count": 27896,
+          "retained_count": 19528,
+          "descriptor_residual_threshold": 0.01325131047743111,
+          "angular_update": 0.09919558721655647,
+          "initial_candidate_index": 2,
+          "selected_candidate_index": 2,
+          "candidate_scores": null,
+          "candidate_margin": null,
+          "candidate_angular_updates": null,
+          "candidate_angular_medians": null,
+          "score_measure": "initial alignment score; score mode or candidate margin did not activate post-refinement candidate auditing",
+          "selection_policy": "refine the initially selected sign branch",
+          "candidate_rescore_margin_threshold": 0.001,
+          "candidate_recovery_margin_threshold": 0.005,
+          "candidate_recovery_ratio_threshold": 0.75,
+          "candidate_recovery_ratio": null
+        },
+        "discrete_correspondence": {
+          "query_count": 27894,
+          "unique_repaired_target_vertices": 5426,
+          "unique_repaired_target_fraction": 0.19452211945221196
+        },
+        "surface_transfer": {
+          "queries_located": 27896,
+          "minimum_barycentric_coordinate": 1.2031704880765109e-06,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 252493824,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "index-stratified pair sample",
+        "sample_count": 512,
+        "population_count": 27894,
+        "sample_pair_index_sha256": "6bc9b5cd321149c6777098352afc5c983cbbcd3ccf39242bee60d72d19b7bcba",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": null,
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.0969572463877795,
+            "median": 0.08015698841660232,
+            "p75": 0.1374260785903842,
+            "p90": 0.22137957186775875,
+            "p95": 0.2569636877295203,
+            "p99": 0.29108398846098243,
+            "pck_0.05": 0.32652183265218326,
+            "pck_0.10": 0.6264429626442962
+          },
+          "exact_vertex_fraction": 0.0014698501469850146,
+          "normalized_edge_geodesic": {
+            "mean": 0.1374382671162382,
+            "median": 0.09188908841566212,
+            "p75": 0.16909724754441902,
+            "p90": 0.357932533424408,
+            "p95": 0.5210568221087483,
+            "p99": 0.569439627691594,
+            "pck_0.05": 0.267578125,
+            "pck_0.10": 0.548828125
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.19142702185813124,
+            "median": 0.17754861263882232,
+            "p75": 0.2757667443647425,
+            "p90": 0.31686639267636985,
+            "p95": 0.33324601683354155,
+            "p99": 0.35270750264837697,
+            "pck_0.05": 0.026815802681580268,
+            "pck_0.10": 0.20251667025166703
+          },
+          "exact_vertex_fraction": 0.00017925001792500178,
+          "normalized_edge_geodesic": {
+            "mean": 0.22060460755298736,
+            "median": 0.20962671642273267,
+            "p75": 0.3163848565115309,
+            "p90": 0.346937900555062,
+            "p95": 0.36925918318034917,
+            "p99": 0.4732295690851028,
+            "pck_0.05": 0.03125,
+            "pck_0.10": 0.171875
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.1909728109344855,
+            "median": 0.17678666741357674,
+            "p75": 0.2749064876778513,
+            "p90": 0.3150308898377591,
+            "p95": 0.3324462540838733,
+            "p99": 0.35372670149952945,
+            "pck_0.05": 0.026421452642145266,
+            "pck_0.10": 0.20323367032336703
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.22049360125873987,
+            "median": 0.20962671642273267,
+            "p75": 0.3163848565115309,
+            "p90": 0.346937900555062,
+            "p95": 0.36925918318034917,
+            "p99": 0.4732295690851028,
+            "pck_0.05": 0.03125,
+            "pck_0.10": 0.173828125
+          }
+        }
+      },
+      "quality_gates": {
+        "scope": "software_no_regression",
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.08015698841660232,
+            "relation": "<=",
+            "threshold": 0.12,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.6264429626442962,
+            "relation": ">=",
+            "threshold": 0.45,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    }
+  ]
+}

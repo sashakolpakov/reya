@@ -9,12 +9,13 @@ def test_checked_benchmark_manifest_is_current() -> None:
     assert json.loads(MANIFEST.read_text()) == build_manifest()
 
 
-def test_manifest_preserves_both_full_reya_receipts_and_sidecar_runs() -> None:
+def test_manifest_preserves_full_reya_receipts_and_sidecar_runs() -> None:
     manifest = build_manifest()
     result_paths = {record["path"] for record in manifest["results"]}
     assert {
         "docs/_data/full_reya_smoke_v1.json",
         "docs/_data/full_reya_smoke_v2.json",
+        "docs/_data/full_reya_smoke_v3.json",
     } <= result_paths
 
     smoke_details = [

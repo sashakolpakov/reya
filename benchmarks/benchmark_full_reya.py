@@ -1194,6 +1194,12 @@ def run_pair(
             rotation_candidate_rescore_margin=solver_options[
                 "rotation_candidate_rescore_margin"
             ],
+            rotation_candidate_recovery_margin=solver_options[
+                "rotation_candidate_recovery_margin"
+            ],
+            rotation_candidate_recovery_ratio=solver_options[
+                "rotation_candidate_recovery_ratio"
+            ],
         )
         registration_seconds = time.perf_counter() - registration_started
 
@@ -1297,9 +1303,27 @@ def run_pair(
                             is None
                             else result.rotation_refinement.candidate_angular_updates.tolist()
                         ),
+                        "candidate_angular_medians": (
+                            None
+                            if result.rotation_refinement.candidate_angular_medians
+                            is None
+                            else result.rotation_refinement.candidate_angular_medians.tolist()
+                        ),
                         "score_measure": result.rotation_refinement.score_measure,
+                        "selection_policy": (
+                            result.rotation_refinement.selection_policy
+                        ),
                         "candidate_rescore_margin_threshold": (
                             result.rotation_refinement.candidate_rescore_margin_threshold
+                        ),
+                        "candidate_recovery_margin_threshold": (
+                            result.rotation_refinement.candidate_recovery_margin_threshold
+                        ),
+                        "candidate_recovery_ratio_threshold": (
+                            result.rotation_refinement.candidate_recovery_ratio_threshold
+                        ),
+                        "candidate_recovery_ratio": (
+                            result.rotation_refinement.candidate_recovery_ratio
                         ),
                     }
                 ),
@@ -1408,6 +1432,25 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--rotation-candidate-recovery-margin",
+        type=float,
+        default=5e-3,
+        help=(
+            "audit all four refined signs up to this initial margin; outside "
+            "the tighter charge-rescore band, switching remains conservative"
+        ),
+    )
+    parser.add_argument(
+        "--rotation-candidate-recovery-ratio",
+        type=float,
+        default=0.75,
+        help=(
+            "outside the tighter charge-rescore band, switch signs only when "
+            "the best median angular mismatch is at most this fraction of the "
+            "initial branch"
+        ),
+    )
+    parser.add_argument(
         "--alignment-score-mode",
         choices=("nearest", "moments", "hybrid"),
         default="nearest",
@@ -1434,6 +1477,10 @@ def main() -> None:
         )
     if arguments.rotation_candidate_rescore_margin < 0.0:
         parser.error("--rotation-candidate-rescore-margin must be non-negative")
+    if arguments.rotation_candidate_recovery_margin < 0.0:
+        parser.error("--rotation-candidate-recovery-margin must be non-negative")
+    if not 0.0 < arguments.rotation_candidate_recovery_ratio <= 1.0:
+        parser.error("--rotation-candidate-recovery-ratio must be in (0, 1]")
     if arguments.verify_only and arguments.pair_ids:
         parser.error("--pair cannot be combined with --verify-only")
     if arguments.verify_only and arguments.query_details_directory is not None:
@@ -1498,6 +1545,12 @@ def main() -> None:
         "rotation_refinement_fraction": arguments.rotation_refinement_fraction,
         "rotation_candidate_rescore_margin": (
             arguments.rotation_candidate_rescore_margin
+        ),
+        "rotation_candidate_recovery_margin": (
+            arguments.rotation_candidate_recovery_margin
+        ),
+        "rotation_candidate_recovery_ratio": (
+            arguments.rotation_candidate_recovery_ratio
         ),
         "alignment_score_mode": arguments.alignment_score_mode,
         "parameterization_method": arguments.parameterization_method,

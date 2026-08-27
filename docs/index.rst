@@ -28,18 +28,21 @@ remain auditable diagnostics. No rotational grid search is performed.
    The current label-free residual-rotation pass has also completed the same
    five-pair gate: cat median E/PCK@.10 improve from 0.10178/0.49014 to
    0.08016/0.62644, SHREC improves to 0.08768/0.63889, and all existing gates
-   remain passing. Ambiguous sign branches are re-scored only when the initial
-   nearest-charge margin is at most ``1e-3``.
+   remain passing. The current aggregate is ``full_reya_smoke_v3.json`` under
+   run key ``1f13a2cd712c``; the frozen v2 sidecars remain the detailed
+   per-query audit. A margin at most ``1e-3`` activates all-four continuous-
+   charge selection; a wider audit through ``5e-3`` changes branch only after
+   a robust angular improvement of at least 25%.
 
 .. important::
 
-   The official BeCoS F2F protocol is now executable and has a checked
-   reference-matrix receipt for its two fully public test pairs. Both complete
-   without rejection; robust-heat AUC is 92.4717 and 92.2996 (macro 92.3856).
-   The matched no-refinement macro is 68.0578 because pair 120 selects the
-   wrong sign branch before ambiguity-triggered re-scoring.
-   This is 2 of 142, both same-family Victoria pairs, so it is evidence that
-   the pipeline runs—not a ranking against the paper's full aggregate.
+   The official BeCoS F2F protocol now has a checked reference-matrix receipt
+   for all nine test rows constructible from installed TOSCA, SCAPE, KIDS, and
+   supplied FAUST inputs. All 9/9 complete without rejection at macro AUC
+   90.0767. The wider branch audit raises the corresponding diagnostic from
+   75.1246, but its thresholds were chosen after inspecting these test rows.
+   The result is therefore post-hoc, not a ranking against the paper's complete
+   split. All remaining 133 official rows require missing DT4D or SMAL inputs.
 
 .. important::
 

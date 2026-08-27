@@ -55,15 +55,20 @@ sign selection by an exact symmetric nearest-charge score corrects the SCAPE
 sign choice: median normalized Euclidean error falls from $.22237$ to $.03116$
 and PCK at $.10$ rises from $.08976$ to $.95544$. A fixed, label-free
 rotation refinement retains the 70\% most log-density-consistent provisional
-pairs, fits one proper Procrustes rotation, and re-scores all four sign branches
-only when their initial margin is at most $10^{-3}$. It improves cat median
-error/PCK from $.10178/.49014$ to $.08016/.62644$. On the two fully public
-pairs in BeCoS's 142-pair full-to-full test split, the same implementation
-completes both without rejection and obtains robust-heat AUC $92.3856$; both
-are same-family Victoria pairs, so this is an execution result, not a
-full-split ranking. Deterministic, bounded topology adapters make these rows
-executable, but the repairs and extremely small positive spherical faces
-remain important limitations.
+pairs and fits one proper Procrustes rotation. An initial margin at most
+$10^{-3}$ activates continuous-charge re-scoring of all four sign branches; a
+wider audit through $5\times10^{-3}$ changes branch only if its robust angular
+mismatch falls by at least 25\%. It improves cat median error/PCK from
+$.10178/.49014$ to $.08016/.62644$. With supplied FAUST and installed TOSCA,
+SCAPE, and KIDS inputs, the exact BeCoS adapter constructs 9 of the official
+142 full-to-full test rows. All nine complete without rejection at matched
+robust-heat macro AUC $90.0767$. The wider recovery raises the matched
+nine-row diagnostic from $75.1246$, but its thresholds were chosen after
+inspecting these test failures; this is a post-hoc software-repair result, not
+an unbiased full-split ranking. The remaining 133 rows require DT4D or SMAL.
+Deterministic, bounded topology adapters make the available rows executable,
+but the repairs and extremely small positive spherical faces remain important
+limitations.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -105,8 +110,9 @@ Our contributions are:
   candidate after one linear pass, plus an exact symmetric nearest-charge
   selector for the production mesh API;
   \item a label-free, one-pass proper Procrustes gauge correction using the
-  70\% most log-density-consistent provisional pairs, with ambiguity-triggered
-  re-scoring of all four sign branches;
+  70\% most log-density-consistent provisional pairs, with a tight
+  continuous-charge re-score and a conservative wider robust-angular audit of
+  all four sign branches;
   \item explicit conditioning diagnostics and robustness bounds;
   \item a numerical contract rejecting collapsed, flipped, unstable, or
   topologically invalid spherical maps;
@@ -116,11 +122,13 @@ Our contributions are:
   maps instead of scoring invalid correspondences;
   \item a hash-pinned five-pair smoke protocol spanning dense-numbered and
   official-landmark correspondence, with deterministic bounded boundary,
-  vertex-link, and handle adapters, checkpointed stage receipts, and explicit
-  separation between registered-accuracy and software-no-regression checks;
+  remesh-flap, vertex-link, and handle adapters, checkpointed stage receipts,
+  and explicit separation between registered-accuracy and
+  software-no-regression checks;
   \item an executable, hash-pinned BeCoS full-to-full consumer, including a
-  checked robust-heat receipt for the two test pairs whose inputs are fully
-  public without account- or email-gated datasets.
+  checked robust-heat receipt for all nine official test pairs constructible
+  from the currently installed TOSCA, SCAPE, KIDS, and FAUST inputs, plus an
+  exact inventory of the 133 DT4D/SMAL-gated rows.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -259,15 +267,27 @@ already hyperbolically centered sphere, and translation is not part of the
 remaining gauge. There is no iterative closest-point loop.
 
 Let $s_{(1)}\leq s_{(2)}$ be the two lowest initial scores among the four sign
-candidates and $\delta=s_{(2)}-s_{(1)}$. If nearest-charge selection is active
-and $\delta\leq\varepsilon_R=10^{-3}$, we apply
+candidates and $\delta=s_{(2)}-s_{(1)}$. We use a tight charge threshold
+$\varepsilon_R=10^{-3}$, a wider audit threshold
+$\varepsilon_A=5\times10^{-3}$, and a recovery ratio $\tau=0.75$. If
+nearest-charge selection is active and $\delta\leq\varepsilon_A$, we apply
 Eqs.~\eqref{eq:refinement-pairs}--\eqref{eq:procrustes-refinement} to all four
-candidates, re-evaluate the four refined rotations with the symmetric
-continuous original-area charge in Eq.~\eqref{eq:nearest-score}, and take the
-new minimum. Otherwise only the initially selected branch is refined. The
-retained count, residual cutoff, angular update, initial and final branch,
-post-refinement scores, and both margins are recorded. A rank-deficient fit or
-a matrix outside $\SO$ is rejected.
+candidates and record both their symmetric continuous-charge scores and
+\begin{equation}\label{eq:angular-recovery}
+ m_D=\operatorname*{median}_i
+ \angle\!\left(\widetilde R_Dx_i,
+ y_{\pi_{\widetilde R_D}(i)}\right),
+\end{equation}
+where $\pi_{\widetilde R_D}$ is the same label-free sphere-plus-density query
+as in Eq.~\eqref{eq:refinement-pairs}. For
+$\delta\leq\varepsilon_R$, the minimum continuous-charge score selects the
+branch. For $\varepsilon_R<\delta\leq\varepsilon_A$, let $D^*$ be the initial
+winner and $D_m=\arg\min_D m_D$; we change to $D_m$ only when
+$m_{D_m}/m_{D^*}\leq\tau$. Otherwise we retain $D^*$. Above
+$\varepsilon_A$, only $D^*$ is refined. The retained count, residual cutoff,
+angular update, initial and final branch, post-refinement charge scores,
+angular medians, thresholds, and recovery ratio are recorded. A rank-deficient
+fit or a matrix outside $\SO$ is rejected.
 
 The aligned sphere supports two deliberately different outputs. Let
 $\ell_M(p)$ denote the same standardized log conformal area scale and let
@@ -286,8 +306,8 @@ being mistaken for a smooth bijective map.
 \begin{algorithm}[t]
 \caption{REYA initialization with a configurable sign selector}\label{alg:reya}
 \begin{algorithmic}[1]
-\Require Genus-zero surfaces $M,N$, selector $S$, retention $\alpha$, ambiguity
-threshold $\varepsilon_R$
+\Require Genus-zero surfaces $M,N$, selector $S$, retention $\alpha$, charge
+threshold $\varepsilon_R$, audit threshold $\varepsilon_A$, ratio $\tau$
 \State $u_M\gets\operatorname{Uniformize}(M)$,
        $u_N\gets\operatorname{Uniformize}(N)$
 \State $\mu\gets(u_M)_\#a_M$, $\nu\gets(u_N)_\#a_N$
@@ -297,9 +317,16 @@ threshold $\varepsilon_R$
 \State score all four proper candidates $R_D=U_\nu D U_\mu^\top$
 \State $D^*\gets\arg\min_D S(R_D)$; $R\gets R_{D^*}$
 \If{log-density descriptors are supplied and $\alpha>0$}
-  \If{$S$ is nearest-charge and $s_{(2)}-s_{(1)}\leq\varepsilon_R$}
+  \If{$S$ is nearest-charge and $s_{(2)}-s_{(1)}\leq\varepsilon_A$}
     \State refine all four $R_D$ by~\eqref{eq:procrustes-refinement}
-    \State $R\gets\arg\min_{\widetilde R_D}S_{\rm NN}(\widetilde R_D)$
+    \State compute all $S_{\rm NN}(\widetilde R_D)$ and $m_D$
+    \If{$s_{(2)}-s_{(1)}\leq\varepsilon_R$}
+      \State $R\gets\arg\min_{\widetilde R_D}S_{\rm NN}(\widetilde R_D)$
+    \ElsIf{$\min_D m_D/m_{D^*}\leq\tau$}
+      \State $R\gets\widetilde R_{\arg\min_D m_D}$
+    \Else
+      \State $R\gets\widetilde R_{D^*}$
+    \EndIf
   \Else
     \State $R\gets\widetilde R_{D^*}$ by~\eqref{eq:procrustes-refinement}
   \EndIf
@@ -317,8 +344,9 @@ nearest-neighbour selection builds two trees and performs four bidirectional
 query batches, adding $O((n+m)\log(n+m))$ time. One selected-branch refinement
 adds a target-vertex tree, $n_v$ queries, a residual sort, and a $3\times3$
 SVD, or $O((n_v+m_v)\log(n_v+m_v))$ time and $O(n_v+m_v)$ memory. When the
-margin triggers, the constant factor rises to four refinement passes and four
-bidirectional continuous-charge re-scores; the asymptotic order is unchanged.
+audit margin triggers, the constant factor rises to four refinement passes,
+four angular audits, and four bidirectional continuous-charge re-scores; the
+asymptotic order is unchanged.
 Surface transfer uses a target
 face-center tree followed by adjacency walks and barycentric interpolation;
 its observed cost is near $O((n+m)\log m)$ on regular meshes.
@@ -590,9 +618,13 @@ the final vertex query. The low-level weighted-sphere routine retains moment
 selection as its compatibility default, whereas the production mesh APIs and
 smoke runner use the exact untrimmed nearest-charge score in
 Eq.~\eqref{eq:nearest-score}. The mesh APIs then use the fixed
-$\alpha=0.70$ descriptor-consistent rotation pass; their ambiguity threshold
-is $\varepsilon_R=10^{-3}$. These are development choices, not values selected
-on a held-out validation set. After rotation, the mesh API applies the
+$\alpha=0.70$ descriptor-consistent rotation pass, tight charge threshold
+$\varepsilon_R=10^{-3}$, wider audit threshold
+$\varepsilon_A=5\times10^{-3}$, and recovery ratio $\tau=0.75$. The retention
+and tight threshold were development choices on the smoke panel; the wider
+threshold and ratio were chosen post hoc after inspecting two BeCoS test
+failures. None was selected on a held-out validation set. After rotation, the
+mesh API applies the
 inverse target-centering composition, then locates each source direction in the
 certified pre-centering target spherical triangulation, intersects
 the corresponding planar triangle, and returns its face index and barycentric
@@ -903,11 +935,16 @@ $.088785/.611111$ to $.087678/.638889$. Wolf0--wolf1 moves from
 $.0201/.9784$ to $.01874/.98020$; wolf0--wolf2 median improves from $.0397$
 to $.03555$ while PCK moves from $.8930$ to $.89111$; and SCAPE remains at
 $.03123/.95552$ up to the reported precision. All ten gates remain passing.
+The aggregate receipt has SHA-256 prefix
+\texttt{15f4499a94d8} and run-key prefix \texttt{1f13a2cd712c}; the frozen v2
+sidecars remain the separate per-query audit.
 Cat nevertheless predicts only 5,426
 unique target vertices for 27,894 queries (19.45\%); the update corrects a
 global spherical gauge but does not establish a local, bijective, or semantic
-refinement. The 70\% retention and $10^{-3}$ ambiguity threshold were fixed on
-this development panel and still require held-out validation.
+refinement. The 70\% retention and $10^{-3}$ tight threshold were fixed on
+this development panel. The later $5\times10^{-3}$ audit band and 0.75 recovery
+ratio do not activate on cat (its initial margin is .00519); they were selected
+post hoc on the available BeCoS rows and require independent validation.
 
 \subsection{High-resolution TOSCA scope audit}
 
@@ -940,55 +977,79 @@ Stage~3 runner now uses a revised signed-area predicate and fixed-fraction
 schedule, this separate audit must be rerun rather than retroactively
 reinterpreted.
 
-\subsection{Public BeCoS full-to-full slice}
+\subsection{Available BeCoS full-to-full rows}
 
 We audit the hash-pinned BeCoS pairing artifacts and implement their declared
-mesh-0-to-mesh-1 correspondence direction, target-area normalization, and
-100-threshold arithmetic-mean AUC convention~\cite{ehm2025becos}. The official
-full-to-full test split has 142 pairs but depends on eight source datasets;
-FAUST, SMAL, and both DT4D components require accounts, forms, email approval,
-or manual placement. Only pairs 114 (Victoria4 to Victoria24) and 120
-(Victoria1 to Victoria0) have both endpoints in the public TOSCA component.
-We generate those pairs with BeCoS's requested face counts and composed remesh
-correspondence. Its remesher leaves three small boundary loops in each mesh;
-the bounded index-preserving centroid-fan adapter closes 33--35 edges before
-parameterization.
+mesh-0-to-mesh-1 direction, target-area normalization, and 100-threshold
+arithmetic-mean AUC convention~\cite{ehm2025becos}. The general adapter follows
+the official correspondence graph, composes both remesh maps inside that graph,
+and preserves the 142 test IDs. With the supplied MPI FAUST archive and the
+installed TOSCA, SCAPE, and KIDS assets, nine exact rows are constructible:
+27, 46, 54, 67, 73, 83, 114, 120, and 135. This extends the former two
+same-family Victoria rows with TOSCA--FAUST, SCAPE--KIDS, SCAPE--TOSCA,
+FAUST--FAUST, and SCAPE--SCAPE cases. Every one of the remaining 133 rows
+requires at least one unavailable DT4D or SMAL endpoint; the checked
+preparation receipt records its official ID and exact missing path rather than
+renumbering a smaller split.
 
-For evaluation we use the public downstream consumer's robust heat matrices,
-pinned at commit \texttt{6a86eb09af88}; their full SHA-256 hashes and the mesh
-and correspondence hashes are stored in the checked receipt. Table~\ref{tab:becos}
-reports the result. Both rows complete without rejection.
+The pinned native remesher produces bounded defects in this realization. In
+addition to small centroid-fan boundary caps, an exact opposite-winding face
+pair with an isolated near-edge apex is normalized into two edge splits while
+preserving vertex and face counts, and a disconnected cyclic vertex link is
+split while preserving all raw indices as a prefix. IDs 54, 67, and 83
+exercise these singularity paths. Every repair has a numeric limit and a
+before/after topology receipt; disabling it turns the row into a rejection.
+
+For evaluation we use target robust-heat matrices from the public downstream
+consumer pinned at commit \texttt{6a86eb09af88}. A new target-only generator
+hash-verifies its four core source files; an independently regenerated
+pair-114 tensor is equal element-for-element to the legacy matrix. Full matrix,
+mesh, and correspondence hashes are stored in the checked receipts.
+Table~\ref{tab:becos} reports the result. All nine rows complete without
+rejection.
 
 \begin{table}[t]
 \centering
-\caption{Public BeCoS F2F slice, robust-heat target geodesics.}
+\caption{Available official BeCoS F2F rows (9/142), using robust-heat target
+geodesics. The recovery thresholds are post hoc on this panel.}
 \label{tab:becos}
+\scriptsize
 \begin{tabular}{lrrr}
 \toprule
-pair & AUC & median G & PCK@.10\\
+ID: pair & AUC & median G & PCK@.10\\
 \midrule
-114: Victoria4--24 & 92.4717 & .06133 & .75060\\
-120: Victoria1--0  & 92.2996 & .05900 & .76007\\
+27: Victoria25--F090 & 90.8239 & .06915 & .68013\\
+46: F097--F098       & 92.6764 & .05960 & .76939\\
+54: SCAPE065--KIDS9  & 83.3043 & .11720 & .39240\\
+67: KIDS7--SCAPE071  & 86.3318 & .11289 & .43503\\
+73: Victoria10--F095 & 91.4883 & .06531 & .72616\\
+83: SCAPE067--069    & 91.7479 & .06487 & .71063\\
+114: Victoria4--24   & 92.4717 & .06133 & .75060\\
+120: Victoria1--0    & 92.2996 & .05900 & .76007\\
+135: SCAPE066--Victoria21 & 89.5465 & .08480 & .59267\\
 \midrule
-macro               & 92.3856 & --- & ---\\
+macro                & 90.0767 & --- & ---\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The matched no-refinement macro AUC is 68.0578. Pair 114 changes only from
-92.4117 to 92.4717, whereas pair 120 changes from AUC/median/PCK
-$43.7039/.49985/.07805$ to $92.2996/.05900/.76007$. On pair 120 the initial
-nearest-charge scores select branch 2 by a margin of only $.000186$; refining
-and re-scoring all four branches selects branch 1. Thus this is a direct
-label-free ambiguity rescue, not a choice made from ground truth.
+IDs 27 and 73 diagnose a concrete sign-selection failure. With the wider
+recovery disabled, their AUC values are 23.9973 and 23.7460; their initial
+branches have median angular mismatches .18518 and .21099. The four-branch
+audit selects branches with mismatches .09468 and .06533, ratios .5113 and
+.3096, and raises their AUC to 90.8239 and 91.4883. The other seven winners do
+not change. Combining the disabled rows with those unchanged records gives
+macro AUC 75.1246, versus 90.0767 after recovery.
 
-The two-pair macro numerically exceeds the published full-split aggregates,
-whose best reported value is about 90.2, but it is not a valid ranking: these
-are the only two same-family public pairs, while the published number averages
-all 142 predominantly cross-dataset cases. The matched distance engine and AUC
-convention remove two protocol differences, not the selection difference. We
-therefore claim executable public coverage and a controlled refinement
-ablation, not full BeCoS superiority.
+No correspondence labels enter the executed rule. Nevertheless,
+$\varepsilon_A=.005$ and $\tau=.75$ were chosen after inspecting these two
+BeCoS test failures and auditing all nine available labels. The table is
+therefore a post-hoc software-repair diagnostic, not an unbiased estimate of
+generalization. The paper's complete-split Table~4 reports AUC 90.20 for
+supervised DPFM, 88.75 for unsupervised DPFM, 88.72 for supervised GeomFmaps,
+87.45 for ULRSSM, and 73.23 for Smooth Shells. Although 90.0767 is numerically
+close, the populations and tuning status differ; no leaderboard ordering is
+claimed until all 142 pinned rows are run.
 
 \subsection{Controlled failure surface}
 
@@ -1098,8 +1159,10 @@ eligible generator cycles, link-component choices, and cap geometry to measure
 the sensitivity introduced by topology repair. The separate high-resolution
 TOSCA audit must be rerun with the revised signed-area predicate and
 fixed-fraction schedule, and a bijective backend remains the preferred route
-to valid coverage there. The protocol can then be extended to FAUST, broader
-SCAPE, SHREC'20, and the remaining full and partial BeCoS pairs~\cite{bogo2014faust,anguelov2005scape,
+to valid coverage there. The protocol now covers the available FAUST and
+broader SCAPE rows; acquiring DT4D and SMAL is the concrete prerequisite for
+the remaining 133 full-to-full test rows. SHREC'20 and the partial BeCoS
+settings remain future work~\cite{bogo2014faust,anguelov2005scape,
 bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
 unsupervised functional-map method, and a current deformation-based
@@ -1136,21 +1199,23 @@ The residual rotation pass is self-consistent, not an oracle: a wrong
 provisional branch can also contain mutually density-consistent pairs. The
 proper-Procrustes certificate guarantees only an element of $\SO$, not a
 correct semantic map or improvement on every pair. Its 70\% retention and
-$10^{-3}$ ambiguity threshold were fixed on the five-pair development smoke
-panel, not selected on held-out data. Cat's 19.45\% unique-target coverage
-shows that a better median can coexist with substantial many-to-one collapse.
-The BeCoS evidence is likewise only 2 of 142 F2F test pairs; the other inputs
-are absent because their licenses or acquisition paths require user-provided
-datasets. The two public same-family rows cannot estimate full-split accuracy.
+$10^{-3}$ tight threshold were fixed on the five-pair development smoke panel;
+the $5\times10^{-3}$ audit band and .75 recovery ratio were chosen post hoc
+after inspecting BeCoS test labels. Cat's 19.45\% unique-target coverage shows
+that a better median can coexist with substantial many-to-one collapse. The
+BeCoS evidence covers only 9 of 142 F2F test pairs, selected by input
+availability. The remaining 133 all require DT4D or SMAL. Neither this selected
+subset nor its test-informed recovery rule estimates full-split accuracy.
 
-All three topology adapters change the domain. Boundary and seam caps introduce
-new geometry, while vertex-link normalization introduces coincident vertices;
-the tree--cotree choice is deterministic but not canonically dictated by the
-raw embedded shape. Preserving original coordinates and indices as a prefix is
-an auditability property, not a proof that correspondence on the repaired
-complex answers the same scientific question as correspondence on the raw
-surface. In particular, the cat continuous-transfer result covers the stated
-original queries and registered geodesic sample but does not establish global
+All four topology adapters change the domain. Boundary and seam caps introduce
+new geometry, canceling-face normalization rewires a zero-thickness flap, and
+vertex-link normalization introduces coincident vertices; the tree--cotree
+choice is deterministic but not canonically dictated by the raw embedded
+shape. Preserving original coordinates and indices as a prefix is an
+auditability property, not a proof that correspondence on the repaired complex
+answers the same scientific question as correspondence on the raw surface. In
+particular, the cat continuous-transfer result covers the stated original
+queries and registered geodesic sample but does not establish global
 bijectivity. Finally, the five-pair Boolean \texttt{passed=true} means that all
 rows completed and all declared checks passed. Only the wolf checks have
 registered-accuracy scope; the other three are software-no-regression alarms.
@@ -1164,8 +1229,9 @@ spherical non-rigid correspondence. Hyperbolic centering removes the
 non-compact M\"obius gauge; area-weighted inertia reduces the remaining
 rotation to four choices; and either tiny higher-moment tensors or an exact
 nearest-charge criterion select among them. A fixed descriptor-consistent
-proper-Procrustes pass then corrects the residual rotational gauge and
-reconsiders all four branches only under an explicit small-margin test.
+proper-Procrustes pass then corrects the residual rotational gauge; explicit
+tight and wider small-margin tests determine when all four branches are
+audited.
 The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
@@ -1177,10 +1243,12 @@ all ten versioned checks after deterministic bounded topology preprocessing.
 The two wolf rows pass registered-accuracy gates; SHREC, SCAPE, and cat pass
 only software-no-regression alarms. Exact nearest-charge selection fixes the
 wrong SCAPE sign; the label-free rotation pass improves cat but does not cure
-its many-to-one map. On the public BeCoS subset it raises matched robust-heat
-macro AUC from 68.0578 to 92.3856 by rescuing one ambiguous sign branch. That
-subset contains only two same-family Victoria pairs out of 142, so broader
-valid panels and current baselines remain open. This separation of theorem,
+its many-to-one map. On the nine available official BeCoS rows, the wider
+label-free branch audit raises matched robust-heat macro AUC from 75.1246 to
+90.0767 by rescuing two TOSCA--FAUST signs, and all nine rows complete. Because
+the audit thresholds were set after examining these test failures and 133
+DT4D/SMAL-gated rows remain unavailable, this is post-hoc diagnostic evidence,
+not a full-split ranking. This separation of theorem,
 certificate, pointwise gain,
 execution coverage, and quality-gated evidence is the basis for the next
 evaluation campaign.

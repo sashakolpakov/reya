@@ -40,7 +40,7 @@ non-rigid spherical correspondence.
      - ``benchmark_tosca_wolf.py`` and ``tosca_wolf.json``
    * - Broad production smoke protocol
      - Hash-pinned preprocessing, uniformization, registration, and gated evaluation
-     - ``benchmark_full_reya.py`` and ``full_reya_smoke_v2.json``
+     - ``benchmark_full_reya.py`` and ``full_reya_smoke_v3.json`` (v2 sidecars retained)
    * - Per-query audit layer
      - Ordered predictions, E/G errors, and continuous face/barycentric transfer
      - ``query_details/<run-key>/*.query-details-v1.npz``
@@ -57,6 +57,10 @@ authoritative commit-``c9dccd2`` receipt uses unique undirected edge weights,
 takes 481.1415 seconds including input verification, and binds five
 schema-validated sidecars beneath run key
 ``3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42``.
+The current default-policy aggregate is ``full_reya_smoke_v3.json`` under run
+key ``1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4``;
+it completes the same five rows and retains all ten passing gates after the
+label-free refinement update.
 
 The separate direct-TOSCA artifact is older. Its graph construction summed two
 face incidences per closed-mesh edge, so the declared exact ``0.5`` correction

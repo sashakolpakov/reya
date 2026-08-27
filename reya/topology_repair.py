@@ -35,6 +35,23 @@ class VertexLinkNormalization:
 
 
 @dataclass(frozen=True)
+class CancelingFacePair:
+    removed_faces: tuple[int, int]
+    apex_vertex: int
+    base_edge: tuple[int, int]
+    split_faces: tuple[int, int]
+    apex_base_distance_fraction: float
+
+
+@dataclass(frozen=True)
+class CancelingFacePairNormalization:
+    vertices: np.ndarray
+    faces: np.ndarray
+    original_vertex_count: int
+    repairs: tuple[CancelingFacePair, ...]
+
+
+@dataclass(frozen=True)
 class GeneratorCycle:
     generator_edge: tuple[int, int]
     vertices: tuple[int, ...]
@@ -55,6 +72,165 @@ class HandleCompression:
     added_vertices: int
     added_faces: int
     repaired_to_original: np.ndarray
+
+
+def _opposite_triangle_orientation(first: np.ndarray, second: np.ndarray) -> bool:
+    left = tuple(int(value) for value in first)
+    right = tuple(int(value) for value in second)
+    opposite = (left[0], left[2], left[1])
+    return right in (
+        opposite,
+        (opposite[1], opposite[2], opposite[0]),
+        (opposite[2], opposite[0], opposite[1]),
+    )
+
+
+def _split_oriented_face_on_edge(
+    face: np.ndarray, edge: tuple[int, int], inserted: int
+) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    values = tuple(int(value) for value in face)
+    for offset in range(3):
+        first = values[offset]
+        second = values[(offset + 1) % 3]
+        third = values[(offset + 2) % 3]
+        if {first, second} == set(edge):
+            return (first, inserted, third), (inserted, second, third)
+    raise RuntimeError("face selected for edge split does not contain the edge")
+
+
+def normalize_canceling_face_pairs(
+    vertices: np.ndarray,
+    faces: np.ndarray,
+    *,
+    max_face_pairs: int = 8,
+    max_apex_base_distance_fraction: float = 0.01,
+) -> CancelingFacePairNormalization:
+    """Integrate isolated zero-thickness flaps as deterministic edge splits.
+
+    Some native simplification runs emit two geometrically coincident triangles
+    with opposite winding.  When their third vertex belongs only to that
+    canceling pair, the pair is a zero-thickness flap attached to an otherwise
+    two-manifold base edge.  This operation removes the canceling pair and uses
+    its isolated apex to split both legitimate base-edge faces.  Vertex and face
+    counts stay fixed and every original vertex index is preserved.
+    """
+
+    if max_face_pairs < 1 or max_apex_base_distance_fraction <= 0.0:
+        raise ValueError("canceling-face repair limits must be positive")
+    v = as_points(vertices, name="vertices")
+    repaired_faces = as_faces(faces, len(v)).copy()
+    if np.any(triangle_areas(v, repaired_faces) <= 0.0):
+        raise ValueError("canceling-face repair requires positive-area triangles")
+    area_scale = float(np.sqrt(triangle_areas(v, repaired_faces).sum()))
+    repairs: list[CancelingFacePair] = []
+
+    while True:
+        sorted_faces = np.sort(repaired_faces, axis=1)
+        _, inverse, counts = np.unique(
+            sorted_faces, axis=0, return_inverse=True, return_counts=True
+        )
+        candidate = None
+        for group in np.where(counts == 2)[0]:
+            duplicate_rows = np.where(inverse == group)[0]
+            first_row, second_row = (int(value) for value in duplicate_rows)
+            if not _opposite_triangle_orientation(
+                repaired_faces[first_row], repaired_faces[second_row]
+            ):
+                continue
+            triangle = sorted_faces[first_row]
+            incidences = np.bincount(repaired_faces.ravel(), minlength=len(v))
+            isolated = [int(value) for value in triangle if incidences[value] == 2]
+            if len(isolated) != 1:
+                continue
+            apex = isolated[0]
+            base = tuple(sorted(int(value) for value in triangle if value != apex))
+            contains_base = np.sum(np.isin(repaired_faces, base), axis=1) == 2
+            base_rows = [
+                int(value)
+                for value in np.where(contains_base)[0]
+                if int(value) not in (first_row, second_row)
+            ]
+            if len(base_rows) != 2:
+                continue
+            candidate = (
+                (first_row, second_row),
+                apex,
+                base,
+                tuple(sorted(base_rows)),
+            )
+            break
+        if candidate is None:
+            break
+        if len(repairs) >= max_face_pairs:
+            raise ValueError("canceling-face repair exceeds its face-pair limit")
+
+        duplicate_rows, apex, base, base_rows = candidate
+        start, end = v[np.asarray(base, dtype=np.int64)]
+        direction = end - start
+        parameter = float(
+            np.clip(
+                np.dot(v[apex] - start, direction) / np.dot(direction, direction),
+                0.0,
+                1.0,
+            )
+        )
+        distance = float(
+            np.linalg.norm(v[apex] - (start + parameter * direction)) / area_scale
+        )
+        if distance > max_apex_base_distance_fraction:
+            raise ValueError(
+                "canceling-face apex is too far from its base edge "
+                f"({distance:.6g} > {max_apex_base_distance_fraction:.6g})"
+            )
+
+        replacements: list[tuple[int, int, int]] = []
+        replacement_rows: list[int] = []
+        for face_row, spare_row in zip(base_rows, duplicate_rows):
+            replacement_rows.extend((face_row, spare_row))
+            replacements.extend(
+                _split_oriented_face_on_edge(repaired_faces[face_row], base, apex)
+            )
+        replacement_rows_array = np.asarray(replacement_rows, dtype=np.int64)
+        repaired_faces[replacement_rows_array] = np.asarray(
+            replacements, dtype=np.int64
+        )
+        if np.any(
+            triangle_areas(v, repaired_faces[replacement_rows_array]) <= 0.0
+        ):
+            raise ValueError("canceling-face edge split produced a degenerate triangle")
+        repairs.append(
+            CancelingFacePair(
+                removed_faces=duplicate_rows,
+                apex_vertex=apex,
+                base_edge=base,
+                split_faces=base_rows,
+                apex_base_distance_fraction=distance,
+            )
+        )
+
+    if not repairs:
+        raise ValueError("canceling-face repair found no eligible opposite face pair")
+    edge_rows = np.sort(
+        np.vstack(
+            (
+                repaired_faces[:, [0, 1]],
+                repaired_faces[:, [1, 2]],
+                repaired_faces[:, [2, 0]],
+            )
+        ),
+        axis=1,
+    )
+    _, edge_counts = np.unique(edge_rows, axis=0, return_counts=True)
+    if np.any(edge_counts > 2):
+        raise ValueError("canceling-face repair left a non-manifold edge")
+    if len(np.unique(repaired_faces)) != len(v):
+        raise ValueError("canceling-face repair left an unused vertex")
+    return CancelingFacePairNormalization(
+        vertices=v.copy(),
+        faces=repaired_faces,
+        original_vertex_count=len(v),
+        repairs=tuple(repairs),
+    )
 
 
 def _closed_edge_inventory(

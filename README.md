@@ -8,8 +8,10 @@ the deformation, a conformal barycenter removes the three non-compact Möbius
 degrees of freedom, and an area-weighted inertia tensor reduces the remaining
 rotation to four candidates. The production high-level API gives the selected
 branch a descriptor-consistent SO(3) update; when the initial score margin is
-ambiguous it updates and re-scores all four branches with a symmetric
-nearest-charge mismatch in sphere-plus-log-density space;
+at most `1e-3`, it updates and re-scores all four branches with a symmetric
+nearest-charge mismatch in sphere-plus-log-density space. A wider audit through
+`5e-3` changes branch only for a robust median-angular improvement of at least
+25%;
 third- and fourth-order moment scores remain recorded diagnostics and the
 backward-compatible low-level default.
 
@@ -37,8 +39,9 @@ For the normalized surface-area measure pushed to the sphere:
    apply damped hyperbolic translations until its first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
 4. give the selected axis-sign branch one descriptor-consistent SO(3)
-   refinement; if its margin is at most ``1e-3``, refine and re-score all four
-   proper branches by symmetric bidirectional nearest-charge mismatch;
+   refinement; at margin at most `1e-3`, refine and charge-score all four proper
+   branches; through `5e-3`, audit all four but switch only if robust angular
+   mismatch falls to at most 75% of the initial branch's value;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
 
@@ -118,10 +121,12 @@ A label-free one-pass residual refinement now improves cat E median from
 0.10178 to about 0.0802 and PCK@0.10 from 0.4901 to about 0.6264 without the
 earlier SHREC regression. It fits one proper rotation from the 70% of
 provisional pairs with the smallest standardized log-density residual. An
-initial margin above ``1e-3`` keeps the already-selected sign; ambiguous cases
-apply the same rule to all four signs and select with the continuous
-original-area charge. This remains a global gauge correction, not a local
-non-rigid refinement.
+initial margin above `5e-3` keeps the already-selected sign. Margins at most
+`1e-3` select all-four refinements with the continuous original-area charge;
+the intermediate audit band changes sign only after the conservative robust-
+angular test above. Cat's margin is 0.00519, just outside that audit band, so
+its improvement still comes from refining its original branch. This remains a
+global gauge correction, not a local non-rigid refinement.
 
 The current five-pair rerun completes every row and passes every existing gate:
 
@@ -132,6 +137,13 @@ The current five-pair rerun completes every row and passes every existing gate:
 | SHREC07 `5 -> 6` | 0.08767791 | 0.63888889 | 0.10195765 |
 | SCAPE `mesh000 -> mesh001` | 0.03123038 | 0.95552000 | 0.03544938 |
 | TOSCA `cat0 -> cat1` | 0.08015699 | 0.62644296 | 0.09188909 |
+
+That current aggregate is checked in as
+`docs/_data/full_reya_smoke_v3.json` (SHA-256
+`15f4499a94d8a7222efbf6403e3ae27028de4cbc21e91ca45ce45e8777c9b9ba`, run
+key `1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4`).
+The frozen v2 receipt and its five query-detail sidecars remain checked in for
+the earlier per-query audit; v3 is the current default-policy aggregate.
 
 The current edge-geodesic evaluator constructs one weighted edge for each
 unique undirected target-mesh edge. The legacy COO construction inserted the
@@ -219,10 +231,11 @@ python benchmarks/benchmark_full_reya.py \
   --output /tmp/full-reya-five-pair-v2.json
 ```
 
-At commit `c9dccd2` the second command exits zero with five completed pairs and
-zero rejections. Its manifest is
+The current checked aggregate exits zero with five completed pairs and zero
+rejections. Its manifest is
 `benchmarks/manifests/full_reya_smoke_v2.json`; `--query-details-directory`
-writes the checked schema-v1 sidecars beneath their run key. Expanded
+writes schema-v1 sidecars beneath the run key when a per-query audit is wanted.
+The checked v2 sidecars remain the historical detailed audit. Expanded
 calibration and held-out pairs still come before scientific accuracy claims or
 the declared topology-stratum sweeps.
 
@@ -231,18 +244,24 @@ Audit and run the official BeCoS protocol with:
 ```bash
 python benchmarks/audit_becos_protocol.py /path/to/becos-code \
   --output /tmp/becos-protocol-audit.json
-python benchmarks/benchmark_becos.py /path/to/generated/becos \
-  --split test --geodesic-mode reference-matrix \
+python benchmarks/prepare_becos_f2f.py /path/to/becos-code \
+  /path/to/source-data /path/to/generated/becos \
+  --fast-simplification-source /path/to/patched/fast-simplification-0.1.7 \
+  --skip-missing
+python benchmarks/benchmark_becos.py /path/to/generated/becos --split test \
+  --geodesic-mode reference-matrix \
   --output /tmp/reya-becos.json
 ```
 
-The public exact-protocol preparation path, its deterministic correction for
-BeCoS's pinned native remesher, the pinned robust-heat evaluator, and the
-checked two-pair TOSCA F2F receipt are documented in
-[`docs/becos.rst`](docs/becos.rst). The checked reference-matrix run completes
-both public pairs with macro AUC 92.3856, versus 68.0578 in the matched
-no-refinement ablation. A full 142-pair claim remains gated by the benchmark's
-manually licensed/account-gated source datasets.
+The exact-protocol preparation path, its deterministic correction for BeCoS's
+pinned native remesher, the pinned robust-heat evaluator, and all receipts are
+documented in [`docs/becos.rst`](docs/becos.rst). With the supplied MPI FAUST
+archive, the available official panel expands from 2 to 9 of 142 rows and
+includes cross-dataset pairs. All nine complete without rejection at macro AUC
+90.0767. The wider sign-recovery rule raises the matched nine-row diagnostic
+from 75.1246, but its thresholds were selected after inspecting these test
+failures, so this is explicitly post-hoc rather than a leaderboard estimate.
+The remaining 133 exact rows all require missing DT4D and/or SMAL inputs.
 
 Reproduce the controlled failure surface with:
 

@@ -3,6 +3,34 @@
   "schema_version": 3,
   "results": [
     {
+      "path": "docs/_data/becos_available_f2f_reference.json",
+      "bytes": 111665,
+      "sha256": "2a7acd4e2b6dc584832262819bc226dca0b770792c13e8240c11544f59ba3110",
+      "record_count": 9,
+      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 --pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix --output docs/_data/becos_available_f2f_reference.json"
+    },
+    {
+      "path": "docs/_data/becos_f2f_preparation_receipt.json",
+      "bytes": 57164,
+      "sha256": "50263722e1d2b04ce93f25278dab75f6f87ce27c4230b166745a4bf7e68a8846",
+      "record_count": 0,
+      "generating_command": "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> <source data> <generated BeCoS root> --fast-simplification-source <patched v0.1.7 source> --skip-missing; copy the generated preparation receipt to docs/_data/becos_f2f_preparation_receipt.json"
+    },
+    {
+      "path": "docs/_data/becos_faust_branch_recovery_ablation.json",
+      "bytes": 27591,
+      "sha256": "b54af947585cddd70d7943c1f0a25778a8653af1c4d32452da2aeb3578690794",
+      "record_count": 2,
+      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --pair 27 --pair 73 --geodesic-mode reference-matrix --rotation-candidate-recovery-margin 0 --output docs/_data/becos_faust_branch_recovery_ablation.json"
+    },
+    {
+      "path": "docs/_data/becos_reference_geodesic_receipt.json",
+      "bytes": 5640,
+      "sha256": "f71636e954ed1549d0f86f3aa4d271ccafdce68b554f341d6cf99ae9a677d935",
+      "record_count": 0,
+      "generating_command": "python benchmarks/prepare_becos_reference_geodesics.py <generated BeCoS root> <pinned chirality checkout> --dependency-root <pinned dependency directory> --split test --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 --pair 135; copy the generated receipt to docs/_data/becos_reference_geodesic_receipt.json"
+    },
+    {
       "path": "docs/_data/becos_tosca_f2f_no_refinement.json",
       "bytes": 24122,
       "sha256": "985bf8d8d9e46bc08cfc4478bc5775ccbcdd2e3936a243bf2387cee2ea1e6003",
@@ -50,6 +78,13 @@
       "sha256": "d31851c5123255055d1f3f19f1caa6a76f95ad4ff2983a797a36788b641bc4fc",
       "record_count": 5,
       "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --manifest benchmarks/manifests/full_reya_smoke_v2.json --checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v2.json --query-details-directory docs/_data/query_details"
+    },
+    {
+      "path": "docs/_data/full_reya_smoke_v3.json",
+      "bytes": 86588,
+      "sha256": "15f4499a94d8a7222efbf6403e3ae27028de4cbc21e91ca45ce45e8777c9b9ba",
+      "record_count": 5,
+      "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --manifest benchmarks/manifests/full_reya_smoke_v2.json --output docs/_data/full_reya_smoke_v3.json"
     },
     {
       "path": "docs/_data/robustness.json",

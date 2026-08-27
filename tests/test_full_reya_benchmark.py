@@ -43,6 +43,50 @@ EXPECTED_PAIRS = {
     "scape-mesh000-to-mesh001",
     "tosca-cat0-to-cat1",
 }
+CURRENT_RECEIPT = (
+    Path(__file__).resolve().parents[1] / "docs" / "_data" / "full_reya_smoke_v3.json"
+)
+
+
+def test_current_checked_receipt_completes_the_five_pair_gate() -> None:
+    receipt = json.loads(CURRENT_RECEIPT.read_text())
+
+    assert receipt["run_key"] == (
+        "1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4"
+    )
+    assert receipt["summary"] == {
+        "panel_pairs_declared": 5,
+        "pairs_selected": 5,
+        "pairs_completed": 5,
+        "pairs_rejected": 0,
+        "quality_gate_failures": 0,
+        "selected_checks_passed": True,
+        "passed": True,
+    }
+    assert {record["pair_id"] for record in receipt["records"]} == EXPECTED_PAIRS
+    assert all(record["status"] == "completed" for record in receipt["records"])
+    assert all(record["quality_gates"]["passed"] for record in receipt["records"])
+
+    solver = receipt["run_contract"]["solver_options"]
+    assert solver["rotation_refinement_fraction"] == 0.7
+    assert solver["rotation_candidate_rescore_margin"] == 0.001
+    assert solver["rotation_candidate_recovery_margin"] == 0.005
+    assert solver["rotation_candidate_recovery_ratio"] == 0.75
+
+    expected = {
+        "tosca-wolf0-to-wolf1": (0.018740491169510973, 0.9802025782688766),
+        "tosca-wolf0-to-wolf2": (0.03554761632884708, 0.8911141804788214),
+        "shrec07-5-to-6": (0.08767791377461027, 0.6388888888888888),
+        "scape-mesh000-to-mesh001": (0.03123037618220434, 0.95552),
+        "tosca-cat0-to-cat1": (0.08015698841660232, 0.6264429626442962),
+    }
+    for record in receipt["records"]:
+        metrics = record["methods"]["full_reya_density_vertex"][
+            "normalized_euclidean"
+        ]
+        median, pck = expected[record["pair_id"]]
+        assert metrics["median"] == pytest.approx(median)
+        assert metrics["pck_0.10"] == pytest.approx(pck)
 
 
 def _query_detail_fixture() -> tuple[dict[str, np.ndarray], dict]:

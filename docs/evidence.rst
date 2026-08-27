@@ -97,16 +97,21 @@ correction does. The current production path retains the 70% of provisional
 pairs with the lowest standardized log-density residual and fits one proper
 Procrustes rotation. When the initial candidate margin is at most ``1e-3``, it
 applies that rule to all four branches and re-scores them on the continuous
-original-area charge. In the current full smoke rerun, cat E
+original-area charge. A wider audit through ``5e-3`` changes branch only when
+its robust median angular mismatch is at most 75% of the initial branch's.
+In the current full smoke rerun, cat E
 median/PCK@0.10 improve from 0.10178/0.4901 to 0.08016/0.62644; SHREC improves
 to 0.08768/0.63889 rather than regressing. This is still a global spherical
 gauge correction, not evidence that an excluded patch's semantics were
-reconstructed.
+reconstructed. The current aggregate is ``full_reya_smoke_v3.json``
+(SHA-256 prefix ``15f4499a94d8``, run key prefix ``1f13a2cd712c``). It has no
+query-detail sidecars; the frozen v2 receipt remains the auditable per-query
+distribution used by the generated tables above.
 
 The SHREC07 source is converted from genus one by a deterministic tree--cotree
 generator cut and two recorded caps. Each SCAPE endpoint is normalized by
 splitting the two cyclic link components at raw vertex 419. Each cat endpoint
-receives two bounded centroid-fan caps. All three adapters retain the raw
+receives two bounded centroid-fan caps. All three smoke adapters retain the raw
 vertex array as an exact prefix and append any duplicate, seam, or cap vertices,
 so raw ground-truth indices remain valid. They certify the requested
 combinatorial topology transition; they do not prove that coincident seams or
@@ -355,7 +360,7 @@ Evidence ledger
      - Two-pair pass
      - Globally bijective backend, then remaining classes
    * - Hash-pinned Full REYA production smoke panel
-     - ``full_reya_smoke_v2.json`` and ``query_details/<run-key>/*.npz``
+     - ``full_reya_smoke_v3.json``; v2 ``query_details/<run-key>/*.npz``
      - 5 completed; wolf accuracy gates and three software alarms pass
      - Held-out scientific gates and geometric repair validation for SHREC07, SCAPE, and cat
    * - High-resolution TOSCA input scope

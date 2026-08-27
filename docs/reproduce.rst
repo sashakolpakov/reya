@@ -75,6 +75,11 @@ checkpoint only when changing the run contract; the runner refuses records
 whose run key, pair identity, checksum, or finite-value contract does not
 match.
 
+The current default-policy aggregate is checked in as
+``docs/_data/full_reya_smoke_v3.json``. It was run without query-detail output;
+the v2 command above is retained because it is the source of the five
+checksummed per-query sidecars used by the generated diagnostic tables.
+
 The checked sidecar root is ``docs/_data/query_details``. Its authoritative
 run-key directory is
 ``3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42``;

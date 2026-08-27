@@ -1,3 +1,4 @@
+from dataclasses import replace
 from itertools import product
 
 import numpy as np
@@ -392,6 +393,38 @@ def test_refined_charge_score_can_rescue_the_wrong_initial_sign_candidate():
     assert clear_margin_diagnostic.selected_candidate_index == 0
     assert clear_margin_diagnostic.candidate_scores is None
 
+    recovery_alignment = replace(alignment, candidate_margin=3e-3)
+    recovered, recovery_diagnostic = registration_module._refine_rotation_candidates(
+        recovery_alignment,
+        source,
+        target,
+        source_feature,
+        target_feature,
+        1.0,
+        0.7,
+        1e-3,
+        candidate_recovery_margin=5e-3,
+        candidate_recovery_ratio=0.75,
+        score_source=source,
+        score_target=target,
+        score_source_weights=source_weights,
+        score_target_weights=target_weights,
+        score_source_features=source_feature,
+        score_target_features=target_feature,
+        score_feature_weight=0.25,
+        trim_fraction=1.0,
+        score_measure="synthetic point charge",
+    )
+    assert recovery_diagnostic is not None
+    assert recovery_diagnostic.initial_candidate_index == 0
+    assert recovery_diagnostic.selected_candidate_index == 3
+    assert recovery_diagnostic.candidate_angular_medians is not None
+    assert recovery_diagnostic.candidate_recovery_ratio == pytest.approx(0.0)
+    assert recovery_diagnostic.selection_policy == (
+        "robust angular recovery from the initial sign branch"
+    )
+    assert np.allclose(recovered, expected, atol=1e-12)
+
 
 def test_invalid_rotation_refinement_fraction_is_rejected():
     rng = np.random.default_rng(59)
@@ -409,6 +442,107 @@ def test_invalid_rotation_refinement_fraction_is_rejected():
         )
 
 
+def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch):
+    rng = np.random.default_rng(614)
+    points = rng.normal(size=(40, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    candidates = np.asarray([rotation(value) for value in (0.0, 0.2, 0.4, 0.6)])
+    alignment = inertia_module.InertiaAlignment(
+        rotation=candidates[0],
+        candidate_rotations=candidates,
+        score_mode="nearest",
+        selected_candidate_index=0,
+        candidate_scores=np.arange(4.0),
+        moment_candidate_scores=np.arange(4.0),
+        nearest_candidate_scores=np.arange(4.0),
+        source_eigenvalues=np.arange(3.0),
+        target_eigenvalues=np.arange(3.0),
+        source_eigengap=0.1,
+        target_eigengap=0.1,
+        candidate_margin=3e-3,
+    )
+    angular_medians = np.asarray([0.8, 0.7, 1.0, 1.1])
+
+    def candidate_index(candidate):
+        return int(np.argmin(np.linalg.norm(candidates - candidate, axis=(1, 2))))
+
+    def fake_refinement(
+        source,
+        target,
+        candidate,
+        source_features,
+        target_features,
+        feature_weight,
+        fraction,
+    ):
+        return candidate, registration_module.RotationRefinement(
+            fraction=fraction,
+            correspondence_count=len(source),
+            retained_count=28,
+            descriptor_residual_threshold=0.1,
+            angular_update=0.0,
+        )
+
+    def fake_correspondences(
+        source,
+        target,
+        candidate,
+        source_features,
+        target_features,
+        feature_weight,
+    ):
+        median = angular_medians[candidate_index(candidate)]
+        return (
+            np.zeros(len(source), dtype=np.int64),
+            np.full(len(source), median),
+            np.zeros(len(source), dtype=np.int64),
+        )
+
+    monkeypatch.setattr(
+        registration_module, "_descriptor_consistent_rotation", fake_refinement
+    )
+    monkeypatch.setattr(
+        registration_module, "_feature_correspondences", fake_correspondences
+    )
+    monkeypatch.setattr(
+        registration_module, "_symmetric_rotation_score", lambda *args: 1.0
+    )
+
+    def refine(ratio):
+        return registration_module._refine_rotation_candidates(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            1e-3,
+            candidate_recovery_margin=5e-3,
+            candidate_recovery_ratio=ratio,
+            score_source=points,
+            score_target=points,
+            score_source_weights=np.full(len(points), 1.0 / len(points)),
+            score_target_weights=np.full(len(points), 1.0 / len(points)),
+            score_source_features=points[:, 0],
+            score_target_features=points[:, 0],
+            score_feature_weight=0.25,
+            trim_fraction=1.0,
+            score_measure="synthetic point charge",
+        )
+
+    retained, retained_diagnostic = refine(0.75)
+    recovered, recovered_diagnostic = refine(0.9)
+
+    assert retained_diagnostic is not None
+    assert retained_diagnostic.selected_candidate_index == 0
+    assert retained_diagnostic.candidate_recovery_ratio == pytest.approx(0.875)
+    assert np.array_equal(retained, candidates[0])
+    assert recovered_diagnostic is not None
+    assert recovered_diagnostic.selected_candidate_index == 1
+    assert np.array_equal(recovered, candidates[1])
+
+
 def test_negative_candidate_rescore_margin_is_rejected():
     rng = np.random.default_rng(613)
     points = rng.normal(size=(30, 3))
@@ -420,4 +554,22 @@ def test_negative_candidate_rescore_margin_is_rejected():
             src_features=points[:, 0],
             dst_features=points[:, 0],
             rotation_candidate_rescore_margin=-1.0,
+        )
+
+    with pytest.raises(ValueError, match="rotation_candidate_recovery_margin"):
+        register_spherical_maps(
+            points,
+            points,
+            src_features=points[:, 0],
+            dst_features=points[:, 0],
+            rotation_candidate_recovery_margin=-1.0,
+        )
+
+    with pytest.raises(ValueError, match="rotation_candidate_recovery_ratio"):
+        register_spherical_maps(
+            points,
+            points,
+            src_features=points[:, 0],
+            dst_features=points[:, 0],
+            rotation_candidate_recovery_ratio=1.01,
         )
