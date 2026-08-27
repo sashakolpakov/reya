@@ -423,6 +423,8 @@ def audit_one(
     path_text: str,
     data_root_text: str,
     parameterize: bool,
+    parameterization_method: str,
+    flash_anchor_trials: int,
     max_boundary_length_fraction: float,
     max_boundary_edges: int,
 ) -> dict:
@@ -471,10 +473,16 @@ def audit_one(
 
     parameterization_started = time.perf_counter()
     try:
-        result = spherical_parameterize(completion.vertices, completion.faces)
+        result = spherical_parameterize(
+            completion.vertices,
+            completion.faces,
+            method=parameterization_method,
+            flash_anchor_trials=flash_anchor_trials,
+        )
         record["parameterization"] = {
             "attempted": True,
             "certified": True,
+            "method": result.method,
             "seconds": time.perf_counter() - parameterization_started,
             "anchor_attempts": result.anchor_attempts,
             "flash_fixed_fraction": result.flash_fixed_fraction,
@@ -592,8 +600,17 @@ def main() -> None:
         choices=sorted(COLLECTIONS),
         help="collection to audit; repeat or omit to audit all three",
     )
+    parser.add_argument(
+        "--shape",
+        action="append",
+        help="mesh stem to audit; repeat to select a targeted subset",
+    )
     parser.add_argument("--topology-only", action="store_true")
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument(
+        "--parameterization-method", choices=("flash", "cmcf"), default="flash"
+    )
+    parser.add_argument("--flash-anchor-trials", type=int, default=8)
     parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
     parser.add_argument("--max-boundary-edges", type=int, default=512)
     parser.add_argument("--output", required=True, type=Path)
@@ -610,8 +627,21 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.workers < 1:
         parser.error("--workers must be positive")
+    if arguments.flash_anchor_trials < 1:
+        parser.error("--flash-anchor-trials must be positive")
     collections = arguments.collection or list(COLLECTIONS)
     meshes = discover(arguments.data_root, collections)
+    if arguments.shape:
+        requested_shapes = set(arguments.shape)
+        available_shapes = {path.stem for _, path in meshes}
+        missing_shapes = sorted(requested_shapes - available_shapes)
+        if missing_shapes:
+            parser.error("unknown selected shapes: " + ", ".join(missing_shapes))
+        meshes = [
+            (collection, path)
+            for collection, path in meshes
+            if path.stem in requested_shapes
+        ]
     data_root = arguments.data_root.resolve()
     inventory = [
         {
@@ -628,6 +658,8 @@ def main() -> None:
         "data_root": str(data_root),
         "collections": collections,
         "topology_only": arguments.topology_only,
+        "parameterization_method": arguments.parameterization_method,
+        "flash_anchor_trials": arguments.flash_anchor_trials,
         "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
         "max_boundary_edges": arguments.max_boundary_edges,
         "inventory": inventory,
@@ -673,6 +705,8 @@ def main() -> None:
                 str(path),
                 str(arguments.data_root),
                 not arguments.topology_only,
+                arguments.parameterization_method,
+                arguments.flash_anchor_trials,
                 arguments.max_boundary_length_fraction,
                 arguments.max_boundary_edges,
             )
@@ -686,6 +720,8 @@ def main() -> None:
                     str(path),
                     str(arguments.data_root),
                     not arguments.topology_only,
+                    arguments.parameterization_method,
+                    arguments.flash_anchor_trials,
                     arguments.max_boundary_length_fraction,
                     arguments.max_boundary_edges,
                 ): (collection, path.name)
@@ -718,6 +754,10 @@ def main() -> None:
         "completion_policy": {
             "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
             "max_boundary_edges": arguments.max_boundary_edges,
+        },
+        "parameterization_policy": {
+            "method": arguments.parameterization_method,
+            "flash_anchor_trials": arguments.flash_anchor_trials,
         },
         "summary": summarize(records),
         "records": records,
