@@ -22,6 +22,7 @@ from benchmarks.benchmark_faust_registrations import (
     summarize,
 )
 from benchmarks.aggregate_faust_results import aggregate
+from benchmarks.summarize_faust_results import build_summary
 from reya import CenteringResult, ParameterizationResult
 
 
@@ -378,3 +379,129 @@ def test_faust_aggregation_rejects_asset_cache_capacity_violation(
 
     with pytest.raises(ValueError, match="exceeded its asset-cache capacity"):
         aggregate([path], require_complete=False)
+
+
+def _compact_summary_fixture(pair_ids: list[str]) -> dict:
+    records = []
+    for index, pair_id in enumerate(pair_ids):
+        source, target = pair_id.split("-to-")
+        median = 0.01 * (index + 1)
+        metric = {
+            "mean": median + 0.01,
+            "median": median,
+            "p75": median + 0.02,
+            "p90": median + 0.03,
+            "p95": median + 0.04,
+            "p99": median + 0.05,
+            "pck_0.01": 0.1,
+            "pck_0.05": 0.2,
+            "pck_0.10": 1.0 - median,
+            "exact_vertex_fraction": 0.01,
+            "unique_target_fraction": 0.8,
+        }
+        records.append(
+            {
+                "pair_id": pair_id,
+                "source": source,
+                "target": target,
+                "status": "completed",
+                "methods": {
+                    "reya_density_vertex": metric,
+                    "sphere_nearest_vertex_ablation": {
+                        **metric,
+                        "median": median + 0.1,
+                    },
+                },
+                "diagnostics": {
+                    "rotation_refinement": {
+                        "initial_candidate_index": 0,
+                        "selected_candidate_index": index % 2,
+                        "selection_policy": "fixture policy",
+                        "candidate_margin": 0.001,
+                        "candidate_cycle_margin": 0.002,
+                        "candidate_recovery_ratio": 0.5,
+                    }
+                },
+            }
+        )
+    return {
+        "benchmark": "fixture",
+        "scope": "test",
+        "run_key": "aggregate-run",
+        "run_contract": {"pair_ids_sha256": "pairs"},
+        "archive": {"sha256": "archive"},
+        "ground_truth": {"policy": "identity"},
+        "pair_space": {
+            "aggregated_pairs": len(pair_ids),
+            "complete": True,
+        },
+        "topology": {"validated": True},
+        "summary": summarize(records),
+        "aggregation": {
+            "source_results": [
+                {
+                    "path": "/external/shard-0.json",
+                    "sha256": "shard",
+                    "run_key": "shard-run",
+                    "shard_index": 0,
+                    "pair_count": len(pair_ids),
+                }
+            ]
+        },
+        "execution_asset_cache": {"capacity_per_shard": 2},
+        "timing": {"maximum_shard_elapsed_seconds": 3.0},
+        "peak_memory": {"maximum_process_peak_rss_bytes": 123},
+        "records": records,
+    }
+
+
+def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
+    tmp_path: Path,
+) -> None:
+    mesh_ids = ("000", "001", "010", "011")
+    pair_ids = [
+        f"{source}-to-{target}"
+        for source in mesh_ids
+        for target in mesh_ids
+        if source != target
+    ]
+    aggregate_payload = _compact_summary_fixture(pair_ids)
+    aggregate_path = tmp_path / "faust-full.json"
+    aggregate_path.write_text(json.dumps(aggregate_payload))
+
+    compact = build_summary(
+        aggregate_payload,
+        aggregate_path,
+        expected_pair_ids=pair_ids,
+    )
+
+    assert compact["integrity"]["source_aggregate_file"] == "faust-full.json"
+    assert len(compact["integrity"]["source_aggregate_sha256"]) == 64
+    assert compact["integrity"]["source_shards"][0]["file"] == "shard-0.json"
+    assert compact["status_counts"] == {"completed": 12}
+    assert compact["numeric_decade_analysis"]["same_decade"][
+        "reya_density_vertex"
+    ]["pair_count"] == 4
+    assert compact["numeric_decade_analysis"]["different_decade"][
+        "reya_density_vertex"
+    ]["pair_count"] == 8
+    assert len(compact["per_source"]) == 4
+    assert compact["directed_reciprocity"]["unordered_pair_count"] == 6
+    assert compact["rotation_refinement"]["changed_sign_branch"] == 6
+    assert compact["reya_pair_extremes"]["worst_20_by_median"][0][
+        "pair_id"
+    ] == pair_ids[-1]
+
+
+def test_compact_faust_summary_rejects_incomplete_pair_order(tmp_path: Path) -> None:
+    pair_ids = ["000-to-001", "001-to-000"]
+    aggregate_payload = _compact_summary_fixture(list(reversed(pair_ids)))
+    aggregate_path = tmp_path / "faust-full.json"
+    aggregate_path.write_text(json.dumps(aggregate_payload))
+
+    with pytest.raises(ValueError, match="complete ordered"):
+        build_summary(
+            aggregate_payload,
+            aggregate_path,
+            expected_pair_ids=pair_ids,
+        )
