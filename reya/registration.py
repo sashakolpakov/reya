@@ -228,40 +228,16 @@ def _bidirectional_correspondence_diagnostics(
     source: np.ndarray,
     target: np.ndarray,
     rotation: np.ndarray,
-    source_features: np.ndarray | None,
-    target_features: np.ndarray | None,
-    feature_weight: float,
     *,
-    target_query: np.ndarray | None = None,
     target_tree: cKDTree | None = None,
-    standardized_features: tuple[np.ndarray, np.ndarray] | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, tuple[float, float, float, float]]:
-    """Build forward/reverse descriptor maps and their cycle diagnostics."""
-    if feature_weight < 0.0:
-        raise ValueError("correspondence_feature_weight must be non-negative")
+) -> tuple[np.ndarray, np.ndarray, tuple[float, float, float, float]]:
+    """Build label-free spherical maps and their cycle diagnostics."""
     aligned = source @ rotation.T
-    if source_features is None or feature_weight == 0.0:
-        source_query = aligned
-        if target_query is None:
-            target_query = target
-    else:
-        if target_features is None:
-            raise ValueError("correspondence features must be provided together")
-        if standardized_features is None:
-            standardized_features = _standardized_features(
-                source_features, target_features, len(source), len(target)
-            )
-        source_values, target_values = standardized_features
-        source_query = np.hstack((aligned, feature_weight * source_values))
-        if target_query is None:
-            target_query = np.hstack((target, feature_weight * target_values))
     if target_tree is None:
-        target_tree = cKDTree(target_query)
-    forward = target_tree.query(source_query)[1].astype(np.int64)
-    reverse = cKDTree(source_query).query(target_query)[1].astype(np.int64)
-    chord = np.linalg.norm(aligned - target[forward], axis=1)
-    angular = 2.0 * np.arcsin(np.clip(chord / 2.0, 0.0, 1.0))
-    return forward, reverse, angular, _cycle_coverage(forward, reverse)
+        target_tree = cKDTree(target)
+    forward = target_tree.query(aligned)[1].astype(np.int64)
+    reverse = cKDTree(aligned).query(target)[1].astype(np.int64)
+    return forward, reverse, _cycle_coverage(forward, reverse)
 
 
 def _weighted_trimmed_mean(
@@ -481,19 +457,7 @@ def _refine_rotation_candidates(
     reverse_unique_fractions = []
     mutual_fractions = []
     cycle_scores = []
-    standardized_features = _standardized_features(
-        refinement_source_features,
-        refinement_target_features,
-        len(refinement_source),
-        len(refinement_target),
-    )
-    target_query = np.hstack(
-        (
-            refinement_target,
-            correspondence_feature_weight * standardized_features[1],
-        )
-    )
-    target_tree = cKDTree(target_query)
+    target_tree = cKDTree(refinement_target)
     for candidate in candidate_rotations:
         refined, diagnostic = _descriptor_consistent_rotation(
             refinement_source,
@@ -508,16 +472,19 @@ def _refine_rotation_candidates(
             raise RuntimeError("descriptor candidate refinement omitted diagnostics")
         refined_rotations.append(refined)
         refinements.append(diagnostic)
-        _, _, angular, cycle = _bidirectional_correspondence_diagnostics(
+        _, angular, _ = _feature_correspondences(
             refinement_source,
             refinement_target,
             refined,
             refinement_source_features,
             refinement_target_features,
             correspondence_feature_weight,
-            target_query=target_query,
+        )
+        _, _, cycle = _bidirectional_correspondence_diagnostics(
+            refinement_source,
+            refinement_target,
+            refined,
             target_tree=target_tree,
-            standardized_features=standardized_features,
         )
         angular_medians.append(float(np.median(angular)))
         forward_unique_fractions.append(cycle[0])

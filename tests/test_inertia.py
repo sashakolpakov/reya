@@ -496,8 +496,6 @@ def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch)
             angular_update=0.0,
         )
 
-    cycle_scores = np.asarray([0.2, 0.9, 0.5, 0.4])
-
     def fake_correspondences(
         source,
         target,
@@ -505,15 +503,23 @@ def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch)
         source_features,
         target_features,
         feature_weight,
-        **kwargs,
     ):
         index = candidate_index(candidate)
         median = angular_medians[index]
         return (
             np.zeros(len(source), dtype=np.int64),
-            np.zeros(len(source), dtype=np.int64),
             np.full(len(source), median),
-            (0.5, 0.5, 0.5, cycle_scores[index]),
+            np.zeros(len(source), dtype=np.int64),
+        )
+
+    cycle_scores = np.asarray([0.2, 0.9, 0.5, 0.4])
+
+    def fake_cycle(source, target, candidate, **kwargs):
+        score = cycle_scores[candidate_index(candidate)]
+        return (
+            np.zeros(len(source), dtype=np.int64),
+            np.zeros(len(target), dtype=np.int64),
+            (0.5, 0.5, 0.5, score),
         )
 
     monkeypatch.setattr(
@@ -521,8 +527,11 @@ def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch)
     )
     monkeypatch.setattr(
         registration_module,
-        "_bidirectional_correspondence_diagnostics",
+        "_feature_correspondences",
         fake_correspondences,
+    )
+    monkeypatch.setattr(
+        registration_module, "_bidirectional_correspondence_diagnostics", fake_cycle
     )
     monkeypatch.setattr(
         registration_module, "_symmetric_rotation_score", lambda *args: 1.0
