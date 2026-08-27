@@ -29,6 +29,8 @@ COLLECTIONS = {
     "SHREC07": "watertight_shrec07/Meshes",
 }
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 DEFECT_STRATA = (
     "clean_closed_genus_zero",
@@ -310,6 +312,86 @@ def file_digest(path: Path) -> str:
     return result.hexdigest()
 
 
+def _canonical_digest(value: object) -> str:
+    payload = json.dumps(
+        value, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _source_tree_digest() -> str:
+    paths = sorted((ROOT / "reya").glob("*.py"))
+    paths.extend(
+        [
+            ROOT / "benchmarks" / "audit_tosca_off.py",
+            ROOT / "benchmarks" / "benchmark_tosca_wolf.py",
+            Path(__file__).resolve(),
+        ]
+    )
+    digest = hashlib.sha256()
+    for path in paths:
+        digest.update(str(path.relative_to(ROOT)).encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def _record_key(record: dict) -> str:
+    return f"{record['collection']}/{record['shape']}"
+
+
+def _checkpoint_records(
+    path: Path | None, run_key: str, expected_keys: set[str]
+) -> dict[str, dict]:
+    if path is None or not path.exists():
+        return {}
+    records: dict[str, dict] = {}
+    lines = path.read_text().splitlines()
+    for line_number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            if line_number == len(lines):
+                break
+            raise ValueError(
+                f"checkpoint {path} line {line_number} is not valid JSON"
+            ) from None
+        if payload.get("run_key") != run_key:
+            raise ValueError(
+                f"checkpoint {path} line {line_number} has a different run key"
+            )
+        key = payload.get("record_key")
+        if key not in expected_keys:
+            raise ValueError(f"checkpoint {path} contains unselected mesh {key}")
+        if key in records:
+            raise ValueError(f"checkpoint {path} repeats mesh {key}")
+        record = payload.get("record")
+        if not isinstance(record, dict) or _record_key(record) != key:
+            raise ValueError(f"checkpoint {path} has an invalid record for {key}")
+        if payload.get("record_sha256") != _canonical_digest(record):
+            raise ValueError(f"checkpoint record {key} has an invalid checksum")
+        records[key] = record
+    return records
+
+
+def _append_checkpoint(path: Path | None, run_key: str, record: dict) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "run_key": run_key,
+        "record_key": _record_key(record),
+        "record_sha256": _canonical_digest(record),
+        "record": record,
+    }
+    with path.open("a") as stream:
+        stream.write(
+            json.dumps(payload, sort_keys=True, allow_nan=False) + "\n"
+        )
+
+
 def family(collection: str, stem: str) -> str:
     if collection == "TOSCA":
         match = re.match(r"[A-Za-z]+", stem)
@@ -516,6 +598,11 @@ def main() -> None:
     parser.add_argument("--max-boundary-edges", type=int, default=512)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="append one checksummed record per mesh and resume an identical run",
+    )
+    parser.add_argument(
         "--strata-directory",
         type=Path,
         help="also write one record subset per defect stratum in repair order",
@@ -525,10 +612,49 @@ def main() -> None:
         parser.error("--workers must be positive")
     collections = arguments.collection or list(COLLECTIONS)
     meshes = discover(arguments.data_root, collections)
-    records: list[dict] = []
+    data_root = arguments.data_root.resolve()
+    inventory = [
+        {
+            "collection": collection,
+            "path": str(path.resolve().relative_to(data_root)),
+            "bytes": path.stat().st_size,
+            "sha256": file_digest(path),
+        }
+        for collection, path in meshes
+    ]
+    run_contract = {
+        "schema_version": 1,
+        "source_tree_sha256": _source_tree_digest(),
+        "data_root": str(data_root),
+        "collections": collections,
+        "topology_only": arguments.topology_only,
+        "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
+        "max_boundary_edges": arguments.max_boundary_edges,
+        "inventory": inventory,
+    }
+    run_key = _canonical_digest(run_contract)
+    expected_keys = {
+        f"{collection}/{path.stem}" for collection, path in meshes
+    }
+    try:
+        resumed = _checkpoint_records(arguments.checkpoint, run_key, expected_keys)
+    except (OSError, TypeError, ValueError) as error:
+        parser.error(str(error))
+    records: list[dict] = list(resumed.values())
+    pending = [
+        (collection, path)
+        for collection, path in meshes
+        if f"{collection}/{path.stem}" not in resumed
+    ]
+    if resumed:
+        print(
+            f"[resume] recovered {len(resumed)}/{len(meshes)} checksummed records",
+            file=sys.stderr,
+        )
 
     def report(completed: int, collection: str, name: str, record: dict) -> None:
         records.append(record)
+        _append_checkpoint(arguments.checkpoint, run_key, record)
         status = (
             "topology"
             if arguments.topology_only
@@ -539,7 +665,9 @@ def main() -> None:
         print(f"[{completed}/{len(meshes)}] {collection}/{name}: {status}", file=sys.stderr)
 
     if arguments.workers == 1:
-        for completed, (collection, path) in enumerate(meshes, start=1):
+        for completed, (collection, path) in enumerate(
+            pending, start=len(records) + 1
+        ):
             record = audit_one(
                 collection,
                 str(path),
@@ -561,9 +689,11 @@ def main() -> None:
                     arguments.max_boundary_length_fraction,
                     arguments.max_boundary_edges,
                 ): (collection, path.name)
-                for collection, path in meshes
+                for collection, path in pending
             }
-            for completed, future in enumerate(as_completed(futures), start=1):
+            for completed, future in enumerate(
+                as_completed(futures), start=len(records) + 1
+            ):
                 collection, name = futures[future]
                 report(completed, collection, name, future.result())
     records.sort(key=lambda record: (record["collection"], record["family"], record["shape"]))
@@ -571,6 +701,11 @@ def main() -> None:
         "audit": "Broad correspondence collection scope",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "data_root": str(arguments.data_root),
+        "run_key": run_key,
+        "run_contract": run_contract,
+        "checkpoint": (
+            None if arguments.checkpoint is None else str(arguments.checkpoint)
+        ),
         "collections_requested": collections,
         "defect_stratification": {
             "order": list(DEFECT_STRATA),

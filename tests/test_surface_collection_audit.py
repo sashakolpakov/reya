@@ -4,6 +4,8 @@ import numpy as np
 
 from benchmarks.audit_surface_collection import (
     DEFECT_STRATA,
+    _append_checkpoint,
+    _checkpoint_records,
     family,
     stratified_topology,
     summarize,
@@ -142,3 +144,19 @@ def test_disconnected_manifold_components_are_residual_malformed() -> None:
     assert observed["connected_components"] == 2
     assert observed["nonmanifold_vertex_links"] == 0
     assert observed["defect_stratum"] == DEFECT_STRATA[4]
+
+
+def test_surface_audit_checkpoint_round_trip_and_truncated_tail(tmp_path) -> None:
+    path = tmp_path / "audit.jsonl"
+    record = {
+        "collection": "TOSCA",
+        "shape": "wolf0",
+        "parameterization": {"attempted": False},
+    }
+    _append_checkpoint(path, "run-key", record)
+    with path.open("a") as stream:
+        stream.write('{"interrupted":')
+
+    recovered = _checkpoint_records(path, "run-key", {"TOSCA/wolf0"})
+
+    assert recovered == {"TOSCA/wolf0": record}
