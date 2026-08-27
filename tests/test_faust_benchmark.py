@@ -10,6 +10,7 @@ import pytest
 
 from benchmarks.benchmark_faust_registrations import (
     FaustAssetStore,
+    REGISTRATION_IDS,
     _canonical_digest,
     _checkpoint_records,
     _metric,
@@ -514,3 +515,28 @@ def test_compact_faust_summary_rejects_incomplete_pair_order(tmp_path: Path) -> 
             aggregate_path,
             expected_pair_ids=pair_ids,
         )
+
+
+def test_faust_cycle_selector_holdout_is_disjoint_and_predeclared() -> None:
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "benchmarks"
+        / "manifests"
+        / "faust_cycle_selector_holdout_v1.json"
+    )
+    protocol = json.loads(path.read_text())
+    development = set(REGISTRATION_IDS[:50])
+    holdout = set(REGISTRATION_IDS[50:])
+
+    assert development.isdisjoint(holdout)
+    assert development | holdout == set(REGISTRATION_IDS)
+    assert protocol["split"]["development_source_ids"] == "000-049"
+    assert protocol["split"]["holdout_source_ids"] == "050-099"
+    assert protocol["split"]["development_directed_pairs"] == 50 * 99
+    assert protocol["split"]["holdout_directed_pairs"] == 50 * 99
+    assert protocol["freeze_state"]["holdout_source_errors_inspected"] is False
+    assert protocol["candidate"]["rotation_candidate_rescore_margin"] == protocol[
+        "baseline"
+    ]["rotation_candidate_recovery_margin"]
+    assert len(protocol["baseline"]["runner_code_sha256"]) == 64
+    assert len(protocol["baseline"]["archive_sha256"]) == 64
