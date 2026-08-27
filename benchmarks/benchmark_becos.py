@@ -233,6 +233,27 @@ def _refinement_receipt(result: Any) -> dict[str, Any] | None:
             if refinement.candidate_angular_medians is None
             else refinement.candidate_angular_medians.tolist()
         ),
+        "candidate_forward_unique_fractions": (
+            None
+            if refinement.candidate_forward_unique_fractions is None
+            else refinement.candidate_forward_unique_fractions.tolist()
+        ),
+        "candidate_reverse_unique_fractions": (
+            None
+            if refinement.candidate_reverse_unique_fractions is None
+            else refinement.candidate_reverse_unique_fractions.tolist()
+        ),
+        "candidate_mutual_fractions": (
+            None
+            if refinement.candidate_mutual_fractions is None
+            else refinement.candidate_mutual_fractions.tolist()
+        ),
+        "candidate_cycle_scores": (
+            None
+            if refinement.candidate_cycle_scores is None
+            else refinement.candidate_cycle_scores.tolist()
+        ),
+        "candidate_cycle_margin": refinement.candidate_cycle_margin,
         "score_measure": refinement.score_measure,
         "selection_policy": refinement.selection_policy,
         "candidate_rescore_margin_threshold": (

@@ -598,6 +598,15 @@ def _refinement_receipt(refinement: Any) -> dict[str, Any] | None:
         "candidate_margin": refinement.candidate_margin,
         "candidate_angular_updates": listed(refinement.candidate_angular_updates),
         "candidate_angular_medians": listed(refinement.candidate_angular_medians),
+        "candidate_forward_unique_fractions": listed(
+            refinement.candidate_forward_unique_fractions
+        ),
+        "candidate_reverse_unique_fractions": listed(
+            refinement.candidate_reverse_unique_fractions
+        ),
+        "candidate_mutual_fractions": listed(refinement.candidate_mutual_fractions),
+        "candidate_cycle_scores": listed(refinement.candidate_cycle_scores),
+        "candidate_cycle_margin": refinement.candidate_cycle_margin,
         "selection_policy": refinement.selection_policy,
         "candidate_recovery_ratio": refinement.candidate_recovery_ratio,
     }

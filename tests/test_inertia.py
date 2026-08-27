@@ -59,6 +59,18 @@ def _legacy_nearest_candidate_scores(
     return np.asarray(scores)
 
 
+def test_cycle_coverage_rewards_inverse_bijections_and_penalizes_collapse():
+    bijection = registration_module._cycle_coverage(
+        np.asarray([2, 0, 1]), np.asarray([1, 2, 0])
+    )
+    collapsed = registration_module._cycle_coverage(
+        np.asarray([0, 0, 0]), np.asarray([0, 0, 0])
+    )
+
+    assert bijection == pytest.approx((1.0, 1.0, 1.0, 1.0))
+    assert collapsed == pytest.approx((1.0 / 3.0,) * 4)
+
+
 def test_reused_nearest_trees_match_per_candidate_tree_scores():
     rng = np.random.default_rng(46)
     source = rng.normal(size=(91, 3))
@@ -421,7 +433,8 @@ def test_refined_charge_score_can_rescue_the_wrong_initial_sign_candidate():
     assert recovery_diagnostic.candidate_angular_medians is not None
     assert recovery_diagnostic.candidate_recovery_ratio == pytest.approx(0.0)
     assert recovery_diagnostic.selection_policy == (
-        "robust angular recovery from the initial sign branch"
+        "robust angular-gated recovery by maximum bidirectional cycle "
+        "coverage with angular tie-break"
     )
     assert np.allclose(recovered, expected, atol=1e-12)
 
@@ -483,6 +496,8 @@ def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch)
             angular_update=0.0,
         )
 
+    cycle_scores = np.asarray([0.2, 0.9, 0.5, 0.4])
+
     def fake_correspondences(
         source,
         target,
@@ -490,19 +505,24 @@ def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch)
         source_features,
         target_features,
         feature_weight,
+        **kwargs,
     ):
-        median = angular_medians[candidate_index(candidate)]
+        index = candidate_index(candidate)
+        median = angular_medians[index]
         return (
             np.zeros(len(source), dtype=np.int64),
-            np.full(len(source), median),
             np.zeros(len(source), dtype=np.int64),
+            np.full(len(source), median),
+            (0.5, 0.5, 0.5, cycle_scores[index]),
         )
 
     monkeypatch.setattr(
         registration_module, "_descriptor_consistent_rotation", fake_refinement
     )
     monkeypatch.setattr(
-        registration_module, "_feature_correspondences", fake_correspondences
+        registration_module,
+        "_bidirectional_correspondence_diagnostics",
+        fake_correspondences,
     )
     monkeypatch.setattr(
         registration_module, "_symmetric_rotation_score", lambda *args: 1.0

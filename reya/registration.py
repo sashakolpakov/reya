@@ -64,6 +64,11 @@ class RotationRefinement:
     candidate_margin: float | None = None
     candidate_angular_updates: np.ndarray | None = None
     candidate_angular_medians: np.ndarray | None = None
+    candidate_forward_unique_fractions: np.ndarray | None = None
+    candidate_reverse_unique_fractions: np.ndarray | None = None
+    candidate_mutual_fractions: np.ndarray | None = None
+    candidate_cycle_scores: np.ndarray | None = None
+    candidate_cycle_margin: float | None = None
     score_measure: str | None = None
     selection_policy: str | None = None
     candidate_rescore_margin_threshold: float | None = None
@@ -179,6 +184,84 @@ def _feature_correspondences(
     chord = np.linalg.norm(aligned - target[selected], axis=1)
     angular = 2.0 * np.arcsin(np.clip(chord / 2.0, 0.0, 1.0))
     return selected, angular, geometric
+
+
+def _cycle_coverage(
+    forward: np.ndarray, reverse: np.ndarray
+) -> tuple[float, float, float, float]:
+    """Return label-free coverage and two-cycle consistency diagnostics.
+
+    ``forward`` maps every source query to a target index and ``reverse`` maps
+    every target query back to a source index. The score averages forward and
+    reverse uniqueness with the symmetric fraction of exact two-cycles. It is
+    maximized by a bijection whose two maps are inverses, without consulting
+    benchmark correspondence labels.
+    """
+    forward_map = np.asarray(forward, dtype=np.int64)
+    reverse_map = np.asarray(reverse, dtype=np.int64)
+    if forward_map.ndim != 1 or reverse_map.ndim != 1:
+        raise ValueError("cycle maps must be one-dimensional")
+    if len(forward_map) == 0 or len(reverse_map) == 0:
+        raise ValueError("cycle maps must be non-empty")
+    if (
+        np.any(forward_map < 0)
+        or np.any(forward_map >= len(reverse_map))
+        or np.any(reverse_map < 0)
+        or np.any(reverse_map >= len(forward_map))
+    ):
+        raise ValueError("cycle maps contain out-of-range indices")
+
+    forward_unique = float(len(np.unique(forward_map)) / len(forward_map))
+    reverse_unique = float(len(np.unique(reverse_map)) / len(reverse_map))
+    forward_mutual = np.mean(
+        reverse_map[forward_map] == np.arange(len(forward_map))
+    )
+    reverse_mutual = np.mean(
+        forward_map[reverse_map] == np.arange(len(reverse_map))
+    )
+    mutual = float(0.5 * (forward_mutual + reverse_mutual))
+    score = float(np.mean((forward_unique, reverse_unique, mutual)))
+    return forward_unique, reverse_unique, mutual, score
+
+
+def _bidirectional_correspondence_diagnostics(
+    source: np.ndarray,
+    target: np.ndarray,
+    rotation: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+    *,
+    target_query: np.ndarray | None = None,
+    target_tree: cKDTree | None = None,
+    standardized_features: tuple[np.ndarray, np.ndarray] | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, tuple[float, float, float, float]]:
+    """Build forward/reverse descriptor maps and their cycle diagnostics."""
+    if feature_weight < 0.0:
+        raise ValueError("correspondence_feature_weight must be non-negative")
+    aligned = source @ rotation.T
+    if source_features is None or feature_weight == 0.0:
+        source_query = aligned
+        if target_query is None:
+            target_query = target
+    else:
+        if target_features is None:
+            raise ValueError("correspondence features must be provided together")
+        if standardized_features is None:
+            standardized_features = _standardized_features(
+                source_features, target_features, len(source), len(target)
+            )
+        source_values, target_values = standardized_features
+        source_query = np.hstack((aligned, feature_weight * source_values))
+        if target_query is None:
+            target_query = np.hstack((target, feature_weight * target_values))
+    if target_tree is None:
+        target_tree = cKDTree(target_query)
+    forward = target_tree.query(source_query)[1].astype(np.int64)
+    reverse = cKDTree(source_query).query(target_query)[1].astype(np.int64)
+    chord = np.linalg.norm(aligned - target[forward], axis=1)
+    angular = 2.0 * np.arcsin(np.clip(chord / 2.0, 0.0, 1.0))
+    return forward, reverse, angular, _cycle_coverage(forward, reverse)
 
 
 def _weighted_trimmed_mean(
@@ -394,6 +477,23 @@ def _refine_rotation_candidates(
     refinements = []
     scores = []
     angular_medians = []
+    forward_unique_fractions = []
+    reverse_unique_fractions = []
+    mutual_fractions = []
+    cycle_scores = []
+    standardized_features = _standardized_features(
+        refinement_source_features,
+        refinement_target_features,
+        len(refinement_source),
+        len(refinement_target),
+    )
+    target_query = np.hstack(
+        (
+            refinement_target,
+            correspondence_feature_weight * standardized_features[1],
+        )
+    )
+    target_tree = cKDTree(target_query)
     for candidate in candidate_rotations:
         refined, diagnostic = _descriptor_consistent_rotation(
             refinement_source,
@@ -408,15 +508,22 @@ def _refine_rotation_candidates(
             raise RuntimeError("descriptor candidate refinement omitted diagnostics")
         refined_rotations.append(refined)
         refinements.append(diagnostic)
-        _, angular, _ = _feature_correspondences(
+        _, _, angular, cycle = _bidirectional_correspondence_diagnostics(
             refinement_source,
             refinement_target,
             refined,
             refinement_source_features,
             refinement_target_features,
             correspondence_feature_weight,
+            target_query=target_query,
+            target_tree=target_tree,
+            standardized_features=standardized_features,
         )
         angular_medians.append(float(np.median(angular)))
+        forward_unique_fractions.append(cycle[0])
+        reverse_unique_fractions.append(cycle[1])
+        mutual_fractions.append(cycle[2])
+        cycle_scores.append(cycle[3])
         scores.append(
             _symmetric_rotation_score(
                 score_source,
@@ -432,6 +539,10 @@ def _refine_rotation_candidates(
         )
     score_array = np.asarray(scores)
     angular_median_array = np.asarray(angular_medians)
+    forward_unique_array = np.asarray(forward_unique_fractions)
+    reverse_unique_array = np.asarray(reverse_unique_fractions)
+    mutual_array = np.asarray(mutual_fractions)
+    cycle_score_array = np.asarray(cycle_scores)
     initial = alignment.selected_candidate_index
     recovery_candidate = int(np.argmin(angular_median_array))
     initial_angular_median = float(angular_median_array[initial])
@@ -440,23 +551,39 @@ def _refine_rotation_candidates(
         / max(initial_angular_median, np.finfo(float).tiny)
     )
     if charge_rescore:
-        selected = int(np.argmin(score_array))
-        selection_policy = "minimum continuous symmetric charge score"
-    elif (
-        recovery_candidate != initial
-        and recovery_ratio <= candidate_recovery_ratio
-    ):
-        selected = recovery_candidate
+        selected = int(np.lexsort((score_array, -cycle_score_array))[0])
         selection_policy = (
-            "robust angular recovery from the initial sign branch"
+            "maximum bidirectional cycle coverage with continuous symmetric "
+            "charge score tie-break"
         )
     else:
-        selected = initial
+        recovery_ratios = angular_median_array / max(
+            initial_angular_median, np.finfo(float).tiny
+        )
+        eligible = np.flatnonzero(
+            (np.arange(len(candidate_rotations)) != initial)
+            & (recovery_ratios <= candidate_recovery_ratio)
+        )
+        if len(eligible):
+            order = np.lexsort(
+                (angular_median_array[eligible], -cycle_score_array[eligible])
+            )
+            selected = int(eligible[order[0]])
+            recovery_ratio = float(recovery_ratios[selected])
+        else:
+            selected = initial
+    if not charge_rescore and selected != initial:
+        selection_policy = (
+            "robust angular-gated recovery by maximum bidirectional cycle "
+            "coverage with angular tie-break"
+        )
+    elif not charge_rescore:
         selection_policy = (
             "retain the initial sign branch; robust angular recovery did not "
             "clear its improvement threshold"
         )
     ordered = np.sort(score_array)
+    ordered_cycle = np.sort(cycle_score_array)
     chosen = refinements[selected]
     return refined_rotations[selected], RotationRefinement(
         fraction=chosen.fraction,
@@ -472,6 +599,11 @@ def _refine_rotation_candidates(
             [diagnostic.angular_update for diagnostic in refinements]
         ),
         candidate_angular_medians=angular_median_array,
+        candidate_forward_unique_fractions=forward_unique_array,
+        candidate_reverse_unique_fractions=reverse_unique_array,
+        candidate_mutual_fractions=mutual_array,
+        candidate_cycle_scores=cycle_score_array,
+        candidate_cycle_margin=float(ordered_cycle[-1] - ordered_cycle[-2]),
         score_measure=score_measure,
         selection_policy=selection_policy,
         candidate_rescore_margin_threshold=candidate_rescore_margin,

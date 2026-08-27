@@ -16,6 +16,7 @@ import json
 import multiprocessing
 from pathlib import Path
 import pickle
+import platform
 import sys
 import tempfile
 import traceback
@@ -425,6 +426,10 @@ def main() -> None:
     receipt = {
         "preparation": "official BeCoS TOSCA-to-TOSCA F2F intrinsic-equivalent slice",
         "created_utc": datetime.now(timezone.utc).isoformat(),
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+        },
         "official_commit": observed_commit,
         "official_pairing_sha256": expected_pairing["sha256"],
         "versions": observed_versions,

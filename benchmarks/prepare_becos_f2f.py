@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 import importlib
 import json
 import multiprocessing
+import platform
 from pathlib import Path
 import pickle
 import subprocess
@@ -597,6 +598,10 @@ def main() -> None:
     receipt = {
         "preparation": "pinned official BeCoS full-to-full available-pair adapter",
         "created_utc": datetime.now(timezone.utc).isoformat(),
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+        },
         "official_commit": OFFICIAL_COMMIT,
         "official_pairing_sha256": ARTIFACTS[
             "config/pairings_original_full_full.pkl"

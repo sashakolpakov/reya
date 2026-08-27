@@ -1309,6 +1309,32 @@ def run_pair(
                             is None
                             else result.rotation_refinement.candidate_angular_medians.tolist()
                         ),
+                        "candidate_forward_unique_fractions": (
+                            None
+                            if result.rotation_refinement.candidate_forward_unique_fractions
+                            is None
+                            else result.rotation_refinement.candidate_forward_unique_fractions.tolist()
+                        ),
+                        "candidate_reverse_unique_fractions": (
+                            None
+                            if result.rotation_refinement.candidate_reverse_unique_fractions
+                            is None
+                            else result.rotation_refinement.candidate_reverse_unique_fractions.tolist()
+                        ),
+                        "candidate_mutual_fractions": (
+                            None
+                            if result.rotation_refinement.candidate_mutual_fractions
+                            is None
+                            else result.rotation_refinement.candidate_mutual_fractions.tolist()
+                        ),
+                        "candidate_cycle_scores": (
+                            None
+                            if result.rotation_refinement.candidate_cycle_scores is None
+                            else result.rotation_refinement.candidate_cycle_scores.tolist()
+                        ),
+                        "candidate_cycle_margin": (
+                            result.rotation_refinement.candidate_cycle_margin
+                        ),
                         "score_measure": result.rotation_refinement.score_measure,
                         "selection_policy": (
                             result.rotation_refinement.selection_policy
