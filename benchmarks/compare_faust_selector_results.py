@@ -206,14 +206,26 @@ def compare(
         != _contract_without_declared_differences(candidate_contract)
     ):
         raise ValueError("FAUST runs differ beyond Git/sharding and the declared selector option")
+    option_keys = (
+        "rotation_candidate_rescore_margin",
+        "rotation_candidate_recovery_margin",
+        "rotation_candidate_recovery_ratio",
+    )
     if (
-        baseline_contract["runner_code_sha256"]
+        baseline_contract["git_sha"] != protocol["baseline"]["git_sha"]
+        or baseline_contract["runner_code_sha256"]
         != protocol["baseline"]["runner_code_sha256"]
         or baseline_contract["archive_sha256"] != protocol["baseline"]["archive_sha256"]
-        or baseline_contract["registration_options"]["rotation_candidate_rescore_margin"]
-        != protocol["baseline"]["rotation_candidate_rescore_margin"]
-        or candidate_contract["registration_options"]["rotation_candidate_rescore_margin"]
-        != protocol["candidate"]["rotation_candidate_rescore_margin"]
+        or any(
+            baseline_contract["registration_options"][key]
+            != protocol["baseline"][key]
+            for key in option_keys
+        )
+        or any(
+            candidate_contract["registration_options"][key]
+            != protocol["candidate"][key]
+            for key in option_keys
+        )
     ):
         raise ValueError("FAUST selector runs do not match the frozen protocol")
     for key in ("archive", "ground_truth", "topology", "parameterizations"):

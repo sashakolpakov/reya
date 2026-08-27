@@ -603,11 +603,18 @@ def test_faust_selector_comparison_applies_frozen_holdout_checks(
     protocol = {
         "protocol": "fixture",
         "baseline": {
+            "git_sha": "baseline",
             "runner_code_sha256": "r" * 64,
             "archive_sha256": "a" * 64,
             "rotation_candidate_rescore_margin": 0.001,
+            "rotation_candidate_recovery_margin": 0.005,
+            "rotation_candidate_recovery_ratio": 0.75,
         },
-        "candidate": {"rotation_candidate_rescore_margin": 0.005},
+        "candidate": {
+            "rotation_candidate_rescore_margin": 0.005,
+            "rotation_candidate_recovery_margin": 0.005,
+            "rotation_candidate_recovery_ratio": 0.75,
+        },
     }
     baseline_path = tmp_path / "baseline.json"
     candidate_path = tmp_path / "candidate.json"
@@ -652,11 +659,18 @@ def test_faust_selector_comparison_rejects_an_extra_option_change(
     protocol = {
         "protocol": "fixture",
         "baseline": {
+            "git_sha": "baseline",
             "runner_code_sha256": "r" * 64,
             "archive_sha256": "a" * 64,
             "rotation_candidate_rescore_margin": 0.001,
+            "rotation_candidate_recovery_margin": 0.005,
+            "rotation_candidate_recovery_ratio": 0.75,
         },
-        "candidate": {"rotation_candidate_rescore_margin": 0.005},
+        "candidate": {
+            "rotation_candidate_rescore_margin": 0.005,
+            "rotation_candidate_recovery_margin": 0.005,
+            "rotation_candidate_recovery_ratio": 0.75,
+        },
     }
     paths = [tmp_path / name for name in ("baseline.json", "candidate.json", "protocol.json")]
     for path, payload in zip(paths, (baseline, candidate, protocol), strict=True):
