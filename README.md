@@ -263,6 +263,35 @@ from 75.1246, but its thresholds were selected after inspecting these test
 failures, so this is explicitly post-hoc rather than a leaderboard estimate.
 The remaining 133 exact rows all require missing DT4D and/or SMAL inputs.
 
+The OpenDataLab DT4D page is a catalog entry rather than a data mirror: its
+file tree points to the authors' licensed request form. After the resulting
+``animals/`` and ``humanoids/`` payload is extracted, materialize only the 229
+DT4D endpoints actually used by the official F2F test split with:
+
+```bash
+python benchmarks/prepare_becos_dt4d.py /path/to/becos-code \
+  /path/to/DeformingThings4D /path/to/source-data \
+  --receipt /tmp/becos-dt4d-extraction.json
+```
+
+The supplied ``smalV1.0.tgz`` is the parametric SMAL model, not the registered
+shape release consumed by BeCoS. The eight test endpoints are in SMAL's
+account-gated ``cows_results.tgz`` archive.
+
+Audit or run all 9,900 directed correspondences among the 100 common-template
+FAUST training registrations without extracting the 1.3 GB zip:
+
+```bash
+python benchmarks/benchmark_faust_registrations.py \
+  /path/to/MPI-FAUST.zip --all-pairs \
+  --cache-directory /path/to/faust-cache \
+  --checkpoint /path/to/faust.jsonl --output /path/to/faust.json
+```
+
+The runner verifies the exact archive, rejects raw open scan meshes from this
+closed-sphere experiment, caches each uniformization once, and supports
+deterministic ``--shard-count``/``--shard-index`` execution.
+
 Reproduce the controlled failure surface with:
 
 ```bash

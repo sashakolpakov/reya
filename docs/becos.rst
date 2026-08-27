@@ -64,6 +64,40 @@ DT4D-human--SCAPE, 2 DT4D-human--KIDS, and 1 SMAL--TOSCA. The checked
 ``becos_f2f_preparation_receipt.json`` contains all 133 official IDs, labels,
 and exact missing paths. Thus FAUST is no longer a blocker; DT4D and SMAL are.
 
+Licensed DT4D and SMAL inputs
+-----------------------------
+
+`OpenDataLab's DeformingThings4D entry
+<https://opendatalab.com/OpenDataLab/DeformingThings4D>`_ is a catalog record,
+not a payload mirror. Its public file API currently exposes only ``README.md``
+and ``metafile.yaml`` and directs download requests to the `authors' DT4D
+repository <https://github.com/rabbityl/DeformingThings4D>`_. The authors
+provide the 1,972 ``.anime`` sequences after acceptance of their linked terms
+and request form. This repository does not bypass that license gate.
+
+Once the extracted payload contains ``animals/`` and ``humanoids/``, the
+targeted adapter verifies the pinned BeCoS pairing and inventory hashes and
+extracts the exact 229 distinct DT4D endpoints used by the 142 F2F test rows:
+199 animal meshes and 30 human meshes from 116 animation sequences. It applies
+the official largest-connected-component rule and writes a source/frame/hash
+receipt::
+
+   /path/to/becos-python benchmarks/prepare_becos_dt4d.py \
+       /path/to/becos-code /path/to/DeformingThings4D \
+       /path/to/source-data \
+       --receipt /tmp/becos-dt4d-extraction.json
+
+``--dry-run`` emits the complete acquisition plan without reading animation
+payloads. It is useful for checking archive layout before extraction.
+
+The file ``smalV1.0.tgz`` is the SMAL parametric model distribution. It does
+not contain BeCoS's registered animal meshes. The official BeCoS acquisition
+instructions instead require the SMAL result archives; this F2F test split
+uses eight PLY files from ``cows_results.tgz``: ``Davis_cow_00000``, ``cow2``,
+``cow_alph``, ``cow_alph4``, ``cow_alph5``, ``muybridge_076_04``,
+``muybridge_087_04``, and ``timthumb``. They belong under
+``data/smal/cows/``.
+
 Run the read-only audit at any time to recompute the inventory::
 
    python benchmarks/audit_becos_protocol.py /path/to/becos-code \

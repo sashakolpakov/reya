@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from benchmarks.benchmark_faust_registrations import (
+    _canonical_digest,
+    _checkpoint_records,
+    _metric,
+    _read_faust_ply,
+    load_parameterization_cache,
+    parse_pair,
+    save_parameterization_cache,
+    select_pairs,
+)
+from reya import CenteringResult, ParameterizationResult
+
+
+def _tetrahedron() -> tuple[np.ndarray, np.ndarray]:
+    vertices = np.asarray(
+        [
+            [1.0, 1.0, 1.0],
+            [1.0, -1.0, -1.0],
+            [-1.0, 1.0, -1.0],
+            [-1.0, -1.0, 1.0],
+        ]
+    )
+    faces = np.asarray(
+        [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]], dtype=np.int64
+    )
+    return vertices, faces
+
+
+def _binary_ply(vertices: np.ndarray, faces: np.ndarray) -> bytes:
+    header = (
+        "ply\n"
+        "format binary_little_endian 1.0\n"
+        f"element vertex {len(vertices)}\n"
+        "property float x\n"
+        "property float y\n"
+        "property float z\n"
+        f"element face {len(faces)}\n"
+        "property list uchar int vertex_indices\n"
+        "end_header\n"
+    ).encode("ascii")
+    face_dtype = np.dtype([("size", "u1"), ("vertices", "<i4", (3,))])
+    records = np.empty(len(faces), dtype=face_dtype)
+    records["size"] = 3
+    records["vertices"] = faces
+    return header + vertices.astype("<f4").tobytes() + records.tobytes()
+
+
+def _parameterization() -> ParameterizationResult:
+    vertices, faces = _tetrahedron()
+    sphere = vertices / np.linalg.norm(vertices, axis=1)[:, None]
+    centering = CenteringResult(
+        points=sphere + 0.01,
+        iterations=3,
+        residual=1e-9,
+        converged=True,
+        min_jacobian_eigenvalue=0.4,
+        transported_points=sphere,
+        transform_centers=(np.asarray([0.1, 0.0, 0.0]),),
+        log_area_scale=np.arange(4, dtype=float),
+        transported_log_area_scale=np.arange(4, dtype=float) + 0.5,
+    )
+    return ParameterizationResult(
+        sphere_vertices=sphere,
+        faces=faces,
+        original_face_areas=np.full(4, 1.5),
+        original_vertex_weights=np.full(4, 0.25),
+        face_log_scale=np.linspace(0.0, 0.3, 4),
+        vertex_log_scale=np.linspace(0.0, 0.6, 4),
+        flow_iterations=80,
+        radial_deviation=1e-12,
+        sphere_area=4.0 * np.pi,
+        min_spherical_face_area=0.2,
+        centering=centering,
+        method="flash",
+        anchor_attempts=2,
+        flash_initializer="mean-value",
+        flash_fixed_fraction=0.5,
+        centering_measure="triangle-3",
+        centering_samples=12,
+        charge_points=sphere,
+        charge_weights=np.full(4, 0.25),
+        charge_features=np.arange(4, dtype=float),
+        precenter_sphere_vertices=sphere - 0.01,
+    )
+
+
+def test_exact_faust_binary_ply_layout_is_read_without_trimesh() -> None:
+    vertices, faces = _tetrahedron()
+
+    observed_vertices, observed_faces = _read_faust_ply(
+        io.BytesIO(_binary_ply(vertices, faces))
+    )
+
+    assert np.array_equal(observed_vertices, vertices)
+    assert np.array_equal(observed_faces, faces)
+
+
+def test_faust_ply_reader_rejects_non_triangular_records() -> None:
+    vertices, faces = _tetrahedron()
+    payload = bytearray(_binary_ply(vertices, faces))
+    body_offset = payload.index(b"end_header\n") + len(b"end_header\n")
+    payload[body_offset + 12 * len(vertices)] = 4
+
+    with pytest.raises(ValueError, match="non-triangular"):
+        _read_faust_ply(io.BytesIO(payload))
+
+
+def test_all_directed_pairs_are_deterministic_and_shard_without_overlap() -> None:
+    complete = select_pairs(None, all_pairs=True)
+    shards = [
+        select_pairs(None, all_pairs=True, shard_count=4, shard_index=index)
+        for index in range(4)
+    ]
+
+    assert len(complete) == 9_900
+    assert len(set(complete)) == 9_900
+    assert all(source != target for source, target in complete)
+    assert set().union(*map(set, shards)) == set(complete)
+    assert sum(map(len, shards)) == len(complete)
+
+
+def test_pair_parser_accepts_arrow_and_rejects_identity() -> None:
+    assert parse_pair("000->099") == ("000", "099")
+    with pytest.raises(Exception, match="must differ"):
+        parse_pair("003:003")
+
+
+def test_parameterization_cache_round_trip_is_pickle_free(tmp_path: Path) -> None:
+    path = tmp_path / "parameterization.npz"
+    expected = _parameterization()
+    metadata = {"cache_key": "stable-key", "mesh_id": "000"}
+
+    save_parameterization_cache(path, expected, metadata)
+    observed, receipt = load_parameterization_cache(path, "stable-key")
+
+    assert receipt["cache_key"] == "stable-key"
+    assert observed.method == expected.method
+    assert observed.flash_initializer == expected.flash_initializer
+    assert observed.centering.transform_centers[0].tolist() == [0.1, 0.0, 0.0]
+    for name in (
+        "sphere_vertices",
+        "faces",
+        "face_log_scale",
+        "charge_points",
+        "charge_features",
+        "precenter_sphere_vertices",
+    ):
+        assert np.array_equal(getattr(observed, name), getattr(expected, name))
+
+
+def test_checkpoint_verifies_record_checksum_and_tolerates_torn_tail(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "checkpoint.jsonl"
+    record = {"pair_id": "000-to-001", "status": "completed"}
+    row = {
+        "schema_version": 1,
+        "run_key": "run",
+        "pair_id": record["pair_id"],
+        "record_sha256": _canonical_digest(record),
+        "record": record,
+    }
+    path.write_text(json.dumps(row) + "\n{\"torn\":")
+
+    recovered = _checkpoint_records(path, "run", {"000-to-001"})
+
+    assert recovered == {"000-to-001": record}
+
+
+def test_identity_metric_is_exact() -> None:
+    vertices, faces = _tetrahedron()
+
+    metric = _metric(vertices, faces, np.arange(len(vertices)))
+
+    assert metric["median"] == 0.0
+    assert metric["pck_0.10"] == 1.0
+    assert metric["exact_vertex_fraction"] == 1.0
