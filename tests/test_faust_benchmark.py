@@ -480,6 +480,7 @@ def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
 
     assert compact["integrity"]["source_aggregate_file"] == "faust-full.json"
     assert len(compact["integrity"]["source_aggregate_sha256"]) == 64
+    assert len(compact["integrity"]["summarizer_code_sha256"]) == 64
     assert compact["integrity"]["source_shards"][0]["file"] == "shard-0.json"
     assert compact["status_counts"] == {"completed": 12}
     assert compact["method_pair_distributions"]["reya_density_vertex"][

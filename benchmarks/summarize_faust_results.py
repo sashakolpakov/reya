@@ -341,6 +341,7 @@ def build_summary(
     )
     source_results = aggregate.get("aggregation", {}).get("source_results", [])
     return {
+        "schema_version": 1,
         "benchmark": aggregate.get("benchmark"),
         "scope": aggregate.get("scope"),
         "integrity": {
@@ -348,6 +349,7 @@ def build_summary(
             "source_aggregate_bytes": source_path.stat().st_size,
             "source_aggregate_sha256": _sha256(source_path),
             "source_aggregate_run_key": aggregate.get("run_key"),
+            "summarizer_code_sha256": _sha256(Path(__file__).resolve()),
             "source_shards": [
                 {
                     **{key: value for key, value in receipt.items() if key != "path"},
