@@ -3,15 +3,18 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+import zipfile
 
 import numpy as np
 import pytest
 
 from benchmarks.benchmark_faust_registrations import (
+    FaustAssetStore,
     _canonical_digest,
     _checkpoint_records,
     _metric,
     _read_faust_ply,
+    load_registration,
     load_parameterization_cache,
     parse_pair,
     save_parameterization_cache,
@@ -159,6 +162,61 @@ def test_parameterization_cache_round_trip_is_pickle_free(tmp_path: Path) -> Non
         assert np.array_equal(getattr(observed, name), getattr(expected, name))
 
 
+def test_faust_asset_store_bounds_resident_parameterizations(tmp_path: Path) -> None:
+    archive_path = tmp_path / "faust.zip"
+    cache_directory = tmp_path / "cache"
+    cache_directory.mkdir()
+    vertices, faces = _tetrahedron()
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        for mesh_id in ("000", "001", "002"):
+            archive.writestr(
+                f"MPI-FAUST/training/registrations/tr_reg_{mesh_id}.ply",
+                _binary_ply(vertices, faces),
+            )
+
+    mesh_receipts = {}
+    cache_receipts = {}
+    with zipfile.ZipFile(archive_path) as archive:
+        for mesh_id in ("000", "001", "002"):
+            _, _, mesh_receipts[mesh_id] = load_registration(archive, mesh_id)
+            cache_file = f"{mesh_id}.npz"
+            cache_key = f"cache-{mesh_id}"
+            save_parameterization_cache(
+                cache_directory / cache_file,
+                _parameterization(),
+                {"cache_key": cache_key, "mesh_id": mesh_id},
+            )
+            cache_receipts[mesh_id] = {
+                "mesh_id": mesh_id,
+                "cache_file": cache_file,
+                "cache_key": cache_key,
+            }
+
+        store = FaustAssetStore(
+            archive,
+            mesh_receipts,
+            cache_receipts,
+            cache_directory,
+            capacity=2,
+        )
+        store.load("000")
+        store.load("001")
+        store.load("000")
+        store.load("002")
+
+    assert list(store.assets) == ["000", "002"]
+    assert store.receipt() == {
+        "enabled": True,
+        "policy": "least-recently-used prepared FAUST mesh/parameterization assets",
+        "capacity": 2,
+        "loads": 3,
+        "hits": 1,
+        "evictions": 1,
+        "maximum_resident_assets": 2,
+        "resident_assets_at_finish": 2,
+    }
+
+
 def test_checkpoint_verifies_record_checksum_and_tolerates_torn_tail(
     tmp_path: Path,
 ) -> None:
@@ -218,6 +276,7 @@ def _faust_shard(shard_index: int, *, shard_count: int = 9_900) -> dict:
         "shard_count": shard_count,
         "shard_index": shard_index,
         "max_pairs": None,
+        "asset_cache_size": 2,
         "parameterization_options": {"method": "flash"},
         "registration_options": {"feature_weight": 0.25},
         "prepare_only": False,
@@ -250,6 +309,16 @@ def _faust_shard(shard_index: int, *, shard_count: int = 9_900) -> dict:
         },
         "topology": {"closed_genus_zero_validated_per_selected_mesh": True},
         "parameterizations": parameterizations,
+        "execution_asset_cache": {
+            "enabled": True,
+            "policy": "least-recently-used prepared FAUST mesh/parameterization assets",
+            "capacity": 2,
+            "loads": 2,
+            "hits": 0,
+            "evictions": 0,
+            "maximum_resident_assets": 2,
+            "resident_assets_at_finish": 2,
+        },
         "summary": summarize(records),
         "timing": {"total_elapsed_seconds": 2.0},
         "peak_memory": {"process_peak_rss_bytes": 100 + shard_index},
@@ -275,6 +344,14 @@ def test_faust_aggregation_verifies_shards_and_recomputes_summary(
     assert combined["summary"]["selected_pairs"] == 2
     assert combined["summary"]["macro_pair_pck_0.10"] == pytest.approx(0.9)
     assert combined["pair_space"]["complete"] is False
+    assert combined["execution_asset_cache"] == {
+        "policy": "bounded independently in each shard process",
+        "capacity_per_shard": 2,
+        "maximum_resident_assets": 2,
+        "total_loads": 4,
+        "total_hits": 0,
+        "total_evictions": 0,
+    }
     assert [
         source["shard_index"]
         for source in combined["aggregation"]["source_results"]
@@ -289,3 +366,15 @@ def test_faust_aggregation_refuses_to_label_partial_campaign_complete(
 
     with pytest.raises(ValueError, match="omitted shard indices"):
         aggregate([path])
+
+
+def test_faust_aggregation_rejects_asset_cache_capacity_violation(
+    tmp_path: Path,
+) -> None:
+    document = _faust_shard(0)
+    document["execution_asset_cache"]["maximum_resident_assets"] = 3
+    path = tmp_path / "shard-0.json"
+    path.write_text(json.dumps(document))
+
+    with pytest.raises(ValueError, match="exceeded its asset-cache capacity"):
+        aggregate([path], require_complete=False)

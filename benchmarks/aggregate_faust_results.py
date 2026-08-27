@@ -84,6 +84,38 @@ def _normalized_parameterizations(document: dict[str, Any]) -> list[dict[str, An
     return normalized
 
 
+def _validated_asset_cache(
+    path: Path, document: dict[str, Any], contract: dict[str, Any]
+) -> dict[str, Any]:
+    receipt = document.get("execution_asset_cache")
+    capacity = contract.get("asset_cache_size")
+    if (
+        not isinstance(receipt, dict)
+        or receipt.get("enabled") is not True
+        or not isinstance(capacity, int)
+        or isinstance(capacity, bool)
+        or capacity < 2
+        or receipt.get("capacity") != capacity
+    ):
+        raise ValueError(f"FAUST shard omitted its bounded asset-cache receipt: {path}")
+    for key in (
+        "loads",
+        "hits",
+        "evictions",
+        "maximum_resident_assets",
+        "resident_assets_at_finish",
+    ):
+        value = receipt.get(key)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError(f"FAUST shard asset-cache count is invalid: {path}")
+    if (
+        receipt["maximum_resident_assets"] > capacity
+        or receipt["resident_assets_at_finish"] > capacity
+    ):
+        raise ValueError(f"FAUST shard exceeded its asset-cache capacity: {path}")
+    return receipt
+
+
 def _validate_shard(path: Path, document: dict[str, Any]) -> dict[str, Any]:
     contract = document.get("run_contract")
     if not isinstance(contract, dict):
@@ -133,6 +165,7 @@ def _validate_shard(path: Path, document: dict[str, Any]) -> dict[str, Any]:
         "expected_ids": expected_ids,
         "records": records,
         "parameterizations": _normalized_parameterizations(document),
+        "asset_cache": _validated_asset_cache(path, document, contract),
     }
 
 
@@ -183,6 +216,7 @@ def aggregate(paths: list[Path], *, require_complete: bool = True) -> dict[str, 
                 "run_key": document["run_key"],
                 "shard_index": shard_index,
                 "pair_count": len(shard["records"]),
+                "execution_asset_cache": shard["asset_cache"],
             }
         )
 
@@ -225,6 +259,23 @@ def aggregate(paths: list[Path], *, require_complete: bool = True) -> dict[str, 
         },
         "topology": base_document["topology"],
         "parameterizations": base_parameterizations,
+        "execution_asset_cache": {
+            "policy": "bounded independently in each shard process",
+            "capacity_per_shard": base_contract["asset_cache_size"],
+            "maximum_resident_assets": max(
+                shard["asset_cache"]["maximum_resident_assets"]
+                for shard in validated
+            ),
+            "total_loads": sum(
+                shard["asset_cache"]["loads"] for shard in validated
+            ),
+            "total_hits": sum(
+                shard["asset_cache"]["hits"] for shard in validated
+            ),
+            "total_evictions": sum(
+                shard["asset_cache"]["evictions"] for shard in validated
+            ),
+        },
         "aggregation": {
             "policy": (
                 "verify each deterministic modulo shard and run-key checksum, "

@@ -15,6 +15,7 @@ directed-pair experiment.
 from __future__ import annotations
 
 import argparse
+from collections import OrderedDict
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -555,6 +556,100 @@ def parameterize_cached(
     }
 
 
+class FaustAssetStore:
+    """Load only the parameterizations needed by the current pair.
+
+    Complete FAUST shards touch all 100 registrations.  Retaining every mesh
+    and every cached parameterization multiplies that footprint in each shard
+    process.  This small LRU keeps the current source hot while targets change
+    and bounds each process to a caller-registered number of resident assets.
+    """
+
+    def __init__(
+        self,
+        archive: zipfile.ZipFile,
+        mesh_receipts: dict[str, dict[str, Any]],
+        cache_receipts: dict[str, dict[str, Any]],
+        cache_directory: Path,
+        *,
+        capacity: int,
+    ) -> None:
+        if capacity < 2:
+            raise ValueError("FAUST asset-cache capacity must be at least two")
+        if set(mesh_receipts) != set(cache_receipts):
+            raise ValueError("FAUST mesh and parameterization inventories differ")
+        self.archive = archive
+        self.mesh_receipts = mesh_receipts
+        self.cache_receipts = cache_receipts
+        self.cache_directory = cache_directory
+        self.capacity = capacity
+        self.assets: OrderedDict[
+            str,
+            tuple[
+                np.ndarray,
+                np.ndarray,
+                dict[str, Any],
+                ParameterizationResult,
+            ],
+        ] = OrderedDict()
+        self.loads = 0
+        self.hits = 0
+        self.evictions = 0
+        self.maximum_resident_assets = 0
+
+    def load(
+        self, mesh_id: str
+    ) -> tuple[
+        np.ndarray,
+        np.ndarray,
+        dict[str, Any],
+        ParameterizationResult,
+    ]:
+        if mesh_id in self.assets:
+            self.hits += 1
+            self.assets.move_to_end(mesh_id)
+            return self.assets[mesh_id]
+        if mesh_id not in self.mesh_receipts:
+            raise ValueError(f"mesh {mesh_id} was not prepared for this FAUST shard")
+
+        vertices, faces, observed_mesh_receipt = load_registration(
+            self.archive, mesh_id
+        )
+        expected_mesh_receipt = self.mesh_receipts[mesh_id]
+        if observed_mesh_receipt != expected_mesh_receipt:
+            raise ValueError(f"FAUST mesh receipt changed after preparation: {mesh_id}")
+        cache_receipt = self.cache_receipts[mesh_id]
+        parameterization, metadata = load_parameterization_cache(
+            self.cache_directory / cache_receipt["cache_file"],
+            cache_receipt["cache_key"],
+        )
+        if metadata.get("mesh_id") != mesh_id:
+            raise ValueError(f"FAUST parameterization cache identity changed: {mesh_id}")
+
+        asset = (vertices, faces, observed_mesh_receipt, parameterization)
+        self.assets[mesh_id] = asset
+        self.loads += 1
+        if len(self.assets) > self.capacity:
+            self.assets.popitem(last=False)
+            self.evictions += 1
+        self.maximum_resident_assets = max(
+            self.maximum_resident_assets, len(self.assets)
+        )
+        return asset
+
+    def receipt(self) -> dict[str, Any]:
+        return {
+            "enabled": True,
+            "policy": "least-recently-used prepared FAUST mesh/parameterization assets",
+            "capacity": self.capacity,
+            "loads": self.loads,
+            "hits": self.hits,
+            "evictions": self.evictions,
+            "maximum_resident_assets": self.maximum_resident_assets,
+            "resident_assets_at_finish": len(self.assets),
+        }
+
+
 def _metric(vertices: np.ndarray, faces: np.ndarray, predicted: np.ndarray) -> dict[str, Any]:
     truth = np.arange(len(vertices), dtype=np.int64)
     if predicted.shape != truth.shape or np.any(predicted < 0) or np.any(
@@ -615,8 +710,7 @@ def _refinement_receipt(refinement: Any) -> dict[str, Any] | None:
 def run_pair(
     source_id: str,
     target_id: str,
-    meshes: dict[str, tuple[np.ndarray, np.ndarray, dict[str, Any]]],
-    parameterizations: dict[str, ParameterizationResult],
+    assets: FaustAssetStore,
     registration_options: dict[str, Any],
 ) -> dict[str, Any]:
     pair_id = f"{source_id}-to-{target_id}"
@@ -624,14 +718,24 @@ def run_pair(
     stage = "registration"
     record: dict[str, Any] = {"pair_id": pair_id, "source": source_id, "target": target_id}
     try:
-        source_vertices, source_faces, source_receipt = meshes[source_id]
-        target_vertices, target_faces, target_receipt = meshes[target_id]
+        (
+            source_vertices,
+            source_faces,
+            source_receipt,
+            source_parameterization,
+        ) = assets.load(source_id)
+        (
+            target_vertices,
+            target_faces,
+            target_receipt,
+            target_parameterization,
+        ) = assets.load(target_id)
         if not np.array_equal(source_faces, target_faces):
             raise ValueError("FAUST registrations no longer share template connectivity")
         clock = time.perf_counter()
         result = register_parameterizations(
-            parameterizations[source_id],
-            parameterizations[target_id],
+            source_parameterization,
+            target_parameterization,
             compute_surface_transfer=False,
             **registration_options,
         )
@@ -786,6 +890,12 @@ def main() -> None:
     parser.add_argument("--shard-count", type=int, default=1)
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--max-pairs", type=int)
+    parser.add_argument(
+        "--asset-cache-size",
+        type=int,
+        default=2,
+        help="maximum prepared mesh/parameterization assets resident during pairs",
+    )
     parser.add_argument("--flow-iterations", type=int, default=80)
     parser.add_argument("--step-size", type=float, default=0.1)
     parser.add_argument(
@@ -822,6 +932,8 @@ def main() -> None:
         if arguments.output is not None and arguments.checkpoint is not None:
             if arguments.output.resolve() == arguments.checkpoint.resolve():
                 raise ValueError("--output and --checkpoint must differ")
+        if arguments.asset_cache_size < 2:
+            raise ValueError("--asset-cache-size must be at least two")
         archive_receipt = audit_archive(
             arguments.archive, verify_digest=not arguments.skip_archive_digest
         )
@@ -858,6 +970,7 @@ def main() -> None:
         "shard_count": arguments.shard_count,
         "shard_index": arguments.shard_index,
         "max_pairs": arguments.max_pairs,
+        "asset_cache_size": arguments.asset_cache_size,
         "parameterization_options": parameterization_options,
         "registration_options": registration_options,
         "prepare_only": arguments.prepare_only,
@@ -871,8 +984,8 @@ def main() -> None:
     run_key = _canonical_digest(run_contract)
     selected_ids = sorted({mesh_id for pair in pairs for mesh_id in pair})
     started = time.perf_counter()
-    meshes: dict[str, tuple[np.ndarray, np.ndarray, dict[str, Any]]] = {}
-    parameterizations: dict[str, ParameterizationResult] = {}
+    mesh_receipts: dict[str, dict[str, Any]] = {}
+    cache_receipts: dict[str, dict[str, Any]] = {}
     preparation_receipts = []
     face_digest = None
     with zipfile.ZipFile(arguments.archive.resolve()) as archive:
@@ -894,8 +1007,8 @@ def main() -> None:
                 arguments.cache_directory.resolve(),
                 parameterization_code_sha256,
             )
-            meshes[mesh_id] = (vertices, faces, mesh_receipt)
-            parameterizations[mesh_id] = parameterization
+            mesh_receipts[mesh_id] = mesh_receipt
+            cache_receipts[mesh_id] = cache_receipt
             preparation_receipts.append({"mesh": mesh_receipt, "cache": cache_receipt})
             print(
                 f"[mesh {completed}/{len(selected_ids)}] {mesh_id}: "
@@ -904,38 +1017,57 @@ def main() -> None:
                 file=sys.stderr,
                 flush=True,
             )
+            del vertices, faces, parameterization
 
     recovered = _checkpoint_records(arguments.checkpoint, run_key, set(pair_ids))
     records: list[dict[str, Any]] = []
+    asset_cache_receipt = {
+        "enabled": False,
+        "policy": "pair execution skipped by --prepare-only",
+        "capacity": arguments.asset_cache_size,
+        "loads": 0,
+        "hits": 0,
+        "evictions": 0,
+        "maximum_resident_assets": 0,
+        "resident_assets_at_finish": 0,
+    }
     if not arguments.prepare_only:
-        for completed, (source_id, target_id) in enumerate(pairs, start=1):
-            pair_id = f"{source_id}-to-{target_id}"
-            if pair_id in recovered:
-                record = recovered[pair_id]
-                record["checkpoint_recovered"] = True
-            else:
-                record = run_pair(
-                    source_id,
-                    target_id,
-                    meshes,
-                    parameterizations,
-                    registration_options,
+        with zipfile.ZipFile(arguments.archive.resolve()) as archive:
+            assets = FaustAssetStore(
+                archive,
+                mesh_receipts,
+                cache_receipts,
+                arguments.cache_directory.resolve(),
+                capacity=arguments.asset_cache_size,
+            )
+            for completed, (source_id, target_id) in enumerate(pairs, start=1):
+                pair_id = f"{source_id}-to-{target_id}"
+                if pair_id in recovered:
+                    record = recovered[pair_id]
+                    record["checkpoint_recovered"] = True
+                else:
+                    record = run_pair(
+                        source_id,
+                        target_id,
+                        assets,
+                        registration_options,
+                    )
+                    record["checkpoint_recovered"] = False
+                    _append_checkpoint(arguments.checkpoint, run_key, record)
+                records.append(record)
+                metric = (
+                    record.get("methods", {})
+                    .get("reya_density_vertex", {})
+                    .get("median")
                 )
-                record["checkpoint_recovered"] = False
-                _append_checkpoint(arguments.checkpoint, run_key, record)
-            records.append(record)
-            metric = (
-                record.get("methods", {})
-                .get("reya_density_vertex", {})
-                .get("median")
-            )
-            suffix = "" if metric is None else f", median E={metric:.6f}"
-            print(
-                f"[pair {completed}/{len(pairs)}] {pair_id}: "
-                f"{record['status']}{suffix}",
-                file=sys.stderr,
-                flush=True,
-            )
+                suffix = "" if metric is None else f", median E={metric:.6f}"
+                print(
+                    f"[pair {completed}/{len(pairs)}] {pair_id}: "
+                    f"{record['status']}{suffix}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+            asset_cache_receipt = assets.receipt()
 
     payload = {
         "benchmark": "REYA on MPI-FAUST registered training meshes",
@@ -965,6 +1097,7 @@ def main() -> None:
             "closed_genus_zero_validated_per_selected_mesh": True,
         },
         "parameterizations": preparation_receipts,
+        "execution_asset_cache": asset_cache_receipt,
         "summary": (
             {
                 "selected_pairs": len(pairs),
