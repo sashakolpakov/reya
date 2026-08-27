@@ -120,8 +120,10 @@ it improved cat but regressed SHREC. The production replacement is narrower
 and label-free. It retains the 70% of provisional vertex pairs with the lowest
 standardized log-density residual, and fits one proper rotation. Only an
 initial candidate margin at or below ``1e-3`` triggers four-branch refinement
-and continuous original-area charge selection. A wider four-branch audit
-through ``5e-3`` changes sign only for a robust angular ratio at most 0.75.
+and pure-spherical bidirectional cycle selection, with continuous
+original-area charge as tie-break. A wider four-branch audit through ``5e-3``
+first requires a robust angular ratio at most 0.75, then applies the cycle
+criterion.
 In the current five-pair rerun
 it improves cat median E/PCK@0.10 from
 0.10178/0.4901 to 0.08016/0.62644 without the SHREC regression. This corrects a

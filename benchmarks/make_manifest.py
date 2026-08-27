@@ -16,8 +16,7 @@ MANIFEST = DATA / "manifest.json"
 COMMANDS = {
     "becos_available_f2f_reference.json": (
         "python benchmarks/aggregate_becos_results.py "
-        "docs/_data/becos_nine_f2f_reference.json "
-        "docs/_data/becos_cow_f2f_reference.json "
+        "<ten independent official-pair result JSONs> "
         "--output docs/_data/becos_available_f2f_reference.json"
     ),
     "becos_cow_extraction_receipt.json": (
@@ -31,8 +30,8 @@ COMMANDS = {
         "docs/_data/becos_cow_f2f_preparation_receipt.json"
     ),
     "becos_cow_f2f_reference.json": (
-        "python benchmarks/benchmark_becos.py <generated cow root> --split test "
-        "--pair 18 --geodesic-mode reference-matrix --output "
+        "python benchmarks/aggregate_becos_results.py <official pair-18 JSON> "
+        "--output "
         "docs/_data/becos_cow_f2f_reference.json"
     ),
     "becos_cow_reference_geodesic_receipt.json": (
@@ -44,8 +43,8 @@ COMMANDS = {
     "becos_f2f_preparation_receipt.json": (
         "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> "
         "<source data> <generated BeCoS root> --fast-simplification-source "
-        "<patched v0.1.7 source> --skip-missing; copy the generated preparation "
-        "receipt to docs/_data/becos_f2f_preparation_receipt.json"
+        "<patched v0.1.7 source> --skip-missing --receipt "
+        "docs/_data/becos_f2f_preparation_receipt.json"
     ),
     "becos_faust_branch_recovery_ablation.json": (
         "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
@@ -54,17 +53,15 @@ COMMANDS = {
         "--output docs/_data/becos_faust_branch_recovery_ablation.json"
     ),
     "becos_nine_f2f_reference.json": (
-        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
-        "--pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 "
-        "--pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix "
+        "python benchmarks/aggregate_becos_results.py "
+        "<nine independent official-pair result JSONs> "
         "--output docs/_data/becos_nine_f2f_reference.json"
     ),
     "becos_reference_geodesic_receipt.json": (
         "python benchmarks/prepare_becos_reference_geodesics.py "
         "<generated BeCoS root> <pinned chirality checkout> --dependency-root "
-        "<pinned dependency directory> --split test --pair 27 --pair 46 "
-        "--pair 54 --pair 67 --pair 73 --pair 83 --pair 135; copy the generated "
-        "receipt to docs/_data/becos_reference_geodesic_receipt.json"
+        "<pinned dependency directory> --split test --receipt "
+        "docs/_data/becos_reference_geodesic_receipt.json"
     ),
     "becos_tosca_f2f_no_refinement.json": (
         "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
@@ -96,6 +93,54 @@ COMMANDS = {
         "--output docs/_data/full_reya_smoke_v3.json"
     ),
     "robustness.json": "python benchmarks/benchmark_robustness.py",
+    "surface_collection_scape_repaired_flash_71.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection SCAPE --repair-topology --workers 2 --checkpoint "
+        "<checkpoint.jsonl> --output "
+        "docs/_data/surface_collection_scape_repaired_flash_71.json"
+    ),
+    "surface_collection_shrec_cmcf_failures_40.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection SHREC07 <40 FLASH-rejected clean --shape IDs> "
+        "--parameterization-method cmcf --workers 2 --checkpoint "
+        "<checkpoint.jsonl> --output "
+        "docs/_data/surface_collection_shrec_cmcf_failures_40.json"
+    ),
+    "surface_collection_shrec_flash_400.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection SHREC07 --workers 2 --checkpoint <checkpoint.jsonl> "
+        "--output docs/_data/surface_collection_shrec_flash_400.json"
+    ),
+    "surface_collection_shrec_genus1_cycle256_46.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection SHREC07 <46 genus-one --shape IDs> --repair-topology "
+        "--max-generator-cycle-edges 256 --workers 2 --checkpoint "
+        "<checkpoint.jsonl> --output "
+        "docs/_data/surface_collection_shrec_genus1_cycle256_46.json"
+    ),
+    "surface_collection_shrec_genus1_repair_46.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection SHREC07 <46 genus-one --shape IDs> --repair-topology "
+        "--workers 2 --checkpoint <checkpoint.jsonl> --output "
+        "docs/_data/surface_collection_shrec_genus1_repair_46.json"
+    ),
+    "surface_collection_topology_551.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--topology-only --workers 1 --output "
+        "docs/_data/surface_collection_topology_551.json"
+    ),
+    "surface_collection_tosca_cmcf_failures_27.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection TOSCA <27 FLASH-rejected --shape IDs> "
+        "--parameterization-method cmcf --workers 2 --checkpoint "
+        "<checkpoint.jsonl> --output "
+        "docs/_data/surface_collection_tosca_cmcf_failures_27.json"
+    ),
+    "surface_collection_tosca_flash_80.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection TOSCA --workers 2 --checkpoint <checkpoint.jsonl> "
+        "--output docs/_data/surface_collection_tosca_flash_80.json"
+    ),
     "tosca_scope_audit.json": "python benchmarks/audit_tosca_off.py <data directory>",
     "tosca_wolf.json": "python benchmarks/benchmark_tosca_wolf.py <data directory>",
 }

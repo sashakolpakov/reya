@@ -46,7 +46,10 @@ non-rigid spherical correspondence.
      - ``query_details/<run-key>/*.query-details-v1.npz``
    * - Official BeCoS F2F subset
      - Ten pinned full-to-full rows with robust-heat target geodesics
-     - ``becos_available_f2f_reference.json`` and ``becos_cow_f2f_reference.json``
+     - ``becos_available_f2f_reference.json`` and unified preparation/geodesic receipts
+   * - Wide parameterization scope
+     - Complete 551-mesh topology strata, bounded repairs, and fail-closed maps
+     - ``surface_collection_*`` receipts and ``audit_surface_collection.py``
 
 The checked broad receipt completes all five production-smoke rows and reports
 ``passed=true``. Its meaning is deliberately narrow: the two wolf accuracy

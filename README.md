@@ -39,9 +39,10 @@ For the normalized surface-area measure pushed to the sphere:
    apply damped hyperbolic translations until its first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
 4. give the selected axis-sign branch one descriptor-consistent SO(3)
-   refinement; at margin at most `1e-3`, refine and charge-score all four proper
-   branches; through `5e-3`, audit all four but switch only if robust angular
-   mismatch falls to at most 75% of the initial branch's value;
+   refinement; at margin at most `1e-3`, refine all four proper branches and
+   maximize pure-spherical bidirectional cycle coverage, using charge score as
+   a tie-break; through `5e-3`, first require robust angular mismatch at most
+   75% of the initial branch's value and then apply the cycle criterion;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
 
@@ -122,9 +123,10 @@ A label-free one-pass residual refinement now improves cat E median from
 earlier SHREC regression. It fits one proper rotation from the 70% of
 provisional pairs with the smallest standardized log-density residual. An
 initial margin above `5e-3` keeps the already-selected sign. Margins at most
-`1e-3` select all-four refinements with the continuous original-area charge;
-the intermediate audit band changes sign only after the conservative robust-
-angular test above. Cat's margin is 0.00519, just outside that audit band, so
+`1e-3` select all-four refinements by pure-spherical bidirectional cycle
+coverage, with continuous original-area charge as tie-break; the intermediate
+audit band uses the conservative robust-angular test before the same cycle
+criterion. Cat's margin is 0.00519, just outside that audit band, so
 its improvement still comes from refining its original branch. This remains a
 global gauge correction, not a local non-rigid refinement.
 
@@ -213,10 +215,21 @@ python benchmarks/fetch_benchmarks.py /tmp/reya-benchmarks \
   surface-correspondence
 python benchmarks/audit_surface_collection.py \
   /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data \
-  --topology-only --workers 8 \
+  --topology-only --workers 1 \
   --output /tmp/reya-broad-topology.json \
   --strata-directory /tmp/reya-strata
+python benchmarks/audit_surface_collection.py \
+  /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data \
+  --collection SCAPE --repair-topology --workers 2 \
+  --checkpoint /tmp/reya-scape.jsonl --output /tmp/reya-scape.json
 ```
+
+The checked wide audit covers all 551 installed meshes. With explicit bounded
+repairs and fail-closed spherical certificates, 425 parameterizations certify:
+53/80 TOSCA, 71/71 SCAPE, and 301/400 SHREC. The 126 rejections and both FLASH
+and targeted CMCF fallback results remain individual checked records; see
+[`docs/surface-audit.rst`](docs/surface-audit.rst). This is parameterization
+coverage, not correspondence accuracy.
 
 Verify all smoke inputs, then run the checkpointed five-pair gate:
 
@@ -284,8 +297,8 @@ python benchmarks/prepare_becos_smal_cows.py /path/to/cows_results.tgz \
 ```
 
 That archive unlocks official pair 18, TOSCA ``cat10`` to SMAL
-``cow_alph4``. Its pinned robust-heat result is AUC 89.2346, median normalized
-geodesic error 0.09044, and PCK@0.10 0.56070.
+``cow_alph4``. Its pinned robust-heat result is AUC 89.2349, median normalized
+geodesic error 0.09031, and PCK@0.10 0.56092.
 
 Audit or run all 9,900 directed correspondences among the 100 common-template
 FAUST training registrations without extracting the 1.3 GB zip:
@@ -293,13 +306,16 @@ FAUST training registrations without extracting the 1.3 GB zip:
 ```bash
 python benchmarks/benchmark_faust_registrations.py \
   /path/to/MPI-FAUST.zip --all-pairs \
+  --asset-cache-size 2 \
   --cache-directory /path/to/faust-cache \
   --checkpoint /path/to/faust.jsonl --output /path/to/faust.json
 ```
 
 The runner verifies the exact archive, rejects raw open scan meshes from this
 closed-sphere experiment, caches each uniformization once, and supports
-deterministic ``--shard-count``/``--shard-index`` execution.
+deterministic ``--shard-count``/``--shard-index`` execution. Pair execution
+uses a receipt-bearing LRU and retains only two prepared mesh/parameterization
+bundles by default; it does not replicate all 100 bundles in every shard.
 
 Reproduce the controlled failure surface with:
 

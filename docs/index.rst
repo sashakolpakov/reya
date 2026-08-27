@@ -30,9 +30,10 @@ remain auditable diagnostics. No rotational grid search is performed.
    0.08016/0.62644, SHREC improves to 0.08768/0.63889, and all existing gates
    remain passing. The current aggregate is ``full_reya_smoke_v3.json`` under
    run key ``1f13a2cd712c``; the frozen v2 sidecars remain the detailed
-   per-query audit. A margin at most ``1e-3`` activates all-four continuous-
-   charge selection; a wider audit through ``5e-3`` changes branch only after
-   a robust angular improvement of at least 25%.
+   per-query audit. A margin at most ``1e-3`` activates all-four
+   pure-spherical bidirectional-cycle selection with a charge tie-break; a
+   wider audit through ``5e-3`` first requires a robust angular improvement of
+   at least 25% and then applies the cycle criterion.
 
 .. important::
 
@@ -64,6 +65,14 @@ remain auditable diagnostics. No rotational grid search is performed.
    centering removes representation artifacts but cannot repair a fold that
    precedes centering.
 
+.. important::
+
+   A separate wide audit now inventories all 551 installed TOSCA, SCAPE, and
+   SHREC'07 meshes. Under the explicit repair and certificate policy, 425
+   obtain certified spherical maps: 53/80 TOSCA, 71/71 SCAPE, and 301/400
+   SHREC. Every failure remains a checked record; this is parameterization
+   coverage, not correspondence accuracy.
+
 .. toctree::
    :maxdepth: 2
    :caption: Method
@@ -77,6 +86,7 @@ remain auditable diagnostics. No rotational grid search is performed.
    :caption: Evidence
 
    evidence
+   surface-audit
    becos
    reproduce
    benchmark-plan

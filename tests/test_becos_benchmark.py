@@ -318,55 +318,35 @@ def test_checked_available_becos_receipt_preserves_official_pair_ids() -> None:
         "completed_pairs": 10,
         "rejected_pairs": 0,
         "passed": True,
-        "macro_pair_auc_x100": pytest.approx(89.99249663026178),
-        "query_weighted_auc_x100": pytest.approx(89.96172862686194),
+        "macro_pair_auc_x100": pytest.approx(89.9925186615462),
+        "query_weighted_auc_x100": pytest.approx(89.96174948888054),
     }
     assert refined["metric_policy"]["reference_consumer_commit"] == (
         REFERENCE_CONSUMER_COMMIT
     )
     assert preparation["requested_pair_count"] == 142
-    assert preparation["prepared_pair_ids"] == [
-        int(value) for value in official_ids[1:]
-    ]
-    assert preparation["missing_pair_count"] == 133
-    assert all(
-        "dt4d" in record["pair"] or "smal" in record["pair"]
-        for record in preparation["missing_pairs"]
-    )
+    assert preparation["prepared_pair_ids"] == [int(value) for value in official_ids]
+    assert preparation["missing_pair_count"] == 132
+    assert all("dt4d" in record["pair"] for record in preparation["missing_pairs"])
     assert cow_preparation["prepared_pair_ids"] == [18]
     assert cow_preparation["same_triangulation_count_adapters"][0][
         "vertex_count"
     ] == 3_889
-    remaining = [
-        record for record in preparation["missing_pairs"] if record["pair_id"] != 18
-    ]
-    assert len(remaining) == 132
-    assert all("dt4d" in record["pair"] for record in remaining)
     assert cow_extraction["archive"]["sha256"] == (
         "4e2f0db8355f186d4763ed2f8cbf3e9ba601783e2dc1b7c0506899d32fe1d43a"
     )
     assert cow_extraction["extracted_endpoint_count"] == 8
     assert geodesics["reference_consumer_commit"] == REFERENCE_CONSUMER_COMMIT
-    assert [record["pair_id"] for record in geodesics["pairs"]] == [
-        "27",
-        "46",
-        "54",
-        "67",
-        "73",
-        "83",
-        "135",
-    ]
+    assert [record["pair_id"] for record in geodesics["pairs"]] == official_ids
     assert [record["pair_id"] for record in cow_geodesics["pairs"]] == ["18"]
     generated_hashes = {
         record["pair_id"]: record["matrix"]["sha256"]
         for record in geodesics["pairs"]
     }
-    generated_hashes.update(
-        {
-            record["pair_id"]: record["matrix"]["sha256"]
-            for record in cow_geodesics["pairs"]
-        }
-    )
+    for record in cow_geodesics["pairs"]:
+        generated_hashes.setdefault(
+            record["pair_id"], record["matrix"]["sha256"]
+        )
     for record in refined["records"]:
         if record["pair_id"] in generated_hashes:
             assert record["assets"]["target_geodesic_matrix"]["sha256"] == (

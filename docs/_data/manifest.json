@@ -4,10 +4,10 @@
   "results": [
     {
       "path": "docs/_data/becos_available_f2f_reference.json",
-      "bytes": 123610,
-      "sha256": "9e92856100fa8432d2a1ddb1771bbbe78b9cd571179b7608d397e4e87da2b014",
+      "bytes": 132920,
+      "sha256": "8a8a87c5c622d9d5b363f32c30ce17ef42d56c4c970988a0675c2287eb418417",
       "record_count": 10,
-      "generating_command": "python benchmarks/aggregate_becos_results.py docs/_data/becos_nine_f2f_reference.json docs/_data/becos_cow_f2f_reference.json --output docs/_data/becos_available_f2f_reference.json"
+      "generating_command": "python benchmarks/aggregate_becos_results.py <ten independent official-pair result JSONs> --output docs/_data/becos_available_f2f_reference.json"
     },
     {
       "path": "docs/_data/becos_cow_extraction_receipt.json",
@@ -25,10 +25,10 @@
     },
     {
       "path": "docs/_data/becos_cow_f2f_reference.json",
-      "bytes": 13592,
-      "sha256": "6f4cbf6e7bce41bada1768732af163c4317df6fcf40f62e07be6ccc9c869f2cb",
+      "bytes": 14388,
+      "sha256": "2ab70f28665a9c74e345303c30f1b31e1188815c0cdfd6ac03155538c0edd0a8",
       "record_count": 1,
-      "generating_command": "python benchmarks/benchmark_becos.py <generated cow root> --split test --pair 18 --geodesic-mode reference-matrix --output docs/_data/becos_cow_f2f_reference.json"
+      "generating_command": "python benchmarks/aggregate_becos_results.py <official pair-18 JSON> --output docs/_data/becos_cow_f2f_reference.json"
     },
     {
       "path": "docs/_data/becos_cow_reference_geodesic_receipt.json",
@@ -39,10 +39,10 @@
     },
     {
       "path": "docs/_data/becos_f2f_preparation_receipt.json",
-      "bytes": 57164,
-      "sha256": "50263722e1d2b04ce93f25278dab75f6f87ce27c4230b166745a4bf7e68a8846",
+      "bytes": 59924,
+      "sha256": "4becfeccd5334b1020d13a5bfda2f2bc23c0a53cb6a34d6da2a0f547a00c9ebe",
       "record_count": 0,
-      "generating_command": "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> <source data> <generated BeCoS root> --fast-simplification-source <patched v0.1.7 source> --skip-missing; copy the generated preparation receipt to docs/_data/becos_f2f_preparation_receipt.json"
+      "generating_command": "<BeCoS Python> benchmarks/prepare_becos_f2f.py <official code> <source data> <generated BeCoS root> --fast-simplification-source <patched v0.1.7 source> --skip-missing --receipt docs/_data/becos_f2f_preparation_receipt.json"
     },
     {
       "path": "docs/_data/becos_faust_branch_recovery_ablation.json",
@@ -53,17 +53,17 @@
     },
     {
       "path": "docs/_data/becos_nine_f2f_reference.json",
-      "bytes": 111665,
-      "sha256": "2a7acd4e2b6dc584832262819bc226dca0b770792c13e8240c11544f59ba3110",
+      "bytes": 121461,
+      "sha256": "cd9910b0a2907f3ea008a56269b59a15ed63fe545089892632e396548ce2dc1a",
       "record_count": 9,
-      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 --pair 114 --pair 120 --pair 135 --geodesic-mode reference-matrix --output docs/_data/becos_nine_f2f_reference.json"
+      "generating_command": "python benchmarks/aggregate_becos_results.py <nine independent official-pair result JSONs> --output docs/_data/becos_nine_f2f_reference.json"
     },
     {
       "path": "docs/_data/becos_reference_geodesic_receipt.json",
-      "bytes": 5640,
-      "sha256": "f71636e954ed1549d0f86f3aa4d271ccafdce68b554f341d6cf99ae9a677d935",
+      "bytes": 7616,
+      "sha256": "feb4e8fc33bc4d0996223f4ef8146bd2e8b0906f45ffdad1c721ad89a0434624",
       "record_count": 0,
-      "generating_command": "python benchmarks/prepare_becos_reference_geodesics.py <generated BeCoS root> <pinned chirality checkout> --dependency-root <pinned dependency directory> --split test --pair 27 --pair 46 --pair 54 --pair 67 --pair 73 --pair 83 --pair 135; copy the generated receipt to docs/_data/becos_reference_geodesic_receipt.json"
+      "generating_command": "python benchmarks/prepare_becos_reference_geodesics.py <generated BeCoS root> <pinned chirality checkout> --dependency-root <pinned dependency directory> --split test --receipt docs/_data/becos_reference_geodesic_receipt.json"
     },
     {
       "path": "docs/_data/becos_tosca_f2f_no_refinement.json",
@@ -127,6 +127,62 @@
       "sha256": "cdebaa6a7278a78d4e9609698f74b69ce95041a442a6e4e0f6397ffae9263457",
       "record_count": 140,
       "generating_command": "python benchmarks/benchmark_robustness.py"
+    },
+    {
+      "path": "docs/_data/surface_collection_scape_repaired_flash_71.json",
+      "bytes": 419693,
+      "sha256": "9e7e4ec19e5cdc28fc67a44f81c2c30873a0d480e0cd36cc85ae1bc6b36bc004",
+      "record_count": 71,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SCAPE --repair-topology --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_scape_repaired_flash_71.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_shrec_cmcf_failures_40.json",
+      "bytes": 85591,
+      "sha256": "5e6a5ab814324ac8d931ba90adc7785c2492ab718114c42f40acc4841904617f",
+      "record_count": 40,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SHREC07 <40 FLASH-rejected clean --shape IDs> --parameterization-method cmcf --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_shrec_cmcf_failures_40.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_shrec_flash_400.json",
+      "bytes": 885608,
+      "sha256": "beb66693722cee1742f35183e8096780b3be3fd82c68af03694ff97bb3971c01",
+      "record_count": 400,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SHREC07 --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_shrec_flash_400.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_shrec_genus1_cycle256_46.json",
+      "bytes": 100724,
+      "sha256": "3bcfe27df473a87ce2d4b6e17f00c6392c7098dbebea91dc4c9cdc9cbae7b267",
+      "record_count": 46,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SHREC07 <46 genus-one --shape IDs> --repair-topology --max-generator-cycle-edges 256 --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_shrec_genus1_cycle256_46.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_shrec_genus1_repair_46.json",
+      "bytes": 99017,
+      "sha256": "2a61f3f8cb8776328a683fc90805d251c653d5c486483ed4dc283c17bf2a29fc",
+      "record_count": 46,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SHREC07 <46 genus-one --shape IDs> --repair-topology --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_shrec_genus1_repair_46.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_topology_551.json",
+      "bytes": 827573,
+      "sha256": "205a2ac85b3d5c7607add8bfdd5776ef49e5e9a3298cfc3dd422bb45a6c2475a",
+      "record_count": 551,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --topology-only --workers 1 --output docs/_data/surface_collection_topology_551.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_tosca_cmcf_failures_27.json",
+      "bytes": 59405,
+      "sha256": "220ec28e2cca87b399523dd87aea7278715f4180c50d5bb59f43e2753ccab0e0",
+      "record_count": 27,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection TOSCA <27 FLASH-rejected --shape IDs> --parameterization-method cmcf --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_tosca_cmcf_failures_27.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_tosca_flash_80.json",
+      "bytes": 183966,
+      "sha256": "e3051a2eebdaaff1280704ea09e01489920f1e981dc384c246edb60a533b55e8",
+      "record_count": 80,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection TOSCA --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_tosca_flash_80.json"
     },
     {
       "path": "docs/_data/tosca_scope_audit.json",

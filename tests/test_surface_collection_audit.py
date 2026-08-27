@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -251,3 +253,76 @@ def test_surface_audit_applies_and_receipts_vertex_link_repair(
     assert observed["repairs"][0]["added_vertices"] == 1
     assert observed["repairs"][0]["original_indices_preserved"] is True
     assert observed["parameterization"]["certified"] is True
+
+
+def test_checked_wide_surface_audits_preserve_scope_and_rejections() -> None:
+    root = Path(__file__).resolve().parents[1] / "docs" / "_data"
+
+    topology = json.loads(
+        (root / "surface_collection_topology_551.json").read_text()
+    )["summary"]
+    assert topology["mesh_count"] == 551
+    assert topology["collections"] == {"SCAPE": 71, "SHREC07": 400, "TOSCA": 80}
+    assert topology["defect_strata"] == {
+        "clean_closed_genus_zero": 357,
+        "vertex_link_or_nonmanifold_surgery": 71,
+        "boundary_surgery": 64,
+        "positive_genus_compression_disc_surgery": 59,
+        "residual_malformed": 0,
+    }
+
+    tosca = json.loads(
+        (root / "surface_collection_tosca_flash_80.json").read_text()
+    )
+    assert tosca["summary"]["parameterizations_certified"] == 53
+    assert tosca["summary"]["parameterizations_rejected"] == 27
+    tosca_cmcf = json.loads(
+        (root / "surface_collection_tosca_cmcf_failures_27.json").read_text()
+    )
+    assert tosca_cmcf["summary"]["parameterizations_certified"] == 0
+    assert tosca_cmcf["summary"]["parameterizations_rejected"] == 27
+
+    shrec = json.loads(
+        (root / "surface_collection_shrec_flash_400.json").read_text()
+    )
+    assert shrec["summary"]["parameterizations_certified"] == 300
+    assert shrec["summary"]["parameterizations_rejected"] == 100
+    assert shrec["summary"]["rejected_before_parameterization"] == 60
+    shrec_cmcf = json.loads(
+        (root / "surface_collection_shrec_cmcf_failures_40.json").read_text()
+    )
+    assert shrec_cmcf["summary"]["parameterizations_certified"] == 0
+    assert shrec_cmcf["summary"]["parameterizations_rejected"] == 40
+
+    scape = json.loads(
+        (root / "surface_collection_scape_repaired_flash_71.json").read_text()
+    )
+    assert scape["summary"]["parameterizations_certified"] == 71
+    assert scape["summary"]["parameterizations_rejected"] == 0
+    assert all(
+        record["topology_after_repairs"]["closed_genus_zero"]
+        and record["repairs"][0]["original_indices_preserved"]
+        for record in scape["records"]
+    )
+
+    genus_one = json.loads(
+        (root / "surface_collection_shrec_genus1_repair_46.json").read_text()
+    )
+    assert genus_one["summary"]["parameterizations_certified"] == 1
+    assert genus_one["summary"]["rejected_before_parameterization"] == 45
+    cycle_rejections = [
+        record
+        for record in genus_one["records"]
+        if "cycle has" in record["parameterization"].get("error", "")
+    ]
+    assert len(cycle_rejections) == 41
+
+    cycle_sensitivity = json.loads(
+        (root / "surface_collection_shrec_genus1_cycle256_46.json").read_text()
+    )
+    boundary_rejections = [
+        record
+        for record in cycle_sensitivity["records"]
+        if "boundary is too large" in record["parameterization"].get("error", "")
+    ]
+    assert len(boundary_rejections) == 45

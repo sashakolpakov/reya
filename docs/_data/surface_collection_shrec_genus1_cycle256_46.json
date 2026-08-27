@@ -1,0 +1,2734 @@
+{
+  "audit": "Broad correspondence collection scope",
+  "created_utc": "2026-08-27T17:40:11.026456+00:00",
+  "data_root": "/private/tmp/reya-benchmark-data/extracted/surface-correspondence/CorrsBenchmark/Data",
+  "run_key": "6220efaa903309e4449ee228b1c7e65edcdaab27286a9c21504fdfa18e9b82c3",
+  "run_contract": {
+    "schema_version": 1,
+    "source_tree_sha256": "a6a50177d5eff08b8d7af8ee376c959344c872ecf659504429fe83604bf454ee",
+    "data_root": "/private/tmp/reya-benchmark-data/extracted/surface-correspondence/CorrsBenchmark/Data",
+    "collections": [
+      "SHREC07"
+    ],
+    "topology_only": false,
+    "parameterization_method": "flash",
+    "flash_anchor_trials": 8,
+    "repair_topology": true,
+    "max_split_vertices": 8,
+    "max_link_components": 4,
+    "max_generator_cycle_edges": 256,
+    "max_cut_boundary_length_fraction": 0.1,
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512,
+    "inventory": [
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/101.off",
+        "bytes": 522728,
+        "sha256": "0712afe5297668238ecad6b420b051fcaffddb5c0ea5aaea586de4a184b5e2f8"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/103.off",
+        "bytes": 593660,
+        "sha256": "5e5df58601f3365563c5975b102b133c9767eeabc9d5f39dfc7ef1ff9f169261"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/104.off",
+        "bytes": 530349,
+        "sha256": "aabedd5ddc4ea0bae91ed73b6728439d9f1191198627a756ca2c1471ac65c999"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/106.off",
+        "bytes": 889794,
+        "sha256": "a256efe728564ff9f6f2896eca6690ac1b0b867d4b24f8b9d4333bd1717c392b"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/109.off",
+        "bytes": 637206,
+        "sha256": "8ef94d1326bc13620386a7b48f2e86e4658c7b2b4cef0e88e1996d0170b008b1"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/111.off",
+        "bytes": 493796,
+        "sha256": "894513a2947694ae819fa4ab817f4233085447373c832a0f310d3699a569bcc8"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/112.off",
+        "bytes": 858036,
+        "sha256": "f7a5041a46c34ab81b170c654f2618d3a9028082a70613c6fa46c0693a271c58"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/114.off",
+        "bytes": 352577,
+        "sha256": "9ef107929777b8476d6716cf7142070e404599ba47797e3f9d75a833dc5143be"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/115.off",
+        "bytes": 615045,
+        "sha256": "24a6ed488b5f7dc83c609d4d412aaab4ebb4f647e88e7db257659e032527d23a"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/116.off",
+        "bytes": 856178,
+        "sha256": "73d8b068109d6d872924a0314bd52541fe9a9e7906ac62594c505315040cde56"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/117.off",
+        "bytes": 917502,
+        "sha256": "b12182b5ca7e3690b165540d8099cf334ca588566572fd8d2b4151be6eac5d39"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/118.off",
+        "bytes": 564860,
+        "sha256": "b71b7a3521cbdc84649b9dd8d1a617d82a08a45cf8e7338b228bdafbebfd208a"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/119.off",
+        "bytes": 771373,
+        "sha256": "643f75996b7997ff226e9dd0f953c1896d0fad97bd7bc0fab09d8936c4cfb2fb"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/120.off",
+        "bytes": 624974,
+        "sha256": "271d795b8d9bb09ae83e3c40acf6125db5f7bfc481a085bbb48eef38fec0ae42"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/121.off",
+        "bytes": 361771,
+        "sha256": "bb13f7c35910641890b66110e250d82367beb2b5989536b965659fa8321c1d71"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/133.off",
+        "bytes": 646935,
+        "sha256": "a64b7b7d20bf5669ae6d2962f6edf824f9402dececab7da94beb5d6c96c29b5a"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/163.off",
+        "bytes": 674886,
+        "sha256": "1c64ac1fcd6d9675d042104c0a2259db5e09705f6c27ef0fe37b92de88f57bf5"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/187.off",
+        "bytes": 467979,
+        "sha256": "a6cc6b737e946534e2d295400f89e2e24435d420d2632c76e1334b24e67ac54b"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/21.off",
+        "bytes": 969408,
+        "sha256": "0f98f199e6c61ae80f6c5fbd91392aa0e7157a0cd725f8da21ee411f6602d607"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/22.off",
+        "bytes": 957066,
+        "sha256": "c96976a3fcbec9585e27c54d5e02a438e13597c13124b7b7617b8c2191f20578"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/23.off",
+        "bytes": 957870,
+        "sha256": "f634cb9af7a8976aedd77ccf43d9f3ec155bcf417d38771bd9ed91183f71fa22"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/24.off",
+        "bytes": 973630,
+        "sha256": "4ed68046e54c94cebfa19837b6d98265a429a63bb83cd8ebc4583d2ecc8cfe03"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/26.off",
+        "bytes": 969885,
+        "sha256": "87e0fdc5c378debb505b360545af29bb49b024a9e18712b28d1e7d343f573eac"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/27.off",
+        "bytes": 965456,
+        "sha256": "806e31d090a1be955a18203e05b510e3cb642a92be52f96b01160fd6dfadcd26"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/28.off",
+        "bytes": 960790,
+        "sha256": "9e09f683178335d8b98cc1c586a0791cd1aa156d04b9d9601aa86e43c008ba9a"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/29.off",
+        "bytes": 964952,
+        "sha256": "bd5d29218d6b3a05f329e5acaea6fc4722aed3b406fcf00d13d042d1470ac2ac"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/31.off",
+        "bytes": 970613,
+        "sha256": "d3a7aadc79c65c3abff48d54a667a914761083f65b87cca7ba0842cf2990a6b1"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/32.off",
+        "bytes": 938866,
+        "sha256": "b2a6af5ab86643eeb253e61417c9dcd8223015128b2be1fe795c4d18dda1c4b2"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/33.off",
+        "bytes": 450310,
+        "sha256": "2766f7721e7b902beca735b7f77410ab7edbb9066d1b5007a70a39d78b7f6db2"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/34.off",
+        "bytes": 590325,
+        "sha256": "9abe7488d4fe21624806e389eb7e1903750b967ee13a0d233ba45e5e12c186d1"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/36.off",
+        "bytes": 557536,
+        "sha256": "2a7460a264ac3ddd28a64c3f52520c4325bcc274b90e7e627dfda5a3d5283d28"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/362.off",
+        "bytes": 920642,
+        "sha256": "7904467917cdf97096d2932bfb40856ab4478803a81dcda75b36211647d6d755"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/365.off",
+        "bytes": 854263,
+        "sha256": "04725d3b11115fa8e25cbe790b5be811e13850cd129c6c5c942f4e106f6065fe"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/366.off",
+        "bytes": 658330,
+        "sha256": "828d56c0eb9fc10a2c88247989fceb7956835fbb3f11a06e93623181213454bf"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/367.off",
+        "bytes": 235854,
+        "sha256": "8db6880abcf15859a6d5cf8ab73dc886a298fb4ba2f4308c0c1ec6b2b1f9c4ed"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/369.off",
+        "bytes": 861794,
+        "sha256": "abe1a8cf0d85a390e5ba4356f0bf004af72d5a114224cb60b73d18aa700d3d72"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/37.off",
+        "bytes": 382966,
+        "sha256": "f768327f7d6fda7baa587210b6c5f472d8a96561ea762136af3eb737db89578d"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/372.off",
+        "bytes": 408943,
+        "sha256": "8551ac790215abf38ca6829de2c2ea426baddb2b29387aec3a231918d9c74ad7"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/373.off",
+        "bytes": 652932,
+        "sha256": "e6e66095fc575e55a40c9ad97edcde262aefdab20572636462b8497bf6e1a6ef"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/374.off",
+        "bytes": 946627,
+        "sha256": "7342b0c60444e9ab59407e13d4cbbe1de8c34b7b2412cbd6bdaceacd6172e567"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/378.off",
+        "bytes": 408925,
+        "sha256": "ecb28b461c1569f768a10bb821cd71d6618ff4cefed6abd9897c676f1fd4fe78"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/38.off",
+        "bytes": 960286,
+        "sha256": "4ab11cdaa19dc54314924aaa6630260f159713dca518e5850a1ad7da12b9293c"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/39.off",
+        "bytes": 966938,
+        "sha256": "054f1747b58bc4012e386f48d8cf8d458877a9cea35331da5191fcd9fa4ac093"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/49.off",
+        "bytes": 186879,
+        "sha256": "8b5e92fb0792bddd406aafb93f965b4c2e0bce97d0b1842934444e314fa3d086"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/5.off",
+        "bytes": 965347,
+        "sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/93.off",
+        "bytes": 505147,
+        "sha256": "92df2440c968f0d9d697493420ee2abfb744b192f8d636a1697fa1dcb6225b67"
+      }
+    ]
+  },
+  "checkpoint": "/private/tmp/reya-shrec-genus1-cycle256.jsonl",
+  "collections_requested": [
+    "SHREC07"
+  ],
+  "defect_stratification": {
+    "order": [
+      "clean_closed_genus_zero",
+      "vertex_link_or_nonmanifold_surgery",
+      "boundary_surgery",
+      "positive_genus_compression_disc_surgery",
+      "residual_malformed"
+    ],
+    "policy": "Assign the first required operation in repair order; retain all overlapping raw defects and repair requirements in each topology record; re-audit after every surgery."
+  },
+  "completion_policy": {
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512
+  },
+  "parameterization_policy": {
+    "method": "flash",
+    "flash_anchor_trials": 8
+  },
+  "topology_repair_policy": {
+    "enabled": true,
+    "max_split_vertices": 8,
+    "max_link_components": 4,
+    "max_handles": 1,
+    "max_generator_cycle_edges": 256,
+    "max_cut_boundary_length_fraction": 0.1
+  },
+  "summary": {
+    "mesh_count": 46,
+    "collections": {
+      "SHREC07": 46
+    },
+    "families": {
+      "SHREC07:watertight-class-01": 1,
+      "SHREC07:watertight-class-02": 16,
+      "SHREC07:watertight-class-03": 1,
+      "SHREC07:watertight-class-05": 1,
+      "SHREC07:watertight-class-06": 14,
+      "SHREC07:watertight-class-07": 2,
+      "SHREC07:watertight-class-09": 1,
+      "SHREC07:watertight-class-10": 1,
+      "SHREC07:watertight-class-19": 9
+    },
+    "closed_genus_zero": 0,
+    "defect_strata": {
+      "clean_closed_genus_zero": 0,
+      "vertex_link_or_nonmanifold_surgery": 0,
+      "boundary_surgery": 0,
+      "positive_genus_compression_disc_surgery": 46,
+      "residual_malformed": 0
+    },
+    "repair_requirements": {
+      "vertex_surgery": 0,
+      "boundary_surgery": 0,
+      "compression_disc_surgery_known_true": 46,
+      "compression_disc_surgery_unknown_until_prior_repairs": 0
+    },
+    "parameterizations_attempted": 1,
+    "parameterizations_certified": 1,
+    "parameterizations_rejected": 45,
+    "rejected_before_parameterization": 45
+  },
+  "records": [
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-01",
+      "shape": "5",
+      "path": "watertight_shrec07/Meshes/5.off",
+      "bytes": 965347,
+      "sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+      "topology": {
+        "vertices": 15154,
+        "faces": 30308,
+        "edges": 45462,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15154,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/5.vts"
+      },
+      "read_seconds": 0.4852262089998476,
+      "repairs": [
+        {
+          "operation": "compress_handles",
+          "original_indices_preserved": true,
+          "selected_cycle_edges": 5,
+          "cut_boundary_length_fraction": 0.05626829267730822,
+          "added_vertices": 7,
+          "added_faces": 10,
+          "limits": {
+            "max_handles": 1,
+            "max_generator_cycle_edges": 256,
+            "max_cut_boundary_length_fraction": 0.1
+          },
+          "before": {
+            "vertices": 15154,
+            "faces": 30308,
+            "edges": 45462,
+            "euler_characteristic": 0,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+            "used_vertices": 15154,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 1,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": true
+            },
+            "defect_stratum": "positive_genus_compression_disc_surgery"
+          },
+          "after": {
+            "vertices": 15161,
+            "faces": 30318,
+            "edges": 45477,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "topology_error": null,
+            "used_vertices": 15161,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      ],
+      "topology_after_repairs": {
+        "vertices": 15161,
+        "faces": 30318,
+        "edges": 45477,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 15161,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": true,
+        "method": "flash",
+        "seconds": 7.490947999999662,
+        "anchor_attempts": 5,
+        "flash_fixed_fraction": 0.6,
+        "minimum_spherical_face_area": 3.4605378987432934e-25,
+        "sphere_area": 12.566370614359172,
+        "centering_residual": 4.6349926616282944e-15
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "21",
+      "path": "watertight_shrec07/Meshes/21.off",
+      "bytes": 969408,
+      "sha256": "0f98f199e6c61ae80f6c5fbd91392aa0e7157a0cd725f8da21ee411f6602d607",
+      "topology": {
+        "vertices": 15198,
+        "faces": 30396,
+        "edges": 45594,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15198,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/21.vts"
+      },
+      "read_seconds": 0.4938124169993898,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.33693 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "22",
+      "path": "watertight_shrec07/Meshes/22.off",
+      "bytes": 957066,
+      "sha256": "c96976a3fcbec9585e27c54d5e02a438e13597c13124b7b7617b8c2191f20578",
+      "topology": {
+        "vertices": 15002,
+        "faces": 30004,
+        "edges": 45006,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15002,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/22.vts"
+      },
+      "read_seconds": 0.4671278750001875,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.34443 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "23",
+      "path": "watertight_shrec07/Meshes/23.off",
+      "bytes": 957870,
+      "sha256": "f634cb9af7a8976aedd77ccf43d9f3ec155bcf417d38771bd9ed91183f71fa22",
+      "topology": {
+        "vertices": 15037,
+        "faces": 30074,
+        "edges": 45111,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15037,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/23.vts"
+      },
+      "read_seconds": 0.479618374999518,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.2122 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "24",
+      "path": "watertight_shrec07/Meshes/24.off",
+      "bytes": 973630,
+      "sha256": "4ed68046e54c94cebfa19837b6d98265a429a63bb83cd8ebc4583d2ecc8cfe03",
+      "topology": {
+        "vertices": 15246,
+        "faces": 30492,
+        "edges": 45738,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15246,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/24.vts"
+      },
+      "read_seconds": 0.5083377499995549,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.97743 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "26",
+      "path": "watertight_shrec07/Meshes/26.off",
+      "bytes": 969885,
+      "sha256": "87e0fdc5c378debb505b360545af29bb49b024a9e18712b28d1e7d343f573eac",
+      "topology": {
+        "vertices": 15209,
+        "faces": 30418,
+        "edges": 45627,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15209,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/26.vts"
+      },
+      "read_seconds": 0.5005333750004866,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.26487 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "27",
+      "path": "watertight_shrec07/Meshes/27.off",
+      "bytes": 965456,
+      "sha256": "806e31d090a1be955a18203e05b510e3cb642a92be52f96b01160fd6dfadcd26",
+      "topology": {
+        "vertices": 15137,
+        "faces": 30274,
+        "edges": 45411,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15137,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/27.vts"
+      },
+      "read_seconds": 0.4876770000000761,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.25181 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "28",
+      "path": "watertight_shrec07/Meshes/28.off",
+      "bytes": 960790,
+      "sha256": "9e09f683178335d8b98cc1c586a0791cd1aa156d04b9d9601aa86e43c008ba9a",
+      "topology": {
+        "vertices": 15070,
+        "faces": 30140,
+        "edges": 45210,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15070,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/28.vts"
+      },
+      "read_seconds": 0.4853895839996767,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.78455 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "29",
+      "path": "watertight_shrec07/Meshes/29.off",
+      "bytes": 964952,
+      "sha256": "bd5d29218d6b3a05f329e5acaea6fc4722aed3b406fcf00d13d042d1470ac2ac",
+      "topology": {
+        "vertices": 15127,
+        "faces": 30254,
+        "edges": 45381,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15127,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/29.vts"
+      },
+      "read_seconds": 0.48766620799960947,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.53506 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "31",
+      "path": "watertight_shrec07/Meshes/31.off",
+      "bytes": 970613,
+      "sha256": "d3a7aadc79c65c3abff48d54a667a914761083f65b87cca7ba0842cf2990a6b1",
+      "topology": {
+        "vertices": 15227,
+        "faces": 30454,
+        "edges": 45681,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15227,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/31.vts"
+      },
+      "read_seconds": 0.4994717919998948,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.1003 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "32",
+      "path": "watertight_shrec07/Meshes/32.off",
+      "bytes": 938866,
+      "sha256": "b2a6af5ab86643eeb253e61417c9dcd8223015128b2be1fe795c4d18dda1c4b2",
+      "topology": {
+        "vertices": 14751,
+        "faces": 29502,
+        "edges": 44253,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 14751,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/32.vts"
+      },
+      "read_seconds": 0.48542458299925784,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.60712 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "33",
+      "path": "watertight_shrec07/Meshes/33.off",
+      "bytes": 450310,
+      "sha256": "2766f7721e7b902beca735b7f77410ab7edbb9066d1b5007a70a39d78b7f6db2",
+      "topology": {
+        "vertices": 7349,
+        "faces": 14698,
+        "edges": 22047,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 7349,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/33.vts"
+      },
+      "read_seconds": 0.2423185409998041,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.79288 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "34",
+      "path": "watertight_shrec07/Meshes/34.off",
+      "bytes": 590325,
+      "sha256": "9abe7488d4fe21624806e389eb7e1903750b967ee13a0d233ba45e5e12c186d1",
+      "topology": {
+        "vertices": 9602,
+        "faces": 19204,
+        "edges": 28806,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 9602,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/34.vts"
+      },
+      "read_seconds": 0.3226455000003625,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.69126 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "36",
+      "path": "watertight_shrec07/Meshes/36.off",
+      "bytes": 557536,
+      "sha256": "2a7460a264ac3ddd28a64c3f52520c4325bcc274b90e7e627dfda5a3d5283d28",
+      "topology": {
+        "vertices": 9076,
+        "faces": 18152,
+        "edges": 27228,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 9076,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/36.vts"
+      },
+      "read_seconds": 0.3009778750001715,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.92856 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "37",
+      "path": "watertight_shrec07/Meshes/37.off",
+      "bytes": 382966,
+      "sha256": "f768327f7d6fda7baa587210b6c5f472d8a96561ea762136af3eb737db89578d",
+      "topology": {
+        "vertices": 6270,
+        "faces": 12540,
+        "edges": 18810,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 6270,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/37.vts"
+      },
+      "read_seconds": 0.24099870800000645,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (0.740416 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "38",
+      "path": "watertight_shrec07/Meshes/38.off",
+      "bytes": 960286,
+      "sha256": "4ab11cdaa19dc54314924aaa6630260f159713dca518e5850a1ad7da12b9293c",
+      "topology": {
+        "vertices": 15064,
+        "faces": 30128,
+        "edges": 45192,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15064,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/38.vts"
+      },
+      "read_seconds": 0.46876350000002276,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.69415 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-02",
+      "shape": "39",
+      "path": "watertight_shrec07/Meshes/39.off",
+      "bytes": 966938,
+      "sha256": "054f1747b58bc4012e386f48d8cf8d458877a9cea35331da5191fcd9fa4ac093",
+      "topology": {
+        "vertices": 15161,
+        "faces": 30322,
+        "edges": 45483,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 15161,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/39.vts"
+      },
+      "read_seconds": 0.46714233300008345,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.33892 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "49",
+      "path": "watertight_shrec07/Meshes/49.off",
+      "bytes": 186879,
+      "sha256": "8b5e92fb0792bddd406aafb93f965b4c2e0bce97d0b1842934444e314fa3d086",
+      "topology": {
+        "vertices": 3110,
+        "faces": 6220,
+        "edges": 9330,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 3110,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/49.vts"
+      },
+      "read_seconds": 0.09858720899956097,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.06264 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-05",
+      "shape": "93",
+      "path": "watertight_shrec07/Meshes/93.off",
+      "bytes": 505147,
+      "sha256": "92df2440c968f0d9d697493420ee2abfb744b192f8d636a1697fa1dcb6225b67",
+      "topology": {
+        "vertices": 8216,
+        "faces": 16432,
+        "edges": 24648,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 8216,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/93.vts"
+      },
+      "read_seconds": 0.24869208300060563,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (0.905722 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "101",
+      "path": "watertight_shrec07/Meshes/101.off",
+      "bytes": 522728,
+      "sha256": "0712afe5297668238ecad6b420b051fcaffddb5c0ea5aaea586de4a184b5e2f8",
+      "topology": {
+        "vertices": 8499,
+        "faces": 16998,
+        "edges": 25497,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 8499,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/101.vts"
+      },
+      "read_seconds": 0.26280891700025677,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.90166 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "103",
+      "path": "watertight_shrec07/Meshes/103.off",
+      "bytes": 593660,
+      "sha256": "5e5df58601f3365563c5975b102b133c9767eeabc9d5f39dfc7ef1ff9f169261",
+      "topology": {
+        "vertices": 9652,
+        "faces": 19304,
+        "edges": 28956,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 9652,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/103.vts"
+      },
+      "read_seconds": 0.2943585000002713,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.21647 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "104",
+      "path": "watertight_shrec07/Meshes/104.off",
+      "bytes": 530349,
+      "sha256": "aabedd5ddc4ea0bae91ed73b6728439d9f1191198627a756ca2c1471ac65c999",
+      "topology": {
+        "vertices": 8653,
+        "faces": 17306,
+        "edges": 25959,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 8653,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/104.vts"
+      },
+      "read_seconds": 0.2835551669995766,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.68343 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "106",
+      "path": "watertight_shrec07/Meshes/106.off",
+      "bytes": 889794,
+      "sha256": "a256efe728564ff9f6f2896eca6690ac1b0b867d4b24f8b9d4333bd1717c392b",
+      "topology": {
+        "vertices": 14052,
+        "faces": 28104,
+        "edges": 42156,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 14052,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/106.vts"
+      },
+      "read_seconds": 0.47772070900009567,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.96374 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "109",
+      "path": "watertight_shrec07/Meshes/109.off",
+      "bytes": 637206,
+      "sha256": "8ef94d1326bc13620386a7b48f2e86e4658c7b2b4cef0e88e1996d0170b008b1",
+      "topology": {
+        "vertices": 10301,
+        "faces": 20602,
+        "edges": 30903,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10301,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/109.vts"
+      },
+      "read_seconds": 0.3511699579994456,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.60931 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "111",
+      "path": "watertight_shrec07/Meshes/111.off",
+      "bytes": 493796,
+      "sha256": "894513a2947694ae819fa4ab817f4233085447373c832a0f310d3699a569bcc8",
+      "topology": {
+        "vertices": 8050,
+        "faces": 16100,
+        "edges": 24150,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 8050,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/111.vts"
+      },
+      "read_seconds": 0.2544232499994905,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.30911 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "112",
+      "path": "watertight_shrec07/Meshes/112.off",
+      "bytes": 858036,
+      "sha256": "f7a5041a46c34ab81b170c654f2618d3a9028082a70613c6fa46c0693a271c58",
+      "topology": {
+        "vertices": 13628,
+        "faces": 27256,
+        "edges": 40884,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 13628,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/112.vts"
+      },
+      "read_seconds": 0.4230237080000734,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.02521 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "114",
+      "path": "watertight_shrec07/Meshes/114.off",
+      "bytes": 352577,
+      "sha256": "9ef107929777b8476d6716cf7142070e404599ba47797e3f9d75a833dc5143be",
+      "topology": {
+        "vertices": 5794,
+        "faces": 11588,
+        "edges": 17382,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 5794,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/114.vts"
+      },
+      "read_seconds": 0.18314616699990438,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (5.08052 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "115",
+      "path": "watertight_shrec07/Meshes/115.off",
+      "bytes": 615045,
+      "sha256": "24a6ed488b5f7dc83c609d4d412aaab4ebb4f647e88e7db257659e032527d23a",
+      "topology": {
+        "vertices": 10043,
+        "faces": 20086,
+        "edges": 30129,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10043,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/115.vts"
+      },
+      "read_seconds": 0.30992287500066595,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.96429 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "116",
+      "path": "watertight_shrec07/Meshes/116.off",
+      "bytes": 856178,
+      "sha256": "73d8b068109d6d872924a0314bd52541fe9a9e7906ac62594c505315040cde56",
+      "topology": {
+        "vertices": 13463,
+        "faces": 26926,
+        "edges": 40389,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 13463,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/116.vts"
+      },
+      "read_seconds": 0.4303579580000587,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.27601 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "117",
+      "path": "watertight_shrec07/Meshes/117.off",
+      "bytes": 917502,
+      "sha256": "b12182b5ca7e3690b165540d8099cf334ca588566572fd8d2b4151be6eac5d39",
+      "topology": {
+        "vertices": 14372,
+        "faces": 28744,
+        "edges": 43116,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 14372,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/117.vts"
+      },
+      "read_seconds": 0.44357545799994114,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.09787 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "118",
+      "path": "watertight_shrec07/Meshes/118.off",
+      "bytes": 564860,
+      "sha256": "b71b7a3521cbdc84649b9dd8d1a617d82a08a45cf8e7338b228bdafbebfd208a",
+      "topology": {
+        "vertices": 9153,
+        "faces": 18306,
+        "edges": 27459,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 9153,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/118.vts"
+      },
+      "read_seconds": 0.28464975000042614,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.99665 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "119",
+      "path": "watertight_shrec07/Meshes/119.off",
+      "bytes": 771373,
+      "sha256": "643f75996b7997ff226e9dd0f953c1896d0fad97bd7bc0fab09d8936c4cfb2fb",
+      "topology": {
+        "vertices": 12326,
+        "faces": 24652,
+        "edges": 36978,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 12326,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/119.vts"
+      },
+      "read_seconds": 0.38200400000005175,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.27369 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-06",
+      "shape": "120",
+      "path": "watertight_shrec07/Meshes/120.off",
+      "bytes": 624974,
+      "sha256": "271d795b8d9bb09ae83e3c40acf6125db5f7bfc481a085bbb48eef38fec0ae42",
+      "topology": {
+        "vertices": 10121,
+        "faces": 20242,
+        "edges": 30363,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10121,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/120.vts"
+      },
+      "read_seconds": 0.31420683300075325,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.5939 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "121",
+      "path": "watertight_shrec07/Meshes/121.off",
+      "bytes": 361771,
+      "sha256": "bb13f7c35910641890b66110e250d82367beb2b5989536b965659fa8321c1d71",
+      "topology": {
+        "vertices": 5944,
+        "faces": 11888,
+        "edges": 17832,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 5944,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/121.vts"
+      },
+      "read_seconds": 0.18732270800046535,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.42874 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "133",
+      "path": "watertight_shrec07/Meshes/133.off",
+      "bytes": 646935,
+      "sha256": "a64b7b7d20bf5669ae6d2962f6edf824f9402dececab7da94beb5d6c96c29b5a",
+      "topology": {
+        "vertices": 10466,
+        "faces": 20932,
+        "edges": 31398,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10466,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/133.vts"
+      },
+      "read_seconds": 0.32473687499987136,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (0.941438 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-09",
+      "shape": "163",
+      "path": "watertight_shrec07/Meshes/163.off",
+      "bytes": 674886,
+      "sha256": "1c64ac1fcd6d9675d042104c0a2259db5e09705f6c27ef0fe37b92de88f57bf5",
+      "topology": {
+        "vertices": 10879,
+        "faces": 21758,
+        "edges": 32637,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10879,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/163.vts"
+      },
+      "read_seconds": 0.34922533400003886,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (0.457383 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-10",
+      "shape": "187",
+      "path": "watertight_shrec07/Meshes/187.off",
+      "bytes": 467979,
+      "sha256": "a6cc6b737e946534e2d295400f89e2e24435d420d2632c76e1334b24e67ac54b",
+      "topology": {
+        "vertices": 7628,
+        "faces": 15256,
+        "edges": 22884,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 7628,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/187.vts"
+      },
+      "read_seconds": 0.23695841700009623,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.49041 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "362",
+      "path": "watertight_shrec07/Meshes/362.off",
+      "bytes": 920642,
+      "sha256": "7904467917cdf97096d2932bfb40856ab4478803a81dcda75b36211647d6d755",
+      "topology": {
+        "vertices": 14476,
+        "faces": 28952,
+        "edges": 43428,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 14476,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.46384212500015565,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.39125 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "365",
+      "path": "watertight_shrec07/Meshes/365.off",
+      "bytes": 854263,
+      "sha256": "04725d3b11115fa8e25cbe790b5be811e13850cd129c6c5c942f4e106f6065fe",
+      "topology": {
+        "vertices": 13514,
+        "faces": 27028,
+        "edges": 40542,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 13514,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.4390236660001392,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (1.93447 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "366",
+      "path": "watertight_shrec07/Meshes/366.off",
+      "bytes": 658330,
+      "sha256": "828d56c0eb9fc10a2c88247989fceb7956835fbb3f11a06e93623181213454bf",
+      "topology": {
+        "vertices": 10637,
+        "faces": 21274,
+        "edges": 31911,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10637,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.3411437919994569,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (3.51707 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "367",
+      "path": "watertight_shrec07/Meshes/367.off",
+      "bytes": 235854,
+      "sha256": "8db6880abcf15859a6d5cf8ab73dc886a298fb4ba2f4308c0c1ec6b2b1f9c4ed",
+      "topology": {
+        "vertices": 3900,
+        "faces": 7800,
+        "edges": 11700,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 3900,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.12987554199935403,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.57862 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "369",
+      "path": "watertight_shrec07/Meshes/369.off",
+      "bytes": 861794,
+      "sha256": "abe1a8cf0d85a390e5ba4356f0bf004af72d5a114224cb60b73d18aa700d3d72",
+      "topology": {
+        "vertices": 13606,
+        "faces": 27212,
+        "edges": 40818,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 13606,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.5184567910000624,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.46809 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "372",
+      "path": "watertight_shrec07/Meshes/372.off",
+      "bytes": 408943,
+      "sha256": "8551ac790215abf38ca6829de2c2ea426baddb2b29387aec3a231918d9c74ad7",
+      "topology": {
+        "vertices": 6684,
+        "faces": 13368,
+        "edges": 20052,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 6684,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.20766216699939832,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.94941 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "373",
+      "path": "watertight_shrec07/Meshes/373.off",
+      "bytes": 652932,
+      "sha256": "e6e66095fc575e55a40c9ad97edcde262aefdab20572636462b8497bf6e1a6ef",
+      "topology": {
+        "vertices": 10556,
+        "faces": 21112,
+        "edges": 31668,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 10556,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.3484172499993292,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.09434 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "374",
+      "path": "watertight_shrec07/Meshes/374.off",
+      "bytes": 946627,
+      "sha256": "7342b0c60444e9ab59407e13d4cbbe1de8c34b7b2412cbd6bdaceacd6172e567",
+      "topology": {
+        "vertices": 14872,
+        "faces": 29744,
+        "edges": 44616,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 14872,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.503758874999221,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (4.67739 > 0.1)"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-19",
+      "shape": "378",
+      "path": "watertight_shrec07/Meshes/378.off",
+      "bytes": 408925,
+      "sha256": "ecb28b461c1569f768a10bb821cd71d6618ff4cefed6abd9897c676f1fd4fe78",
+      "topology": {
+        "vertices": 6684,
+        "faces": 13368,
+        "edges": 20052,
+        "euler_characteristic": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "spherical parameterization requires a closed orientable genus-zero mesh (Euler characteristic is 0, expected 2)",
+        "used_vertices": 6684,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 1,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": true
+        },
+        "defect_stratum": "positive_genus_compression_disc_surgery"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": null
+      },
+      "read_seconds": 0.23310070899970015,
+      "repairs": [],
+      "parameterization": {
+        "attempted": false,
+        "certified": false,
+        "failure_stage": "topology repair",
+        "error": "handle compression rejected every generator cycle: boundary is too large for registered automatic completion (2.16227 > 0.1)"
+      }
+    }
+  ]
+}

@@ -57,6 +57,22 @@ Algorithm
    charge mismatch in standardized ``(sphere, log density)`` space. Weighted
    moments of orders three and four are retained as diagnostics, and remain the
    backward-compatible low-level scoring mode.
+#. Fit one proper Procrustes rotation from the 70% of provisional vertex pairs
+   with the smallest standardized log-density residual. Inside the registered
+   ambiguity band, fit all four sign branches. For each refined branch build
+   pure-spherical forward and reverse nearest-vertex maps :math:`f,g` and score
+
+   .. math::
+
+      B={1\over3}\left({|\operatorname{im}f|\over n}+
+      {|\operatorname{im}g|\over m}+{1\over2n}\sum_i[,g(f(i))=i,]+
+      {1\over2m}\sum_j[,f(g(j))=j,]\right).
+
+   At the tight margin, maximum :math:`B` wins with continuous charge as a
+   tie-break. In the wider band, a branch must first improve the
+   descriptor-augmented angular median by at least 25%; maximum :math:`B` then
+   wins among eligible branches. The density coordinate is excluded from
+   :math:`B`, so it cannot conceal geometric many-to-one collapse.
 #. Rotate the source spherical map. For a pointwise map, query a KD tree in
    ``(sphere position, standardized log conformal density)``. In parallel,
    apply the inverse target Möbius composition, then locate every direction in
@@ -117,7 +133,7 @@ Work and stored state
    * - Descriptor-consistent candidate refinement
      - :math:`O((n_v+m_v)\log\max(n_v,m_v))`
      - :math:`O(n_v+m_v)`
-     - One trimmed-pair ``3 x 3`` Procrustes solve; four solves plus charge and angular audits inside the registered margin band
+     - One trimmed-pair ``3 x 3`` Procrustes solve; four solves plus pure-spherical cycle, charge, and angular audits inside the registered margin band
    * - Moment-score diagnostic
      - :math:`O(n+m)`
      - :math:`O(1)` after reduction

@@ -1,6 +1,6 @@
 {
   "preparation": "pinned public BeCoS target robust-heat geodesics",
-  "created_utc": "2026-08-27T00:15:20.210342+00:00",
+  "created_utc": "2026-08-27T16:28:50.342003+00:00",
   "reference_consumer_commit": "6a86eb09af8805e030fcd77d46e1788daf0b5e43",
   "reference_consumer_files_sha256": {
     "generate_geodesic.py": "117b33e28445f668d16c3be5e0506e9cbae711712b911a486a604791e4076c3a",
@@ -8,7 +8,7 @@
     "pyFM/mesh/geometry.py": "dc21f2655a7d26447863bb239495d34a9303ecbb598db046d1344bd6efec2454",
     "pyFM/mesh/trimesh.py": "b805c33572a5b468440c5b2745b29e118a64c56966869a62b2571050a572fe93"
   },
-  "dataset_root": "/private/tmp/becos-nine-f2f/generated",
+  "dataset_root": "/private/tmp/reya-becos-generated",
   "versions": {
     "numpy": "2.5.2",
     "scipy": "1.18.1",
@@ -22,8 +22,31 @@
     "python": "3.14.6",
     "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O"
   },
-  "pair_count": 7,
+  "pair_count": 10,
   "pairs": [
+    {
+      "split": "test",
+      "pair_id": "18",
+      "target": {
+        "file": "1_cows_cow_alph4.off",
+        "sha256": "7fb298eb8875042fc0b938a533d198cf7a61e0c10b97ff511408e44941ef4792",
+        "vertices": 9687
+      },
+      "matrix": {
+        "file": "1_geodesics.pt",
+        "shape": [
+          9687,
+          9687
+        ],
+        "dtype": "torch.float32",
+        "minimum": -0.0003227682700998047,
+        "maximum": 2.5578060845153585,
+        "negative_entries": 2,
+        "bytes": 375353477,
+        "sha256": "3f04bff92b65420d658880b179cc4cc1811c471ef98d206a44985c1cd6078e94"
+      },
+      "elapsed_seconds": 7.9723278330000085
+    },
     {
       "split": "test",
       "pair_id": "27",
@@ -45,7 +68,7 @@
         "bytes": 391170885,
         "sha256": "beefbf87a35281c5213b685d066707d2670c20e8975da6b2d67ef0ff6fc274ac"
       },
-      "elapsed_seconds": 35.41376749999472
+      "elapsed_seconds": 8.181308166999997
     },
     {
       "split": "test",
@@ -68,7 +91,7 @@
         "bytes": 336210501,
         "sha256": "d46bb3dba1a2fef329559ca9114fd5e2cdacb1418bcee49eb9d34a64105c9c49"
       },
-      "elapsed_seconds": 28.08470383399981
+      "elapsed_seconds": 6.506548041999849
     },
     {
       "split": "test",
@@ -91,7 +114,7 @@
         "bytes": 365805445,
         "sha256": "e60951740a20750b50023b1d657b5537d5124445fcdb3ace1c8242edd97dbc71"
       },
-      "elapsed_seconds": 38.96069812498172
+      "elapsed_seconds": 7.0103888339999685
     },
     {
       "split": "test",
@@ -114,7 +137,7 @@
         "bytes": 362675525,
         "sha256": "7e3835ef9e93d33e7c165a8dda5cfb59e469fbc7f80aec073056a2f57970120c"
       },
-      "elapsed_seconds": 48.7906470829912
+      "elapsed_seconds": 7.550409208000019
     },
     {
       "split": "test",
@@ -137,7 +160,7 @@
         "bytes": 372646021,
         "sha256": "fa62e487556cfd24b3b20909afe1e74b483c5c1e185b6fca05d20b684f4d4370"
       },
-      "elapsed_seconds": 47.002606499998365
+      "elapsed_seconds": 7.382481790999918
     },
     {
       "split": "test",
@@ -160,7 +183,53 @@
         "bytes": 340404101,
         "sha256": "5a7c023c13e1efb8a23e6ce4b4ab433367dcbaa7d7ad6c5f8fcc49a4e49ce127"
       },
-      "elapsed_seconds": 46.48463183399872
+      "elapsed_seconds": 7.122573958999965
+    },
+    {
+      "split": "test",
+      "pair_id": "114",
+      "target": {
+        "file": "1_victoria24.off",
+        "sha256": "113691ddd09a8cb988b71d26d437e737107c0d4f35a4fa036d5ab69f95909e5a",
+        "vertices": 9741
+      },
+      "matrix": {
+        "file": "1_geodesics.pt",
+        "shape": [
+          9741,
+          9741
+        ],
+        "dtype": "torch.float32",
+        "minimum": -0.019899393026108214,
+        "maximum": 224.74667186993702,
+        "negative_entries": 5,
+        "bytes": 379549893,
+        "sha256": "8b32f8f2f85ac034739d1dab83d22a780d8a10b442b88f1911d5da28366d8824"
+      },
+      "elapsed_seconds": 6.943208334000019
+    },
+    {
+      "split": "test",
+      "pair_id": "120",
+      "target": {
+        "file": "1_victoria0.off",
+        "sha256": "993fe8a08a8839d3a04462f28e57faf59ee7b6524790aa0e84813b9b923f2ae3",
+        "vertices": 9333
+      },
+      "matrix": {
+        "file": "1_geodesics.pt",
+        "shape": [
+          9333,
+          9333
+        ],
+        "dtype": "torch.float32",
+        "minimum": -0.03547092296832943,
+        "maximum": 229.57143676013857,
+        "negative_entries": 7,
+        "bytes": 348421125,
+        "sha256": "667517df6d14e05577ca7b17c62b1413d7310da11f72497691cc438f9dc983b8"
+      },
+      "elapsed_seconds": 6.446566374999975
     },
     {
       "split": "test",
@@ -183,8 +252,8 @@
         "bytes": 349990853,
         "sha256": "1d318b1c4e10beffacf90a5bd52b47c1d63f246a0e41c48bd85e49f042b70ce7"
       },
-      "elapsed_seconds": 43.18940212499001
+      "elapsed_seconds": 6.4079677919999085
     }
   ],
-  "total_elapsed_seconds": 289.6993633329985
+  "total_elapsed_seconds": 71.78502070799982
 }

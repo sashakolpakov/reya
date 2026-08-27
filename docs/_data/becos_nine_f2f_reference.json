@@ -1,7 +1,9 @@
 {
   "benchmark": "BeCoS generated full-to-full consumer",
-  "created_utc": "2026-08-27T00:26:16.007155+00:00",
-  "dataset_root": "/private/tmp/becos-nine-f2f/generated",
+  "created_utc": "2026-08-27T18:03:51.110427+00:00",
+  "dataset_roots": [
+    "/private/tmp/reya-becos-generated"
+  ],
   "split": "test",
   "scope": "full-to-full meshes; bounded remesh singularities and boundary-only defects are adapted explicitly, while partial settings remain out of scope",
   "metric_policy": {
@@ -53,6 +55,81 @@
     "numpy": "2.4.4",
     "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O"
   },
+  "environments": [
+    {
+      "python": "3.14.6",
+      "numpy": "2.4.4",
+      "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O"
+    }
+  ],
+  "aggregation": {
+    "policy": "concatenate unique official pair IDs from protocol-identical benchmark shards, sort by numeric ID, and recompute summary",
+    "source_results": [
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-27.json",
+        "sha256": "ba9697917b57852028f051047712c8d4ed4f80b72f89fcec7009471e9f633e58",
+        "pair_ids": [
+          "27"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-46.json",
+        "sha256": "fb6c70f7f6311eb8b33c303bdf81ae8ee97b67aaec4b267cd436ffadbc71a128",
+        "pair_ids": [
+          "46"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-54.json",
+        "sha256": "5dbfbdcb3fd4cf0ef187627cd643de0b64841753cbfbeb03b9b4c838825df11c",
+        "pair_ids": [
+          "54"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-67.json",
+        "sha256": "5ea2146d2a92773c2807db788973b17cdcd9f910bafb55d15642d24462ad5564",
+        "pair_ids": [
+          "67"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-73.json",
+        "sha256": "4360356551d2b8145817c8dde3f861be7d190eaba4687655cfd5e5cba407410a",
+        "pair_ids": [
+          "73"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-83.json",
+        "sha256": "0c6967b80d4cbe81efa87b2a6b5094adfa5e411e2b264f0a0dd777b50adf41ae",
+        "pair_ids": [
+          "83"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-114.json",
+        "sha256": "601d4564af630e8a1524174758d2e3bcc79786c47022b2a5ce75cd0c5b5de183",
+        "pair_ids": [
+          "114"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-120.json",
+        "sha256": "43988fd8c73f8b14d4fccc6857bc75cc8f929719a311f3360e333a57f307e131",
+        "pair_ids": [
+          "120"
+        ]
+      },
+      {
+        "path": "/private/tmp/reya-becos-final-results/pair-135.json",
+        "sha256": "6357a3a89befb078c799010d4801ae7db9aacae66d765577532cf8ec7414a573",
+        "pair_ids": [
+          "135"
+        ]
+      }
+    ]
+  },
   "summary": {
     "requested_pairs": 9,
     "completed_pairs": 9,
@@ -62,7 +139,7 @@
     "query_weighted_auc_x100": 90.03778085032837
   },
   "timing": {
-    "total_elapsed_seconds": 635.8715697499865
+    "total_elapsed_seconds": 187.58625470700053
   },
   "records": [
     {
@@ -220,11 +297,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 16.7669650829921,
-        "target_uniformization_seconds": 16.83784579197527,
-        "registration_seconds": 28.357851375010796,
-        "geodesic_seconds": 1.8748375409923028,
-        "pair_elapsed_seconds": 68.82733891700627
+        "source_uniformization_seconds": 5.943205458000193,
+        "target_uniformization_seconds": 5.14965025000015,
+        "registration_seconds": 9.231147040999986,
+        "geodesic_seconds": 0.4828530419999879,
+        "pair_elapsed_seconds": 22.249729000000116
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -390,8 +467,33 @@
             0.18984822649749183,
             0.09467823515692757
           ],
+          "candidate_forward_unique_fractions": [
+            0.1890971039182283,
+            0.17947690149313558,
+            0.17797374486421486,
+            0.2102415071650466
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.19314389725958137,
+            0.18272828395186572,
+            0.1804024673880069,
+            0.21326726665992518
+          ],
+          "candidate_mutual_fractions": [
+            0.18442093752325328,
+            0.17505895761623225,
+            0.17294496215335653,
+            0.2026415650842297
+          ],
+          "candidate_cycle_scores": [
+            0.18888731290035432,
+            0.17908804768707784,
+            0.17710705813519276,
+            0.20871677963640048
+          ],
+          "candidate_cycle_margin": 0.01982946673604616,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "robust angular recovery from the initial sign branch",
+          "selection_policy": "robust angular-gated recovery by maximum bidirectional cycle coverage with angular tie-break",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -546,11 +648,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 17.512345625000307,
-        "target_uniformization_seconds": 15.531225000013364,
-        "registration_seconds": 16.781743457977427,
-        "geodesic_seconds": 0.09954070899402723,
-        "pair_elapsed_seconds": 52.5832946250157
+        "source_uniformization_seconds": 4.988898416999973,
+        "target_uniformization_seconds": 3.7144057919999796,
+        "registration_seconds": 3.7553287920000002,
+        "geodesic_seconds": 0.3957580000001144,
+        "pair_elapsed_seconds": 13.60928237500002
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -716,8 +818,33 @@
             0.08110716978797454,
             0.07192965525077093
           ],
+          "candidate_forward_unique_fractions": [
+            0.2773333333333333,
+            0.23093333333333332,
+            0.24693333333333334,
+            0.26197333333333334
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.2856675392670157,
+            0.23843804537521815,
+            0.2544720767888307,
+            0.2683246073298429
+          ],
+          "candidate_mutual_fractions": [
+            0.2692456544502618,
+            0.22534221640488655,
+            0.2408756195462478,
+            0.2553303141361256
+          ],
+          "candidate_cycle_scores": [
+            0.27741550901687023,
+            0.231571198371146,
+            0.24742700988947064,
+            0.2618760849331006
+          ],
+          "candidate_cycle_margin": 0.015539424083769626,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "minimum continuous symmetric charge score",
+          "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -924,11 +1051,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 3.8387850830040406,
-        "target_uniformization_seconds": 16.861347166995984,
-        "registration_seconds": 27.469604665995575,
-        "geodesic_seconds": 0.06597533301101066,
-        "pair_elapsed_seconds": 53.31392387501546
+        "source_uniformization_seconds": 0.9713529590001144,
+        "target_uniformization_seconds": 4.717280915999936,
+        "registration_seconds": 8.135430499999984,
+        "geodesic_seconds": 0.6501971669999875,
+        "pair_elapsed_seconds": 15.517341916000078
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -1094,8 +1221,33 @@
             0.07414152558402387,
             0.11101433841839907
           ],
+          "candidate_forward_unique_fractions": [
+            0.19453684104424956,
+            0.22487652454389678,
+            0.22487652454389678,
+            0.1913113597419615
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.2011289985364834,
+            0.23656700815387832,
+            0.23447627012335354,
+            0.19851557599832742
+          ],
+          "candidate_mutual_fractions": [
+            0.18726387130713992,
+            0.21888518290944203,
+            0.21683185098721464,
+            0.1841838734237988
+          ],
+          "candidate_cycle_scores": [
+            0.194309903629291,
+            0.22677623853573903,
+            0.22539488188482162,
+            0.19133693638802926
+          ],
+          "candidate_cycle_margin": 0.0013813566509174036,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "minimum continuous symmetric charge score",
+          "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -1294,11 +1446,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 24.637924957991345,
-        "target_uniformization_seconds": 20.35874616698129,
-        "registration_seconds": 33.80827033298556,
-        "geodesic_seconds": 0.12601312500191852,
-        "pair_elapsed_seconds": 87.2008027920092
+        "source_uniformization_seconds": 5.40279370799999,
+        "target_uniformization_seconds": 4.499505124999814,
+        "registration_seconds": 8.715311208999992,
+        "geodesic_seconds": 0.8491819999999279,
+        "pair_elapsed_seconds": 21.369808749999947
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -1464,6 +1616,31 @@
             0.16373507829925593,
             0.1701177303683294
           ],
+          "candidate_forward_unique_fractions": [
+            0.19804426145136386,
+            0.21780751415337107,
+            0.21904271744724652,
+            0.2011322696860525
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.19867688753544052,
+            0.22009870839021317,
+            0.21841856557807413,
+            0.20308726241730546
+          ],
+          "candidate_mutual_fractions": [
+            0.18860387795855083,
+            0.20825444738201615,
+            0.2079425335816437,
+            0.19213890102943876
+          ],
+          "candidate_cycle_scores": [
+            0.1951083423151184,
+            0.21538688997520014,
+            0.21513460553565478,
+            0.1987861443775989
+          ],
+          "candidate_cycle_margin": 0.00025228443954536384,
           "score_measure": "continuous original-area parameterization charge",
           "selection_policy": "retain the initial sign branch; robust angular recovery did not clear its improvement threshold",
           "candidate_rescore_margin_threshold": 0.001,
@@ -1672,11 +1849,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 20.12235600000713,
-        "target_uniformization_seconds": 21.661482625000644,
-        "registration_seconds": 40.23907045798842,
-        "geodesic_seconds": 0.16212133300723508,
-        "pair_elapsed_seconds": 89.48913133400492
+        "source_uniformization_seconds": 5.450813958000026,
+        "target_uniformization_seconds": 5.1247127500000715,
+        "registration_seconds": 9.513664000000063,
+        "geodesic_seconds": 0.6434596670001156,
+        "pair_elapsed_seconds": 22.343314624999948
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -1842,8 +2019,33 @@
             0.06532939358722889,
             0.20719682696456782
           ],
+          "candidate_forward_unique_fractions": [
+            0.16850686203694148,
+            0.17975441130946238,
+            0.22412547724693013,
+            0.16499845217211845
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.1729175300455864,
+            0.1848321591380025,
+            0.23062577704102777,
+            0.17125984251968504
+          ],
+          "candidate_mutual_fractions": [
+            0.16429782966691914,
+            0.17577489643408595,
+            0.21651331360763293,
+            0.16057553774243263
+          ],
+          "candidate_cycle_scores": [
+            0.16857407391648235,
+            0.18012048896051694,
+            0.22375485596519695,
+            0.1656112774780787
+          ],
+          "candidate_cycle_margin": 0.043634367004680014,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "robust angular recovery from the initial sign branch",
+          "selection_policy": "robust angular-gated recovery by maximum bidirectional cycle coverage with angular tie-break",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -2065,11 +2267,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 18.233766457997262,
-        "target_uniformization_seconds": 20.19241304200841,
-        "registration_seconds": 17.765564291999908,
-        "geodesic_seconds": 0.14897899999050424,
-        "pair_elapsed_seconds": 64.1923622500035
+        "source_uniformization_seconds": 4.0565060839999205,
+        "target_uniformization_seconds": 5.113365458999851,
+        "registration_seconds": 5.664994208000053,
+        "geodesic_seconds": 0.637329624999893,
+        "pair_elapsed_seconds": 17.133496958000023
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -2235,6 +2437,31 @@
             0.08700637164034501,
             0.05423994852871765
           ],
+          "candidate_forward_unique_fractions": [
+            0.2684378320935175,
+            0.2290116896918172,
+            0.2414452709883103,
+            0.2921360255047821
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.2737914589204422,
+            0.23336223715586385,
+            0.2448515066117494,
+            0.2976371125081292
+          ],
+          "candidate_mutual_fractions": [
+            0.2565178158201433,
+            0.2202404008631523,
+            0.2331199564691846,
+            0.2797010159110014
+          ],
+          "candidate_cycle_scores": [
+            0.26624903561136765,
+            0.22753810923694448,
+            0.23980557802308144,
+            0.28982471797463755
+          ],
+          "candidate_cycle_margin": 0.0235756823632699,
           "score_measure": "continuous original-area parameterization charge",
           "selection_policy": "retain the initial sign branch; robust angular recovery did not clear its improvement threshold",
           "candidate_rescore_margin_threshold": 0.001,
@@ -2419,11 +2646,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 12.949204665987054,
-        "target_uniformization_seconds": 14.323025499994401,
-        "registration_seconds": 30.363388666009996,
-        "geodesic_seconds": 0.13934545899974182,
-        "pair_elapsed_seconds": 62.94303745799698
+        "source_uniformization_seconds": 5.052964584000165,
+        "target_uniformization_seconds": 5.146236749999844,
+        "registration_seconds": 11.39695266700005,
+        "geodesic_seconds": 0.914701124999965,
+        "pair_elapsed_seconds": 24.3394008329999
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -2589,6 +2816,31 @@
             0.06466637242083649,
             0.18404014010238098
           ],
+          "candidate_forward_unique_fractions": [
+            0.13476112026359144,
+            0.24382207578253706,
+            0.22460186710598573,
+            0.14058209774848984
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.12592364532019704,
+            0.2264983579638752,
+            0.20935960591133004,
+            0.13238916256157635
+          ],
+          "candidate_mutual_fractions": [
+            0.12396867214192386,
+            0.2222300446623005,
+            0.20618953952654173,
+            0.13097975385689128
+          ],
+          "candidate_cycle_scores": [
+            0.12821781257523746,
+            0.23085015946957096,
+            0.2133836708479525,
+            0.1346503380556525
+          ],
+          "candidate_cycle_margin": 0.017466488621618453,
           "score_measure": "continuous original-area parameterization charge",
           "selection_policy": "retain the initial sign branch; robust angular recovery did not clear its improvement threshold",
           "candidate_rescore_margin_threshold": 0.001,
@@ -2773,11 +3025,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 15.298433332995046,
-        "target_uniformization_seconds": 14.873713167005917,
-        "registration_seconds": 32.35332341698813,
-        "geodesic_seconds": 0.06581370902131312,
-        "pair_elapsed_seconds": 68.23529437501566
+        "source_uniformization_seconds": 6.559719707999875,
+        "target_uniformization_seconds": 5.226460958000189,
+        "registration_seconds": 10.691475874999924,
+        "geodesic_seconds": 0.8275946250000743,
+        "pair_elapsed_seconds": 25.193048082999894
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -2943,8 +3195,33 @@
             0.07124893125058078,
             0.2064635870579664
           ],
+          "candidate_forward_unique_fractions": [
+            0.16063936063936063,
+            0.22787212787212788,
+            0.2061938061938062,
+            0.15864135864135864
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.1734147386461011,
+            0.24528706083976007,
+            0.22215081405312767,
+            0.17095115681233933
+          ],
+          "candidate_mutual_fractions": [
+            0.1609521048788401,
+            0.22481541594652132,
+            0.20473521765295544,
+            0.1572258825150856
+          ],
+          "candidate_cycle_scores": [
+            0.16500206805476728,
+            0.23265820155280306,
+            0.21102661263329645,
+            0.16227279932292785
+          ],
+          "candidate_cycle_margin": 0.021631588919506617,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "minimum continuous symmetric charge score",
+          "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -3113,11 +3390,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 21.041688790981425,
-        "target_uniformization_seconds": 19.840146000002278,
-        "registration_seconds": 43.44730008300394,
-        "geodesic_seconds": 0.14518766599940136,
-        "pair_elapsed_seconds": 89.02633445800166
+        "source_uniformization_seconds": 8.707575082999938,
+        "target_uniformization_seconds": 5.024159499999996,
+        "registration_seconds": 9.63867279100009,
+        "geodesic_seconds": 0.590120208999906,
+        "pair_elapsed_seconds": 25.589988917000028
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -3283,6 +3560,31 @@
             0.13261791425832478,
             0.1075551506225683
           ],
+          "candidate_forward_unique_fractions": [
+            0.17501823106573602,
+            0.20460464631732472,
+            0.1880404208771747,
+            0.1835607875820398
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.17965159773431655,
+            0.20636956289408998,
+            0.1908731431014214,
+            0.18659826867585766
+          ],
+          "candidate_mutual_fractions": [
+            0.16799530578796018,
+            0.19585382383319982,
+            0.180869317914927,
+            0.1754875587470966
+          ],
+          "candidate_cycle_scores": [
+            0.1742217115293376,
+            0.2022760110148715,
+            0.1865942939645077,
+            0.18188220500166472
+          ],
+          "candidate_cycle_margin": 0.015681717050363808,
           "score_measure": "continuous original-area parameterization charge",
           "selection_policy": "retain the initial sign branch; robust angular recovery did not clear its improvement threshold",
           "candidate_rescore_margin_threshold": 0.001,

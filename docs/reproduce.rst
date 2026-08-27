@@ -167,6 +167,63 @@ checked-in compact summary is ``docs/_data/tosca_scope_audit.json``; the full
 JSON remains an external run artifact because it repeats all fourteen download
 records and exact solver exception strings.
 
+Wide 551-mesh surface audit
+---------------------------
+
+After installing the complete Surface Correspondence Benchmark, first write a
+topology-only inventory, then parameterize one collection at a time. Keep
+numerical libraries single-threaded and use no more than two workers for the
+parameterization runs::
+
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> \
+       --topology-only --workers 1 \
+       --output /tmp/reya-surface-topology.json
+
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> \
+       --collection SCAPE --repair-topology --workers 2 \
+       --checkpoint /tmp/reya-scape.jsonl \
+       --output /tmp/reya-scape.json
+
+``--shape`` may repeat to run a topology stratum or fallback panel;
+``--parameterization-method cmcf`` selects the alternative backend. The exact
+checked commands and full receipts are registered in
+``docs/_data/manifest.json`` and summarized on :doc:`surface-audit`.
+
+Complete MPI-FAUST registrations
+--------------------------------
+
+The runner reads the official zip directly. Prepare every immutable spherical
+map in one process::
+
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/benchmark_faust_registrations.py MPI-FAUST.zip \
+       --all-pairs --prepare-only --asset-cache-size 2 \
+       --cache-directory /tmp/reya-faust-cache \
+       --output /tmp/reya-faust-preparation.json
+
+Then run each index from 0 through 7 as an independent process, changing all
+three ``INDEX`` occurrences together::
+
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/benchmark_faust_registrations.py MPI-FAUST.zip \
+       --all-pairs --shard-count 8 --shard-index INDEX \
+       --asset-cache-size 2 --cache-directory /tmp/reya-faust-cache \
+       --checkpoint /tmp/reya-faust-INDEX.jsonl \
+       --output /tmp/reya-faust-INDEX.json
+
+Finally pass the eight result JSONs to
+``benchmarks/aggregate_faust_results.py``. The aggregator verifies each run
+key, deterministic modulo assignment, parameterization inventory, asset-cache
+capacity, all shard indices, and all 9,900 directed pairs before marking the
+campaign complete. Raw FAUST scans are not admitted to this closed-surface
+experiment.
+
 Authors' Möbius Registration executable
 ---------------------------------------
 

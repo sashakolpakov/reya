@@ -96,9 +96,11 @@ residual excision all failed to dominate their controls. A different global
 correction does. The current production path retains the 70% of provisional
 pairs with the lowest standardized log-density residual and fits one proper
 Procrustes rotation. When the initial candidate margin is at most ``1e-3``, it
-applies that rule to all four branches and re-scores them on the continuous
-original-area charge. A wider audit through ``5e-3`` changes branch only when
-its robust median angular mismatch is at most 75% of the initial branch's.
+applies that rule to all four branches and maximizes pure-spherical
+bidirectional cycle coverage, using continuous original-area charge as a
+tie-break. A wider audit through ``5e-3`` admits a branch only when its robust
+median angular mismatch is at most 75% of the initial branch's, then applies
+the cycle criterion.
 In the current full smoke rerun, cat E
 median/PCK@0.10 improve from 0.10178/0.4901 to 0.08016/0.62644; SHREC improves
 to 0.08768/0.63889 rather than regressing. This is still a global spherical
