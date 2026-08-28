@@ -439,6 +439,117 @@ def test_refined_charge_score_can_rescue_the_wrong_initial_sign_candidate():
     assert np.allclose(recovered, expected, atol=1e-12)
 
 
+def test_tight_margin_uses_charge_when_cycle_coverage_disagrees(monkeypatch):
+    rng = np.random.default_rng(615)
+    points = rng.normal(size=(40, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    candidates = np.asarray([rotation(value) for value in (0.0, 0.2, 0.4, 0.6)])
+    alignment = inertia_module.InertiaAlignment(
+        rotation=candidates[0],
+        candidate_rotations=candidates,
+        score_mode="nearest",
+        selected_candidate_index=0,
+        candidate_scores=np.arange(4.0),
+        moment_candidate_scores=np.arange(4.0),
+        nearest_candidate_scores=np.arange(4.0),
+        source_eigenvalues=np.arange(3.0),
+        target_eigenvalues=np.arange(3.0),
+        source_eigengap=0.1,
+        target_eigengap=0.1,
+        candidate_margin=5e-4,
+    )
+    charge_scores = np.asarray([0.2, 0.1, 0.3, 0.4])
+    cycle_scores = np.asarray([0.1, 0.2, 0.9, 0.4])
+
+    def candidate_index(candidate):
+        return int(np.argmin(np.linalg.norm(candidates - candidate, axis=(1, 2))))
+
+    def fake_refinement(
+        source,
+        target,
+        candidate,
+        source_features,
+        target_features,
+        feature_weight,
+        fraction,
+    ):
+        return candidate, registration_module.RotationRefinement(
+            fraction=fraction,
+            correspondence_count=len(source),
+            retained_count=28,
+            descriptor_residual_threshold=0.1,
+            angular_update=0.0,
+        )
+
+    def fake_correspondences(
+        source,
+        target,
+        candidate,
+        source_features,
+        target_features,
+        feature_weight,
+    ):
+        return (
+            np.zeros(len(source), dtype=np.int64),
+            np.full(len(source), 0.5),
+            np.zeros(len(source), dtype=np.int64),
+        )
+
+    def fake_cycle(source, target, candidate, **kwargs):
+        score = cycle_scores[candidate_index(candidate)]
+        return (
+            np.zeros(len(source), dtype=np.int64),
+            np.zeros(len(target), dtype=np.int64),
+            (0.5, 0.5, 0.5, score),
+        )
+
+    monkeypatch.setattr(
+        registration_module, "_descriptor_consistent_rotation", fake_refinement
+    )
+    monkeypatch.setattr(
+        registration_module, "_feature_correspondences", fake_correspondences
+    )
+    monkeypatch.setattr(
+        registration_module, "_bidirectional_correspondence_diagnostics", fake_cycle
+    )
+    monkeypatch.setattr(
+        registration_module,
+        "_symmetric_rotation_score",
+        lambda source, target, candidate, *args: charge_scores[
+            candidate_index(candidate)
+        ],
+    )
+
+    selected, diagnostic = registration_module._refine_rotation_candidates(
+        alignment,
+        points,
+        points,
+        points[:, 0],
+        points[:, 0],
+        1.0,
+        0.7,
+        1e-3,
+        candidate_recovery_margin=5e-3,
+        candidate_recovery_ratio=0.75,
+        score_source=points,
+        score_target=points,
+        score_source_weights=np.full(len(points), 1.0 / len(points)),
+        score_target_weights=np.full(len(points), 1.0 / len(points)),
+        score_source_features=points[:, 0],
+        score_target_features=points[:, 0],
+        score_feature_weight=0.25,
+        trim_fraction=1.0,
+        score_measure="synthetic point charge",
+    )
+
+    assert diagnostic is not None
+    assert diagnostic.selected_candidate_index == 1
+    assert diagnostic.selection_policy == "minimum continuous symmetric charge score"
+    assert diagnostic.candidate_cycle_scores is not None
+    assert diagnostic.candidate_cycle_scores[2] > diagnostic.candidate_cycle_scores[1]
+    assert np.array_equal(selected, candidates[1])
+
+
 def test_invalid_rotation_refinement_fraction_is_rejected():
     rng = np.random.default_rng(59)
     points = rng.normal(size=(20, 3))

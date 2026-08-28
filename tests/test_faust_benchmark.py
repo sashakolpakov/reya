@@ -3,6 +3,8 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 import zipfile
 
 import numpy as np
@@ -24,8 +26,53 @@ from benchmarks.benchmark_faust_registrations import (
 )
 from benchmarks.aggregate_faust_results import aggregate
 from benchmarks.compare_faust_selector_results import compare
+from benchmarks.materialize_faust_selector_candidate import candidate_selected_index
 from benchmarks.summarize_faust_results import build_summary
 from reya import CenteringResult, ParameterizationResult
+
+
+@pytest.mark.parametrize(
+    "script_name",
+    (
+        "summarize_faust_results.py",
+        "compare_faust_selector_results.py",
+        "materialize_faust_selector_candidate.py",
+        "run_faust_selector_delta.py",
+        "analyze_faust_failures.py",
+    ),
+)
+def test_faust_report_clis_run_directly_outside_repository(
+    tmp_path: Path, script_name: str
+) -> None:
+    repository_root = Path(__file__).resolve().parents[1]
+
+    completed = subprocess.run(
+        [sys.executable, str(repository_root / "benchmarks" / script_name), "--help"],
+        cwd=tmp_path,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert "usage:" in completed.stdout
+
+
+def test_faust_selector_delta_uses_cycle_then_charge_and_only_inside_margin() -> None:
+    record = {
+        "pair_id": "000-to-001",
+        "diagnostics": {
+            "alignment_candidate_margin": 0.004,
+            "rotation_refinement": {
+                "selected_candidate_index": 1,
+                "candidate_cycle_scores": [0.1, 0.2, 0.5, 0.5],
+                "candidate_scores": [0.4, 0.3, 0.2, 0.1],
+            },
+        },
+    }
+
+    assert candidate_selected_index(record, 0.005) == 3
+    assert candidate_selected_index(record, 0.001) == 1
 
 
 def _tetrahedron() -> tuple[np.ndarray, np.ndarray]:

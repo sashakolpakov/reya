@@ -518,11 +518,8 @@ def _refine_rotation_candidates(
         / max(initial_angular_median, np.finfo(float).tiny)
     )
     if charge_rescore:
-        selected = int(np.lexsort((score_array, -cycle_score_array))[0])
-        selection_policy = (
-            "maximum bidirectional cycle coverage with continuous symmetric "
-            "charge score tie-break"
-        )
+        selected = int(np.argmin(score_array))
+        selection_policy = "minimum continuous symmetric charge score"
     else:
         recovery_ratios = angular_median_array / max(
             initial_angular_median, np.finfo(float).tiny
