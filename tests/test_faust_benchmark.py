@@ -41,6 +41,7 @@ from reya import CenteringResult, ParameterizationResult
         "run_faust_selector_delta.py",
         "materialize_faust_charge_restore.py",
         "run_faust_charge_restore_delta.py",
+        "compare_faust_selector_external_gates.py",
         "analyze_faust_failures.py",
     ),
 )
