@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "protocol": "faust-charge-restore-v1",
+  "purpose": "Recompute every complete-FAUST row whose selected rotation changes when tight-margin all-four selection is restored from maximum cycle coverage to the continuous symmetric charge score.",
+  "baseline": {
+    "aggregate_sha256": "075b63e2f0436ce072d391ece616edc49da77847171cacc519061f2978ce72cb",
+    "run_key": "a885bfe1151a93f2981e733ffe1147794a13f3887d46a55fea70a8e6837a75b3",
+    "git_sha": "57c34beb8e076e2a4861e78121de26994c8fd2b1",
+    "runner_code_sha256": "b0367a1b40f42f4804a4d685318e960804c384b4cb16d65c7b0d56d60533731d",
+    "archive_sha256": "38bedf32cf50e0e3a7e37e607739ff75d24c118c84b727378a6cdf6986c28929",
+    "tight_margin": 0.001,
+    "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break"
+  },
+  "candidate": {
+    "runner_code_sha256": "daa432775cec99326c4d83a4101e2b5c8a0f947a496bf2e063d1b8895b8d2459",
+    "tight_margin": 0.001,
+    "selection_policy": "minimum continuous symmetric charge score",
+    "other_parameterization_and_registration_options": "identical to baseline"
+  },
+  "exact_delta_policy": "Recompute every tight-margin row whose stored all-four diagnostics predict a different charge-minimum branch. Reuse all other rows only after proving that the selected refined rotation is invariant; normalize the policy text on invariant tight-margin rows.",
+  "motivation": "The five-pair external smoke gate exposed a false cycle-coverage switch on SHREC07 5-to-6. This restore returns the production tight-margin rule to the charge selector that generated the passing smoke-v3 receipt."
+}
