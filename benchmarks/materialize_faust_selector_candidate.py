@@ -30,6 +30,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from benchmarks.benchmark_faust_registrations import (
     _canonical_digest,
+    _runner_code_sha256,
     select_pairs,
     summarize,
 )
@@ -195,6 +196,15 @@ def _candidate_registration_options(
 ) -> dict[str, Any]:
     result = dict(baseline_contract["registration_options"])
     result.update(_selector_options(protocol, "candidate"))
+    result["rotation_candidate_rescore_policy"] = "shared-sampling-cycle"
+    return result
+
+
+def _candidate_parameterization_options(
+    baseline_contract: dict[str, Any],
+) -> dict[str, Any]:
+    result = dict(baseline_contract["parameterization_options"])
+    result.setdefault("flash_fallback_anchor_trials", 8)
     return result
 
 
@@ -210,6 +220,7 @@ def _validate_delta_contract(
         raise ValueError(f"delta shard {shard_index} pair assignment changed")
     if (
         contract.get("all_pairs") is not False
+        or contract.get("touching_meshes") is not None
         or contract.get("max_pairs") is not None
         or contract.get("prepare_only") is not False
         or contract.get("shard_count") != shard_count
@@ -218,14 +229,20 @@ def _validate_delta_contract(
         raise ValueError(f"delta shard {shard_index} selection contract changed")
     for key in (
         "benchmark",
-        "runner_code_sha256",
         "archive_sha256",
         "asset_cache_size",
-        "parameterization_options",
         "environment",
     ):
         if contract.get(key) != baseline_contract.get(key):
             raise ValueError(f"delta shard {shard_index} changed {key}")
+    if contract.get("runner_code_sha256") != _runner_code_sha256():
+        raise ValueError(f"delta shard {shard_index} used a different runner")
+    if contract.get("parameterization_options") != (
+        _candidate_parameterization_options(baseline_contract)
+    ):
+        raise ValueError(
+            f"delta shard {shard_index} changed parameterization options"
+        )
     if contract.get("registration_options") != _candidate_registration_options(
         baseline_contract, protocol
     ):
@@ -272,6 +289,7 @@ def materialize(
     validated_delta: dict[str, tuple[dict[str, Any], int]] = {}
     delta_receipts = []
     git_shas = set()
+    runner_hashes = set()
 
     ordered = sorted(
         zip(delta_paths, delta_documents, strict=True),
@@ -318,6 +336,7 @@ def materialize(
         ):
             raise ValueError(f"delta shard exceeded its asset-cache bound: {path}")
         git_shas.add(contract.get("git_sha"))
+        runner_hashes.add(contract.get("runner_code_sha256"))
         for record in records:
             if record["pair_id"] in validated_delta:
                 raise ValueError(f"delta pair repeated: {record['pair_id']}")
@@ -338,8 +357,13 @@ def materialize(
         raise ValueError(
             f"selector delta mismatch: {len(missing)} missing, {len(extra)} extra"
         )
-    if len(git_shas) != 1 or None in git_shas:
-        raise ValueError("selector-delta shards disagree on candidate Git SHA")
+    if (
+        len(git_shas) != 1
+        or None in git_shas
+        or len(runner_hashes) != 1
+        or None in runner_hashes
+    ):
+        raise ValueError("selector-delta shards disagree on candidate source identity")
 
     candidate_margin = _selector_options(protocol, "candidate")[
         "rotation_candidate_rescore_margin"
@@ -401,6 +425,10 @@ def materialize(
 
     candidate_contract = deepcopy(baseline_contract)
     candidate_contract["git_sha"] = next(iter(git_shas))
+    candidate_contract["runner_code_sha256"] = next(iter(runner_hashes))
+    candidate_contract["parameterization_options"] = (
+        _candidate_parameterization_options(baseline_contract)
+    )
     candidate_contract["registration_options"] = _candidate_registration_options(
         baseline_contract, protocol
     )

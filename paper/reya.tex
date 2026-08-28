@@ -57,10 +57,10 @@ and PCK at $.10$ rises from $.08976$ to $.95544$. A fixed, label-free
 rotation refinement retains the 70\% most log-density-consistent provisional
 pairs and fits one proper Procrustes rotation. An initial margin at most
 $10^{-3}$ activates all four sign branches and selects the refined branch with
-the greatest label-free bidirectional spherical cycle coverage, using
-continuous charge only as a tie-break. A wider audit through
+the minimum continuous symmetric charge score. A wider audit through
 $5\times10^{-3}$ first requires its descriptor-augmented angular mismatch to
-fall by at least 25\%, then applies the same cycle criterion. It improves cat
+fall by at least 25\%, then applies a bidirectional-cycle criterion among the
+eligible alternatives. It improves cat
 median error/PCK from
 $.10178/.49014$ to $.08016/.62644$. With supplied FAUST and registered-SMAL
 cow inputs and installed TOSCA, SCAPE, and KIDS inputs, the exact BeCoS adapter
@@ -70,6 +70,10 @@ recovery raises the matched ten-row diagnostic from $76.5356$, but its
 thresholds were chosen after inspecting test failures; this is a post-hoc
 software-repair result, not an unbiased full-split ranking. Each of the
 remaining 132 rows requires DT4D.
+A complete 9,900-pair registered-FAUST audit finds 516 catastrophic
+pair medians under the then-current mixed selector. A frozen cycle expansion
+reduces that count to 31 on FAUST, but fails both the five-pair smoke and
+available-BeCoS external gates and is therefore retained as a negative result.
 Deterministic, bounded topology adapters make the available rows executable,
 but the repairs and extremely small positive spherical faces remain important
 limitations.
@@ -114,9 +118,9 @@ Our contributions are:
   candidate after one linear pass, plus an exact symmetric nearest-charge
   selector for the production mesh API;
   \item a label-free, one-pass proper Procrustes gauge correction using the
-  70\% most log-density-consistent provisional pairs, with a tight
-  all-four bidirectional-cycle selector and a conservative wider
-  robust-angular gate over all four sign branches;
+  70\% most log-density-consistent provisional pairs, with tight all-four
+  continuous-charge selection and a conservative wider robust-angular gate
+  followed by bidirectional-cycle selection over eligible sign branches;
   \item explicit conditioning diagnostics and robustness bounds;
   \item a numerical contract rejecting collapsed, flipped, unstable, or
   topologically invalid spherical maps;
@@ -307,8 +311,8 @@ and descriptor-augmented angular medians
 \end{equation}
 where $\pi_{\widetilde R_D}$ is the same label-free sphere-plus-density query
 as in Eq.~\eqref{eq:refinement-pairs}. For
-$\delta\leq\varepsilon_R$, the maximum $B(D)$ selects the branch, with minimum
-continuous-charge score as a deterministic tie-break. For
+$\delta\leq\varepsilon_R$, the minimum continuous-charge score selects the
+branch. For
 $\varepsilon_R<\delta\leq\varepsilon_A$, let $D^*$ be the initial winner and
 admit a different branch only when $m_D/m_{D^*}\leq\tau$; among admitted
 branches, maximum $B(D)$ wins, with $m_D$ as tie-break. If none is admitted,
@@ -351,7 +355,7 @@ threshold $\varepsilon_R$, audit threshold $\varepsilon_A$, ratio $\tau$
     \State refine all four $R_D$ by~\eqref{eq:procrustes-refinement}
     \State compute all $B(D)$, $S_{\rm NN}(\widetilde R_D)$, and $m_D$
     \If{$s_{(2)}-s_{(1)}\leq\varepsilon_R$}
-      \State $R\gets\widetilde R_{\arg\max_D B(D)}$ (charge tie-break)
+      \State $R\gets\widetilde R_{\arg\min_D S_{\rm NN}(\widetilde R_D)}$
     \ElsIf{$\exists D\neq D^*:m_D/m_{D^*}\leq\tau$}
       \State $R\gets\widetilde R_{\arg\max B(D)}$ over eligible $D$
       \Comment{angular tie-break}
@@ -510,8 +514,13 @@ first search the registered fixed-domain fractions $0.1,0.2,0.5,0.6$. Only if
 none is accepted do they search the deterministic continuation values $0.7$
 and $0.8$, so a continuation result never displaces a result from the primary
 schedule. The accepted initializer, anchor attempt, and fraction are part of
-each parameterization receipt. The same Beltrami correction and output tests
-still apply. CMCF is
+each parameterization receipt. An optional larger fallback-anchor budget is
+entered only when the registered eight-anchor mean-value result is harmonic.
+It is disabled by default: a 32-anchor registered-FAUST diagnostic replaces
+all eight harmonic charts by corrected charts, but lowers macro AUC on the ten
+available BeCoS rows from $89.9925$ to $80.4298$. Correction status is not by
+itself a cross-shape correspondence-quality criterion. The same Beltrami
+correction and output tests still apply. CMCF is
 retained as an explicit ablation. Neither discrete backend supplies an
 unconditional injectivity theorem in this implementation, so the program
 rejects a result unless: the input is a connected closed edge-manifold of Euler
@@ -651,9 +660,10 @@ smoke runner use the exact untrimmed nearest-charge score in
 Eq.~\eqref{eq:nearest-score}. The mesh APIs then use the fixed
 $\alpha=0.70$ descriptor-consistent rotation pass, tight ambiguity threshold
 $\varepsilon_R=10^{-3}$, wider audit threshold
-$\varepsilon_A=5\times10^{-3}$, recovery ratio $\tau=0.75$, and
-Eqs.~\eqref{eq:cycle-maps}--\eqref{eq:cycle-score} for branch selection after
-all-four refinement. The retention and tight threshold were development
+$\varepsilon_A=5\times10^{-3}$, recovery ratio $\tau=0.75$, continuous-charge
+selection in the tight band, and
+Eqs.~\eqref{eq:cycle-maps}--\eqref{eq:cycle-score} after the wider angular
+gate. The retention and tight threshold were development
 choices on the smoke panel; the wider threshold, ratio, and cycle selector
 were finalized after inspecting available BeCoS test failures. None was
 selected on a held-out validation set. After rotation, the
@@ -682,7 +692,7 @@ We sample an asymmetric positive measure on $\Sph$, apply a rotation, a
 nontrivial M\"obius transformation, and a random permutation, then center and
 register the two measures. Table~\ref{tab:core} separates the three principal
 costs. Paired angular error remains below $6\times10^{-13}$ radians. The
-moment alignment is 0.084 seconds for 100,000 atoms in the current NumPy
+moment alignment is 0.057 seconds for 100,000 atoms in the current NumPy
 implementation.
 
 \begin{table}[t]
@@ -693,9 +703,9 @@ implementation.
 \toprule
 atoms & center & align & lookup & total\\
 \midrule
-1,000   & 2.23 & 1.19 & 0.84 & 4.48\\
-10,000  & 24.37 & 7.70 & 12.18 & 48.47\\
-100,000 & 216.21 & 83.78 & 176.67 & 475.30\\
+1,000   & 2.40 & 1.27 & 0.83 & 4.43\\
+10,000  & 23.93 & 7.67 & 11.32 & 43.34\\
+100,000 & 164.62 & 57.26 & 116.46 & 338.18\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -969,7 +979,7 @@ $.0201/.9784$ to $.01874/.98020$; wolf0--wolf2 median improves from $.0397$
 to $.03555$ while PCK moves from $.8930$ to $.89111$; and SCAPE remains at
 $.03123/.95552$ up to the reported precision. All ten gates remain passing.
 The aggregate receipt has SHA-256 prefix
-\texttt{15f4499a94d8} and run-key prefix \texttt{1f13a2cd712c}; the frozen v2
+\texttt{995ede76424b} and run-key prefix \texttt{0575c2699443}; the frozen v2
 sidecars remain the separate per-query audit.
 Cat nevertheless predicts only 5,426
 unique target vertices for 27,894 queries (19.45\%); the update corrects a
@@ -1141,6 +1151,128 @@ supervised DPFM, 88.75 for unsupervised DPFM, 88.72 for supervised GeomFmaps,
 close, the populations and tuning status differ; no leaderboard ordering is
 claimed until all 142 pinned rows are run.
 
+\subsection{Complete registered-FAUST failure audit}
+
+We separately evaluate every ordered nonidentity pair among the 100 registered
+FAUST training meshes~\cite{bogo2014faust}: 9,900 directed rows with 6,890
+dense identity-index queries per row. These are common-template registrations,
+not the raw open scans, so this experiment is a controlled sign-selection
+stress test rather than a FAUST leaderboard result. A receipt-bearing
+least-recently-used cache retains two prepared meshes per process. Eight
+independent shards complete without rejection; the maximum per-process RSS is
+128,679,936 bytes.
+
+Table~\ref{tab:faust-selector} reports the complete aggregate produced by the
+then-current mixed selector and one frozen selector experiment. The baseline
+uses cycle selection only in the tight $10^{-3}$ band and the conservative
+angular gate through $.005$. Of its 516 rows with pair-median normalized
+Euclidean error at least $.5$, 494 lie in the wider ambiguity band and 489 are
+among the 838 rows on which the frozen candidate changes branch. Their median
+unique-target fraction is $.2754$, versus $.3929$ for noncatastrophic rows,
+linking the tail to many-to-one spherical maps. Direction also matters: 164
+unordered pairs fail both ways, while 188 fail in exactly one direction.
+
+\begin{table}[t]
+\centering
+\caption{Complete 9,900-pair registered-FAUST sign-selection diagnostic. The
+cycle-$.005$ row passes its frozen internal holdout but fails the independent
+smoke and available-BeCoS regression gates. The fallback-32 row also fails the
+available-BeCoS gate. Neither experiment is the production default.}
+\label{tab:faust-selector}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+selector & mean med. E & median med. E & PCK@.10 & E$\geq$.5\\
+\midrule
+mixed baseline & .12363 & .05850 & .65005 & 516\\
+cycle through $.005$ & .08939 & .05722 & .69305 & 31\\
+cycle + fallback-32 & .08294 & .05535 & .71982 & 8\\
+production charge & .23869 & .07537 & .47958 & 2,157\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The candidate was frozen before inspecting sources 050--099. On those 4,950
+held-out directed rows it raises macro PCK from $.67890$ to $.71996$, lowers
+the median of pair medians from $.05738$ to $.05659$, and reduces catastrophic
+rows from 213 to 10. Across all rows it resolves 485 catastrophes and creates
+none. This internal result does not survive a domain shift. On the five-pair
+smoke panel it flips SHREC07 5--6, raising median E from $.08768$ to $.19418$
+and reducing PCK@.10 from $.63889$ to $.11111$. On the ten available official
+BeCoS rows, pair 67 loses 38.70 AUC points and pair 135 loses 35.19, reducing
+macro AUC from 89.9925 to 82.6033. Both external gates therefore reject the
+candidate.
+
+For completeness, the current general policy with tight-band continuous-charge
+selection was also replayed on all 9,900 rows rather than inferred from stored branch scores. It
+has 2,157 catastrophic rows: two historical failures are resolved, 514
+persist, and 1,643 new failures appear. Thus the 516-row mixed result is not
+being mislabeled as the production default. The charge policy generalizes
+better on the heterogeneous smoke and BeCoS panels, while the cycle policy
+uses information specific to the registered common template; neither result
+supports a universal selector.
+
+This failure to transfer is explained by the statistic being optimized.
+Registered FAUST presents the same 6,890 template samples on both sides, so
+vertex-level cycle coverage carries information about preservation of the
+shared sampling. SHREC and the available BeCoS pairs instead contain
+independently sampled or remeshed surfaces. Their nearest-vertex cycle score
+also responds to sampling density and may prefer a geometrically wrong
+half-turn. Thus the FAUST cycle result is specific to the registered-template
+diagnostic and is not promoted to the general mesh API.
+
+The remaining 31 FAUST failures under the rejected candidate are qualitatively
+different from the original 516. Only three unordered pairs fail in both
+directions; 25 fail in one direction only. Registration 025 is the source of
+14 rows and has median pair error $.2530$ and macro PCK $.1873$ over all 99
+targets. Twenty-seven residual failures have audited maximum-cycle branches,
+but their mean cycle score is $.1482$ versus $.2213$ outside the tail and their
+mean unique-target fraction is $.2809$ versus $.3961$. Deep harmonic FLASH
+fallback is associated with the residual tail, but scalar centering residual
+and minimum-face-area correlations are weak. These are associations, not
+causal diagnoses, and no further threshold is fitted to this already inspected
+population.
+
+We then replay every refined branch for all 31 rows. In every case at least one
+of the four forward branches has median E below $.5$; the label-only branch
+oracle has mean/median pair median $.08134/.07548$ and zero catastrophes. Thus
+the candidate set still contains a usable global rotation, and the residual
+tail is branch selection rather than failure to generate one. Inverting a
+reverse-direction cycle refinement leaves two failures on these rows, but the
+resulting post-hoc repair creates 14 new catastrophes on the 314-row
+collision-warning population, 13 with registration 025 as target, and is
+rejected.
+
+Maximizing the number of unique target vertices in the final density-aware map
+over the four forward branches is a stronger post-hoc signal. It resolves all
+31 residual rows; on the 314-row warning population it changes 152 branches,
+resolves all 27 included catastrophes, and creates none (103 rows improve, 49
+worsen, and 162 are unchanged). We do not promote it: both the rule and cohort
+were formed after inspecting FAUST, and the statistic depends on sampling.
+
+An upstream intervention isolates registration 025. Its eight-anchor
+mean-value path retains a certified harmonic map; 32 anchors find a corrected
+fixed-fraction-$.5$ chart. Replacing only source 025 while holding the original
+target charts fixes all 14 residual source rows. The expanded fallback-only
+search finds corrected charts for all eight FAUST harmonic maps. A checked
+affected-endpoint materialization recomputes all 1,528 possibly changed rows,
+proves the other 8,372 invariant from their chart receipts, resolves 23 of the
+31 failures, and creates none. Mean/median pair median become
+$.08294/.05535$ and macro PCK becomes $.71982$. The eight survivors are
+003--009, 003--057, 009--003, 011--074, 054--003, 054--076, 058--076, and
+069--007 in directed notation. This too is dataset-specific: applying
+the same chart schedule to the ten available BeCoS rows lowers macro AUC from
+$89.9925$ to $80.4298$, with IDs 67 and 73 losing $59.81$ and $37.35$ points.
+The production default therefore retains eight anchors.
+
+As a post-hoc warning signal, final unique-target fraction separates the 31
+residual rows from the remaining 9,869 with ROC AUC $.9859$. A threshold fitted
+for 90% recall on sources 000--049 transfers to 80% recall and a 1.60%
+false-positive rate on sources 050--099. Because this statistic is observed
+after mapping and the threshold family was examined on FAUST, it supports a
+failure receipt rather than a validated automatic repair.
+
 \subsection{Controlled failure surface}
 
 Wolf is one successful operating point, not an engineering characterization.
@@ -1153,24 +1285,26 @@ runtime, and the first rejecting gate. We run FLASH and CMCF with both vertex
 lumping and three-point continuous-charge centering, for 124 parameterization
 runs in total.
 
-With the continuous charge, FLASH certifies 24/31 conditions and CMCF 15/31.
+With the continuous charge, FLASH certifies 26/31 conditions and CMCF 15/31.
 The open and non-manifold controls, and three holes exceeding the declared cap
-policy, are intended rejections. FLASH's intrinsic backend failures begin at
-axis ratio 8; CMCF fails earlier under elongation, neck pinching, and sampling
-concentration. Both charge discretizations give identical pass counts. This
+policy, are intended rejections. FLASH certifies every other closed, completed
+case in this sweep; CMCF additionally rejects the coarsest mesh and cases under
+elongation, neck pinching, and sampling concentration. Both charge
+discretizations give identical pass counts. This
 separates two facts: continuous charge is the correct sampling-independent
 centroid, but no post-composed M\"obius diffeomorphism can unfold an invalid
 pre-centering map.
 
 We also test fifteen same-connectivity pairs with known identity correspondence.
-Table~\ref{tab:failure-correspondence} gives representative rows and defines E as median target-space error
-divided by $\sqrt A$. Both backends recover the rigid control. CMCF handles the
-moderate twist substantially better: FLASH fails between twist 0.10 and 0.25,
-whereas CMCF fails between 0.50 and 0.75. Both fail anisotropic stretch by
-1.25, while radial deformation degrades progressively before failing at 0.50.
+Table~\ref{tab:failure-correspondence} gives representative rows and defines E
+as median target-space error divided by $\sqrt A$. Both backends recover the
+rigid control. CMCF handles moderate twist substantially better: FLASH PCK@.05 falls from $.872$ at
+twist $.25$ to $.004$ at $.50$, whereas CMCF falls from $.640$ at $.75$ to
+zero at $1.0$. Both are below $.01$ under anisotropic stretch $1.25$; radial
+PCK falls below $.5$ at $.25$ and is near zero at $.50$.
 A certified spherical map is therefore necessary but not sufficient for useful
-semantic correspondence. Nor is a large $\rho$ sufficient outside the
-rotation model: FLASH is wrong at twist 0.25 despite $\rho=0.353$.
+semantic correspondence. The candidate margin $\rho$ describes stability
+within the four-rotation model, not semantic validity outside that model.
 
 \begin{figure*}[t]
 \centering
@@ -1191,14 +1325,14 @@ deformation & backend & exact & E median & PCK@.05\\
 \midrule
 rigid & FLASH & 1.000 & .000 & 1.000\\
 rigid & CMCF & 1.000 & .000 & 1.000\\
-twist .5 & FLASH & .004 & .474 & .004\\
-twist .5 & CMCF & .655 & .000 & .829\\
-twist 1.5 & FLASH & .000 & .453 & .000\\
-twist 1.5 & CMCF & .000 & .463 & .000\\
-radial .25 & FLASH & .221 & .057 & .399\\
-radial .25 & CMCF & .159 & .060 & .326\\
-anisotropic 2 & FLASH & .004 & .402 & .016\\
-anisotropic 2 & CMCF & .004 & .403 & .008\\
+twist .5 & FLASH & .004 & .473 & .004\\
+twist .5 & CMCF & .736 & .000 & .895\\
+twist 1.5 & FLASH & .221 & .066 & .322\\
+twist 1.5 & CMCF & .000 & .464 & .000\\
+radial .25 & FLASH & .221 & .056 & .403\\
+radial .25 & CMCF & .167 & .059 & .333\\
+anisotropic 2 & FLASH & .000 & .406 & .000\\
+anisotropic 2 & CMCF & .004 & .400 & .008\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1323,8 +1457,9 @@ rotation to four choices; and either tiny higher-moment tensors or an exact
 nearest-charge criterion select among them. A fixed descriptor-consistent
 proper-Procrustes pass then corrects the residual rotational gauge; explicit
 tight and wider small-margin tests determine when all four branches are
-audited, and pure-spherical bidirectional cycle coverage selects among the
-eligible refined branches.
+audited; continuous charge selects in the tight band, while pure-spherical
+bidirectional cycle coverage selects among alternatives that pass the wider
+angular gate.
 The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also

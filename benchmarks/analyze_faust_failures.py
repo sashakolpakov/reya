@@ -319,6 +319,150 @@ def _signal_comparison(
     }
 
 
+def _average_ranks(values: np.ndarray) -> np.ndarray:
+    order = np.argsort(values, kind="stable")
+    ranks = np.empty(len(values), dtype=float)
+    start = 0
+    while start < len(values):
+        stop = start + 1
+        while stop < len(values) and values[order[stop]] == values[order[start]]:
+            stop += 1
+        ranks[order[start:stop]] = 0.5 * (start + stop - 1) + 1.0
+        start = stop
+    return ranks
+
+
+def _failure_signal_audit(
+    records: list[dict[str, Any]],
+    values: list[float | None],
+    *,
+    risk_direction: str,
+) -> dict[str, Any]:
+    """Describe post-hoc failure discrimination without training a selector."""
+    if risk_direction not in {"lower", "higher"}:
+        raise ValueError("failure-signal risk direction must be lower or higher")
+    observed = [
+        (record, float(value))
+        for record, value in zip(records, values, strict=True)
+        if value is not None
+    ]
+    if any(not math.isfinite(value) for _, value in observed):
+        raise ValueError("failure-signal audit contains a nonfinite value")
+    labels = np.asarray(
+        [
+            _metric(record, REYA, "median") >= CATASTROPHIC_THRESHOLD
+            for record, _ in observed
+        ],
+        dtype=bool,
+    )
+    raw = np.asarray([value for _, value in observed], dtype=float)
+    if not np.any(labels) or np.all(labels):
+        area = None
+    else:
+        risk = -raw if risk_direction == "lower" else raw
+        ranks = _average_ranks(risk)
+        positive = int(np.count_nonzero(labels))
+        negative = len(labels) - positive
+        area = float(
+            (ranks[labels].sum() - positive * (positive + 1) / 2.0)
+            / (positive * negative)
+        )
+
+    def threshold_from(
+        rows: list[tuple[dict[str, Any], float]], target_recall: float
+    ) -> float | None:
+        bad = np.asarray(
+            [
+                value
+                for record, value in rows
+                if _metric(record, REYA, "median") >= CATASTROPHIC_THRESHOLD
+            ],
+            dtype=float,
+        )
+        if not len(bad):
+            return None
+        ordered = np.sort(bad) if risk_direction == "lower" else np.sort(bad)[::-1]
+        index = min(
+            len(ordered) - 1,
+            math.ceil(target_recall * len(ordered)) - 1,
+        )
+        return float(ordered[index])
+
+    def evaluate(
+        rows: list[tuple[dict[str, Any], float]], threshold: float | None
+    ) -> dict[str, Any]:
+        truth = np.asarray(
+            [
+                _metric(record, REYA, "median") >= CATASTROPHIC_THRESHOLD
+                for record, _ in rows
+            ],
+            dtype=bool,
+        )
+        measurements = np.asarray([value for _, value in rows], dtype=float)
+        flagged = (
+            np.zeros(len(rows), dtype=bool)
+            if threshold is None
+            else measurements <= threshold
+            if risk_direction == "lower"
+            else measurements >= threshold
+        )
+        positive = int(np.count_nonzero(truth))
+        negative = len(truth) - positive
+        return {
+            "pair_count": len(rows),
+            "catastrophic_count": positive,
+            "flagged_count": int(np.count_nonzero(flagged)),
+            "catastrophic_recall": (
+                None if not positive else float(np.count_nonzero(flagged & truth) / positive)
+            ),
+            "noncatastrophic_false_positive_rate": (
+                None
+                if not negative
+                else float(np.count_nonzero(flagged & ~truth) / negative)
+            ),
+        }
+
+    full_thresholds = []
+    split_thresholds = []
+    development = [row for row in observed if int(row[0]["source"]) < 50]
+    holdout = [row for row in observed if int(row[0]["source"]) >= 50]
+    for target_recall in (0.80, 0.90, 0.95):
+        threshold = threshold_from(observed, target_recall)
+        full_thresholds.append(
+            {
+                "target_recall": target_recall,
+                "threshold": threshold,
+                "evaluation": evaluate(observed, threshold),
+            }
+        )
+        development_threshold = threshold_from(development, target_recall)
+        split_thresholds.append(
+            {
+                "target_development_recall": target_recall,
+                "threshold_fitted_on_sources_000_049": development_threshold,
+                "development_sources_000_049": evaluate(
+                    development, development_threshold
+                ),
+                "holdout_sources_050_099": evaluate(
+                    holdout, development_threshold
+                ),
+            }
+        )
+    return {
+        "risk_direction": risk_direction,
+        "available_pair_count": len(observed),
+        "missing_pair_count": len(records) - len(observed),
+        "available_catastrophic_count": int(np.count_nonzero(labels)),
+        "roc_auc": area,
+        "raw_value_distribution": {
+            "catastrophic": _optional_distribution(raw[labels].tolist()),
+            "noncatastrophic": _optional_distribution(raw[~labels].tolist()),
+        },
+        "full_posthoc_thresholds": full_thresholds,
+        "source_split_posthoc_threshold_transfer": split_thresholds,
+    }
+
+
 def _worst_rows(
     records: list[dict[str, Any]], selector: list[dict[str, Any]], count: int = 50
 ) -> list[dict[str, Any]]:
@@ -761,6 +905,40 @@ def analyze(
             "noncatastrophic": _distribution(
                 [_metric(record, REYA, "unique_target_fraction") for record in noncatastrophic]
             ),
+        },
+        "posthoc_failure_detection": {
+            "status": (
+                "descriptive only; thresholds inspect FAUST labels and are not "
+                "validated registration selectors"
+            ),
+            "signals": {
+                "final_unique_target_fraction": _failure_signal_audit(
+                    records,
+                    [
+                        _metric(record, REYA, "unique_target_fraction")
+                        for record in records
+                    ],
+                    risk_direction="lower",
+                ),
+                "selected_cycle_score": _failure_signal_audit(
+                    records,
+                    [features["selected_cycle_score"] for features in selector],
+                    risk_direction="lower",
+                ),
+                "mean_angular_error": _failure_signal_audit(
+                    records,
+                    [
+                        _metric_like(record["diagnostics"]["mean_angular_error"])
+                        for record in records
+                    ],
+                    risk_direction="higher",
+                ),
+                "alignment_candidate_margin": _failure_signal_audit(
+                    records,
+                    [features["alignment_candidate_margin"] for features in selector],
+                    risk_direction="higher",
+                ),
+            },
         },
         "parameterization_context": _parameterization_context(
             baseline_document, records

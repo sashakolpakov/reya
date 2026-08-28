@@ -52,7 +52,7 @@ def test_current_checked_receipt_completes_the_five_pair_gate() -> None:
     receipt = json.loads(CURRENT_RECEIPT.read_text())
 
     assert receipt["run_key"] == (
-        "1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4"
+        "0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26"
     )
     assert receipt["summary"] == {
         "panel_pairs_declared": 5,
@@ -383,6 +383,7 @@ def test_run_key_changes_with_solver_options_and_checkpoints_reject_mismatch(
         "alignment_score_mode": "nearest",
         "parameterization_method": "flash",
         "flash_anchor_trials": 8,
+        "flash_fallback_anchor_trials": 8,
         "centering_measure": "triangle-3",
     }
     metric = {

@@ -4,10 +4,10 @@
   "results": [
     {
       "path": "docs/_data/becos_available_f2f_reference.json",
-      "bytes": 132920,
-      "sha256": "8a8a87c5c622d9d5b363f32c30ce17ef42d56c4c970988a0675c2287eb418417",
+      "bytes": 134253,
+      "sha256": "323ea52a7df0aa4014eba186f3bfe7e67c42882cac1733080cde67b0753ffee0",
       "record_count": 10,
-      "generating_command": "python benchmarks/aggregate_becos_results.py <ten independent official-pair result JSONs> --output docs/_data/becos_available_f2f_reference.json"
+      "generating_command": "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test --geodesic-mode reference-matrix --output <available-10.json>; python benchmarks/aggregate_becos_results.py <available-10.json> --output docs/_data/becos_available_f2f_reference.json"
     },
     {
       "path": "docs/_data/becos_cow_extraction_receipt.json",
@@ -81,8 +81,8 @@
     },
     {
       "path": "docs/_data/core_scaling.json",
-      "bytes": 1703,
-      "sha256": "a4daafdf6ff8b616515aebcf2186f5226942e523e4ce03bb0b795372a8c7884c",
+      "bytes": 1702,
+      "sha256": "f589acc12b00eb62a82bca3a7b5e50343755481ea14b767c0e51b466651cbb0c",
       "record_count": 3,
       "generating_command": "python benchmarks/benchmark_core.py"
     },
@@ -95,10 +95,80 @@
     },
     {
       "path": "docs/_data/failure_surface.json",
-      "bytes": 210946,
-      "sha256": "caf85b894841f3ca7751c19798345c6a309d71b7af61547e7d521432db56b21c",
+      "bytes": 214400,
+      "sha256": "f09d4f177b3f8daf07b64195fca2486f511795b2860eec318f0862a334a64540",
       "record_count": 0,
       "generating_command": "python benchmarks/benchmark_failure_surface.py"
+    },
+    {
+      "path": "docs/_data/faust_cycle005_fallback32_failure_modes.json",
+      "bytes": 243142,
+      "sha256": "2f47d301782b3d6bc43f60950122c36736c077048021456ce81ac2c878bc40f1",
+      "record_count": 0,
+      "generating_command": "python benchmarks/analyze_faust_failures.py <faust-cycle005-fallback32-complete-9900.json> --output docs/_data/faust_cycle005_fallback32_failure_modes.json"
+    },
+    {
+      "path": "docs/_data/faust_cycle005_fallback32_summary.json",
+      "bytes": 331284,
+      "sha256": "03af7b0da9facb468afb680b1577c3030a6765c7601b7705a67e6aa974c1f154",
+      "record_count": 0,
+      "generating_command": "python benchmarks/summarize_faust_results.py <faust-cycle005-fallback32-complete-9900.json> --output docs/_data/faust_cycle005_fallback32_summary.json"
+    },
+    {
+      "path": "docs/_data/faust_cycle005_post_failure_modes.json",
+      "bytes": 249773,
+      "sha256": "edc1588cbf04f6f8c4f2f1653aa686338a989d890a0a5c18e3ac7972e7442ab0",
+      "record_count": 0,
+      "generating_command": "python benchmarks/analyze_faust_failures.py <faust-cycle005-complete-9900.json> --output docs/_data/faust_cycle005_post_failure_modes.json"
+    },
+    {
+      "path": "docs/_data/faust_cycle005_summary.json",
+      "bytes": 331032,
+      "sha256": "6fa06232235f166fcd7949eb2eb978a8905673cdfa12dbca603adaadcfeb7396",
+      "record_count": 0,
+      "generating_command": "python benchmarks/summarize_faust_results.py <faust-cycle005-complete-9900.json> --output docs/_data/faust_cycle005_summary.json"
+    },
+    {
+      "path": "docs/_data/faust_cycle_selector_holdout_v1.json",
+      "bytes": 33632,
+      "sha256": "8d2a2b01cf896994b5d64e754f06179447c79e1b9ee0fde24f1d1523e6fdefb1",
+      "record_count": 0,
+      "generating_command": "python benchmarks/compare_faust_selector_results.py <faust-mixed-complete-9900.json> <faust-cycle005-complete-9900.json> --output docs/_data/faust_cycle_selector_holdout_v1.json"
+    },
+    {
+      "path": "docs/_data/faust_density_coverage_branch_audit.json",
+      "bytes": 7471,
+      "sha256": "e6e49012bcef33e98ba2a5e3a19f632c16700533ed8cb05cbb7033d427e679c2",
+      "record_count": 0,
+      "generating_command": "python benchmarks/summarize_faust_branch_audit.py <faust-residual-branch-audit.json> <faust-collision-branch-audit.json> --output docs/_data/faust_density_coverage_branch_audit.json"
+    },
+    {
+      "path": "docs/_data/faust_failure_modes.json",
+      "bytes": 258179,
+      "sha256": "eca284bae4821b1eaf6390f14074e0f36985f8d2180cbf7821471cd7d74c567a",
+      "record_count": 0,
+      "generating_command": "python benchmarks/analyze_faust_failures.py <faust-mixed-complete-9900.json> --output docs/_data/faust_failure_modes.json"
+    },
+    {
+      "path": "docs/_data/faust_fallback32_external_gates.json",
+      "bytes": 6844,
+      "sha256": "ff289d0120a6b8dfd2abfba02d8bfa6199a1c9db2201b19076b7fde697406473",
+      "record_count": 0,
+      "generating_command": "python benchmarks/compare_faust_selector_external_gates.py --smoke-baseline <smoke-charge.json> --smoke-candidate <smoke-fallback32.json> --becos-baseline <becos-charge.json> --becos-candidate <becos-fallback32.json> --output docs/_data/faust_fallback32_external_gates.json"
+    },
+    {
+      "path": "docs/_data/faust_mixed_baseline_summary.json",
+      "bytes": 330559,
+      "sha256": "2d95fee6ac92df9b6ab70d806f8723c563d5d429714aac83db46cd158735a14c",
+      "record_count": 0,
+      "generating_command": "python benchmarks/summarize_faust_results.py <faust-mixed-complete-9900.json> --output docs/_data/faust_mixed_baseline_summary.json"
+    },
+    {
+      "path": "docs/_data/faust_selector_external_gates.json",
+      "bytes": 6822,
+      "sha256": "ced4457c2d4e05e1addc87a2e99085d53f0104067fd130f0f13880ced9ff7bfe",
+      "record_count": 0,
+      "generating_command": "python benchmarks/compare_faust_selector_external_gates.py --smoke-baseline <smoke-charge.json> --smoke-candidate <smoke-cycle005.json> --becos-baseline <becos-charge.json> --becos-candidate <becos-cycle005.json> --output docs/_data/faust_selector_external_gates.json"
     },
     {
       "path": "docs/_data/full_reya_smoke_v1.json",
@@ -116,8 +186,8 @@
     },
     {
       "path": "docs/_data/full_reya_smoke_v3.json",
-      "bytes": 86588,
-      "sha256": "15f4499a94d8a7222efbf6403e3ae27028de4cbc21e91ca45ce45e8777c9b9ba",
+      "bytes": 89011,
+      "sha256": "995ede76424b503e02ddbdb72f1038bf9c8f6a280d533e93ae105e947b79aae9",
       "record_count": 5,
       "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --manifest benchmarks/manifests/full_reya_smoke_v2.json --output docs/_data/full_reya_smoke_v3.json"
     },
@@ -165,8 +235,8 @@
     },
     {
       "path": "docs/_data/surface_collection_topology_551.json",
-      "bytes": 827573,
-      "sha256": "205a2ac85b3d5c7607add8bfdd5776ef49e5e9a3298cfc3dd422bb45a6c2475a",
+      "bytes": 944446,
+      "sha256": "05ba18197195a34b0d250aa800369558c05d165b945ff6d1b93c740956ab725c",
       "record_count": 551,
       "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --topology-only --workers 1 --output docs/_data/surface_collection_topology_551.json"
     },

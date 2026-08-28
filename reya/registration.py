@@ -376,6 +376,7 @@ def _refine_rotation_candidates(
     *,
     candidate_recovery_margin: float = 5e-3,
     candidate_recovery_ratio: float = 0.75,
+    candidate_rescore_policy: str = "charge",
     score_source: np.ndarray,
     score_target: np.ndarray,
     score_source_weights: np.ndarray,
@@ -393,6 +394,19 @@ def _refine_rotation_candidates(
         raise ValueError("rotation_candidate_recovery_margin must be non-negative")
     if not 0.0 < candidate_recovery_ratio <= 1.0:
         raise ValueError("rotation_candidate_recovery_ratio must be in (0, 1]")
+    if candidate_rescore_policy not in {"charge", "shared-sampling-cycle"}:
+        raise ValueError(
+            "rotation_candidate_rescore_policy must be 'charge' or "
+            "'shared-sampling-cycle'"
+        )
+    if (
+        candidate_rescore_policy == "shared-sampling-cycle"
+        and len(refinement_source) != len(refinement_target)
+    ):
+        raise ValueError(
+            "shared-sampling cycle selection requires equal source and target "
+            "sample counts"
+        )
     if fraction == 0.0:
         return alignment.rotation, None
     if not 0.0 < fraction <= 1.0:
@@ -518,8 +532,15 @@ def _refine_rotation_candidates(
         / max(initial_angular_median, np.finfo(float).tiny)
     )
     if charge_rescore:
-        selected = int(np.argmin(score_array))
-        selection_policy = "minimum continuous symmetric charge score"
+        if candidate_rescore_policy == "charge":
+            selected = int(np.argmin(score_array))
+            selection_policy = "minimum continuous symmetric charge score"
+        else:
+            selected = int(np.lexsort((score_array, -cycle_score_array))[0])
+            selection_policy = (
+                "maximum bidirectional cycle coverage with continuous "
+                "symmetric charge score tie-break"
+            )
     else:
         recovery_ratios = angular_median_array / max(
             initial_angular_median, np.finfo(float).tiny
@@ -593,6 +614,7 @@ def register_spherical_maps(
     rotation_candidate_rescore_margin: float = 1e-3,
     rotation_candidate_recovery_margin: float = 5e-3,
     rotation_candidate_recovery_ratio: float = 0.75,
+    rotation_candidate_rescore_policy: str = "charge",
     centering_tolerance: float = 1e-10,
 ) -> RegistrationResult:
     """Canonically center and align two point measures on S².
@@ -649,6 +671,7 @@ def register_spherical_maps(
         rotation_candidate_rescore_margin,
         candidate_recovery_margin=rotation_candidate_recovery_margin,
         candidate_recovery_ratio=rotation_candidate_recovery_ratio,
+        candidate_rescore_policy=rotation_candidate_rescore_policy,
         score_source=src_centered.points,
         score_target=dst_centered.points,
         score_source_weights=source_score_weights,
@@ -692,6 +715,7 @@ def register_parameterizations(
     rotation_candidate_rescore_margin: float = 1e-3,
     rotation_candidate_recovery_margin: float = 5e-3,
     rotation_candidate_recovery_ratio: float = 0.75,
+    rotation_candidate_rescore_policy: str = "charge",
     compute_surface_transfer: bool = True,
 ) -> RegistrationResult:
     """Register two already-computed Full REYA parameterizations.
@@ -738,6 +762,7 @@ def register_parameterizations(
         rotation_candidate_rescore_margin,
         candidate_recovery_margin=rotation_candidate_recovery_margin,
         candidate_recovery_ratio=rotation_candidate_recovery_ratio,
+        candidate_rescore_policy=rotation_candidate_rescore_policy,
         score_source=source.charge_points,
         score_target=target.charge_points,
         score_source_weights=source.charge_weights,
@@ -807,9 +832,11 @@ def register_nonrigid(
     rotation_candidate_rescore_margin: float = 1e-3,
     rotation_candidate_recovery_margin: float = 5e-3,
     rotation_candidate_recovery_ratio: float = 0.75,
+    rotation_candidate_rescore_policy: str = "charge",
     compute_surface_transfer: bool = True,
     parameterization_method: str = "flash",
     flash_anchor_trials: int = 8,
+    flash_fallback_anchor_trials: int = 8,
     centering_measure: str = "triangle-3",
 ) -> RegistrationResult:
     """Parameterize and register two closed genus-zero triangle meshes."""
@@ -820,6 +847,7 @@ def register_nonrigid(
         step_size=step_size,
         method=parameterization_method,
         flash_anchor_trials=flash_anchor_trials,
+        flash_fallback_anchor_trials=flash_fallback_anchor_trials,
         centering_measure=centering_measure,
     )
     target = spherical_parameterize(
@@ -829,6 +857,7 @@ def register_nonrigid(
         step_size=step_size,
         method=parameterization_method,
         flash_anchor_trials=flash_anchor_trials,
+        flash_fallback_anchor_trials=flash_fallback_anchor_trials,
         centering_measure=centering_measure,
     )
     return register_parameterizations(
@@ -843,5 +872,6 @@ def register_nonrigid(
         rotation_candidate_rescore_margin=rotation_candidate_rescore_margin,
         rotation_candidate_recovery_margin=rotation_candidate_recovery_margin,
         rotation_candidate_recovery_ratio=rotation_candidate_recovery_ratio,
+        rotation_candidate_rescore_policy=rotation_candidate_rescore_policy,
         compute_surface_transfer=compute_surface_transfer,
     )

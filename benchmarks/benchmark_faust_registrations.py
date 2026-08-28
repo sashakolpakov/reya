@@ -305,10 +305,19 @@ def parse_pair(value: str) -> tuple[str, str]:
     return parts[0], parts[1]
 
 
+def parse_mesh_id(value: str) -> str:
+    if value not in REGISTRATION_IDS:
+        raise argparse.ArgumentTypeError(
+            "FAUST mesh ID must be from 000 through 099"
+        )
+    return value
+
+
 def select_pairs(
     requested: list[tuple[str, str]] | None,
     *,
     all_pairs: bool,
+    touching_meshes: list[str] | None = None,
     shard_count: int = 1,
     shard_index: int = 0,
     max_pairs: int | None = None,
@@ -324,12 +333,24 @@ def select_pairs(
             for target in REGISTRATION_IDS
             if source != target
         ]
+    elif touching_meshes:
+        selected = set(touching_meshes)
+        if len(selected) != len(touching_meshes):
+            raise ValueError("--touching-mesh cannot repeat a mesh ID")
+        pairs = [
+            (source, target)
+            for source in REGISTRATION_IDS
+            for target in REGISTRATION_IDS
+            if source != target and (source in selected or target in selected)
+        ]
     elif requested:
         pairs = list(requested)
         if len(pairs) != len(set(pairs)):
             raise ValueError("--pair cannot repeat a directed pair")
     else:
-        raise ValueError("select at least one --pair or pass --all-pairs")
+        raise ValueError(
+            "select at least one --pair/--touching-mesh or pass --all-pairs"
+        )
     pairs = [pair for index, pair in enumerate(pairs) if index % shard_count == shard_index]
     return pairs if max_pairs is None else pairs[:max_pairs]
 
@@ -878,6 +899,13 @@ def main() -> None:
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--all-pairs", action="store_true")
     selection.add_argument("--pair", action="append", type=parse_pair, dest="pairs")
+    selection.add_argument(
+        "--touching-mesh",
+        action="append",
+        type=parse_mesh_id,
+        dest="touching_meshes",
+        help="select every directed pair having this endpoint; repeat for a union",
+    )
     parser.add_argument(
         "--cache-directory",
         type=Path,
@@ -902,6 +930,7 @@ def main() -> None:
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument(
         "--centering-measure",
         choices=("vertex-lumped", "triangle-3", "triangle-7"),
@@ -912,6 +941,15 @@ def main() -> None:
     parser.add_argument("--trim-fraction", type=float, default=1.0)
     parser.add_argument("--rotation-refinement-fraction", type=float, default=0.7)
     parser.add_argument("--rotation-candidate-rescore-margin", type=float, default=1e-3)
+    parser.add_argument(
+        "--rotation-candidate-rescore-policy",
+        choices=("charge", "shared-sampling-cycle"),
+        default="charge",
+        help=(
+            "use general continuous-charge selection or the explicit "
+            "equal-sampling cycle selector"
+        ),
+    )
     parser.add_argument("--rotation-candidate-recovery-margin", type=float, default=5e-3)
     parser.add_argument("--rotation-candidate-recovery-ratio", type=float, default=0.75)
     parser.add_argument(
@@ -925,6 +963,7 @@ def main() -> None:
         pairs = select_pairs(
             arguments.pairs,
             all_pairs=arguments.all_pairs,
+            touching_meshes=arguments.touching_meshes,
             shard_count=arguments.shard_count,
             shard_index=arguments.shard_index,
             max_pairs=arguments.max_pairs,
@@ -934,6 +973,10 @@ def main() -> None:
                 raise ValueError("--output and --checkpoint must differ")
         if arguments.asset_cache_size < 2:
             raise ValueError("--asset-cache-size must be at least two")
+        if arguments.flash_anchor_trials < 1:
+            raise ValueError("--flash-anchor-trials must be positive")
+        if arguments.flash_fallback_anchor_trials < 1:
+            raise ValueError("--flash-fallback-anchor-trials must be positive")
         archive_receipt = audit_archive(
             arguments.archive, verify_digest=not arguments.skip_archive_digest
         )
@@ -945,6 +988,7 @@ def main() -> None:
         "step_size": arguments.step_size,
         "method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,
+        "flash_fallback_anchor_trials": arguments.flash_fallback_anchor_trials,
         "centering_measure": arguments.centering_measure,
     }
     registration_options = {
@@ -954,6 +998,9 @@ def main() -> None:
         "alignment_score_mode": arguments.alignment_score_mode,
         "rotation_refinement_fraction": arguments.rotation_refinement_fraction,
         "rotation_candidate_rescore_margin": arguments.rotation_candidate_rescore_margin,
+        "rotation_candidate_rescore_policy": (
+            arguments.rotation_candidate_rescore_policy
+        ),
         "rotation_candidate_recovery_margin": arguments.rotation_candidate_recovery_margin,
         "rotation_candidate_recovery_ratio": arguments.rotation_candidate_recovery_ratio,
     }
@@ -967,6 +1014,7 @@ def main() -> None:
         "archive_sha256": archive_receipt["sha256"] or FAUST_ARCHIVE_SHA256,
         "pair_ids": pair_ids,
         "all_pairs": arguments.all_pairs,
+        "touching_meshes": arguments.touching_meshes,
         "shard_count": arguments.shard_count,
         "shard_index": arguments.shard_index,
         "max_pairs": arguments.max_pairs,

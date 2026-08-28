@@ -29,11 +29,11 @@ remain auditable diagnostics. No rotational grid search is performed.
    five-pair gate: cat median E/PCK@.10 improve from 0.10178/0.49014 to
    0.08016/0.62644, SHREC improves to 0.08768/0.63889, and all existing gates
    remain passing. The current aggregate is ``full_reya_smoke_v3.json`` under
-   run key ``1f13a2cd712c``; the frozen v2 sidecars remain the detailed
-   per-query audit. A margin at most ``1e-3`` activates all-four
-   pure-spherical bidirectional-cycle selection with a charge tie-break; a
-   wider audit through ``5e-3`` first requires a robust angular improvement of
-   at least 25% and then applies the cycle criterion.
+   run key ``0575c2699443``; the frozen v2 sidecars remain the detailed
+   per-query audit. A margin at most ``1e-3`` activates all-four continuous-
+   charge selection; a wider audit through ``5e-3`` first requires a robust
+   angular improvement of at least 25% and then applies the pure-spherical
+   cycle criterion among eligible alternatives.
 
 .. important::
 
@@ -86,6 +86,7 @@ remain auditable diagnostics. No rotational grid search is performed.
    :caption: Evidence
 
    evidence
+   faust
    surface-audit
    becos
    reproduce

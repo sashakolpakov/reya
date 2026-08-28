@@ -40,9 +40,9 @@ For the normalized surface-area measure pushed to the sphere:
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
 4. give the selected axis-sign branch one descriptor-consistent SO(3)
    refinement; at margin at most `1e-3`, refine all four proper branches and
-   maximize pure-spherical bidirectional cycle coverage, using charge score as
-   a tie-break; through `5e-3`, first require robust angular mismatch at most
-   75% of the initial branch's value and then apply the cycle criterion;
+   minimize the continuous symmetric charge score; through `5e-3`, first
+   require robust angular mismatch at most 75% of the initial branch's value
+   and then apply the cycle criterion among eligible alternatives;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
 
@@ -69,6 +69,12 @@ positive spherical area for every pre-centering face, total spherical area
 `4π`, stable conformal-barycenter mass, a center strictly inside the Poincaré
 ball, and centering convergence. Very small positive face areas are reported
 as a conditioning warning; they are not mislabeled as topological collapse.
+An opt-in `flash_fallback_anchor_trials` budget can search additional anchors
+only after the registered search returns a harmonic map. Its default is the
+same eight-anchor budget, because the 32-anchor FAUST diagnostic changed all
+eight harmonic charts but reduced the available ten-row BeCoS macro AUC from
+89.9925 to 80.4298. A corrected FLASH chart is therefore not assumed to be a
+better cross-shape correspondence chart.
 
 For a formal end-to-end bijectivity guarantee, the intended production backend
 is a globally bijective discrete conformal mapper implementing the same result
@@ -123,10 +129,10 @@ A label-free one-pass residual refinement now improves cat E median from
 earlier SHREC regression. It fits one proper rotation from the 70% of
 provisional pairs with the smallest standardized log-density residual. An
 initial margin above `5e-3` keeps the already-selected sign. Margins at most
-`1e-3` select all-four refinements by pure-spherical bidirectional cycle
-coverage, with continuous original-area charge as tie-break; the intermediate
-audit band uses the conservative robust-angular test before the same cycle
-criterion. Cat's margin is 0.00519, just outside that audit band, so
+`1e-3` select all-four refinements by continuous original-area charge; the
+intermediate audit band uses the conservative robust-angular test before a
+pure-spherical cycle criterion. Cat's margin is 0.00519, just outside that
+audit band, so
 its improvement still comes from refining its original branch. This remains a
 global gauge correction, not a local non-rigid refinement.
 
@@ -142,8 +148,8 @@ The current five-pair rerun completes every row and passes every existing gate:
 
 That current aggregate is checked in as
 `docs/_data/full_reya_smoke_v3.json` (SHA-256
-`15f4499a94d8a7222efbf6403e3ae27028de4cbc21e91ca45ce45e8777c9b9ba`, run
-key `1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4`).
+`995ede76424b503e02ddbdb72f1038bf9c8f6a280d533e93ae105e947b79aae9`, run
+key `0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26`).
 The frozen v2 receipt and its five query-detail sidecars remain checked in for
 the earlier per-query audit; v3 is the current default-policy aggregate.
 
@@ -180,8 +186,9 @@ claim.
 A checked 31-condition failure surface now sweeps resolution, elongation,
 neck pinching, sampling concentration, slivers, holes, and topology corruption
 for both FLASH and CMCF. Fifteen known-index pose pairs locate downstream
-failure thresholds: FLASH fails between twist 0.10 and 0.25, CMCF between 0.50
-and 0.75, and both fail anisotropic stretch by 1.25. These negative results are
+failure thresholds: FLASH PCK@0.05 collapses between twist 0.25 and 0.50,
+CMCF between 0.75 and 1.00, and both are below 0.01 under anisotropic stretch
+1.25. These negative results are
 part of the artifact.
 
 The manuscript is in [`paper/reya.tex`](paper/reya.tex). The Sphinx report
@@ -316,6 +323,10 @@ closed-sphere experiment, caches each uniformization once, and supports
 deterministic ``--shard-count``/``--shard-index`` execution. Pair execution
 uses a receipt-bearing LRU and retains only two prepared mesh/parameterization
 bundles by default; it does not replicate all 100 bundles in every shard.
+The common-template-only selector experiment is explicit:
+`--rotation-candidate-rescore-policy shared-sampling-cycle`. The general API
+keeps continuous-charge selection. `--touching-mesh 025` selects the exact
+directed union needed for a bounded parameterization-delta audit.
 
 Reproduce the controlled failure surface with:
 

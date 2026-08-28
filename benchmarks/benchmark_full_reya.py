@@ -1148,6 +1148,9 @@ def run_pair(
             "step_size": solver_options["step_size"],
             "method": solver_options["parameterization_method"],
             "flash_anchor_trials": solver_options["flash_anchor_trials"],
+            "flash_fallback_anchor_trials": solver_options[
+                "flash_fallback_anchor_trials"
+            ],
             "centering_measure": solver_options["centering_measure"],
         }
         stage = "source_uniformization"
@@ -1193,6 +1196,9 @@ def run_pair(
             ],
             rotation_candidate_rescore_margin=solver_options[
                 "rotation_candidate_rescore_margin"
+            ],
+            rotation_candidate_rescore_policy=solver_options[
+                "rotation_candidate_rescore_policy"
             ],
             rotation_candidate_recovery_margin=solver_options[
                 "rotation_candidate_recovery_margin"
@@ -1458,6 +1464,15 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--rotation-candidate-rescore-policy",
+        choices=("charge", "shared-sampling-cycle"),
+        default="charge",
+        help=(
+            "continuous charge is remeshing-safe; shared-sampling cycle is an "
+            "explicit equal-population diagnostic"
+        ),
+    )
+    parser.add_argument(
         "--rotation-candidate-recovery-margin",
         type=float,
         default=5e-3,
@@ -1486,6 +1501,7 @@ def main() -> None:
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument(
         "--centering-measure",
         choices=("vertex-lumped", "triangle-3", "triangle-7"),
@@ -1494,6 +1510,10 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.geodesic_samples < 0:
         parser.error("--geodesic-samples must be non-negative")
+    if arguments.flash_anchor_trials < 1:
+        parser.error("--flash-anchor-trials must be positive")
+    if arguments.flash_fallback_anchor_trials < 1:
+        parser.error("--flash-fallback-anchor-trials must be positive")
     if not (
         arguments.rotation_refinement_fraction == 0.0
         or 0.0 < arguments.rotation_refinement_fraction <= 1.0
@@ -1572,6 +1592,9 @@ def main() -> None:
         "rotation_candidate_rescore_margin": (
             arguments.rotation_candidate_rescore_margin
         ),
+        "rotation_candidate_rescore_policy": (
+            arguments.rotation_candidate_rescore_policy
+        ),
         "rotation_candidate_recovery_margin": (
             arguments.rotation_candidate_recovery_margin
         ),
@@ -1581,6 +1604,7 @@ def main() -> None:
         "alignment_score_mode": arguments.alignment_score_mode,
         "parameterization_method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,
+        "flash_fallback_anchor_trials": arguments.flash_fallback_anchor_trials,
         "centering_measure": arguments.centering_measure,
     }
     metric_options = {

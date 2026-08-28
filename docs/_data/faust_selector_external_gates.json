@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "benchmark": "FAUST experimental-policy external regression gates",
+  "created_utc": "2026-08-28T04:18:11.808776+00:00",
+  "candidate": "shared-sampling-cycle-margin-0.005",
+  "integrity": {
+    "smoke_baseline": {
+      "file": "reya-full-smoke-restored-charge.json",
+      "bytes": 88912,
+      "sha256": "80d14f8e9b569129540ed772937b700f06ebe08805b4d5945820fee4bdb020bc"
+    },
+    "smoke_candidate": {
+      "file": "reya-full-smoke-cycle005.json",
+      "bytes": 88959,
+      "sha256": "fbe21eddb17af564274940af64b11ad5df72e77769e459accb65da7a065a291e"
+    },
+    "becos_baseline": {
+      "file": "reya-becos-restored-charge-available-10.json",
+      "bytes": 130248,
+      "sha256": "bdf129606d6f5f458d51cc1382cf6a525fd4f216e70072d8477bfbe62200c45b"
+    },
+    "becos_candidate": {
+      "file": "reya-becos-cycle005-available-10.json",
+      "bytes": 132096,
+      "sha256": "1e6e8f0fcb4ae0baebe533a7e5d1f85b0648f58fb12f396c553eaa6f5273170b"
+    }
+  },
+  "acceptance": {
+    "smoke_all_declared_quality_gates_passed": false,
+    "available_becos_macro_auc_not_lower": false,
+    "candidate_accepted_for_production": false
+  },
+  "smoke": {
+    "pair_count": 5,
+    "baseline_passed": true,
+    "candidate_passed": false,
+    "changed_branch_count": 1,
+    "rows": [
+      {
+        "pair_id": "tosca-wolf0-to-wolf1",
+        "baseline_median": 0.018740491169510973,
+        "candidate_median": 0.018740491169510973,
+        "baseline_pck_0.10": 0.9802025782688766,
+        "candidate_pck_0.10": 0.9802025782688766,
+        "baseline_candidate_index": 0,
+        "candidate_candidate_index": 0,
+        "candidate_quality_gate_passed": true,
+        "candidate_minus_baseline_median": 0.0,
+        "candidate_minus_baseline_pck_0.10": 0.0
+      },
+      {
+        "pair_id": "tosca-wolf0-to-wolf2",
+        "baseline_median": 0.03554761632884708,
+        "candidate_median": 0.03554761632884708,
+        "baseline_pck_0.10": 0.8911141804788214,
+        "candidate_pck_0.10": 0.8911141804788214,
+        "baseline_candidate_index": 2,
+        "candidate_candidate_index": 2,
+        "candidate_quality_gate_passed": true,
+        "candidate_minus_baseline_median": 0.0,
+        "candidate_minus_baseline_pck_0.10": 0.0
+      },
+      {
+        "pair_id": "shrec07-5-to-6",
+        "baseline_median": 0.08767791377461027,
+        "candidate_median": 0.19418485848848369,
+        "baseline_pck_0.10": 0.6388888888888888,
+        "candidate_pck_0.10": 0.1111111111111111,
+        "baseline_candidate_index": 3,
+        "candidate_candidate_index": 0,
+        "candidate_quality_gate_passed": false,
+        "candidate_minus_baseline_median": 0.10650694471387341,
+        "candidate_minus_baseline_pck_0.10": -0.5277777777777777
+      },
+      {
+        "pair_id": "scape-mesh000-to-mesh001",
+        "baseline_median": 0.03123037618220434,
+        "candidate_median": 0.03123037618220434,
+        "baseline_pck_0.10": 0.95552,
+        "candidate_pck_0.10": 0.95552,
+        "baseline_candidate_index": 0,
+        "candidate_candidate_index": 0,
+        "candidate_quality_gate_passed": true,
+        "candidate_minus_baseline_median": 0.0,
+        "candidate_minus_baseline_pck_0.10": 0.0
+      },
+      {
+        "pair_id": "tosca-cat0-to-cat1",
+        "baseline_median": 0.08015698841660232,
+        "candidate_median": 0.08015698841660232,
+        "baseline_pck_0.10": 0.6264429626442962,
+        "candidate_pck_0.10": 0.6264429626442962,
+        "baseline_candidate_index": 2,
+        "candidate_candidate_index": 2,
+        "candidate_quality_gate_passed": true,
+        "candidate_minus_baseline_median": 0.0,
+        "candidate_minus_baseline_pck_0.10": 0.0
+      }
+    ]
+  },
+  "becos": {
+    "pair_count": 10,
+    "baseline_macro_auc_x100": 89.9925186615462,
+    "candidate_macro_auc_x100": 82.6033334024677,
+    "candidate_minus_baseline_macro_auc_x100": -7.389185259078502,
+    "changed_branch_count": 2,
+    "rows": [
+      {
+        "pair_id": "18",
+        "baseline_auc_x100": 89.23485349195857,
+        "candidate_auc_x100": 89.23485349195857,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 0,
+        "candidate_candidate_index": 0
+      },
+      {
+        "pair_id": "27",
+        "baseline_auc_x100": 90.82387730553327,
+        "candidate_auc_x100": 90.82387730553327,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 3,
+        "candidate_candidate_index": 3
+      },
+      {
+        "pair_id": "46",
+        "baseline_auc_x100": 92.67637333333333,
+        "candidate_auc_x100": 92.67637333333333,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 0,
+        "candidate_candidate_index": 0
+      },
+      {
+        "pair_id": "54",
+        "baseline_auc_x100": 83.30430400161273,
+        "candidate_auc_x100": 83.30430400161273,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 1,
+        "candidate_candidate_index": 1
+      },
+      {
+        "pair_id": "67",
+        "baseline_auc_x100": 86.33175453047777,
+        "candidate_auc_x100": 47.63169275123558,
+        "candidate_minus_baseline_auc_x100": -38.70006177924218,
+        "baseline_candidate_index": 2,
+        "candidate_candidate_index": 1
+      },
+      {
+        "pair_id": "73",
+        "baseline_auc_x100": 91.48833608587944,
+        "candidate_auc_x100": 91.48833608587944,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 2,
+        "candidate_candidate_index": 2
+      },
+      {
+        "pair_id": "83",
+        "baseline_auc_x100": 91.74792773645058,
+        "candidate_auc_x100": 91.74792773645058,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 3,
+        "candidate_candidate_index": 3
+      },
+      {
+        "pair_id": "114",
+        "baseline_auc_x100": 92.47165458141068,
+        "candidate_auc_x100": 92.47165458141068,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 1,
+        "candidate_candidate_index": 1
+      },
+      {
+        "pair_id": "120",
+        "baseline_auc_x100": 92.29959028679923,
+        "candidate_auc_x100": 92.29959028679923,
+        "candidate_minus_baseline_auc_x100": 0.0,
+        "baseline_candidate_index": 1,
+        "candidate_candidate_index": 1
+      },
+      {
+        "pair_id": "135",
+        "baseline_auc_x100": 89.54651526200645,
+        "candidate_auc_x100": 54.354724450463586,
+        "candidate_minus_baseline_auc_x100": -35.191790811542866,
+        "baseline_candidate_index": 2,
+        "candidate_candidate_index": 1
+      }
+    ]
+  },
+  "interpretation": "The candidate is retained as a negative result. Its FAUST improvement does not override failed external regression gates."
+}

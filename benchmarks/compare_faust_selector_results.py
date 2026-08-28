@@ -20,6 +20,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from benchmarks.benchmark_faust_registrations import (
     _canonical_digest,
+    _runner_code_sha256,
     select_pairs,
     summarize,
 )
@@ -79,15 +80,59 @@ def _without_path(value: Any) -> Any:
     return value
 
 
-def _contract_without_declared_differences(contract: dict[str, Any]) -> dict[str, Any]:
+def _contract_without_declared_differences(
+    contract: dict[str, Any], *, ignore_runner_hash: bool = False
+) -> dict[str, Any]:
     result = dict(contract)
     result.pop("git_sha", None)
     result.pop("shard_count", None)
     result.pop("aggregated_shard_count", None)
+    if ignore_runner_hash:
+        result.pop("runner_code_sha256", None)
+    parameterization = dict(result["parameterization_options"])
+    parameterization.setdefault("flash_fallback_anchor_trials", 8)
+    result["parameterization_options"] = parameterization
     registration = dict(result["registration_options"])
     registration.pop("rotation_candidate_rescore_margin", None)
+    registration.setdefault(
+        "rotation_candidate_rescore_policy", "shared-sampling-cycle"
+    )
     result["registration_options"] = registration
     return result
+
+
+def _validated_incremental_source_update(
+    baseline_document: dict[str, Any],
+    candidate_document: dict[str, Any],
+    *,
+    baseline_path: Path,
+) -> bool:
+    baseline_contract = baseline_document["run_contract"]
+    candidate_contract = candidate_document["run_contract"]
+    if (
+        baseline_contract.get("runner_code_sha256")
+        == candidate_contract.get("runner_code_sha256")
+    ):
+        return False
+    receipt = candidate_document.get("candidate_incremental_evaluation")
+    if not isinstance(receipt, dict):
+        raise ValueError(
+            "selector source hash changed without an incremental evaluation receipt"
+        )
+    baseline_receipt = receipt.get("baseline_aggregate")
+    materializer = REPOSITORY_ROOT / "benchmarks" / "materialize_faust_selector_candidate.py"
+    if (
+        not isinstance(baseline_receipt, dict)
+        or baseline_receipt.get("sha256") != _sha256(baseline_path)
+        or baseline_receipt.get("run_key") != baseline_document.get("run_key")
+        or receipt.get("materializer_code_sha256") != _sha256(materializer)
+        or candidate_contract.get("runner_code_sha256") != _runner_code_sha256()
+        or int(receipt.get("recomputed_changed_branch_rows", -1))
+        + int(receipt.get("exact_reused_rows", -1))
+        != len(candidate_document.get("records", ()))
+    ):
+        raise ValueError("selector incremental source-update receipt is invalid")
+    return True
 
 
 def _metric(record: dict[str, Any], method: str, name: str) -> float:
@@ -206,9 +251,18 @@ def compare(
     candidate = _validate_complete(candidate_document, "candidate", expected)
     baseline_contract = baseline_document["run_contract"]
     candidate_contract = candidate_document["run_contract"]
+    incremental_source_update = _validated_incremental_source_update(
+        baseline_document,
+        candidate_document,
+        baseline_path=baseline_path,
+    )
     if (
-        _contract_without_declared_differences(baseline_contract)
-        != _contract_without_declared_differences(candidate_contract)
+        _contract_without_declared_differences(
+            baseline_contract, ignore_runner_hash=incremental_source_update
+        )
+        != _contract_without_declared_differences(
+            candidate_contract, ignore_runner_hash=incremental_source_update
+        )
     ):
         raise ValueError("FAUST runs differ beyond Git/sharding and the declared selector option")
     option_keys = (
@@ -309,6 +363,7 @@ def compare(
             ]["rotation_candidate_rescore_margin"],
             "runner_code_sha256_equal": baseline_contract["runner_code_sha256"]
             == candidate_contract["runner_code_sha256"],
+            "incremental_source_update_validated": incremental_source_update,
             "archive_sha256_equal": baseline_contract["archive_sha256"]
             == candidate_contract["archive_sha256"],
         },

@@ -1,16 +1,16 @@
 {
   "benchmark": "full-reya-five-pair-smoke-v2",
-  "created_utc": "2026-08-27T01:01:48.743042+00:00",
+  "created_utc": "2026-08-28T04:10:29.702364+00:00",
   "run_mode": "stage3_gate",
-  "run_key": "1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4",
+  "run_key": "0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26",
   "run_contract": {
     "method": "Full REYA production Python correspondence pipeline",
     "experimental_fast": false,
     "certification_experiment": false,
-    "git_sha": "7ea2affc91d2c5647e26ab25468733312f641ff1",
-    "source_tree_sha256": "56a9c957c5077c53d2ae82cea0dc20da77f3694d059925abc8679aa282c0f79c",
-    "runner_sha256": "955278ea097c20ff08b99ced0293da667cf6337e6543b72c0f8addcf45432a2e",
-    "manifest_path": "/private/tmp/reya-cat-becos/benchmarks/manifests/full_reya_smoke_v2.json",
+    "git_sha": "d84d88ddeb47e242fc61e584d9f3cb492987358b",
+    "source_tree_sha256": "b3458299566084bb74c94792ea9300040a2a98ba5fc4ffde8a2ed64111f3ab7d",
+    "runner_sha256": "7f56fde76d56ad13dd8b2f9868491bc9140ec0baf5d8f2c659d26f74e948c956",
+    "manifest_path": "/private/tmp/reya-faust/benchmarks/manifests/full_reya_smoke_v2.json",
     "manifest_sha256": "852775d1bcc258808ab6fd5dc5eb8ad3ae6a4516bc5354e11a4e8b90ba324ba9",
     "python_executable": "/Users/sasha/.venvs/global/bin/python",
     "python_executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
@@ -47,11 +47,13 @@
       "trim_fraction": 1.0,
       "rotation_refinement_fraction": 0.7,
       "rotation_candidate_rescore_margin": 0.001,
+      "rotation_candidate_rescore_policy": "charge",
       "rotation_candidate_recovery_margin": 0.005,
       "rotation_candidate_recovery_ratio": 0.75,
       "alignment_score_mode": "nearest",
       "parameterization_method": "flash",
       "flash_anchor_trials": 8,
+      "flash_fallback_anchor_trials": 8,
       "centering_measure": "triangle-3"
     },
     "metric_options": {
@@ -170,11 +172,11 @@
     "passed": true
   },
   "timing": {
-    "dataset_verification_seconds": 14.84888391601271,
-    "total_elapsed_seconds": 896.0797364999889
+    "dataset_verification_seconds": 4.692670958000235,
+    "total_elapsed_seconds": 236.88991870899918
   },
   "peak_memory": {
-    "process_peak_rss_bytes": 252493824,
+    "process_peak_rss_bytes": 380878848,
     "scope": "complete runner process"
   },
   "records": [
@@ -308,11 +310,11 @@
         "expected_population": 4344
       },
       "timing": {
-        "source_uniformization_seconds": 1.3665142089885194,
-        "target_uniformization_seconds": 1.3509072910237592,
-        "registration_seconds": 5.404119291983079,
-        "edge_geodesic_seconds": 10.365758917003404,
-        "pair_elapsed_seconds": 21.072612209012732
+        "source_uniformization_seconds": 0.41272879199823365,
+        "target_uniformization_seconds": 0.39692008300335146,
+        "registration_seconds": 1.7190019589979784,
+        "edge_geodesic_seconds": 3.321035084001778,
+        "pair_elapsed_seconds": 6.603739250000217
       },
       "diagnostics": {
         "source_parameterization": {
@@ -386,6 +388,11 @@
           "candidate_margin": null,
           "candidate_angular_updates": null,
           "candidate_angular_medians": null,
+          "candidate_forward_unique_fractions": null,
+          "candidate_reverse_unique_fractions": null,
+          "candidate_mutual_fractions": null,
+          "candidate_cycle_scores": null,
+          "candidate_cycle_margin": null,
           "score_measure": "initial alignment score; score mode or candidate margin did not activate post-refinement candidate auditing",
           "selection_policy": "refine the initially selected sign branch",
           "candidate_rescore_margin_threshold": 0.001,
@@ -405,7 +412,7 @@
         }
       },
       "peak_memory": {
-        "process_peak_rss_bytes": 203358208,
+        "process_peak_rss_bytes": 283590656,
         "scope": "runner process cumulative maximum through this pair"
       },
       "normalization": "sqrt(raw target surface area)",
@@ -640,11 +647,11 @@
         "expected_population": 4344
       },
       "timing": {
-        "source_uniformization_seconds": 1.5254219160124194,
-        "target_uniformization_seconds": 1.1594883329817094,
-        "registration_seconds": 6.329118166002445,
-        "edge_geodesic_seconds": 10.48818662497797,
-        "pair_elapsed_seconds": 22.00365170900477
+        "source_uniformization_seconds": 0.43034512500162236,
+        "target_uniformization_seconds": 0.36797054199996637,
+        "registration_seconds": 1.9074828329976299,
+        "edge_geodesic_seconds": 3.360165625002992,
+        "pair_elapsed_seconds": 6.846982416995161
       },
       "diagnostics": {
         "source_parameterization": {
@@ -718,6 +725,11 @@
           "candidate_margin": null,
           "candidate_angular_updates": null,
           "candidate_angular_medians": null,
+          "candidate_forward_unique_fractions": null,
+          "candidate_reverse_unique_fractions": null,
+          "candidate_mutual_fractions": null,
+          "candidate_cycle_scores": null,
+          "candidate_cycle_margin": null,
           "score_measure": "initial alignment score; score mode or candidate margin did not activate post-refinement candidate auditing",
           "selection_policy": "refine the initially selected sign branch",
           "candidate_rescore_margin_threshold": 0.001,
@@ -737,7 +749,7 @@
         }
       },
       "peak_memory": {
-        "process_peak_rss_bytes": 203358208,
+        "process_peak_rss_bytes": 286621696,
         "scope": "runner process cumulative maximum through this pair"
       },
       "normalization": "sqrt(raw target surface area)",
@@ -883,7 +895,7 @@
           "repairs": [
             {
               "operation": "compress_handles",
-              "seconds": 8.713611332990695,
+              "seconds": 2.2152199170013773,
               "original_indices_preserved": true,
               "before": {
                 "vertices": 15154,
@@ -1101,11 +1113,11 @@
         "target_landmarks_sha256": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
       },
       "timing": {
-        "source_uniformization_seconds": 40.67301325002336,
-        "target_uniformization_seconds": 26.25655316701159,
-        "registration_seconds": 58.36751695899875,
-        "edge_geodesic_seconds": 0.33672474999912083,
-        "pair_elapsed_seconds": 145.47402666698326
+        "source_uniformization_seconds": 10.539513916999567,
+        "target_uniformization_seconds": 6.789428167001461,
+        "registration_seconds": 15.870618083004956,
+        "edge_geodesic_seconds": 0.11066508299700217,
+        "pair_elapsed_seconds": 38.488059082999825
       },
       "diagnostics": {
         "source_parameterization": {
@@ -1194,6 +1206,31 @@
             0.1105751939203101,
             0.07566499943545725
           ],
+          "candidate_forward_unique_fractions": [
+            0.18785040564606556,
+            0.17947364949541586,
+            0.18303541982718818,
+            0.1730096959303476
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.27351950881362647,
+            0.2588631412160824,
+            0.265993265993266,
+            0.2539116656763716
+          ],
+          "candidate_mutual_fractions": [
+            0.22240412142521654,
+            0.21093744009060783,
+            0.21398972217248213,
+            0.20483287592685934
+          ],
+          "candidate_cycle_scores": [
+            0.22792467862830282,
+            0.216424743600702,
+            0.22100613599764543,
+            0.21058474584452616
+          ],
+          "candidate_cycle_margin": 0.006918542630657387,
           "score_measure": "continuous original-area parameterization charge",
           "selection_policy": "minimum continuous symmetric charge score",
           "candidate_rescore_margin_threshold": 0.001,
@@ -1213,7 +1250,7 @@
         }
       },
       "peak_memory": {
-        "process_peak_rss_bytes": 203358208,
+        "process_peak_rss_bytes": 322682880,
         "scope": "runner process cumulative maximum through this pair"
       },
       "normalization": "sqrt(raw target surface area)",
@@ -1363,7 +1400,7 @@
           "repairs": [
             {
               "operation": "normalize_vertex_links",
-              "seconds": 4.1173680419742595,
+              "seconds": 1.373131291999016,
               "original_indices_preserved": true,
               "before": {
                 "vertices": 12500,
@@ -1512,7 +1549,7 @@
           "repairs": [
             {
               "operation": "normalize_vertex_links",
-              "seconds": 4.3288233340135776,
+              "seconds": 1.356043416999455,
               "original_indices_preserved": true,
               "before": {
                 "vertices": 12500,
@@ -1632,11 +1669,11 @@
         "expected_population": 12500
       },
       "timing": {
-        "source_uniformization_seconds": 5.573233959003119,
-        "target_uniformization_seconds": 27.998840332991676,
-        "registration_seconds": 46.13085983300698,
-        "edge_geodesic_seconds": 4.536605875007808,
-        "pair_elapsed_seconds": 102.67417016701074
+        "source_uniformization_seconds": 1.7969937919988297,
+        "target_uniformization_seconds": 9.516618417001155,
+        "registration_seconds": 13.974982374995307,
+        "edge_geodesic_seconds": 1.2217919590038946,
+        "pair_elapsed_seconds": 32.53117983300035
       },
       "diagnostics": {
         "source_parameterization": {
@@ -1725,6 +1762,31 @@
             0.04501391205385469,
             0.028286494402201347
           ],
+          "candidate_forward_unique_fractions": [
+            0.34701223902087835,
+            0.2470202383809295,
+            0.24486041116710663,
+            0.3050155987520998
+          ],
+          "candidate_reverse_unique_fractions": [
+            0.3540516758659307,
+            0.2517398608111351,
+            0.24966002719782418,
+            0.31061515078793694
+          ],
+          "candidate_mutual_fractions": [
+            0.33253339732821374,
+            0.2396608271338293,
+            0.23758099352051837,
+            0.295016398688105
+          ],
+          "candidate_cycle_scores": [
+            0.3445324374050076,
+            0.24614030877529794,
+            0.24403381062848306,
+            0.3035490494093806
+          ],
+          "candidate_cycle_margin": 0.04098338799562701,
           "score_measure": "continuous original-area parameterization charge",
           "selection_policy": "minimum continuous symmetric charge score",
           "candidate_rescore_margin_threshold": 0.001,
@@ -1744,7 +1806,7 @@
         }
       },
       "peak_memory": {
-        "process_peak_rss_bytes": 203358208,
+        "process_peak_rss_bytes": 322682880,
         "scope": "runner process cumulative maximum through this pair"
       },
       "normalization": "sqrt(raw target surface area)",
@@ -1890,7 +1952,7 @@
           "repairs": [
             {
               "operation": "cap_boundaries",
-              "seconds": 6.612632791016949,
+              "seconds": 1.9264493329974357,
               "original_indices_preserved": true,
               "before": {
                 "vertices": 27894,
@@ -2018,7 +2080,7 @@
           "repairs": [
             {
               "operation": "cap_boundaries",
-              "seconds": 7.081943917000899,
+              "seconds": 1.7856442920019617,
               "original_indices_preserved": true,
               "before": {
                 "vertices": 27894,
@@ -2121,11 +2183,11 @@
         "expected_population": 27894
       },
       "timing": {
-        "source_uniformization_seconds": 61.66160083297291,
-        "target_uniformization_seconds": 68.96161829199991,
-        "registration_seconds": 407.5610919580213,
-        "edge_geodesic_seconds": 12.137850166996941,
-        "pair_elapsed_seconds": 589.9197417090181
+        "source_uniformization_seconds": 17.14806004199636,
+        "target_uniformization_seconds": 18.27767587499693,
+        "registration_seconds": 98.84867250000389,
+        "edge_geodesic_seconds": 3.042595375001838,
+        "pair_elapsed_seconds": 147.6790706249958
       },
       "diagnostics": {
         "source_parameterization": {
@@ -2199,6 +2261,11 @@
           "candidate_margin": null,
           "candidate_angular_updates": null,
           "candidate_angular_medians": null,
+          "candidate_forward_unique_fractions": null,
+          "candidate_reverse_unique_fractions": null,
+          "candidate_mutual_fractions": null,
+          "candidate_cycle_scores": null,
+          "candidate_cycle_margin": null,
           "score_measure": "initial alignment score; score mode or candidate margin did not activate post-refinement candidate auditing",
           "selection_policy": "refine the initially selected sign branch",
           "candidate_rescore_margin_threshold": 0.001,
@@ -2218,7 +2285,7 @@
         }
       },
       "peak_memory": {
-        "process_peak_rss_bytes": 252493824,
+        "process_peak_rss_bytes": 380878848,
         "scope": "runner process cumulative maximum through this pair"
       },
       "normalization": "sqrt(raw target surface area)",

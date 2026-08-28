@@ -22,6 +22,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from benchmarks.benchmark_faust_registrations import (
     _canonical_digest,
+    _runner_code_sha256,
     select_pairs,
     summarize,
 )
@@ -40,6 +41,7 @@ INVARIANT_REFINEMENT_KEYS = (
     "candidate_cycle_margin",
     "candidate_recovery_ratio",
 )
+CATASTROPHIC_THRESHOLD = 0.5
 
 
 def _sha256(path: Path) -> str:
@@ -55,6 +57,50 @@ def _finite(value: Any, context: str) -> float:
     if not math.isfinite(result):
         raise ValueError(f"nonfinite {context}")
     return result
+
+
+def _comparison(
+    baseline: list[dict[str, Any]], restored: list[dict[str, Any]]
+) -> dict[str, Any]:
+    if len(baseline) != len(restored):
+        raise ValueError("charge-restore comparison pair counts differ")
+    old = np.asarray(
+        [
+            _finite(
+                record["methods"]["reya_density_vertex"]["median"],
+                f"{record.get('pair_id')}:baseline median",
+            )
+            for record in baseline
+        ]
+    )
+    new = np.asarray(
+        [
+            _finite(
+                record["methods"]["reya_density_vertex"]["median"],
+                f"{record.get('pair_id')}:restored median",
+            )
+            for record in restored
+        ]
+    )
+    old_bad = old >= CATASTROPHIC_THRESHOLD
+    new_bad = new >= CATASTROPHIC_THRESHOLD
+    return {
+        "catastrophic_pair_threshold": CATASTROPHIC_THRESHOLD,
+        "baseline_catastrophic_pairs": int(np.count_nonzero(old_bad)),
+        "restored_catastrophic_pairs": int(np.count_nonzero(new_bad)),
+        "resolved_catastrophic_pairs": int(np.count_nonzero(old_bad & ~new_bad)),
+        "new_catastrophic_pairs": int(np.count_nonzero(~old_bad & new_bad)),
+        "persistent_catastrophic_pairs": int(np.count_nonzero(old_bad & new_bad)),
+        "pairs_with_lower_median": int(np.count_nonzero(new < old - 1e-15)),
+        "pairs_with_higher_median": int(np.count_nonzero(new > old + 1e-15)),
+        "pairs_with_equal_median": int(np.count_nonzero(np.abs(new - old) <= 1e-15)),
+        "restored_minus_baseline_mean_pair_median": float(
+            np.mean(new) - np.mean(old)
+        ),
+        "restored_minus_baseline_median_pair_median": float(
+            np.median(new) - np.median(old)
+        ),
+    }
 
 
 def _expected_pair_ids() -> list[str]:
@@ -118,6 +164,22 @@ def charge_selected_index(record: dict[str, Any], tight_margin: float) -> int:
     return int(np.argmin(scores))
 
 
+def _candidate_parameterization_options(
+    baseline_contract: dict[str, Any],
+) -> dict[str, Any]:
+    result = dict(baseline_contract["parameterization_options"])
+    result.setdefault("flash_fallback_anchor_trials", 8)
+    return result
+
+
+def _candidate_registration_options(
+    baseline_contract: dict[str, Any],
+) -> dict[str, Any]:
+    result = dict(baseline_contract["registration_options"])
+    result["rotation_candidate_rescore_policy"] = "charge"
+    return result
+
+
 def changed_pair_ids(
     document: dict[str, Any],
     protocol: dict[str, Any],
@@ -153,6 +215,7 @@ def _validate_delta_contract(
         raise ValueError(f"delta shard {shard_index} pair assignment changed")
     if (
         contract.get("all_pairs") is not False
+        or contract.get("touching_meshes") is not None
         or contract.get("max_pairs") is not None
         or contract.get("prepare_only") is not False
         or contract.get("shard_count") != shard_count
@@ -163,16 +226,22 @@ def _validate_delta_contract(
         "benchmark",
         "archive_sha256",
         "asset_cache_size",
-        "parameterization_options",
-        "registration_options",
         "environment",
     ):
         if contract.get(key) != baseline_contract.get(key):
             raise ValueError(f"delta shard {shard_index} changed {key}")
-    if contract.get("runner_code_sha256") != protocol["candidate"][
-        "runner_code_sha256"
-    ]:
-        raise ValueError(f"delta shard {shard_index} used the wrong code")
+    if contract.get("runner_code_sha256") != _runner_code_sha256():
+        raise ValueError(f"delta shard {shard_index} used a different runner")
+    if contract.get("parameterization_options") != (
+        _candidate_parameterization_options(baseline_contract)
+    ):
+        raise ValueError(
+            f"delta shard {shard_index} changed parameterization options"
+        )
+    if contract.get("registration_options") != _candidate_registration_options(
+        baseline_contract
+    ):
+        raise ValueError(f"delta shard {shard_index} changed registration options")
     if contract.get("git_sha") is None:
         raise ValueError(f"delta shard {shard_index} omitted its Git SHA")
 
@@ -221,6 +290,7 @@ def materialize(
     validated_delta: dict[str, tuple[dict[str, Any], int]] = {}
     delta_receipts = []
     git_shas = set()
+    runner_hashes = set()
     ordered = sorted(
         zip(delta_paths, delta_documents, strict=True),
         key=lambda item: int(item[1].get("run_contract", {}).get("shard_index", -1)),
@@ -266,6 +336,7 @@ def materialize(
         ):
             raise ValueError(f"delta shard exceeded its asset-cache bound: {path}")
         git_shas.add(contract["git_sha"])
+        runner_hashes.add(contract.get("runner_code_sha256"))
         for record in records:
             if record["pair_id"] in validated_delta:
                 raise ValueError(f"delta pair repeated: {record['pair_id']}")
@@ -282,8 +353,12 @@ def materialize(
         )
     if set(validated_delta) != changed_set:
         raise ValueError("charge-restore delta pair set is incomplete")
-    if len(git_shas) != 1:
-        raise ValueError("charge-restore shards disagree on Git SHA")
+    if (
+        len(git_shas) != 1
+        or len(runner_hashes) != 1
+        or None in runner_hashes
+    ):
+        raise ValueError("charge-restore shards disagree on candidate source identity")
 
     tight_margin = float(protocol["candidate"]["tight_margin"])
     records = []
@@ -334,9 +409,13 @@ def materialize(
 
     candidate_contract = deepcopy(baseline_contract)
     candidate_contract["git_sha"] = next(iter(git_shas))
-    candidate_contract["runner_code_sha256"] = protocol["candidate"][
-        "runner_code_sha256"
-    ]
+    candidate_contract["runner_code_sha256"] = next(iter(runner_hashes))
+    candidate_contract["parameterization_options"] = (
+        _candidate_parameterization_options(baseline_contract)
+    )
+    candidate_contract["registration_options"] = _candidate_registration_options(
+        baseline_contract
+    )
     candidate_contract["shard_count"] = shard_count
     candidate_contract["aggregated_shard_count"] = shard_count
     delta_elapsed = [
@@ -375,6 +454,7 @@ def materialize(
                 "invariant_tight_margin_policy_rows_normalized": normalized_policy_rows,
                 "delta_shards": delta_receipts,
             },
+            "comparison_to_baseline": _comparison(baseline_records, records),
             "execution_asset_cache": {
                 "policy": "changed rows recomputed in independently bounded shards",
                 "capacity_per_delta_shard": baseline_contract["asset_cache_size"],

@@ -43,7 +43,7 @@ def main() -> None:
         )
         contract = baseline["run_contract"]
         parameterization = contract["parameterization_options"]
-        registration = contract["registration_options"]
+        registration = dict(contract["registration_options"])
         if arguments.shard_count < 1 or not 0 <= arguments.shard_index < arguments.shard_count:
             raise ValueError("shard index must lie in [0, shard count)")
     except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError) as error:
@@ -64,6 +64,11 @@ def main() -> None:
     _option(command, "--step-size", parameterization["step_size"])
     _option(command, "--parameterization-method", parameterization["method"])
     _option(command, "--flash-anchor-trials", parameterization["flash_anchor_trials"])
+    _option(
+        command,
+        "--flash-fallback-anchor-trials",
+        parameterization.get("flash_fallback_anchor_trials", 8),
+    )
     _option(command, "--centering-measure", parameterization["centering_measure"])
     _option(command, "--feature-weight", registration["feature_weight"])
     _option(
@@ -83,6 +88,7 @@ def main() -> None:
         "--rotation-candidate-rescore-margin",
         registration["rotation_candidate_rescore_margin"],
     )
+    _option(command, "--rotation-candidate-rescore-policy", "charge")
     _option(
         command,
         "--rotation-candidate-recovery-margin",

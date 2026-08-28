@@ -96,17 +96,16 @@ residual excision all failed to dominate their controls. A different global
 correction does. The current production path retains the 70% of provisional
 pairs with the lowest standardized log-density residual and fits one proper
 Procrustes rotation. When the initial candidate margin is at most ``1e-3``, it
-applies that rule to all four branches and maximizes pure-spherical
-bidirectional cycle coverage, using continuous original-area charge as a
-tie-break. A wider audit through ``5e-3`` admits a branch only when its robust
-median angular mismatch is at most 75% of the initial branch's, then applies
-the cycle criterion.
+applies that rule to all four branches and minimizes the continuous symmetric
+original-area charge score. A wider audit through ``5e-3`` admits a branch
+only when its robust median angular mismatch is at most 75% of the initial
+branch's, then applies the cycle criterion among eligible alternatives.
 In the current full smoke rerun, cat E
 median/PCK@0.10 improve from 0.10178/0.4901 to 0.08016/0.62644; SHREC improves
 to 0.08768/0.63889 rather than regressing. This is still a global spherical
 gauge correction, not evidence that an excluded patch's semantics were
 reconstructed. The current aggregate is ``full_reya_smoke_v3.json``
-(SHA-256 prefix ``15f4499a94d8``, run key prefix ``1f13a2cd712c``). It has no
+(SHA-256 prefix ``995ede76424b``, run key prefix ``0575c2699443``). It has no
 query-detail sidecars; the frozen v2 receipt remains the auditable per-query
 distribution used by the generated tables above.
 
@@ -290,9 +289,10 @@ and zero is collapsed. Accepted values are the literal sweep parameters, not
 scores. The open and non-manifold controls are supposed to fail. Under the
 registered boundary policy only the smallest polar hole is completed.
 
-FLASH certifies 24 of 31 operating points; CMCF certifies 15. FLASH's internal
-failures begin at axis ratio 8, while it survives neck radius 0.0625, sampling
-concentration 0.99, and edge remaining fraction 0.003. CMCF fails earlier on
+FLASH certifies 26 of 31 operating points; CMCF certifies 15. FLASH certifies
+every closed, completed genus-zero case in the declared sweep; its five
+rejections are the open and non-manifold controls plus three holes outside the
+cap policy. CMCF additionally rejects the coarsest mesh and cases under
 elongation, neck pinching, and sampling concentration. These are synthetic
 boundaries, not a claim that passing them predicts semantic correspondence.
 

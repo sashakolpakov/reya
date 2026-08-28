@@ -17,18 +17,41 @@ from benchmarks.benchmark_faust_registrations import (
     _checkpoint_records,
     _metric,
     _read_faust_ply,
+    _runner_code_sha256,
     load_registration,
     load_parameterization_cache,
+    parse_mesh_id,
     parse_pair,
     save_parameterization_cache,
     select_pairs,
     summarize,
 )
 from benchmarks.aggregate_faust_results import aggregate
-from benchmarks.compare_faust_selector_results import compare
+from benchmarks.compare_faust_selector_results import (
+    _contract_without_declared_differences,
+    _sha256 as selector_file_sha256,
+    _validated_incremental_source_update,
+    compare,
+)
+from benchmarks.compare_faust_selector_external_gates import (
+    compare as compare_external_gates,
+)
 from benchmarks.materialize_faust_selector_candidate import candidate_selected_index
-from benchmarks.materialize_faust_charge_restore import charge_selected_index
+from benchmarks.materialize_faust_charge_restore import (
+    _comparison as compare_charge_restore,
+    charge_selected_index,
+)
+from benchmarks.materialize_faust_parameterization_candidate import (
+    DEFAULT_CHANGED_MESH_IDS,
+    affected_pair_ids,
+)
+from benchmarks.analyze_faust_residual_branches import (
+    _proper_rotation_mean,
+    _symmetric_descriptor_rotation,
+)
+from benchmarks.analyze_faust_failures import _failure_signal_audit
 from benchmarks.summarize_faust_results import build_summary
+from benchmarks.summarize_faust_branch_audit import density_coverage_summary
 from reya import CenteringResult, ParameterizationResult
 
 
@@ -43,6 +66,9 @@ from reya import CenteringResult, ParameterizationResult
         "run_faust_charge_restore_delta.py",
         "compare_faust_selector_external_gates.py",
         "analyze_faust_failures.py",
+        "analyze_faust_residual_branches.py",
+        "materialize_faust_parameterization_candidate.py",
+        "summarize_faust_branch_audit.py",
     ),
 )
 def test_faust_report_clis_run_directly_outside_repository(
@@ -94,6 +120,216 @@ def test_faust_charge_restore_uses_charge_only_inside_tight_margin() -> None:
     assert charge_selected_index(record, 0.001) == 1
     record["diagnostics"]["alignment_candidate_margin"] = 0.002
     assert charge_selected_index(record, 0.001) == 2
+
+
+def test_faust_charge_restore_comparison_counts_failure_transitions() -> None:
+    def record(pair_id: str, median: float) -> dict:
+        return {
+            "pair_id": pair_id,
+            "methods": {"reya_density_vertex": {"median": median}},
+        }
+
+    baseline = [
+        record("000-to-001", 0.6),
+        record("000-to-002", 0.2),
+        record("000-to-003", 0.7),
+        record("000-to-004", 0.1),
+    ]
+    restored = [
+        record("000-to-001", 0.3),
+        record("000-to-002", 0.8),
+        record("000-to-003", 0.9),
+        record("000-to-004", 0.1),
+    ]
+
+    result = compare_charge_restore(baseline, restored)
+
+    assert result["baseline_catastrophic_pairs"] == 2
+    assert result["restored_catastrophic_pairs"] == 2
+    assert result["resolved_catastrophic_pairs"] == 1
+    assert result["new_catastrophic_pairs"] == 1
+    assert result["persistent_catastrophic_pairs"] == 1
+    assert result["pairs_with_lower_median"] == 1
+    assert result["pairs_with_higher_median"] == 2
+    assert result["pairs_with_equal_median"] == 1
+
+
+def test_symmetric_faust_audit_refinement_is_inverse_equivariant() -> None:
+    random = np.random.default_rng(19)
+    source = random.normal(size=(64, 3))
+    source /= np.linalg.norm(source, axis=1)[:, None]
+    left, _, right = np.linalg.svd(random.normal(size=(3, 3)))
+    rotation = left @ right
+    if np.linalg.det(rotation) < 0.0:
+        left[:, -1] *= -1.0
+        rotation = left @ right
+    target = source @ rotation.T
+    features = random.normal(size=(len(source), 1))
+
+    forward = _symmetric_descriptor_rotation(
+        source, target, rotation, features, features, 1.0, 0.7
+    )
+    reverse = _symmetric_descriptor_rotation(
+        target, source, rotation.T, features, features, 1.0, 0.7
+    )
+
+    assert np.allclose(forward, rotation, atol=1e-12)
+    assert np.allclose(reverse, rotation.T, atol=1e-12)
+    assert np.allclose(forward.T, reverse, atol=1e-12)
+
+    def around_z(angle: float) -> np.ndarray:
+        cosine = np.cos(angle)
+        sine = np.sin(angle)
+        return np.asarray(
+            [[cosine, -sine, 0.0], [sine, cosine, 0.0], [0.0, 0.0, 1.0]]
+        )
+
+    mean = _proper_rotation_mean(around_z(0.2), around_z(0.6))
+    inverse_mean = _proper_rotation_mean(around_z(0.2).T, around_z(0.6).T)
+    assert np.allclose(mean, around_z(0.4), atol=1e-12)
+    assert np.allclose(mean.T, inverse_mean, atol=1e-12)
+
+    unequal_target = random.normal(size=(53, 3))
+    unequal_target /= np.linalg.norm(unequal_target, axis=1)[:, None]
+    unequal_target_features = random.normal(size=(len(unequal_target), 1))
+    forward = _symmetric_descriptor_rotation(
+        source,
+        unequal_target,
+        rotation,
+        features,
+        unequal_target_features,
+        1.0,
+        0.7,
+    )
+    reverse = _symmetric_descriptor_rotation(
+        unequal_target,
+        source,
+        rotation.T,
+        unequal_target_features,
+        features,
+        1.0,
+        0.7,
+    )
+    assert np.allclose(forward.T, reverse, atol=1e-12)
+
+
+def test_faust_failure_signal_audit_handles_missing_values() -> None:
+    def record(pair_id: str, median: float, source: str) -> dict:
+        return {
+            "pair_id": pair_id,
+            "source": source,
+            "methods": {"reya_density_vertex": {"median": median}},
+        }
+
+    records = [
+        record("000-to-001", 0.8, "000"),
+        record("000-to-002", 0.2, "000"),
+        record("050-to-001", 0.7, "050"),
+        record("050-to-002", 0.1, "050"),
+    ]
+    result = _failure_signal_audit(
+        records,
+        [0.1, 0.9, None, 0.8],
+        risk_direction="lower",
+    )
+
+    assert result["available_pair_count"] == 3
+    assert result["missing_pair_count"] == 1
+    assert result["available_catastrophic_count"] == 1
+    assert result["roc_auc"] == 1.0
+    assert result["source_split_posthoc_threshold_transfer"][1][
+        "holdout_sources_050_099"
+    ] == {
+        "pair_count": 1,
+        "catastrophic_count": 0,
+        "flagged_count": 0,
+        "catastrophic_recall": None,
+        "noncatastrophic_false_positive_rate": 0.0,
+    }
+
+    empty = _failure_signal_audit(
+        records,
+        [None, None, None, None],
+        risk_direction="lower",
+    )
+    assert empty["available_pair_count"] == 0
+    assert empty["roc_auc"] is None
+    with pytest.raises(ValueError, match="nonfinite"):
+        _failure_signal_audit(
+            records,
+            [0.1, np.nan, None, 0.8],
+            risk_direction="lower",
+        )
+
+
+def test_selector_external_comparison_rejects_regressions(tmp_path: Path) -> None:
+    def smoke_record(median: float, pck: float, branch: int, passed: bool) -> dict:
+        return {
+            "pair_id": "smoke",
+            "status": "completed",
+            "methods": {
+                "full_reya_density_vertex": {
+                    "normalized_euclidean": {
+                        "median": median,
+                        "pck_0.10": pck,
+                    }
+                }
+            },
+            "diagnostics": {
+                "rotation_refinement": {"selected_candidate_index": branch}
+            },
+            "quality_gates": {"passed": passed},
+        }
+
+    def becos_record(auc: float, branch: int) -> dict:
+        return {
+            "pair_id": "67",
+            "status": "completed",
+            "evaluation": {"normalized_geodesic": {"auc_x100": auc}},
+            "diagnostics": {
+                "rotation_refinement": {"selected_candidate_index": branch}
+            },
+        }
+
+    documents = {
+        "smoke_baseline": {
+            "summary": {"passed": True},
+            "records": [smoke_record(0.08, 0.7, 3, True)],
+        },
+        "smoke_candidate": {
+            "summary": {"passed": False},
+            "records": [smoke_record(0.19, 0.1, 0, False)],
+        },
+        "becos_baseline": {
+            "summary": {"macro_pair_auc_x100": 90.0},
+            "records": [becos_record(90.0, 2)],
+        },
+        "becos_candidate": {
+            "summary": {"macro_pair_auc_x100": 50.0},
+            "records": [becos_record(50.0, 1)],
+        },
+    }
+    paths = {}
+    for name, document in documents.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(document))
+        paths[name] = path
+
+    result = compare_external_gates(
+        documents["smoke_baseline"],
+        documents["smoke_candidate"],
+        documents["becos_baseline"],
+        documents["becos_candidate"],
+        paths=paths,
+    )
+
+    assert result["acceptance"] == {
+        "smoke_all_declared_quality_gates_passed": False,
+        "available_becos_macro_auc_not_lower": False,
+        "candidate_accepted_for_production": False,
+    }
+    assert result["smoke"]["changed_branch_count"] == 1
+    assert result["becos"]["candidate_minus_baseline_macro_auc_x100"] == -40.0
 
 
 def _tetrahedron() -> tuple[np.ndarray, np.ndarray]:
@@ -208,6 +444,96 @@ def test_pair_parser_accepts_arrow_and_rejects_identity() -> None:
     assert parse_pair("000->099") == ("000", "099")
     with pytest.raises(Exception, match="must differ"):
         parse_pair("003:003")
+
+
+def test_touching_mesh_selection_is_a_deduplicated_directed_union() -> None:
+    mesh_ids = ["025", "026", "055", "059", "066", "092", "096", "099"]
+    selected = select_pairs(None, all_pairs=False, touching_meshes=mesh_ids)
+    shards = [
+        select_pairs(
+            None,
+            all_pairs=False,
+            touching_meshes=mesh_ids,
+            shard_count=3,
+            shard_index=index,
+        )
+        for index in range(3)
+    ]
+
+    assert len(selected) == 1_528
+    assert len(selected) == len(set(selected))
+    assert all(source in mesh_ids or target in mesh_ids for source, target in selected)
+    assert set().union(*map(set, shards)) == set(selected)
+    assert sum(map(len, shards)) == len(selected)
+    assert parse_mesh_id("025") == "025"
+    with pytest.raises(Exception, match="000 through 099"):
+        parse_mesh_id("25")
+    with pytest.raises(ValueError, match="cannot repeat"):
+        select_pairs(
+            None,
+            all_pairs=False,
+            touching_meshes=["025", "025"],
+        )
+
+
+def test_faust_parameterization_delta_covers_exact_affected_union() -> None:
+    pair_ids = affected_pair_ids(DEFAULT_CHANGED_MESH_IDS)
+
+    assert len(pair_ids) == 1_528
+    assert len(pair_ids) == len(set(pair_ids))
+    assert pair_ids[0] == "000-to-025"
+    assert pair_ids[-1] == "099-to-098"
+
+
+def test_density_coverage_audit_selects_without_using_error() -> None:
+    rows = [
+        {
+            "pair_id": "000-to-001",
+            "aggregate_median": 0.8,
+            "aggregate_selected_candidate_index": 0,
+            "forward_directional": {
+                "candidates": [
+                    {
+                        "candidate_index": index,
+                        "reya_density_vertex": {
+                            "median": median,
+                            "unique_target_fraction": coverage,
+                        },
+                    }
+                    for index, (median, coverage) in enumerate(
+                        ((0.8, 0.2), (0.1, 0.4), (0.2, 0.3), (0.7, 0.1))
+                    )
+                ]
+            },
+        },
+        {
+            "pair_id": "000-to-002",
+            "aggregate_median": 0.1,
+            "aggregate_selected_candidate_index": 0,
+            "forward_directional": {
+                "candidates": [
+                    {
+                        "candidate_index": index,
+                        "reya_density_vertex": {
+                            "median": median,
+                            "unique_target_fraction": coverage,
+                        },
+                    }
+                    for index, (median, coverage) in enumerate(
+                        ((0.1, 0.5), (0.9, 0.1), (0.8, 0.2), (0.7, 0.3))
+                    )
+                ]
+            },
+        },
+    ]
+    rows[0]["forward_directional"]["candidates"].reverse()
+
+    observed = density_coverage_summary(rows)
+
+    assert observed["resolved_catastrophic_count"] == 1
+    assert observed["new_catastrophic_count"] == 0
+    assert observed["catastrophic_count"] == 0
+    assert observed["changed_pair_ids"] == ["000-to-001"]
 
 
 def test_parameterization_cache_round_trip_is_pickle_free(tmp_path: Path) -> None:
@@ -709,6 +1035,63 @@ def test_faust_selector_comparison_applies_frozen_holdout_checks(
         "pair_count"
     ] == 6
     assert result["declared_option_change"]["runner_code_sha256_equal"] is True
+
+
+def test_faust_selector_comparison_validates_current_incremental_source(
+    tmp_path: Path,
+) -> None:
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text("{}\n")
+    baseline_contract = {
+        "runner_code_sha256": "frozen-runner",
+        "parameterization_options": {"flash_anchor_trials": 8},
+        "registration_options": {"feature_weight": 0.25},
+    }
+    candidate_contract = {
+        "runner_code_sha256": _runner_code_sha256(),
+        "parameterization_options": {
+            "flash_anchor_trials": 8,
+            "flash_fallback_anchor_trials": 8,
+        },
+        "registration_options": {
+            "feature_weight": 0.25,
+            "rotation_candidate_rescore_policy": "shared-sampling-cycle",
+        },
+    }
+    baseline = {
+        "run_key": "frozen-run-key",
+        "run_contract": baseline_contract,
+        "records": [{"pair_id": "000-to-001"}],
+    }
+    materializer = (
+        Path(__file__).resolve().parents[1]
+        / "benchmarks"
+        / "materialize_faust_selector_candidate.py"
+    )
+    candidate = {
+        "run_contract": candidate_contract,
+        "records": [{"pair_id": "000-to-001"}],
+        "candidate_incremental_evaluation": {
+            "baseline_aggregate": {
+                "sha256": selector_file_sha256(baseline_path),
+                "run_key": baseline["run_key"],
+            },
+            "materializer_code_sha256": selector_file_sha256(materializer),
+            "recomputed_changed_branch_rows": 1,
+            "exact_reused_rows": 0,
+        },
+    }
+
+    assert _validated_incremental_source_update(
+        baseline,
+        candidate,
+        baseline_path=baseline_path,
+    )
+    assert _contract_without_declared_differences(
+        baseline_contract, ignore_runner_hash=True
+    ) == _contract_without_declared_differences(
+        candidate_contract, ignore_runner_hash=True
+    )
 
 
 def test_faust_selector_comparison_rejects_an_extra_option_change(

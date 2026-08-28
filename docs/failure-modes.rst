@@ -77,7 +77,13 @@ schedule. If the cotangent chart fails, the same staged search uses positive
 mean-value weights, whose discrete maximum principle avoids negative harmonic
 weights. A translated triple-product predicate avoids cancellation when
 certifying nearly coincident spherical vertices. These fallbacks do not weaken
-the output contract. The CMCF backend is retained as an explicit ablation.
+the output contract. An opt-in ``flash_fallback_anchor_trials`` budget searches
+additional mean-value anchors only after the eight-anchor result is harmonic;
+the production default remains eight. In the registered-FAUST diagnostic,
+32 anchors replace all eight harmonic charts by corrected charts, but the same
+setting lowers available-ten-row BeCoS macro AUC from 89.9925 to 80.4298.
+Correction status alone is therefore not a safe cross-dataset quality rule.
+The CMCF backend is retained as an explicit ablation.
 Neither proves global
 injectivity before computation. REYA therefore accepts only a facewise
 orientation-consistent map with total signed area :math:`4\pi`. TOSCA wolf is
@@ -120,10 +126,9 @@ it improved cat but regressed SHREC. The production replacement is narrower
 and label-free. It retains the 70% of provisional vertex pairs with the lowest
 standardized log-density residual, and fits one proper rotation. Only an
 initial candidate margin at or below ``1e-3`` triggers four-branch refinement
-and pure-spherical bidirectional cycle selection, with continuous
-original-area charge as tie-break. A wider four-branch audit through ``5e-3``
-first requires a robust angular ratio at most 0.75, then applies the cycle
-criterion.
+and continuous original-area charge selection. A wider four-branch audit
+through ``5e-3`` first requires a robust angular ratio at most 0.75, then
+applies the pure-spherical cycle criterion among eligible alternatives.
 In the current five-pair rerun
 it improves cat median E/PCK@0.10 from
 0.10178/0.4901 to 0.08016/0.62644 without the SHREC regression. This corrects a

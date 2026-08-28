@@ -125,6 +125,9 @@ def compare(
     becos_candidate: dict[str, Any],
     *,
     paths: dict[str, Path],
+    candidate_description: str = (
+        "raise the all-four cycle-selection margin from 0.001 to 0.005"
+    ),
 ) -> dict[str, Any]:
     smoke = _smoke_rows(smoke_baseline, smoke_candidate)
     becos = _becos_rows(becos_baseline, becos_candidate)
@@ -138,11 +141,9 @@ def compare(
     becos_not_lower = candidate_auc >= baseline_auc
     return {
         "schema_version": 1,
-        "benchmark": "FAUST selector external regression gates",
+        "benchmark": "FAUST experimental-policy external regression gates",
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "candidate": (
-            "raise the all-four cycle-selection margin from 0.001 to 0.005"
-        ),
+        "candidate": candidate_description,
         "integrity": {
             name: {
                 "file": path.name,
@@ -180,7 +181,7 @@ def compare(
             "rows": becos,
         },
         "interpretation": (
-            "The candidate is retained as a negative result. Its FAUST holdout "
+            "The candidate is retained as a negative result. Its FAUST "
             "improvement does not override failed external regression gates."
         ),
     }
@@ -192,6 +193,10 @@ def main() -> None:
     parser.add_argument("--smoke-candidate", required=True, type=Path)
     parser.add_argument("--becos-baseline", required=True, type=Path)
     parser.add_argument("--becos-candidate", required=True, type=Path)
+    parser.add_argument(
+        "--candidate-description",
+        default="raise the all-four cycle-selection margin from 0.001 to 0.005",
+    )
     parser.add_argument("--output", required=True, type=Path)
     arguments = parser.parse_args()
     paths = {
@@ -207,6 +212,7 @@ def main() -> None:
         payload = compare(
             *(json.loads(path.read_text()) for path in paths.values()),
             paths=paths,
+            candidate_description=arguments.candidate_description,
         )
     except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError) as error:
         parser.error(str(error))

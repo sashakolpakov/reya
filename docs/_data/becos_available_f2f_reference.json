@@ -1,6 +1,6 @@
 {
   "benchmark": "BeCoS generated full-to-full consumer",
-  "created_utc": "2026-08-27T16:39:33.546370+00:00",
+  "created_utc": "2026-08-28T04:16:38.691852+00:00",
   "dataset_roots": [
     "/private/tmp/reya-becos-generated"
   ],
@@ -23,6 +23,7 @@
       "step_size": 0.1,
       "method": "flash",
       "flash_anchor_trials": 8,
+      "flash_fallback_anchor_trials": 8,
       "centering_measure": "triangle-3"
     },
     "registration": {
@@ -32,6 +33,7 @@
       "alignment_score_mode": "nearest",
       "rotation_refinement_fraction": 0.7,
       "rotation_candidate_rescore_margin": 0.001,
+      "rotation_candidate_rescore_policy": "charge",
       "rotation_candidate_recovery_margin": 0.005,
       "rotation_candidate_recovery_ratio": 0.75
     },
@@ -66,72 +68,18 @@
     "policy": "concatenate unique official pair IDs from protocol-identical benchmark shards, sort by numeric ID, and recompute summary",
     "source_results": [
       {
-        "path": "/private/tmp/reya-becos-final-results/pair-18.json",
-        "sha256": "d845e8bdb79fad2e6e503e333d2a4fcc2f97aa10fac69901068d2ec8a0251b47",
+        "path": "/private/tmp/reya-becos-current-code-available-10.json",
+        "sha256": "0869bed1883b4eef4378d1a41ec16228c82342761ce5ae6eb2dd494522985fed",
         "pair_ids": [
-          "18"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-27.json",
-        "sha256": "ba9697917b57852028f051047712c8d4ed4f80b72f89fcec7009471e9f633e58",
-        "pair_ids": [
-          "27"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-46.json",
-        "sha256": "fb6c70f7f6311eb8b33c303bdf81ae8ee97b67aaec4b267cd436ffadbc71a128",
-        "pair_ids": [
-          "46"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-54.json",
-        "sha256": "5dbfbdcb3fd4cf0ef187627cd643de0b64841753cbfbeb03b9b4c838825df11c",
-        "pair_ids": [
-          "54"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-67.json",
-        "sha256": "5ea2146d2a92773c2807db788973b17cdcd9f910bafb55d15642d24462ad5564",
-        "pair_ids": [
-          "67"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-73.json",
-        "sha256": "4360356551d2b8145817c8dde3f861be7d190eaba4687655cfd5e5cba407410a",
-        "pair_ids": [
-          "73"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-83.json",
-        "sha256": "0c6967b80d4cbe81efa87b2a6b5094adfa5e411e2b264f0a0dd777b50adf41ae",
-        "pair_ids": [
-          "83"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-114.json",
-        "sha256": "601d4564af630e8a1524174758d2e3bcc79786c47022b2a5ce75cd0c5b5de183",
-        "pair_ids": [
-          "114"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-120.json",
-        "sha256": "43988fd8c73f8b14d4fccc6857bc75cc8f929719a311f3360e333a57f307e131",
-        "pair_ids": [
-          "120"
-        ]
-      },
-      {
-        "path": "/private/tmp/reya-becos-final-results/pair-135.json",
-        "sha256": "6357a3a89befb078c799010d4801ae7db9aacae66d765577532cf8ec7414a573",
-        "pair_ids": [
+          "18",
+          "27",
+          "46",
+          "54",
+          "67",
+          "73",
+          "83",
+          "114",
+          "120",
           "135"
         ]
       }
@@ -146,7 +94,7 @@
     "query_weighted_auc_x100": 89.96174948888054
   },
   "timing": {
-    "total_elapsed_seconds": 210.70433649900042
+    "total_elapsed_seconds": 271.1792974160053
   },
   "records": [
     {
@@ -304,11 +252,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 6.365250249999917,
-        "target_uniformization_seconds": 7.960774291999996,
-        "registration_seconds": 7.182668415999842,
-        "geodesic_seconds": 0.770348125000055,
-        "pair_elapsed_seconds": 23.08381333300008
+        "source_uniformization_seconds": 7.032100625001476,
+        "target_uniformization_seconds": 7.645585291997122,
+        "registration_seconds": 7.7161540829984006,
+        "geodesic_seconds": 1.017121249999036,
+        "pair_elapsed_seconds": 25.142084208004235
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -474,6 +422,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 5.692464265364263e-14,
         "target_minimum_spherical_face_area": 3.108040100692342e-17,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 7,
+        "target_flash_anchor_attempts": 8,
         "repaired_source_vertices": 9080,
         "repaired_target_vertices": 9687
       },
@@ -634,11 +588,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 5.943205458000193,
-        "target_uniformization_seconds": 5.14965025000015,
-        "registration_seconds": 9.231147040999986,
-        "geodesic_seconds": 0.4828530419999879,
-        "pair_elapsed_seconds": 22.249729000000116
+        "source_uniformization_seconds": 6.88527279200207,
+        "target_uniformization_seconds": 7.279332000005525,
+        "registration_seconds": 12.644887832997483,
+        "geodesic_seconds": 0.0495792080037063,
+        "pair_elapsed_seconds": 28.750581749998673
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -839,6 +793,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 3.189321729781085e-14,
         "target_minimum_spherical_face_area": 4.8650790760940255e-14,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 7,
+        "target_flash_anchor_attempts": 1,
         "repaired_source_vertices": 9979,
         "repaired_target_vertices": 9889
       },
@@ -985,11 +945,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 4.988898416999973,
-        "target_uniformization_seconds": 3.7144057919999796,
-        "registration_seconds": 3.7553287920000002,
-        "geodesic_seconds": 0.3957580000001144,
-        "pair_elapsed_seconds": 13.60928237500002
+        "source_uniformization_seconds": 7.427809207998507,
+        "target_uniformization_seconds": 6.663047082998673,
+        "registration_seconds": 7.212140542003908,
+        "geodesic_seconds": 0.03749620800226694,
+        "pair_elapsed_seconds": 22.45924599999853
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -1181,7 +1141,7 @@
           ],
           "candidate_cycle_margin": 0.015539424083769626,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break",
+          "selection_policy": "minimum continuous symmetric charge score",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -1190,6 +1150,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 1.7608488109973453e-13,
         "target_minimum_spherical_face_area": 1.9626581784573184e-13,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 4,
+        "target_flash_anchor_attempts": 7,
         "repaired_source_vertices": 9375,
         "repaired_target_vertices": 9168
       },
@@ -1388,11 +1354,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 0.9713529590001144,
-        "target_uniformization_seconds": 4.717280915999936,
-        "registration_seconds": 8.135430499999984,
-        "geodesic_seconds": 0.6501971669999875,
-        "pair_elapsed_seconds": 15.517341916000078
+        "source_uniformization_seconds": 1.7599032090001856,
+        "target_uniformization_seconds": 7.348856999997224,
+        "registration_seconds": 12.143613207997987,
+        "geodesic_seconds": 0.04870408300484996,
+        "pair_elapsed_seconds": 23.63417733299866
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -1584,7 +1550,7 @@
           ],
           "candidate_cycle_margin": 0.0013813566509174036,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break",
+          "selection_policy": "minimum continuous symmetric charge score",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -1593,6 +1559,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 2.371655152999135e-21,
         "target_minimum_spherical_face_area": 9.056288509760632e-16,
+        "source_flash_initializer": "cotangent",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": 0.1,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 6,
+        "target_flash_anchor_attempts": 3,
         "repaired_source_vertices": 9921,
         "repaired_target_vertices": 9566
       },
@@ -1783,11 +1755,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 5.40279370799999,
-        "target_uniformization_seconds": 4.499505124999814,
-        "registration_seconds": 8.715311208999992,
-        "geodesic_seconds": 0.8491819999999279,
-        "pair_elapsed_seconds": 21.369808749999947
+        "source_uniformization_seconds": 7.800634291001188,
+        "target_uniformization_seconds": 6.690397624995967,
+        "registration_seconds": 11.157203750000917,
+        "geodesic_seconds": 0.05151291699439753,
+        "pair_elapsed_seconds": 28.81615891600086
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -1988,6 +1960,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 3.3936176735922716e-16,
         "target_minimum_spherical_face_area": 1.0981544625746852e-19,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": 0.5,
+        "source_flash_anchor_attempts": 6,
+        "target_flash_anchor_attempts": 3,
         "repaired_source_vertices": 9715,
         "repaired_target_vertices": 9523
       },
@@ -2186,11 +2164,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 5.450813958000026,
-        "target_uniformization_seconds": 5.1247127500000715,
-        "registration_seconds": 9.513664000000063,
-        "geodesic_seconds": 0.6434596670001156,
-        "pair_elapsed_seconds": 22.343314624999948
+        "source_uniformization_seconds": 6.3287069170037284,
+        "target_uniformization_seconds": 7.360978125005204,
+        "registration_seconds": 14.065293915999064,
+        "geodesic_seconds": 0.2597964169981424,
+        "pair_elapsed_seconds": 30.3682180830001
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -2391,6 +2369,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 4.114113559006666e-15,
         "target_minimum_spherical_face_area": 3.494871792764923e-13,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 3,
+        "target_flash_anchor_attempts": 6,
         "repaired_source_vertices": 9691,
         "repaired_target_vertices": 9652
       },
@@ -2604,11 +2588,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 4.0565060839999205,
-        "target_uniformization_seconds": 5.113365458999851,
-        "registration_seconds": 5.664994208000053,
-        "geodesic_seconds": 0.637329624999893,
-        "pair_elapsed_seconds": 17.133496958000023
+        "source_uniformization_seconds": 6.606906916000298,
+        "target_uniformization_seconds": 7.826517499997863,
+        "registration_seconds": 7.655571666997275,
+        "geodesic_seconds": 0.07697116600320442,
+        "pair_elapsed_seconds": 25.382228832997498
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -2809,6 +2793,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 2.9530810322367194e-17,
         "target_minimum_spherical_face_area": 5.2252821887800293e-20,
+        "source_flash_initializer": "mean-value fallback",
+        "target_flash_initializer": "mean-value fallback",
+        "source_flash_fixed_fraction": 0.5,
+        "target_flash_fixed_fraction": 0.7,
+        "source_flash_anchor_attempts": 2,
+        "target_flash_anchor_attempts": 5,
         "repaired_source_vertices": 9410,
         "repaired_target_vertices": 9226
       },
@@ -2983,11 +2973,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 5.052964584000165,
-        "target_uniformization_seconds": 5.146236749999844,
-        "registration_seconds": 11.39695266700005,
-        "geodesic_seconds": 0.914701124999965,
-        "pair_elapsed_seconds": 24.3394008329999
+        "source_uniformization_seconds": 6.1197944579980685,
+        "target_uniformization_seconds": 6.3297173750033835,
+        "registration_seconds": 13.419662707994576,
+        "geodesic_seconds": 0.04823279199626995,
+        "pair_elapsed_seconds": 28.327687416996923
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -3188,6 +3178,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 1.6574091039511137e-14,
         "target_minimum_spherical_face_area": 2.7212452584719447e-15,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 1,
+        "target_flash_anchor_attempts": 4,
         "repaired_source_vertices": 9105,
         "repaired_target_vertices": 9744
       },
@@ -3362,11 +3358,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 6.559719707999875,
-        "target_uniformization_seconds": 5.226460958000189,
-        "registration_seconds": 10.691475874999924,
-        "geodesic_seconds": 0.8275946250000743,
-        "pair_elapsed_seconds": 25.193048082999894
+        "source_uniformization_seconds": 6.647517291996337,
+        "target_uniformization_seconds": 6.23296074999962,
+        "registration_seconds": 12.640202083006443,
+        "geodesic_seconds": 0.0428698749965406,
+        "pair_elapsed_seconds": 28.0830759590026
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -3558,7 +3554,7 @@
           ],
           "candidate_cycle_margin": 0.021631588919506617,
           "score_measure": "continuous original-area parameterization charge",
-          "selection_policy": "maximum bidirectional cycle coverage with continuous symmetric charge score tie-break",
+          "selection_policy": "minimum continuous symmetric charge score",
           "candidate_rescore_margin_threshold": 0.001,
           "candidate_recovery_margin_threshold": 0.005,
           "candidate_recovery_ratio_threshold": 0.75,
@@ -3567,6 +3563,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 3.1280549382196863e-14,
         "target_minimum_spherical_face_area": 5.622298993612736e-14,
+        "source_flash_initializer": "mean-value fallback harmonic fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": null,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 2,
+        "target_flash_anchor_attempts": 8,
         "repaired_source_vertices": 10010,
         "repaired_target_vertices": 9336
       },
@@ -3727,11 +3729,11 @@
         }
       },
       "timing": {
-        "source_uniformization_seconds": 8.707575082999938,
-        "target_uniformization_seconds": 5.024159499999996,
-        "registration_seconds": 9.63867279100009,
-        "geodesic_seconds": 0.590120208999906,
-        "pair_elapsed_seconds": 25.589988917000028
+        "source_uniformization_seconds": 7.720065249995969,
+        "target_uniformization_seconds": 6.18994295799348,
+        "registration_seconds": 14.472131916998478,
+        "geodesic_seconds": 0.04138954100199044,
+        "pair_elapsed_seconds": 30.169261999995797
       },
       "evaluation": {
         "direction": "mesh 0 to mesh 1 (corres_01.npy)",
@@ -3932,6 +3934,12 @@
         "surface_transfer_computed": false,
         "source_minimum_spherical_face_area": 3.473789312073749e-17,
         "target_minimum_spherical_face_area": 3.0329007119097454e-15,
+        "source_flash_initializer": "mean-value fallback",
+        "target_flash_initializer": "mean-value fallback harmonic fallback",
+        "source_flash_fixed_fraction": 0.8,
+        "target_flash_fixed_fraction": null,
+        "source_flash_anchor_attempts": 1,
+        "target_flash_anchor_attempts": 5,
         "repaired_source_vertices": 9599,
         "repaired_target_vertices": 9357
       },

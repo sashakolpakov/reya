@@ -379,6 +379,8 @@ def main() -> None:
     parser.add_argument("data", type=Path, help="directory created by fetch_tosca_wolf.py")
     parser.add_argument("--crane-bin", type=Path)
     parser.add_argument("--resolution", type=int, default=128)
+    parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument(
         "--centering-measure",
         choices=("vertex-lumped", "triangle-3", "triangle-7"),
@@ -407,6 +409,8 @@ def main() -> None:
     )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.flash_anchor_trials < 1 or args.flash_fallback_anchor_trials < 1:
+        parser.error("FLASH anchor-trial budgets must be positive")
     pairs = DEFAULT_PAIRS if args.pair is None else tuple(args.pair)
 
     records = []
@@ -465,6 +469,8 @@ def main() -> None:
             source_faces,
             target,
             target_faces,
+            flash_anchor_trials=args.flash_anchor_trials,
+            flash_fallback_anchor_trials=args.flash_fallback_anchor_trials,
             centering_measure=args.centering_measure,
         )
         reya_seconds = time.perf_counter() - started
@@ -583,6 +589,11 @@ def main() -> None:
         "platform": platform.platform(),
         "crane_grid_resolution": args.resolution if args.crane_bin else None,
         "centering_measure": args.centering_measure,
+        "parameterization_options": {
+            "flash_anchor_trials": args.flash_anchor_trials,
+            "flash_fallback_anchor_trials": args.flash_fallback_anchor_trials,
+            "centering_measure": args.centering_measure,
+        },
         "geodesic_note": (
             "Exact shortest paths on target mesh edges for the recorded deterministic "
             "vertex sample; continuous surface outputs are assigned to their nearest "

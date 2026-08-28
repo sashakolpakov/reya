@@ -47,6 +47,8 @@ def audit_pose(
     vertices: np.ndarray,
     faces: np.ndarray,
     *,
+    flash_anchor_trials: int,
+    flash_fallback_anchor_trials: int,
     max_boundary_length_fraction: float,
     max_boundary_edges: int,
 ) -> dict:
@@ -77,7 +79,12 @@ def audit_pose(
 
     started = time.perf_counter()
     try:
-        result = spherical_parameterize(completion.vertices, completion.faces)
+        result = spherical_parameterize(
+            completion.vertices,
+            completion.faces,
+            flash_anchor_trials=flash_anchor_trials,
+            flash_fallback_anchor_trials=flash_fallback_anchor_trials,
+        )
         record["parameterization"] = {
             "certified": True,
             "seconds": time.perf_counter() - started,
@@ -104,8 +111,12 @@ def main() -> None:
     )
     parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
     parser.add_argument("--max-boundary-edges", type=int, default=512)
+    parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.flash_anchor_trials < 1 or args.flash_fallback_anchor_trials < 1:
+        parser.error("FLASH anchor-trial budgets must be positive")
     pairs = DEFAULT_PAIRS if args.pair is None else tuple(args.pair)
 
     records = []
@@ -121,6 +132,8 @@ def main() -> None:
                     source_name,
                     source,
                     source_faces,
+                    flash_anchor_trials=args.flash_anchor_trials,
+                    flash_fallback_anchor_trials=args.flash_fallback_anchor_trials,
                     max_boundary_length_fraction=args.max_boundary_length_fraction,
                     max_boundary_edges=args.max_boundary_edges,
                 ),
@@ -128,6 +141,8 @@ def main() -> None:
                     target_name,
                     target,
                     target_faces,
+                    flash_anchor_trials=args.flash_anchor_trials,
+                    flash_fallback_anchor_trials=args.flash_fallback_anchor_trials,
                     max_boundary_length_fraction=args.max_boundary_length_fraction,
                     max_boundary_edges=args.max_boundary_edges,
                 ),
@@ -140,6 +155,10 @@ def main() -> None:
             "type": "one centroid fan per oriented boundary loop",
             "max_boundary_length_fraction": args.max_boundary_length_fraction,
             "max_boundary_edges": args.max_boundary_edges,
+        },
+        "parameterization_options": {
+            "flash_anchor_trials": args.flash_anchor_trials,
+            "flash_fallback_anchor_trials": args.flash_fallback_anchor_trials,
         },
         "dataset_provenance": json.loads((args.data / "provenance.json").read_text()),
         "records": records,

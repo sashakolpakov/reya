@@ -237,6 +237,7 @@ def test_surface_audit_applies_and_receipts_vertex_link_repair(
         True,
         "flash",
         8,
+        8,
         True,
         8,
         4,

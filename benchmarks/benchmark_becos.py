@@ -637,6 +637,12 @@ def run_pair(
             "surface_transfer_computed": result.surface_transfer is not None,
             "source_minimum_spherical_face_area": source.min_spherical_face_area,
             "target_minimum_spherical_face_area": target.min_spherical_face_area,
+            "source_flash_initializer": source.flash_initializer,
+            "target_flash_initializer": target.flash_initializer,
+            "source_flash_fixed_fraction": source.flash_fixed_fraction,
+            "target_flash_fixed_fraction": target.flash_fixed_fraction,
+            "source_flash_anchor_attempts": source.anchor_attempts,
+            "target_flash_anchor_attempts": target.anchor_attempts,
             "repaired_source_vertices": len(parameterization_source_vertices),
             "repaired_target_vertices": len(parameterization_target_vertices),
         }
@@ -727,6 +733,11 @@ def main() -> None:
         "--rotation-candidate-rescore-margin", type=float, default=1e-3
     )
     parser.add_argument(
+        "--rotation-candidate-rescore-policy",
+        choices=("charge", "shared-sampling-cycle"),
+        default="charge",
+    )
+    parser.add_argument(
         "--rotation-candidate-recovery-margin", type=float, default=5e-3
     )
     parser.add_argument(
@@ -741,6 +752,7 @@ def main() -> None:
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument(
         "--centering-measure",
         choices=("vertex-lumped", "triangle-3", "triangle-7"),
@@ -749,6 +761,10 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.geodesic_batch_size < 1:
         parser.error("--geodesic-batch-size must be positive")
+    if arguments.flash_anchor_trials < 1:
+        parser.error("--flash-anchor-trials must be positive")
+    if arguments.flash_fallback_anchor_trials < 1:
+        parser.error("--flash-fallback-anchor-trials must be positive")
     if arguments.max_boundary_edges < 1 or arguments.max_boundary_length_fraction <= 0:
         parser.error("boundary-repair limits must be positive")
     if (
@@ -780,6 +796,7 @@ def main() -> None:
         "step_size": arguments.step_size,
         "method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,
+        "flash_fallback_anchor_trials": arguments.flash_fallback_anchor_trials,
         "centering_measure": arguments.centering_measure,
     }
     registration_options = {
@@ -790,6 +807,9 @@ def main() -> None:
         "rotation_refinement_fraction": arguments.rotation_refinement_fraction,
         "rotation_candidate_rescore_margin": (
             arguments.rotation_candidate_rescore_margin
+        ),
+        "rotation_candidate_rescore_policy": (
+            arguments.rotation_candidate_rescore_policy
         ),
         "rotation_candidate_recovery_margin": (
             arguments.rotation_candidate_recovery_margin

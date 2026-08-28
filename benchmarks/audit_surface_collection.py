@@ -430,6 +430,7 @@ def audit_one(
     parameterize: bool,
     parameterization_method: str,
     flash_anchor_trials: int,
+    flash_fallback_anchor_trials: int,
     repair_topology: bool,
     max_split_vertices: int,
     max_link_components: int,
@@ -585,6 +586,7 @@ def audit_one(
             completion.faces,
             method=parameterization_method,
             flash_anchor_trials=flash_anchor_trials,
+            flash_fallback_anchor_trials=flash_fallback_anchor_trials,
         )
         record["parameterization"] = {
             "attempted": True,
@@ -718,6 +720,7 @@ def main() -> None:
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument(
         "--repair-topology",
         action="store_true",
@@ -747,6 +750,8 @@ def main() -> None:
         parser.error("--workers must be positive")
     if arguments.flash_anchor_trials < 1:
         parser.error("--flash-anchor-trials must be positive")
+    if arguments.flash_fallback_anchor_trials < 1:
+        parser.error("--flash-fallback-anchor-trials must be positive")
     if (
         arguments.max_split_vertices < 1
         or arguments.max_link_components < 2
@@ -785,6 +790,7 @@ def main() -> None:
         "topology_only": arguments.topology_only,
         "parameterization_method": arguments.parameterization_method,
         "flash_anchor_trials": arguments.flash_anchor_trials,
+        "flash_fallback_anchor_trials": arguments.flash_fallback_anchor_trials,
         "repair_topology": arguments.repair_topology,
         "max_split_vertices": arguments.max_split_vertices,
         "max_link_components": arguments.max_link_components,
@@ -839,6 +845,7 @@ def main() -> None:
                 not arguments.topology_only,
                 arguments.parameterization_method,
                 arguments.flash_anchor_trials,
+                arguments.flash_fallback_anchor_trials,
                 arguments.repair_topology,
                 arguments.max_split_vertices,
                 arguments.max_link_components,
@@ -859,6 +866,7 @@ def main() -> None:
                     not arguments.topology_only,
                     arguments.parameterization_method,
                     arguments.flash_anchor_trials,
+                    arguments.flash_fallback_anchor_trials,
                     arguments.repair_topology,
                     arguments.max_split_vertices,
                     arguments.max_link_components,
@@ -900,6 +908,9 @@ def main() -> None:
         "parameterization_policy": {
             "method": arguments.parameterization_method,
             "flash_anchor_trials": arguments.flash_anchor_trials,
+            "flash_fallback_anchor_trials": (
+                arguments.flash_fallback_anchor_trials
+            ),
         },
         "topology_repair_policy": {
             "enabled": arguments.repair_topology,

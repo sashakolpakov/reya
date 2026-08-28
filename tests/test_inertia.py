@@ -549,6 +549,38 @@ def test_tight_margin_uses_charge_when_cycle_coverage_disagrees(monkeypatch):
     assert diagnostic.candidate_cycle_scores[2] > diagnostic.candidate_cycle_scores[1]
     assert np.array_equal(selected, candidates[1])
 
+    cycle_selected, cycle_diagnostic = (
+        registration_module._refine_rotation_candidates(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            1e-3,
+            candidate_recovery_margin=5e-3,
+            candidate_recovery_ratio=0.75,
+            candidate_rescore_policy="shared-sampling-cycle",
+            score_source=points,
+            score_target=points,
+            score_source_weights=np.full(len(points), 1.0 / len(points)),
+            score_target_weights=np.full(len(points), 1.0 / len(points)),
+            score_source_features=points[:, 0],
+            score_target_features=points[:, 0],
+            score_feature_weight=0.25,
+            trim_fraction=1.0,
+            score_measure="synthetic point charge",
+        )
+    )
+    assert cycle_diagnostic is not None
+    assert cycle_diagnostic.selected_candidate_index == 2
+    assert cycle_diagnostic.selection_policy == (
+        "maximum bidirectional cycle coverage with continuous symmetric "
+        "charge score tie-break"
+    )
+    assert np.array_equal(cycle_selected, candidates[2])
+
 
 def test_invalid_rotation_refinement_fraction_is_rejected():
     rng = np.random.default_rng(59)
@@ -712,4 +744,22 @@ def test_negative_candidate_rescore_margin_is_rejected():
             src_features=points[:, 0],
             dst_features=points[:, 0],
             rotation_candidate_recovery_ratio=1.01,
+        )
+
+    with pytest.raises(ValueError, match="rotation_candidate_rescore_policy"):
+        register_spherical_maps(
+            points,
+            points,
+            src_features=points[:, 0],
+            dst_features=points[:, 0],
+            rotation_candidate_rescore_policy="unknown",
+        )
+
+    with pytest.raises(ValueError, match="equal source and target sample counts"):
+        register_spherical_maps(
+            points,
+            points[:-1],
+            src_features=points[:, 0],
+            dst_features=points[:-1, 0],
+            rotation_candidate_rescore_policy="shared-sampling-cycle",
         )

@@ -3,6 +3,7 @@ import pytest
 from scipy import sparse
 
 import reya.conformal as conformal
+import reya.parameterization as parameterization
 
 from reya import (
     apply_mobius_sequence,
@@ -267,6 +268,74 @@ def test_flash_can_defer_harmonic_fallback_to_the_positive_initializer(monkeypat
         )
 
     assert harmonic_called is False
+
+
+def test_parameterization_expands_anchor_search_only_for_harmonic_fallback(
+    monkeypatch,
+):
+    vertices, faces = octasphere(1)
+    calls = []
+
+    def staged_flash(
+        input_vertices,
+        _faces,
+        _laplacian,
+        *,
+        anchor_trials,
+        allow_harmonic_fallback=True,
+    ):
+        calls.append((anchor_trials, allow_harmonic_fallback))
+        if not allow_harmonic_fallback:
+            raise RuntimeError("cotangent correction failed")
+        if anchor_trials == 8:
+            return input_vertices.copy(), 3, None
+        assert anchor_trials == 32
+        return input_vertices.copy(), 19, 0.5
+
+    monkeypatch.setattr(parameterization, "flash_spherical_map", staged_flash)
+
+    result = spherical_parameterize(
+        vertices, faces, flash_fallback_anchor_trials=32
+    )
+
+    assert calls == [(8, False), (8, True), (32, True)]
+    assert result.flash_initializer == "mean-value fallback"
+    assert result.flash_fixed_fraction == 0.5
+    assert result.anchor_attempts == 19
+
+
+def test_parameterization_default_retains_eight_anchor_harmonic_result(monkeypatch):
+    vertices, faces = octasphere(1)
+    calls = []
+
+    def harmonic_flash(
+        input_vertices,
+        _faces,
+        _laplacian,
+        *,
+        anchor_trials,
+        allow_harmonic_fallback=True,
+    ):
+        calls.append((anchor_trials, allow_harmonic_fallback))
+        if not allow_harmonic_fallback:
+            raise RuntimeError("cotangent correction failed")
+        return input_vertices.copy(), 3, None
+
+    monkeypatch.setattr(parameterization, "flash_spherical_map", harmonic_flash)
+
+    result = spherical_parameterize(vertices, faces)
+
+    assert calls == [(8, False), (8, True)]
+    assert result.flash_initializer == "mean-value fallback harmonic fallback"
+    assert result.flash_fixed_fraction is None
+    assert result.anchor_attempts == 3
+
+
+def test_parameterization_rejects_nonpositive_fallback_anchor_budget():
+    vertices, faces = octasphere(1)
+
+    with pytest.raises(ValueError, match="flash_fallback_anchor_trials"):
+        spherical_parameterize(vertices, faces, flash_fallback_anchor_trials=0)
 
 
 @pytest.mark.parametrize("rule,samples_per_face", [("triangle-3", 3), ("triangle-7", 7)])

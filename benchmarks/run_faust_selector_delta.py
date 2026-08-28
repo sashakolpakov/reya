@@ -70,6 +70,11 @@ def main() -> None:
     _option(command, "--step-size", parameterization["step_size"])
     _option(command, "--parameterization-method", parameterization["method"])
     _option(command, "--flash-anchor-trials", parameterization["flash_anchor_trials"])
+    _option(
+        command,
+        "--flash-fallback-anchor-trials",
+        parameterization.get("flash_fallback_anchor_trials", 8),
+    )
     _option(command, "--centering-measure", parameterization["centering_measure"])
     _option(command, "--feature-weight", registration["feature_weight"])
     _option(
@@ -88,6 +93,11 @@ def main() -> None:
         command,
         "--rotation-candidate-rescore-margin",
         registration["rotation_candidate_rescore_margin"],
+    )
+    _option(
+        command,
+        "--rotation-candidate-rescore-policy",
+        "shared-sampling-cycle",
     )
     _option(
         command,

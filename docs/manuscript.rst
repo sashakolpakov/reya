@@ -64,7 +64,7 @@ takes 481.1415 seconds including input verification, and binds five
 schema-validated sidecars beneath run key
 ``3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42``.
 The current default-policy aggregate is ``full_reya_smoke_v3.json`` under run
-key ``1f13a2cd712c8fb9f32d6b39e120bdd3b0d0aad16b88667562ebd975cb7672b4``;
+key ``0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26``;
 it completes the same five rows and retains all ten passing gates after the
 label-free refinement update.
 

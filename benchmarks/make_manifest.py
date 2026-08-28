@@ -15,8 +15,9 @@ MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
     "becos_available_f2f_reference.json": (
-        "python benchmarks/aggregate_becos_results.py "
-        "<ten independent official-pair result JSONs> "
+        "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
+        "--geodesic-mode reference-matrix --output <available-10.json>; "
+        "python benchmarks/aggregate_becos_results.py <available-10.json> "
         "--output docs/_data/becos_available_f2f_reference.json"
     ),
     "becos_cow_extraction_receipt.json": (
@@ -76,6 +77,60 @@ COMMANDS = {
     "core_scaling.json": "python benchmarks/benchmark_core.py",
     "crane_same_machine.json": "python benchmarks/benchmark_crane.py --crane-bin <path>",
     "failure_surface.json": "python benchmarks/benchmark_failure_surface.py",
+    "faust_cycle005_fallback32_failure_modes.json": (
+        "python benchmarks/analyze_faust_failures.py "
+        "<faust-cycle005-fallback32-complete-9900.json> --output "
+        "docs/_data/faust_cycle005_fallback32_failure_modes.json"
+    ),
+    "faust_cycle005_fallback32_summary.json": (
+        "python benchmarks/summarize_faust_results.py "
+        "<faust-cycle005-fallback32-complete-9900.json> --output "
+        "docs/_data/faust_cycle005_fallback32_summary.json"
+    ),
+    "faust_cycle005_post_failure_modes.json": (
+        "python benchmarks/analyze_faust_failures.py "
+        "<faust-cycle005-complete-9900.json> --output "
+        "docs/_data/faust_cycle005_post_failure_modes.json"
+    ),
+    "faust_cycle005_summary.json": (
+        "python benchmarks/summarize_faust_results.py "
+        "<faust-cycle005-complete-9900.json> --output "
+        "docs/_data/faust_cycle005_summary.json"
+    ),
+    "faust_cycle_selector_holdout_v1.json": (
+        "python benchmarks/compare_faust_selector_results.py "
+        "<faust-mixed-complete-9900.json> <faust-cycle005-complete-9900.json> "
+        "--output docs/_data/faust_cycle_selector_holdout_v1.json"
+    ),
+    "faust_density_coverage_branch_audit.json": (
+        "python benchmarks/summarize_faust_branch_audit.py "
+        "<faust-residual-branch-audit.json> <faust-collision-branch-audit.json> "
+        "--output docs/_data/faust_density_coverage_branch_audit.json"
+    ),
+    "faust_failure_modes.json": (
+        "python benchmarks/analyze_faust_failures.py "
+        "<faust-mixed-complete-9900.json> --output "
+        "docs/_data/faust_failure_modes.json"
+    ),
+    "faust_fallback32_external_gates.json": (
+        "python benchmarks/compare_faust_selector_external_gates.py "
+        "--smoke-baseline <smoke-charge.json> --smoke-candidate "
+        "<smoke-fallback32.json> --becos-baseline <becos-charge.json> "
+        "--becos-candidate <becos-fallback32.json> --output "
+        "docs/_data/faust_fallback32_external_gates.json"
+    ),
+    "faust_mixed_baseline_summary.json": (
+        "python benchmarks/summarize_faust_results.py "
+        "<faust-mixed-complete-9900.json> --output "
+        "docs/_data/faust_mixed_baseline_summary.json"
+    ),
+    "faust_selector_external_gates.json": (
+        "python benchmarks/compare_faust_selector_external_gates.py "
+        "--smoke-baseline <smoke-charge.json> --smoke-candidate "
+        "<smoke-cycle005.json> --becos-baseline <becos-charge.json> "
+        "--becos-candidate <becos-cycle005.json> --output "
+        "docs/_data/faust_selector_external_gates.json"
+    ),
     "full_reya_smoke_v1.json": (
         "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> "
         "--checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json "

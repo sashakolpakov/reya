@@ -47,6 +47,7 @@ def _parameterization_options() -> dict:
         "step_size": 0.1,
         "method": "flash",
         "flash_anchor_trials": 8,
+        "flash_fallback_anchor_trials": 8,
         "centering_measure": "triangle-3",
     }
 
