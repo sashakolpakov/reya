@@ -71,6 +71,151 @@ def test_cycle_coverage_rewards_inverse_bijections_and_penalizes_collapse():
     assert collapsed == pytest.approx((1.0 / 3.0,) * 4)
 
 
+def test_shared_sampling_connectivity_ignores_face_order_and_winding():
+    source = np.asarray([[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]])
+    reordered = np.asarray([[2, 3, 1], [3, 2, 0], [1, 0, 3], [2, 1, 0]])
+    changed = reordered.copy()
+    changed[0] = [0, 1, 3]
+
+    assert registration_module._same_sampling_connectivity(source, reordered, 4, 4)
+    assert not registration_module._same_sampling_connectivity(source, changed, 4, 4)
+    assert not registration_module._same_sampling_connectivity(source, reordered, 4, 5)
+
+
+def test_symmetric_cycle_retry_requires_shared_sampling_and_uses_cycle_score(
+    monkeypatch,
+):
+    rng = np.random.default_rng(716)
+    points = rng.normal(size=(24, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    candidates = np.asarray([rotation(value) for value in (0.0, 0.2, 0.4, 0.6)])
+    alignment = inertia_module.InertiaAlignment(
+        rotation=candidates[0],
+        candidate_rotations=candidates,
+        score_mode="nearest",
+        selected_candidate_index=0,
+        candidate_scores=np.arange(4.0),
+        moment_candidate_scores=np.arange(4.0),
+        nearest_candidate_scores=np.arange(4.0),
+        source_eigenvalues=np.arange(3.0),
+        target_eigenvalues=np.arange(3.0),
+        source_eigengap=0.1,
+        target_eigengap=0.1,
+        candidate_margin=0.1,
+    )
+    current = registration_module.RotationRefinement(
+        fraction=0.7,
+        correspondence_count=len(points),
+        retained_count=17,
+        descriptor_residual_threshold=0.1,
+        angular_update=0.0,
+        initial_candidate_index=0,
+        selected_candidate_index=0,
+    )
+    collapsed = np.zeros(len(points), dtype=np.int64)
+
+    unrefined, missing_diagnostic = registration_module._symmetric_cycle_retry(
+        alignment,
+        points,
+        points,
+        None,
+        None,
+        0.0,
+        0.0,
+        candidates[0],
+        None,
+        collapsed,
+        1.0 / 3.0,
+        shared_sampling_eligible=False,
+    )
+    assert np.array_equal(unrefined, candidates[0])
+    assert missing_diagnostic is None
+    with pytest.raises(ValueError, match="activated symmetric cycle retry"):
+        registration_module._symmetric_cycle_retry(
+            alignment,
+            points,
+            points,
+            None,
+            None,
+            0.0,
+            0.0,
+            candidates[0],
+            None,
+            collapsed,
+            1.0 / 3.0,
+            shared_sampling_eligible=True,
+        )
+
+    unchanged, ineligible = registration_module._symmetric_cycle_retry(
+        alignment,
+        points,
+        points,
+        points[:, 0],
+        points[:, 0],
+        1.0,
+        0.7,
+        candidates[0],
+        current,
+        collapsed,
+        1.0 / 3.0,
+        shared_sampling_eligible=False,
+    )
+    assert np.array_equal(unchanged, candidates[0])
+    assert ineligible is not None
+    assert ineligible.observed_unique_target_fraction == pytest.approx(1 / 24)
+    assert ineligible.symmetric_cycle_retry_shared_sampling_eligible is False
+    assert ineligible.symmetric_cycle_retry_activated is False
+
+    cycle_scores = np.asarray([0.1, 0.2, 0.9, 0.4])
+
+    def candidate_index(candidate):
+        return int(np.argmin(np.linalg.norm(candidates - candidate, axis=(1, 2))))
+
+    def fake_refinement(source, target, candidate, *args):
+        return candidate, replace(current, angular_update=0.01 * candidate_index(candidate))
+
+    def fake_correspondences(source, target, candidate, *args):
+        index = candidate_index(candidate)
+        return collapsed, np.full(len(source), 0.1 + index), collapsed
+
+    def fake_cycle(source, target, candidate, **kwargs):
+        score = cycle_scores[candidate_index(candidate)]
+        return collapsed, collapsed, (0.5, 0.5, 0.5, score)
+
+    monkeypatch.setattr(
+        registration_module, "_symmetric_descriptor_rotation", fake_refinement
+    )
+    monkeypatch.setattr(
+        registration_module, "_feature_correspondences", fake_correspondences
+    )
+    monkeypatch.setattr(
+        registration_module, "_bidirectional_correspondence_diagnostics", fake_cycle
+    )
+    selected, diagnostic = registration_module._symmetric_cycle_retry(
+        alignment,
+        points,
+        points,
+        points[:, 0],
+        points[:, 0],
+        1.0,
+        0.7,
+        candidates[0],
+        current,
+        collapsed,
+        1.0 / 3.0,
+        shared_sampling_eligible=True,
+    )
+
+    assert np.array_equal(selected, candidates[2])
+    assert diagnostic is not None
+    assert diagnostic.pre_retry_selected_candidate_index == 0
+    assert diagnostic.selected_candidate_index == 2
+    assert diagnostic.symmetric_cycle_retry_shared_sampling_eligible is True
+    assert diagnostic.symmetric_cycle_retry_activated is True
+    assert diagnostic.candidate_cycle_scores is not None
+    assert np.array_equal(diagnostic.candidate_cycle_scores, cycle_scores)
+
+
 def test_reused_nearest_trees_match_per_candidate_tree_scores():
     rng = np.random.default_rng(46)
     source = rng.normal(size=(91, 3))

@@ -207,6 +207,69 @@ on the ten available BeCoS rows it lowers macro AUC from 89.9925 to 80.4298,
 with losses of 59.81 and 37.35 points on IDs 67 and 73. Ground-truth errors are
 used only for these post-inference audits; they never enter registration.
 
+Guarded symmetric-cycle resolution
+----------------------------------
+
+After fallback-32, all four sign branches contain a noncatastrophic solution
+for every remaining failure: candidate generation is complete and selection is
+the problem. A threshold frozen on source IDs 000--049 flags all four
+development catastrophes at unique-target fraction 0.332801 or below. The
+rounded, frozen rule ``coverage <= 1/3`` adds five pairs. On held-out
+sources 050--099 it retains 100% recall on the other four catastrophes with a
+2.77% false-positive rate.
+
+For a flagged pair, the final rule retains the best 70% descriptor-consistent
+pairs independently in both directions, normalizes their covariance terms
+separately, and fits one symmetric proper Procrustes rotation for each of the
+four inertia signs. It then chooses maximum dense spherical two-cycle coverage
+with angular median as tie-break. “Cycle” means source nearest target nearest
+source, and the reverse trip, on the centered sphere point sets; it is not a
+walk along mesh edges. The rule can run only when the two meshes have the same
+vertex count and the same unordered indexed triangles. Connectivity decides
+eligibility but never supplies a correspondence or sign label.
+
+The complete 426-pair trigger audit reports zero catastrophic choices for the
+symmetric rule. Forward-only cycle selection leaves six; independently fitted
+inverse-reverse selection leaves one. Applied to the full panel, the guarded
+rule changes 424 pair medians: 223 decrease, 201 increase, and two selected
+pairs are unchanged. It resolves all eight catastrophes and creates none.
+
+.. list-table:: Complete registered-FAUST guarded result
+   :header-rows: 1
+   :widths: 38 22 22
+
+   * - Metric
+     - fallback-32
+     - guarded symmetric
+   * - mean pair-median normalized E
+     - 0.082944
+     - 0.082235
+   * - median of pair medians
+     - 0.055354
+     - 0.055342
+   * - macro PCK@0.10
+     - 0.719818
+     - 0.721101
+   * - pair median E at least 0.50
+     - 8
+     - 0
+   * - worst pair median E
+     - 0.931006
+     - 0.318415
+
+Sparsification does not survive controls. A 64-landmark geometry/descriptor
+cycle rule clears the eight residuals but creates 53 catastrophic selections
+on a 117-pair difficult control, consistent with bilateral symmetry making
+sparse unordered subsets ambiguous.
+
+The connectivity guard is essential. Without it, SHREC07 5--6 regresses from
+median/PCK 0.08768/0.63889 to 0.19020/0.11111. Under the final guard, a fresh
+five-pair smoke run passes all gates unchanged. Every available BeCoS row is
+independently remeshed and ineligible; a fresh 10/10 robust-heat run reproduces
+every evaluation object and 100-threshold curve exactly at macro AUC 89.9925.
+The result therefore supports a registered-template sign selector with
+external no-regression, not a general remeshing improvement.
+
 Checked artifacts
 -----------------
 
@@ -223,6 +286,8 @@ The documentation bundle retains compact summaries rather than the two
 * ``faust_density_coverage_branch_audit.json``
 * ``faust_selector_external_gates.json``
 * ``faust_fallback32_external_gates.json``
+* ``faust_symmetric_cycle_guarded_summary.json``
+* ``faust_symmetric_cycle_guarded_external_gates.json``
 
 Every compact artifact binds the full source aggregate by byte count, SHA-256,
 and run key. The failure analyzer rejects incomplete or reordered pair spaces

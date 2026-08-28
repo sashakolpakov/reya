@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -22,6 +22,12 @@ class RegistrationResult:
     ``surface_transfer`` is the smooth, piecewise-barycentric target-surface
     map and is therefore deliberately independent of the discrete density
     tie-breaker.
+
+    An opt-in low-coverage retry is available only for shared sampling. It
+    combines independently trimmed forward and reverse Procrustes evidence for
+    all four signs and selects by dense nearest-neighbour two-cycle coverage.
+    Mesh entry points verify canonical unoriented connectivity; the general
+    default keeps the retry disabled.
 
     By default, positive three-point triangle quadrature determines hyperbolic
     centering and the charge measure used by symmetric nearest-charge scoring.
@@ -51,7 +57,7 @@ class RegistrationResult:
 
 @dataclass(frozen=True)
 class RotationRefinement:
-    """Diagnostics for one descriptor-consistent SO(3) refinement pass."""
+    """Diagnostics for descriptor-consistent SO(3) refinement and sign retry."""
 
     fraction: float
     correspondence_count: int
@@ -75,6 +81,11 @@ class RotationRefinement:
     candidate_recovery_margin_threshold: float | None = None
     candidate_recovery_ratio_threshold: float | None = None
     candidate_recovery_ratio: float | None = None
+    symmetric_cycle_retry_unique_fraction_threshold: float | None = None
+    pre_retry_selected_candidate_index: int | None = None
+    observed_unique_target_fraction: float | None = None
+    symmetric_cycle_retry_shared_sampling_eligible: bool | None = None
+    symmetric_cycle_retry_activated: bool = False
 
 
 def _unit(points: np.ndarray, name: str) -> np.ndarray:
@@ -224,6 +235,27 @@ def _cycle_coverage(
     return forward_unique, reverse_unique, mutual, score
 
 
+def _same_sampling_connectivity(
+    source_faces: np.ndarray,
+    target_faces: np.ndarray,
+    source_count: int,
+    target_count: int,
+) -> bool:
+    """Return whether two meshes use the same unoriented indexed triangles."""
+    if source_count != target_count:
+        return False
+    source = np.asarray(source_faces, dtype=np.int64)
+    target = np.asarray(target_faces, dtype=np.int64)
+    if source.ndim != 2 or source.shape[1] != 3 or target.shape != source.shape:
+        return False
+
+    def canonical(faces: np.ndarray) -> np.ndarray:
+        rows = np.sort(faces, axis=1)
+        return rows[np.lexsort((rows[:, 2], rows[:, 1], rows[:, 0]))]
+
+    return np.array_equal(canonical(source), canonical(target))
+
+
 def _bidirectional_correspondence_diagnostics(
     source: np.ndarray,
     target: np.ndarray,
@@ -361,6 +393,215 @@ def _descriptor_consistent_rotation(
         retained_count=retained_count,
         descriptor_residual_threshold=float(residuals[retained[-1]]),
         angular_update=angular_update,
+    )
+
+
+def _symmetric_descriptor_rotation(
+    source: np.ndarray,
+    target: np.ndarray,
+    rotation: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+    fraction: float,
+) -> tuple[np.ndarray, RotationRefinement | None]:
+    """Fit one SO(3) update from equally weighted forward and reverse pairs."""
+    if fraction == 0.0:
+        return rotation, None
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("rotation_refinement_fraction must be zero or in (0, 1]")
+    if source_features is None or target_features is None or feature_weight == 0.0:
+        return rotation, None
+
+    source_values, target_values = _standardized_features(
+        source_features, target_features, len(source), len(target)
+    )
+    aligned = source @ rotation.T
+    source_query = np.hstack((aligned, feature_weight * source_values))
+    target_query = np.hstack((target, feature_weight * target_values))
+    forward = cKDTree(target_query).query(source_query)[1].astype(np.int64)
+    reverse = cKDTree(source_query).query(target_query)[1].astype(np.int64)
+
+    forward_residuals = np.linalg.norm(
+        source_values - target_values[forward], axis=1
+    )
+    reverse_residuals = np.linalg.norm(
+        target_values - source_values[reverse], axis=1
+    )
+    forward_count = max(3, int(np.ceil(fraction * len(source))))
+    reverse_count = max(3, int(np.ceil(fraction * len(target))))
+    forward_keep = np.argsort(forward_residuals, kind="stable")[:forward_count]
+    reverse_keep = np.argsort(reverse_residuals, kind="stable")[:reverse_count]
+
+    # Normalize the two covariance terms independently so neither sampling
+    # direction dominates merely because it contains more vertices.
+    covariance = (
+        source[forward_keep].T @ target[forward[forward_keep]] / forward_count
+        + source[reverse[reverse_keep]].T @ target[reverse_keep] / reverse_count
+    )
+    left, singular_values, right_transpose = np.linalg.svd(covariance)
+    if singular_values[-1] <= 64.0 * np.finfo(float).eps * singular_values[0]:
+        raise ValueError("symmetric descriptor refinement is rank deficient")
+    refined = right_transpose.T @ left.T
+    if np.linalg.det(refined) < 0.0:
+        right_transpose[-1] *= -1.0
+        refined = right_transpose.T @ left.T
+    if not np.allclose(refined.T @ refined, np.eye(3), atol=1e-8) or np.linalg.det(
+        refined
+    ) < 1.0 - 1e-8:
+        raise RuntimeError("symmetric descriptor refinement returned an invalid rotation")
+    update = refined @ rotation.T
+    angular_update = float(
+        np.arccos(np.clip((np.trace(update) - 1.0) / 2.0, -1.0, 1.0))
+    )
+    return refined, RotationRefinement(
+        fraction=fraction,
+        correspondence_count=len(source) + len(target),
+        retained_count=forward_count + reverse_count,
+        descriptor_residual_threshold=float(
+            max(
+                forward_residuals[forward_keep[-1]],
+                reverse_residuals[reverse_keep[-1]],
+            )
+        ),
+        angular_update=angular_update,
+    )
+
+
+def _symmetric_cycle_retry(
+    alignment: InertiaAlignment,
+    source: np.ndarray,
+    target: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+    fraction: float,
+    current_rotation: np.ndarray,
+    current_refinement: RotationRefinement | None,
+    current_indices: np.ndarray,
+    maximum_unique_target_fraction: float,
+    *,
+    shared_sampling_eligible: bool,
+) -> tuple[np.ndarray, RotationRefinement | None]:
+    """Retry all sign branches when the current density map visibly collapses.
+
+    The trigger and selector are label-free.  A retry refines every inertia
+    sign with equal forward/reverse Procrustes evidence, then maximizes dense
+    nearest-neighbour two-cycle coverage with robust angular error as a stable
+    tie-break.  A zero threshold disables the additional work.
+    """
+    if not 0.0 <= maximum_unique_target_fraction <= 1.0:
+        raise ValueError(
+            "rotation_symmetric_cycle_retry_unique_fraction must be in [0, 1]"
+        )
+    if maximum_unique_target_fraction == 0.0:
+        return current_rotation, current_refinement
+
+    indices = np.asarray(current_indices, dtype=np.int64)
+    if indices.ndim != 1 or len(indices) != len(source):
+        raise ValueError("current correspondence map must match the source points")
+    observed = float(len(np.unique(indices)) / len(indices))
+    if current_refinement is None:
+        if not shared_sampling_eligible or observed > maximum_unique_target_fraction:
+            return current_rotation, None
+        raise ValueError(
+            "an activated symmetric cycle retry requires descriptor rotation "
+            "refinement"
+        )
+    pre_retry = current_refinement.selected_candidate_index
+    if pre_retry is None:
+        pre_retry = alignment.selected_candidate_index
+    inactive = replace(
+        current_refinement,
+        symmetric_cycle_retry_unique_fraction_threshold=(
+            maximum_unique_target_fraction
+        ),
+        pre_retry_selected_candidate_index=pre_retry,
+        observed_unique_target_fraction=observed,
+        symmetric_cycle_retry_shared_sampling_eligible=shared_sampling_eligible,
+        symmetric_cycle_retry_activated=False,
+    )
+    if not shared_sampling_eligible or observed > maximum_unique_target_fraction:
+        return current_rotation, inactive
+
+    candidate_rotations = np.asarray(alignment.candidate_rotations, dtype=float)
+    if candidate_rotations.shape != (4, 3, 3):
+        raise RuntimeError("weighted E-Init omitted its four SO(3) candidates")
+    target_tree = cKDTree(target)
+    refined_rotations = []
+    refinements = []
+    angular_medians = []
+    forward_unique_fractions = []
+    reverse_unique_fractions = []
+    mutual_fractions = []
+    cycle_scores = []
+    for candidate in candidate_rotations:
+        refined, diagnostic = _symmetric_descriptor_rotation(
+            source,
+            target,
+            candidate,
+            source_features,
+            target_features,
+            feature_weight,
+            fraction,
+        )
+        if diagnostic is None:
+            raise ValueError(
+                "symmetric cycle retry requires paired nonzero-weight features"
+            )
+        refined_rotations.append(refined)
+        refinements.append(diagnostic)
+        _, angular, _ = _feature_correspondences(
+            source,
+            target,
+            refined,
+            source_features,
+            target_features,
+            feature_weight,
+        )
+        _, _, cycle = _bidirectional_correspondence_diagnostics(
+            source, target, refined, target_tree=target_tree
+        )
+        angular_medians.append(float(np.median(angular)))
+        forward_unique_fractions.append(cycle[0])
+        reverse_unique_fractions.append(cycle[1])
+        mutual_fractions.append(cycle[2])
+        cycle_scores.append(cycle[3])
+
+    angular_median_array = np.asarray(angular_medians)
+    forward_unique_array = np.asarray(forward_unique_fractions)
+    reverse_unique_array = np.asarray(reverse_unique_fractions)
+    mutual_array = np.asarray(mutual_fractions)
+    cycle_score_array = np.asarray(cycle_scores)
+    selected = int(
+        np.lexsort((angular_median_array, -cycle_score_array))[0]
+    )
+    ordered_cycle = np.sort(cycle_score_array)
+    chosen = refinements[selected]
+    return refined_rotations[selected], replace(
+        inactive,
+        fraction=chosen.fraction,
+        correspondence_count=chosen.correspondence_count,
+        retained_count=chosen.retained_count,
+        descriptor_residual_threshold=chosen.descriptor_residual_threshold,
+        angular_update=chosen.angular_update,
+        selected_candidate_index=selected,
+        candidate_angular_updates=np.asarray(
+            [diagnostic.angular_update for diagnostic in refinements]
+        ),
+        candidate_angular_medians=angular_median_array,
+        candidate_forward_unique_fractions=forward_unique_array,
+        candidate_reverse_unique_fractions=reverse_unique_array,
+        candidate_mutual_fractions=mutual_array,
+        candidate_cycle_scores=cycle_score_array,
+        candidate_cycle_margin=float(ordered_cycle[-1] - ordered_cycle[-2]),
+        score_measure="dense centered-vertex bidirectional cycle coverage",
+        selection_policy=(
+            "low-coverage symmetric forward/reverse refinement followed by "
+            "maximum dense two-cycle coverage with robust angular tie-break"
+        ),
+        candidate_recovery_ratio=None,
+        symmetric_cycle_retry_activated=True,
     )
 
 
@@ -615,6 +856,7 @@ def register_spherical_maps(
     rotation_candidate_recovery_margin: float = 5e-3,
     rotation_candidate_recovery_ratio: float = 0.75,
     rotation_candidate_rescore_policy: str = "charge",
+    rotation_symmetric_cycle_retry_unique_fraction: float = 0.0,
     centering_tolerance: float = 1e-10,
 ) -> RegistrationResult:
     """Canonically center and align two point measures on S².
@@ -625,8 +867,10 @@ def register_spherical_maps(
     receives one descriptor-consistent rotation update. A very small initial
     margin activates charge re-scoring of all four branches; a wider audit band
     permits a different branch only after a conservative robust-angular
-    improvement. ``src_to_dst`` then uses nearest neighbours in augmented
-    sphere-and-feature coordinates while
+    improvement. An opt-in low-coverage threshold can retry every sign using
+    symmetric forward/reverse refinement and dense two-cycle coverage.
+    ``src_to_dst`` then uses nearest neighbours in augmented sphere-and-feature
+    coordinates while
     ``geometric_src_to_dst`` records the sphere-only result.
     """
     source = _unit(src_points, "src_points")
@@ -690,6 +934,29 @@ def register_spherical_maps(
         dst_features,
         correspondence_feature_weight,
     )
+    rotation, refinement = _symmetric_cycle_retry(
+        alignment,
+        src_centered.points,
+        dst_centered.points,
+        src_features,
+        dst_features,
+        correspondence_feature_weight,
+        rotation_refinement_fraction,
+        rotation,
+        refinement,
+        indices,
+        rotation_symmetric_cycle_retry_unique_fraction,
+        shared_sampling_eligible=len(source) == len(target),
+    )
+    if refinement is not None and refinement.symmetric_cycle_retry_activated:
+        indices, angular, geometric = _feature_correspondences(
+            src_centered.points,
+            dst_centered.points,
+            rotation,
+            src_features,
+            dst_features,
+            correspondence_feature_weight,
+        )
     return RegistrationResult(
         rotation=rotation,
         src_to_dst=indices,
@@ -716,6 +983,7 @@ def register_parameterizations(
     rotation_candidate_recovery_margin: float = 5e-3,
     rotation_candidate_recovery_ratio: float = 0.75,
     rotation_candidate_rescore_policy: str = "charge",
+    rotation_symmetric_cycle_retry_unique_fraction: float = 0.0,
     compute_surface_transfer: bool = True,
 ) -> RegistrationResult:
     """Register two already-computed Full REYA parameterizations.
@@ -727,6 +995,9 @@ def register_parameterizations(
 
     This boundary keeps uniformization timing separate from registration in
     reproducibility runners without duplicating any correspondence logic.
+    ``rotation_symmetric_cycle_retry_unique_fraction`` is disabled at zero.
+    A positive value can activate only when both parameterizations have the
+    same vertex population and canonical unoriented indexed triangles.
     """
     if (
         source.charge_points is None
@@ -781,6 +1052,36 @@ def register_parameterizations(
         target.vertex_log_scale[:, None],
         correspondence_feature_weight,
     )
+    rotation, refinement = _symmetric_cycle_retry(
+        alignment,
+        source.sphere_vertices,
+        target.sphere_vertices,
+        source.vertex_log_scale[:, None],
+        target.vertex_log_scale[:, None],
+        correspondence_feature_weight,
+        rotation_refinement_fraction,
+        rotation,
+        refinement,
+        indices,
+        rotation_symmetric_cycle_retry_unique_fraction,
+        shared_sampling_eligible=(
+            _same_sampling_connectivity(
+                source.faces,
+                target.faces,
+                len(source.sphere_vertices),
+                len(target.sphere_vertices),
+            )
+        ),
+    )
+    if refinement is not None and refinement.symmetric_cycle_retry_activated:
+        indices, angular, geometric = _feature_correspondences(
+            source.sphere_vertices,
+            target.sphere_vertices,
+            rotation,
+            source.vertex_log_scale[:, None],
+            target.vertex_log_scale[:, None],
+            correspondence_feature_weight,
+        )
     transfer = None
     if compute_surface_transfer:
         if dst_vertices is None:
@@ -833,6 +1134,7 @@ def register_nonrigid(
     rotation_candidate_recovery_margin: float = 5e-3,
     rotation_candidate_recovery_ratio: float = 0.75,
     rotation_candidate_rescore_policy: str = "charge",
+    rotation_symmetric_cycle_retry_unique_fraction: float = 0.0,
     compute_surface_transfer: bool = True,
     parameterization_method: str = "flash",
     flash_anchor_trials: int = 8,
@@ -873,5 +1175,8 @@ def register_nonrigid(
         rotation_candidate_recovery_margin=rotation_candidate_recovery_margin,
         rotation_candidate_recovery_ratio=rotation_candidate_recovery_ratio,
         rotation_candidate_rescore_policy=rotation_candidate_rescore_policy,
+        rotation_symmetric_cycle_retry_unique_fraction=(
+            rotation_symmetric_cycle_retry_unique_fraction
+        ),
         compute_surface_transfer=compute_surface_transfer,
     )

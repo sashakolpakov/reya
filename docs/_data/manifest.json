@@ -171,6 +171,20 @@
       "generating_command": "python benchmarks/compare_faust_selector_external_gates.py --smoke-baseline <smoke-charge.json> --smoke-candidate <smoke-cycle005.json> --becos-baseline <becos-charge.json> --becos-candidate <becos-cycle005.json> --output docs/_data/faust_selector_external_gates.json"
     },
     {
+      "path": "docs/_data/faust_symmetric_cycle_guarded_external_gates.json",
+      "bytes": 9511,
+      "sha256": "3f4a8e264e21fcbd2ac1b1160a087f113a2e91c3028d95a8b20155239e9cfb33",
+      "record_count": 0,
+      "generating_command": "python benchmarks/compare_faust_selector_external_gates.py --smoke-baseline <smoke-charge.json> --smoke-candidate <smoke-guarded-cycle.json> --becos-baseline <becos-charge.json> --becos-candidate <becos-guarded-cycle.json> --candidate-description <shared-connectivity one-third symmetric retry> --require-inactive-exact --output docs/_data/faust_symmetric_cycle_guarded_external_gates.json"
+    },
+    {
+      "path": "docs/_data/faust_symmetric_cycle_guarded_summary.json",
+      "bytes": 326403,
+      "sha256": "c73089d4cc8ba1a18aafad70665a98e290c469974424c0e7733a76733c62c1f1",
+      "record_count": 0,
+      "generating_command": "python benchmarks/materialize_faust_symmetric_cycle_retry.py <faust-cycle005-fallback32-complete-9900.json> <faust-one-third-426-branch-audit.json> --output <faust-symmetric-cycle-complete-9900.json>; python benchmarks/summarize_faust_results.py <faust-symmetric-cycle-complete-9900.json> --output docs/_data/faust_symmetric_cycle_guarded_summary.json"
+    },
+    {
       "path": "docs/_data/full_reya_smoke_v1.json",
       "bytes": 118367,
       "sha256": "417e20eed55ed014c8aa659e11f3014942fbcc7eff16f374ba7aa61c163104af",

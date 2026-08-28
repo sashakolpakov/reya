@@ -131,6 +131,24 @@ COMMANDS = {
         "--becos-candidate <becos-cycle005.json> --output "
         "docs/_data/faust_selector_external_gates.json"
     ),
+    "faust_symmetric_cycle_guarded_external_gates.json": (
+        "python benchmarks/compare_faust_selector_external_gates.py "
+        "--smoke-baseline <smoke-charge.json> --smoke-candidate "
+        "<smoke-guarded-cycle.json> --becos-baseline <becos-charge.json> "
+        "--becos-candidate <becos-guarded-cycle.json> --candidate-description "
+        "<shared-connectivity one-third symmetric retry> "
+        "--require-inactive-exact --output "
+        "docs/_data/faust_symmetric_cycle_guarded_external_gates.json"
+    ),
+    "faust_symmetric_cycle_guarded_summary.json": (
+        "python benchmarks/materialize_faust_symmetric_cycle_retry.py "
+        "<faust-cycle005-fallback32-complete-9900.json> "
+        "<faust-one-third-426-branch-audit.json> --output "
+        "<faust-symmetric-cycle-complete-9900.json>; python "
+        "benchmarks/summarize_faust_results.py "
+        "<faust-symmetric-cycle-complete-9900.json> --output "
+        "docs/_data/faust_symmetric_cycle_guarded_summary.json"
+    ),
     "full_reya_smoke_v1.json": (
         "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> "
         "--checkpoint <checkpoint.jsonl> --output docs/_data/full_reya_smoke_v1.json "

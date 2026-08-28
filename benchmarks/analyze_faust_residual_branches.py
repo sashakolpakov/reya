@@ -36,10 +36,130 @@ from reya.inertia import register_weighted_sphere
 from reya.parameterization import ParameterizationResult
 from reya.registration import (
     _bidirectional_correspondence_diagnostics,
+    _cycle_coverage,
     _descriptor_consistent_rotation,
     _feature_correspondences,
     _standardized_features,
+    _symmetric_descriptor_rotation as _production_symmetric_descriptor_rotation,
 )
+
+
+def _sparse_landmark_indices(
+    points: np.ndarray,
+    features: np.ndarray,
+    count: int,
+    *,
+    spacing_feature_weight: float = 0.25,
+) -> np.ndarray:
+    """Choose a rotation-equivariant joint sphere/descriptor FPS coreset.
+
+    The seed is the most descriptor-salient vertex and every later landmark
+    maximizes distance to the selected set.  The construction uses neither
+    correspondence labels nor a coordinate axis, so rotating the sphere does
+    not change the selected coreset.  Stable index tie-breaking is diagnostic;
+    the subsequent assignment treats the landmarks as an unordered set.
+    """
+    observed = np.asarray(points, dtype=float)
+    values = np.asarray(features, dtype=float)
+    if values.ndim == 1:
+        values = values[:, None]
+    if (
+        observed.ndim != 2
+        or observed.shape[1] != 3
+        or values.shape[0] != len(observed)
+        or count < 1
+        or count > len(observed)
+        or spacing_feature_weight < 0.0
+        or not np.all(np.isfinite(observed))
+        or not np.all(np.isfinite(values))
+    ):
+        raise ValueError("invalid sparse landmark input")
+    scale = np.std(values, axis=0)
+    scale[scale < 1e-12] = 1.0
+    standardized = (values - np.median(values, axis=0)) / scale
+    salience = np.linalg.norm(standardized, axis=1)
+    selected = np.empty(count, dtype=np.int64)
+    selected[0] = int(np.argmax(salience))
+    minimum_distance = np.full(len(observed), np.inf)
+    for offset in range(count):
+        landmark = selected[offset]
+        spatial = np.sum((observed - observed[landmark]) ** 2, axis=1)
+        descriptor = np.sum(
+            (standardized - standardized[landmark]) ** 2, axis=1
+        )
+        minimum_distance = np.minimum(
+            minimum_distance,
+            spatial + spacing_feature_weight**2 * descriptor,
+        )
+        minimum_distance[selected[: offset + 1]] = -np.inf
+        if offset + 1 < count:
+            selected[offset + 1] = int(np.argmax(minimum_distance))
+    return selected
+
+
+def _sparse_assignment_score(
+    source_points: np.ndarray,
+    target_points: np.ndarray,
+    source_features: np.ndarray,
+    target_features: np.ndarray,
+    rotation: np.ndarray,
+    source_landmarks: np.ndarray,
+    target_landmarks: np.ndarray,
+    feature_weight: float,
+) -> float:
+    """Return a one-to-one sparse sign score for an already-refined rotation."""
+    if feature_weight < 0.0:
+        raise ValueError("sparse assignment feature weight must be non-negative")
+    source_values, target_values = _standardized_features(
+        source_features, target_features, len(source_points), len(target_points)
+    )
+    aligned = source_points[source_landmarks] @ rotation.T
+    target = target_points[target_landmarks]
+    spatial = np.sum((aligned[:, None] - target[None, :]) ** 2, axis=2)
+    descriptor = np.sum(
+        (
+            source_values[source_landmarks, None, :]
+            - target_values[None, target_landmarks, :]
+        )
+        ** 2,
+        axis=2,
+    )
+    cost = spatial + feature_weight**2 * descriptor
+    source_match, target_match = linear_sum_assignment(cost)
+    return float(np.mean(cost[source_match, target_match]))
+
+
+def _sparse_cycle_score(
+    source_points: np.ndarray,
+    target_points: np.ndarray,
+    source_features: np.ndarray,
+    target_features: np.ndarray,
+    rotation: np.ndarray,
+    source_landmarks: np.ndarray,
+    target_landmarks: np.ndarray,
+    feature_weight: float,
+) -> tuple[float, float, float, float]:
+    """Measure round-trip coverage after equivariant coreset sparsification."""
+    if feature_weight < 0.0:
+        raise ValueError("sparse cycle feature weight must be non-negative")
+    source_values, target_values = _standardized_features(
+        source_features, target_features, len(source_points), len(target_points)
+    )
+    aligned = source_points[source_landmarks] @ rotation.T
+    target = target_points[target_landmarks]
+    if feature_weight == 0.0:
+        source_query = aligned
+        target_query = target
+    else:
+        source_query = np.hstack(
+            (aligned, feature_weight * source_values[source_landmarks])
+        )
+        target_query = np.hstack(
+            (target, feature_weight * target_values[target_landmarks])
+        )
+    forward = cKDTree(target_query).query(source_query)[1].astype(np.int64)
+    reverse = cKDTree(source_query).query(target_query)[1].astype(np.int64)
+    return _cycle_coverage(forward, reverse)
 
 
 def _sha256(path: Path) -> str:
@@ -105,48 +225,16 @@ def _symmetric_descriptor_rotation(
     feature_weight: float,
     fraction: float,
 ) -> np.ndarray:
-    """One equal-weight forward/reverse trimmed Procrustes update.
-
-    This experimental update is symmetric under swapping the two inputs.  It
-    is kept in this audit rather than production code until external gates are
-    run.
-    """
-    source_values, target_values = _standardized_features(
-        source_features, target_features, len(source), len(target)
-    )
-    aligned = source @ rotation.T
-    source_query = np.hstack((aligned, feature_weight * source_values))
-    target_query = np.hstack((target, feature_weight * target_values))
-    forward = cKDTree(target_query).query(source_query)[1].astype(np.int64)
-    reverse = cKDTree(source_query).query(target_query)[1].astype(np.int64)
-
-    forward_residual = np.linalg.norm(
-        source_values - target_values[forward], axis=1
-    )
-    reverse_residual = np.linalg.norm(
-        target_values - source_values[reverse], axis=1
-    )
-    forward_count = max(3, int(math.ceil(fraction * len(source))))
-    reverse_count = max(3, int(math.ceil(fraction * len(target))))
-    forward_keep = np.argsort(forward_residual, kind="stable")[:forward_count]
-    reverse_keep = np.argsort(reverse_residual, kind="stable")[:reverse_count]
-
-    covariance = (
-        source[forward_keep].T @ target[forward[forward_keep]] / forward_count
-        + source[reverse[reverse_keep]].T @ target[reverse_keep] / reverse_count
-    )
-    left, singular_values, right_transpose = np.linalg.svd(covariance)
-    if singular_values[-1] <= 64.0 * np.finfo(float).eps * singular_values[0]:
-        raise ValueError("symmetric descriptor refinement is rank deficient")
-    refined = right_transpose.T @ left.T
-    if np.linalg.det(refined) < 0.0:
-        right_transpose[-1] *= -1.0
-        refined = right_transpose.T @ left.T
-    if not np.allclose(refined.T @ refined, np.eye(3), atol=1e-8) or np.linalg.det(
-        refined
-    ) < 1.0 - 1e-8:
-        raise RuntimeError("symmetric descriptor refinement returned invalid SO(3)")
-    return refined
+    """Audit wrapper around the production symmetric refinement primitive."""
+    return _production_symmetric_descriptor_rotation(
+        source,
+        target,
+        rotation,
+        source_features,
+        target_features,
+        feature_weight,
+        fraction,
+    )[0]
 
 
 def _proper_rotation_mean(first: np.ndarray, second: np.ndarray) -> np.ndarray:
@@ -190,10 +278,23 @@ def _evaluate(
     rotations: list[np.ndarray],
     feature_weight: float,
     mapping_feature_weights: tuple[float, ...],
+    sparse_landmark_counts: tuple[int, ...],
+    sparse_feature_weights: tuple[float, ...],
 ) -> dict[str, Any]:
     def weight_key(value: float) -> str:
         return f"{value:.12g}"
 
+    maximum_landmarks = max(sparse_landmark_counts)
+    source_landmarks = _sparse_landmark_indices(
+        source.sphere_vertices,
+        source.vertex_log_scale[:, None],
+        maximum_landmarks,
+    )
+    target_landmarks = _sparse_landmark_indices(
+        target.sphere_vertices,
+        target.vertex_log_scale[:, None],
+        maximum_landmarks,
+    )
     candidates = []
     for index, rotation in enumerate(rotations):
         mapping_results = {}
@@ -237,6 +338,34 @@ def _evaluate(
                     target_vertices, target_faces, geometric
                 ),
                 "mapping_weight_results": mapping_results,
+                "sparse_assignment_scores": {
+                    f"{count}:w{weight:.12g}": _sparse_assignment_score(
+                        source.sphere_vertices,
+                        target.sphere_vertices,
+                        source.vertex_log_scale[:, None],
+                        target.vertex_log_scale[:, None],
+                        rotation,
+                        source_landmarks[:count],
+                        target_landmarks[:count],
+                        weight,
+                    )
+                    for count in sparse_landmark_counts
+                    for weight in sparse_feature_weights
+                },
+                "sparse_cycle_scores": {
+                    f"{count}:w{weight:.12g}": _sparse_cycle_score(
+                        source.sphere_vertices,
+                        target.sphere_vertices,
+                        source.vertex_log_scale[:, None],
+                        target.vertex_log_scale[:, None],
+                        rotation,
+                        source_landmarks[:count],
+                        target_landmarks[:count],
+                        weight,
+                    )[3]
+                    for count in sparse_landmark_counts
+                    for weight in sparse_feature_weights
+                },
             }
         )
     cycles = np.asarray([row["cycle_score"] for row in candidates])
@@ -261,6 +390,40 @@ def _evaluate(
                 np.all(weight_medians >= CATASTROPHIC_THRESHOLD)
             ),
         }
+    sparse_assignment_sensitivity = {}
+    for key in candidates[0]["sparse_assignment_scores"]:
+        scores = np.asarray(
+            [candidate["sparse_assignment_scores"][key] for candidate in candidates]
+        )
+        order = np.argsort(scores, kind="stable")
+        selected = int(order[0])
+        sparse_assignment_sensitivity[key] = {
+            "selected_index": selected,
+            "selected_median": float(medians[selected]),
+            "scores": scores.tolist(),
+            "absolute_margin": float(scores[order[1]] - scores[order[0]]),
+            "relative_margin": float(
+                (scores[order[1]] - scores[order[0]])
+                / max(abs(scores[order[0]]), np.finfo(float).tiny)
+            ),
+        }
+    sparse_cycle_sensitivity = {}
+    for key in candidates[0]["sparse_cycle_scores"]:
+        scores = np.asarray(
+            [candidate["sparse_cycle_scores"][key] for candidate in candidates]
+        )
+        order = np.argsort(-scores, kind="stable")
+        selected = int(order[0])
+        sparse_cycle_sensitivity[key] = {
+            "selected_index": selected,
+            "selected_median": float(medians[selected]),
+            "scores": scores.tolist(),
+            "absolute_margin": float(scores[order[0]] - scores[order[1]]),
+            "relative_margin": float(
+                (scores[order[0]] - scores[order[1]])
+                / max(abs(scores[order[0]]), np.finfo(float).tiny)
+            ),
+        }
     return {
         "candidates": candidates,
         "cycle_selected_index": cycle_selected,
@@ -273,6 +436,8 @@ def _evaluate(
             np.all(medians >= CATASTROPHIC_THRESHOLD)
         ),
         "mapping_weight_sensitivity": weight_sensitivity,
+        "sparse_assignment_sensitivity": sparse_assignment_sensitivity,
+        "sparse_cycle_sensitivity": sparse_cycle_sensitivity,
     }
 
 
@@ -336,6 +501,80 @@ def _strategy_summary(rows: list[dict[str, Any]], name: str) -> dict[str, Any]:
             }
             for key in weight_keys
         },
+        "sparse_assignment_sensitivity": {
+            key: {
+                "pair_count": len(rows),
+                "mean_pair_median": float(np.mean(values)),
+                "median_pair_median": float(np.median(values)),
+                "catastrophic_count": int(
+                    np.count_nonzero(
+                        np.asarray(values) >= CATASTROPHIC_THRESHOLD
+                    )
+                ),
+                "selected_is_oracle_count": sum(
+                    row[name]["sparse_assignment_sensitivity"][key][
+                        "selected_index"
+                    ]
+                    == row[name]["oracle_selected_index"]
+                    for row in rows
+                ),
+                "median_relative_margin": float(
+                    np.median(
+                        [
+                            row[name]["sparse_assignment_sensitivity"][key][
+                                "relative_margin"
+                            ]
+                            for row in rows
+                        ]
+                    )
+                ),
+            }
+            for key in rows[0][name]["sparse_assignment_sensitivity"]
+            for values in (
+                [
+                    row[name]["sparse_assignment_sensitivity"][key][
+                        "selected_median"
+                    ]
+                    for row in rows
+                ],
+            )
+        },
+        "sparse_cycle_sensitivity": {
+            key: {
+                "pair_count": len(rows),
+                "mean_pair_median": float(np.mean(values)),
+                "median_pair_median": float(np.median(values)),
+                "catastrophic_count": int(
+                    np.count_nonzero(
+                        np.asarray(values) >= CATASTROPHIC_THRESHOLD
+                    )
+                ),
+                "selected_is_oracle_count": sum(
+                    row[name]["sparse_cycle_sensitivity"][key]["selected_index"]
+                    == row[name]["oracle_selected_index"]
+                    for row in rows
+                ),
+                "median_relative_margin": float(
+                    np.median(
+                        [
+                            row[name]["sparse_cycle_sensitivity"][key][
+                                "relative_margin"
+                            ]
+                            for row in rows
+                        ]
+                    )
+                ),
+            }
+            for key in rows[0][name]["sparse_cycle_sensitivity"]
+            for values in (
+                [
+                    row[name]["sparse_cycle_sensitivity"][key][
+                        "selected_median"
+                    ]
+                    for row in rows
+                ],
+            )
+        },
     }
     for label, selector in (
         ("stored_charge_selected", "stored_charge_selected_median"),
@@ -398,6 +637,8 @@ def analyze(
     threshold: float | None,
     maximum_unique_target_fraction: float | None,
     mapping_feature_weights: tuple[float, ...],
+    sparse_landmark_counts: tuple[int, ...],
+    sparse_feature_weights: tuple[float, ...],
 ) -> dict[str, Any]:
     records = _validate_complete(aggregate, "aggregate")
     if (threshold is None) == (maximum_unique_target_fraction is None):
@@ -502,6 +743,8 @@ def analyze(
                 forward,
                 descriptor_weight,
                 mapping_feature_weights,
+                sparse_landmark_counts,
+                sparse_feature_weights,
             )
             refinement = record["diagnostics"]["rotation_refinement"]
             initial_branch = int(refinement["initial_candidate_index"])
@@ -551,6 +794,8 @@ def analyze(
                     reverse,
                     descriptor_weight,
                     mapping_feature_weights,
+                    sparse_landmark_counts,
+                    sparse_feature_weights,
                 ),
                 "directional_rotation_mean": _evaluate(
                     source,
@@ -560,6 +805,8 @@ def analyze(
                     directional_mean,
                     descriptor_weight,
                     mapping_feature_weights,
+                    sparse_landmark_counts,
+                    sparse_feature_weights,
                 ),
                 "symmetric_bidirectional": _evaluate(
                     source,
@@ -569,6 +816,8 @@ def analyze(
                     symmetric,
                     descriptor_weight,
                     mapping_feature_weights,
+                    sparse_landmark_counts,
+                    sparse_feature_weights,
                 ),
                 "elapsed_seconds": time.perf_counter() - started,
             }
@@ -604,6 +853,16 @@ def analyze(
             ),
             "catastrophic_pair_threshold": CATASTROPHIC_THRESHOLD,
             "mapping_feature_weights": list(mapping_feature_weights),
+            "sparse_landmark_counts": list(sparse_landmark_counts),
+            "sparse_feature_weights": list(sparse_feature_weights),
+            "sparse_assignment": (
+                "rotation-equivariant descriptor-seeded joint sphere/feature "
+                "farthest-point coresets with one-to-one linear assignment"
+            ),
+            "sparse_cycle": (
+                "bidirectional nearest-neighbor cycle coverage on the same "
+                "rotation-equivariant farthest-point coresets"
+            ),
             "forward_directional": "current source-to-target trimmed Procrustes update",
             "reverse_directional_inverted": "target-to-source update inverted after inference",
             "directional_rotation_mean": (
@@ -660,6 +919,18 @@ def main() -> None:
         type=float,
         default=(0.0, 0.25, 0.5, 0.75, 1.0),
     )
+    parser.add_argument(
+        "--sparse-landmark-counts",
+        nargs="+",
+        type=int,
+        default=(16, 32, 64, 128),
+    )
+    parser.add_argument(
+        "--sparse-feature-weights",
+        nargs="+",
+        type=float,
+        default=(0.0, 0.25, 0.5, 1.0),
+    )
     parser.add_argument("--output", required=True, type=Path)
     arguments = parser.parse_args()
     failure_threshold = (
@@ -685,6 +956,19 @@ def main() -> None:
         not math.isfinite(value) or value < 0.0 for value in mapping_feature_weights
     ):
         parser.error("--mapping-feature-weights must be finite and non-negative")
+    sparse_landmark_counts = tuple(dict.fromkeys(arguments.sparse_landmark_counts))
+    if not sparse_landmark_counts or any(
+        count < 3 for count in sparse_landmark_counts
+    ):
+        parser.error("--sparse-landmark-counts must be integers of at least three")
+    sparse_feature_weights = tuple(
+        dict.fromkeys(arguments.sparse_feature_weights)
+    )
+    if not sparse_feature_weights or any(
+        not math.isfinite(value) or value < 0.0
+        for value in sparse_feature_weights
+    ):
+        parser.error("--sparse-feature-weights must be finite and non-negative")
     try:
         payload = analyze(
             json.loads(arguments.aggregate.read_text()),
@@ -696,6 +980,8 @@ def main() -> None:
                 arguments.maximum_unique_target_fraction
             ),
             mapping_feature_weights=mapping_feature_weights,
+            sparse_landmark_counts=sparse_landmark_counts,
+            sparse_feature_weights=sparse_feature_weights,
         )
     except (KeyError, OSError, TypeError, ValueError, zipfile.BadZipFile, json.JSONDecodeError) as error:
         parser.error(str(error))

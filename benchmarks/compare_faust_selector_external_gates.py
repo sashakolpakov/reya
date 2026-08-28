@@ -72,6 +72,13 @@ def _smoke_rows(
                 "candidate_quality_gate_passed": bool(
                     after.get("quality_gates", {}).get("passed", False)
                 ),
+                "candidate_shared_sampling_eligible": new_refinement.get(
+                    "symmetric_cycle_retry_shared_sampling_eligible"
+                ),
+                "candidate_retry_activated": bool(
+                    new_refinement.get("symmetric_cycle_retry_activated", False)
+                ),
+                "metric_object_exactly_equal": old_metric == new_metric,
             }
         )
     for row in rows:
@@ -113,6 +120,15 @@ def _becos_rows(
                 "candidate_candidate_index": int(
                     new_refinement["selected_candidate_index"]
                 ),
+                "candidate_shared_sampling_eligible": new_refinement.get(
+                    "symmetric_cycle_retry_shared_sampling_eligible"
+                ),
+                "candidate_retry_activated": bool(
+                    new_refinement.get("symmetric_cycle_retry_activated", False)
+                ),
+                "evaluation_object_exactly_equal": (
+                    before["evaluation"] == after["evaluation"]
+                ),
             }
         )
     return rows
@@ -125,6 +141,7 @@ def compare(
     becos_candidate: dict[str, Any],
     *,
     paths: dict[str, Path],
+    require_inactive_exact: bool = False,
     candidate_description: str = (
         "raise the all-four cycle-selection margin from 0.001 to 0.005"
     ),
@@ -139,11 +156,50 @@ def compare(
     )
     smoke_passed = bool(smoke_candidate.get("summary", {}).get("passed", False))
     becos_not_lower = candidate_auc >= baseline_auc
+    guarded_dispatch_checks = {
+        "smoke_all_shared_sampling_ineligible": all(
+            row["candidate_shared_sampling_eligible"] is False for row in smoke
+        ),
+        "smoke_retry_inactive": all(
+            not row["candidate_retry_activated"] for row in smoke
+        ),
+        "smoke_metric_objects_exactly_equal": all(
+            row["metric_object_exactly_equal"] for row in smoke
+        ),
+        "becos_all_shared_sampling_ineligible": all(
+            row["candidate_shared_sampling_eligible"] is False for row in becos
+        ),
+        "becos_retry_inactive": all(
+            not row["candidate_retry_activated"] for row in becos
+        ),
+        "becos_evaluation_objects_exactly_equal": all(
+            row["evaluation_object_exactly_equal"] for row in becos
+        ),
+    }
+    accepted = smoke_passed and becos_not_lower and (
+        not require_inactive_exact or all(guarded_dispatch_checks.values())
+    )
+    acceptance = {
+        "smoke_all_declared_quality_gates_passed": smoke_passed,
+        "available_becos_macro_auc_not_lower": becos_not_lower,
+    }
+    if require_inactive_exact:
+        acceptance.update(guarded_dispatch_checks)
+    acceptance["candidate_accepted_for_production"] = accepted
     return {
         "schema_version": 1,
         "benchmark": "FAUST experimental-policy external regression gates",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "candidate": candidate_description,
+        "gate_policy": {
+            "require_inactive_exact": require_inactive_exact,
+            "interpretation": (
+                "all external rows must be ineligible, retry-inactive, and "
+                "exactly equal to baseline"
+                if require_inactive_exact
+                else "smoke quality gates and non-lower available BeCoS macro AUC"
+            ),
+        },
         "integrity": {
             name: {
                 "file": path.name,
@@ -152,11 +208,7 @@ def compare(
             }
             for name, path in paths.items()
         },
-        "acceptance": {
-            "smoke_all_declared_quality_gates_passed": smoke_passed,
-            "available_becos_macro_auc_not_lower": becos_not_lower,
-            "candidate_accepted_for_production": smoke_passed and becos_not_lower,
-        },
+        "acceptance": acceptance,
         "smoke": {
             "pair_count": len(smoke),
             "baseline_passed": bool(
@@ -181,8 +233,16 @@ def compare(
             "rows": becos,
         },
         "interpretation": (
-            "The candidate is retained as a negative result. Its FAUST "
-            "improvement does not override failed external regression gates."
+            "The guarded candidate clears the available external no-regression "
+            "gates; this supports its shared-sampling dispatch rule, not a "
+            "claim of improved accuracy on independently remeshed inputs."
+            if accepted and require_inactive_exact
+            else (
+                "The candidate clears the declared available external gates."
+                if accepted
+                else "The candidate is retained as a negative result. Its FAUST "
+                "improvement does not override failed external regression gates."
+            )
         ),
     }
 
@@ -196,6 +256,14 @@ def main() -> None:
     parser.add_argument(
         "--candidate-description",
         default="raise the all-four cycle-selection margin from 0.001 to 0.005",
+    )
+    parser.add_argument(
+        "--require-inactive-exact",
+        action="store_true",
+        help=(
+            "require every smoke and BeCoS row to be shared-sampling "
+            "ineligible, retry-inactive, and exactly equal to its baseline"
+        ),
     )
     parser.add_argument("--output", required=True, type=Path)
     arguments = parser.parse_args()
@@ -212,6 +280,7 @@ def main() -> None:
         payload = compare(
             *(json.loads(path.read_text()) for path in paths.values()),
             paths=paths,
+            require_inactive_exact=arguments.require_inactive_exact,
             candidate_description=arguments.candidate_description,
         )
     except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError) as error:

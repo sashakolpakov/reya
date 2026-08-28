@@ -266,6 +266,21 @@ def _refinement_receipt(result: Any) -> dict[str, Any] | None:
             refinement.candidate_recovery_ratio_threshold
         ),
         "candidate_recovery_ratio": refinement.candidate_recovery_ratio,
+        "symmetric_cycle_retry_unique_fraction_threshold": (
+            refinement.symmetric_cycle_retry_unique_fraction_threshold
+        ),
+        "pre_retry_selected_candidate_index": (
+            refinement.pre_retry_selected_candidate_index
+        ),
+        "observed_unique_target_fraction": (
+            refinement.observed_unique_target_fraction
+        ),
+        "symmetric_cycle_retry_shared_sampling_eligible": (
+            refinement.symmetric_cycle_retry_shared_sampling_eligible
+        ),
+        "symmetric_cycle_retry_activated": (
+            refinement.symmetric_cycle_retry_activated
+        ),
     }
 
 
@@ -744,6 +759,11 @@ def main() -> None:
         "--rotation-candidate-recovery-ratio", type=float, default=0.75
     )
     parser.add_argument(
+        "--rotation-symmetric-cycle-retry-unique-fraction",
+        type=float,
+        default=0.0,
+    )
+    parser.add_argument(
         "--alignment-score-mode",
         choices=("nearest", "moments", "hybrid"),
         default="nearest",
@@ -785,6 +805,14 @@ def main() -> None:
         parser.error("--rotation-candidate-recovery-margin must be non-negative")
     if not 0.0 < arguments.rotation_candidate_recovery_ratio <= 1.0:
         parser.error("--rotation-candidate-recovery-ratio must be in (0, 1]")
+    if not (
+        0.0
+        <= arguments.rotation_symmetric_cycle_retry_unique_fraction
+        <= 1.0
+    ):
+        parser.error(
+            "--rotation-symmetric-cycle-retry-unique-fraction must be in [0, 1]"
+        )
 
     started = time.perf_counter()
     try:
@@ -816,6 +844,9 @@ def main() -> None:
         ),
         "rotation_candidate_recovery_ratio": (
             arguments.rotation_candidate_recovery_ratio
+        ),
+        "rotation_symmetric_cycle_retry_unique_fraction": (
+            arguments.rotation_symmetric_cycle_retry_unique_fraction
         ),
     }
     records = []

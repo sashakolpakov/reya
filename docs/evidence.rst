@@ -109,6 +109,24 @@ reconstructed. The current aggregate is ``full_reya_smoke_v3.json``
 query-detail sidecars; the frozen v2 receipt remains the auditable per-query
 distribution used by the generated tables above.
 
+A separate registered-template stress test exercises the sign ambiguity far
+more deeply than this five-pair panel. On fallback-32 FAUST, provisional
+unique-target coverage at most one third selects 426/9,900 rows. Equal-weight
+forward/reverse Procrustes refinement followed by dense nearest-neighbour
+two-cycle selection resolves the remaining eight catastrophic sign flips and
+creates none. Complete mean/median pair median are 0.082235/0.055342, macro
+PCK@.10 is 0.721101, and worst pair median is 0.318415. The compact receipt
+``faust_symmetric_cycle_guarded_summary.json`` binds the 43-MiB materialized
+aggregate and 22-MiB all-branch audit by SHA-256.
+
+This retry is not applied merely because coverage is low. The parameterized
+meshes must have equal vertex counts and identical canonical unoriented
+triangle sets. SHREC and cat, the two low-coverage smoke rows, fail that
+eligibility test and retain the exact current metrics above. All ten available
+BeCoS pairs are independently remeshed and likewise remain unchanged down to
+their stored 100-threshold PCK curves. The external receipt is
+``faust_symmetric_cycle_guarded_external_gates.json``.
+
 The SHREC07 source is converted from genus one by a deterministic tree--cotree
 generator cut and two recorded caps. Each SCAPE endpoint is normalized by
 splitting the two cyclic link components at raw vertex 419. Each cat endpoint

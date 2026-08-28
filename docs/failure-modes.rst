@@ -83,6 +83,13 @@ the production default remains eight. In the registered-FAUST diagnostic,
 32 anchors replace all eight harmonic charts by corrected charts, but the same
 setting lowers available-ten-row BeCoS macro AUC from 89.9925 to 80.4298.
 Correction status alone is therefore not a safe cross-dataset quality rule.
+The registered-FAUST runner now combines the 32-anchor schedule with a strict
+shared-connectivity dispatch rule. A provisional map covering at most one third
+of target vertices activates equal forward/reverse Procrustes refinement and
+dense two-cycle selection over all four signs. This removes the final 8/9,900
+FAUST catastrophes without creating one. It is not a general fallback rule:
+SHREC smoke and all ten available BeCoS rows have independently remeshed
+triangulations and remain exactly on the eight-anchor continuous-charge path.
 The CMCF backend is retained as an explicit ablation.
 Neither proves global
 injectivity before computation. REYA therefore accepts only a facewise

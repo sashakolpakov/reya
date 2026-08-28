@@ -1206,6 +1206,9 @@ def run_pair(
             rotation_candidate_recovery_ratio=solver_options[
                 "rotation_candidate_recovery_ratio"
             ],
+            rotation_symmetric_cycle_retry_unique_fraction=solver_options[
+                "rotation_symmetric_cycle_retry_unique_fraction"
+            ],
         )
         registration_seconds = time.perf_counter() - registration_started
 
@@ -1357,6 +1360,21 @@ def run_pair(
                         "candidate_recovery_ratio": (
                             result.rotation_refinement.candidate_recovery_ratio
                         ),
+                        "symmetric_cycle_retry_unique_fraction_threshold": (
+                            result.rotation_refinement.symmetric_cycle_retry_unique_fraction_threshold
+                        ),
+                        "pre_retry_selected_candidate_index": (
+                            result.rotation_refinement.pre_retry_selected_candidate_index
+                        ),
+                        "observed_unique_target_fraction": (
+                            result.rotation_refinement.observed_unique_target_fraction
+                        ),
+                        "symmetric_cycle_retry_shared_sampling_eligible": (
+                            result.rotation_refinement.symmetric_cycle_retry_shared_sampling_eligible
+                        ),
+                        "symmetric_cycle_retry_activated": (
+                            result.rotation_refinement.symmetric_cycle_retry_activated
+                        ),
                     }
                 ),
                 "discrete_correspondence": {
@@ -1492,6 +1510,16 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--rotation-symmetric-cycle-retry-unique-fraction",
+        type=float,
+        default=0.0,
+        help=(
+            "retry all four signs with symmetric refinement and dense cycle "
+            "selection when the provisional unique-target fraction is at or "
+            "below this value; zero disables"
+        ),
+    )
+    parser.add_argument(
         "--alignment-score-mode",
         choices=("nearest", "moments", "hybrid"),
         default="nearest",
@@ -1527,6 +1555,14 @@ def main() -> None:
         parser.error("--rotation-candidate-recovery-margin must be non-negative")
     if not 0.0 < arguments.rotation_candidate_recovery_ratio <= 1.0:
         parser.error("--rotation-candidate-recovery-ratio must be in (0, 1]")
+    if not (
+        0.0
+        <= arguments.rotation_symmetric_cycle_retry_unique_fraction
+        <= 1.0
+    ):
+        parser.error(
+            "--rotation-symmetric-cycle-retry-unique-fraction must be in [0, 1]"
+        )
     if arguments.verify_only and arguments.pair_ids:
         parser.error("--pair cannot be combined with --verify-only")
     if arguments.verify_only and arguments.query_details_directory is not None:
@@ -1600,6 +1636,9 @@ def main() -> None:
         ),
         "rotation_candidate_recovery_ratio": (
             arguments.rotation_candidate_recovery_ratio
+        ),
+        "rotation_symmetric_cycle_retry_unique_fraction": (
+            arguments.rotation_symmetric_cycle_retry_unique_fraction
         ),
         "alignment_score_mode": arguments.alignment_score_mode,
         "parameterization_method": arguments.parameterization_method,

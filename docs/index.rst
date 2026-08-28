@@ -37,6 +37,19 @@ remain auditable diagnostics. No rotational grid search is performed.
 
 .. important::
 
+   The complete 9,900-pair registered-FAUST failure study now closes the sign
+   tail. After the shared-template fallback-32 chart search, an observable
+   common-connectivity guard activates symmetric forward/reverse Procrustes
+   refinement only when provisional target coverage is at most one third.
+   Dense two-cycle selection resolves the final 8 catastrophic pairs, creates
+   none among all 426 triggered controls, lowers worst pair median from 0.9310
+   to 0.3184, and raises macro PCK@.10 from 0.71982 to 0.72110. A fresh smoke
+   run passes unchanged; all 10 available BeCoS remeshes are ineligible and
+   reproduce their full PCK curves exactly. This is a registered-template
+   result, not a general state-of-the-art claim.
+
+.. important::
+
    The official BeCoS F2F protocol now has a checked reference-matrix receipt
    for all ten test rows constructible from installed TOSCA, SCAPE, KIDS, and
    supplied FAUST and registered-SMAL cow inputs. All 10/10 complete without

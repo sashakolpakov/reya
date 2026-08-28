@@ -74,6 +74,18 @@ A complete 9,900-pair registered-FAUST audit finds 516 catastrophic
 pair medians under the then-current mixed selector. A frozen cycle expansion
 reduces that count to 31 on FAUST, but fails both the five-pair smoke and
 available-BeCoS external gates and is therefore retained as a negative result.
+Expanding fallback-only chart search reduces the residual to eight.  A final
+shared-sampling rule then activates only when both meshes have the same
+unoriented indexed triangulation and the provisional map covers at most one
+third of target vertices.  It refines all four signs with equal forward and
+reverse Procrustes evidence and maximizes dense two-cycle coverage.  On all
+9,900 FAUST pairs it reduces catastrophic medians from eight to zero, lowers
+the worst pair median from $.93101$ to $.31841$, and raises macro PCK from
+$.71982$ to $.72110$.  A fresh five-pair smoke gate passes unchanged, and all
+ten available BeCoS rows reproduce their complete 100-threshold curves and
+macro AUC $89.9925$ exactly because their remeshed triangulations are
+ineligible.  This is a guarded registered-template result, not a universal
+remeshing selector.
 Deterministic, bounded topology adapters make the available rows executable,
 but the repairs and extremely small positive spherical faces remain important
 limitations.
@@ -121,6 +133,9 @@ Our contributions are:
   70\% most log-density-consistent provisional pairs, with tight all-four
   continuous-charge selection and a conservative wider robust-angular gate
   followed by bidirectional-cycle selection over eligible sign branches;
+  \item a shared-connectivity guard and symmetric forward/reverse Procrustes
+  retry that removes the complete registered-FAUST sign-flip tail while
+  remaining inactive on independently remeshed external controls;
   \item explicit conditioning diagnostics and robustness bounds;
   \item a numerical contract rejecting collapsed, flipped, unstable, or
   topologically invalid spherical maps;
@@ -322,6 +337,31 @@ post-refinement charge scores, angular medians, forward/reverse unique
 fractions, mutual fraction, cycle scores and margin, thresholds, and recovery
 ratio are recorded. A rank-deficient fit or a matrix outside $\SO$ is
 rejected.
+
+Cycle coverage is sampling-dependent, so a second selector is guarded by an
+observable discretization condition.  Let $F_M,F_N$ be the two triangle lists
+after sorting each triangle's vertex IDs and then sorting the rows.  The meshes
+are \,\emph{shared-sampling eligible} only when $n_v=m_v$ and $F_M=F_N$; face
+order and winding are irrelevant.  Connectivity is used only for eligibility,
+never as a correspondence or sign label.  For an eligible pair, let
+$u=|\operatorname{im}\pi_R|/n_v$ be the unique-target fraction of the
+provisional density-aware map.  If $u\leq 1/3$, all four base sign candidates
+receive a symmetric update.  With forward and reverse descriptor-trimmed sets
+$I_f,I_g$, and with $\bar\pi_D$ denoting the target-to-aligned-source analogue
+of Eq.~\eqref{eq:refinement-pairs}, its covariance is
+\begin{equation}\label{eq:symmetric-procrustes}
+ C_D^{\mathrm{sym}}=
+ \frac{1}{|I_f|}\sum_{i\in I_f}x_i y_{\pi_D(i)}^\top+
+ \frac{1}{|I_g|}\sum_{j\in I_g}x_{\bar\pi_D(j)} y_j^\top .
+\end{equation}
+Each term is normalized independently, preventing the denser direction from
+dominating.  We project $C_D^{\mathrm{sym}}$ to $\SO(3)$ as in
+Eq.~\eqref{eq:procrustes-refinement}, then select maximum dense $B(D)$ with
+descriptor-augmented angular median as a deterministic tie-break.  This is
+exactly a source--target--source nearest-neighbour round trip on the centered
+spherical point sets; it is not a traversal of mesh edges.  The general API
+default disables this retry.  The registered-FAUST runner enables it together
+with the shared-template chart configuration.
 
 The aligned sphere supports two deliberately different outputs. Let
 $\ell_M(p)$ denote the same standardized log conformal area scale and let
@@ -1177,7 +1217,9 @@ unordered pairs fail both ways, while 188 fail in exactly one direction.
 \caption{Complete 9,900-pair registered-FAUST sign-selection diagnostic. The
 cycle-$.005$ row passes its frozen internal holdout but fails the independent
 smoke and available-BeCoS regression gates. The fallback-32 row also fails the
-available-BeCoS gate. Neither experiment is the production default.}
+available-BeCoS gate when applied without a sampling guard.  The final row
+uses fallback-32 only in the registered-template runner and permits the
+symmetric retry only under verified shared connectivity.}
 \label{tab:faust-selector}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -1188,6 +1230,7 @@ selector & mean med. E & median med. E & PCK@.10 & E$\geq$.5\\
 mixed baseline & .12363 & .05850 & .65005 & 516\\
 cycle through $.005$ & .08939 & .05722 & .69305 & 31\\
 cycle + fallback-32 & .08294 & .05535 & .71982 & 8\\
+guarded symmetric retry & .08223 & .05534 & .72110 & 0\\
 production charge & .23869 & .07537 & .47958 & 2,157\\
 \bottomrule
 \end{tabular}
@@ -1264,14 +1307,42 @@ $.08294/.05535$ and macro PCK becomes $.71982$. The eight survivors are
 069--007 in directed notation. This too is dataset-specific: applying
 the same chart schedule to the ten available BeCoS rows lowers macro AUC from
 $89.9925$ to $80.4298$, with IDs 67 and 73 losing $59.81$ and $37.35$ points.
-The production default therefore retains eight anchors.
+The general API default therefore retains eight anchors; the specialized
+registered-FAUST runner uses 32 only after verifying common connectivity.
 
 As a post-hoc warning signal, final unique-target fraction separates the 31
 residual rows from the remaining 9,869 with ROC AUC $.9859$. A threshold fitted
 for 90% recall on sources 000--049 transfers to 80% recall and a 1.60%
 false-positive rate on sources 050--099. Because this statistic is observed
-after mapping and the threshold family was examined on FAUST, it supports a
-failure receipt rather than a validated automatic repair.
+after mapping, we freeze development sources 000--049 before testing a repair.
+After fallback-32, the largest unique-target fraction among the four remaining
+development catastrophes is $.332801$.  Rounding this to a simple frozen
+$1/3$ rule selects 426 rows in total; the five rows added by rounding are
+audited separately.  On held-out sources 050--099, the trigger retains 100\%
+recall on the four catastrophes with a 2.77\% false-positive rate.
+
+All four forward sign branches contain a noncatastrophic solution for each of
+the eight residual rows.  Forward-only dense cycle selection still leaves six
+catastrophes on the complete 426-row trigger cohort, and independently fitted
+inverse-reverse refinement leaves one.  The symmetric covariance in
+Eq.~\eqref{eq:symmetric-procrustes} leaves zero.  It resolves all eight former
+catastrophes, creates none, improves 223 selected rows, worsens 201, and leaves
+two unchanged; the other 9,474 rows are invariant by the trigger.  Complete
+mean/median pair median are $.0822348/.0553417$, macro PCK is $.721101$, and
+the worst pair median is $.318415$.  A sparse alternative is rejected:
+although 64 geometry--descriptor landmarks clear the eight residuals, the
+same rule creates 53 catastrophic choices on a 117-pair difficult control.
+Bilateral symmetry makes the sparse subsets too ambiguous.
+
+The guard is essential.  Applying the one-third retry without checking common
+connectivity flips SHREC07 5--6 and raises median E from $.08768$ to $.19020$.
+Under canonical unoriented-connectivity eligibility, the fresh five-pair smoke
+run passes all ten gates with its metrics unchanged.  All ten available BeCoS
+rows have unequal repaired populations and are ineligible; a fresh
+reference-matrix run reproduces every evaluation object and every
+100-threshold curve exactly, retaining macro AUC $89.9925187$.  Thus the
+accepted claim is elimination of the registered-template sign tail with
+external no-regression, not improved correspondence under remeshing.
 
 \subsection{Controlled failure surface}
 
@@ -1426,7 +1497,11 @@ proper-Procrustes certificate guarantees only an element of $\SO$, not a
 correct semantic map or improvement on every pair. Its 70\% retention and
 $10^{-3}$ tight threshold were fixed on the five-pair development smoke panel;
 the $5\times10^{-3}$ audit band, .75 recovery ratio, and bidirectional-cycle
-selector were finalized after inspecting available BeCoS test labels. Cat's
+selector were finalized after inspecting available BeCoS test labels. The
+shared-sampling one-third retry was developed on registered-FAUST sources
+000--049 and tested on sources 050--099; the complete 426-row audit and
+external no-op gates do not turn that same-dataset holdout into remeshing
+evidence. Cat's
 19.45\% unique-target coverage shows
 that a better median can coexist with substantial many-to-one collapse. The
 BeCoS evidence covers only 10 of 142 F2F test pairs, selected by input
@@ -1460,6 +1535,10 @@ tight and wider small-margin tests determine when all four branches are
 audited; continuous charge selects in the tight band, while pure-spherical
 bidirectional cycle coverage selects among alternatives that pass the wider
 angular gate.
+For a verified common indexed triangulation, a separate low-coverage safeguard
+combines equally normalized forward and reverse descriptor-trimmed covariance
+terms, audits all four signs by dense two-cycle coverage, and is disabled on
+independently remeshed inputs.
 The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
@@ -1472,7 +1551,11 @@ all ten versioned checks after deterministic bounded topology preprocessing.
 The two wolf rows pass registered-accuracy gates; SHREC, SCAPE, and cat pass
 only software-no-regression alarms. Exact nearest-charge selection fixes the
 wrong SCAPE sign; the label-free rotation pass improves cat but does not cure
-its many-to-one map. On the ten available official BeCoS rows, the wider
+its many-to-one map.  On the complete registered-FAUST stress test, the guarded
+shared-sampling retry eliminates the final eight catastrophic sign choices
+without creating one, while the smoke and available-BeCoS panels remain
+exactly unchanged because their low-coverage remeshes are ineligible. On the
+ten available official BeCoS rows, the wider
 label-free branch audit raises matched robust-heat macro AUC from 76.5356 to
 89.9925 by rescuing two TOSCA--FAUST signs, and all ten rows complete. Because
 the audit thresholds were set after examining test failures and 132

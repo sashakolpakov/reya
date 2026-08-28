@@ -80,6 +80,18 @@ Algorithm
    ``rotation_candidate_rescore_policy="shared-sampling-cycle"`` exposes the
    cycle rule only for equal-cardinality, common-sampling experiments such as
    registered FAUST. The general default remains continuous-charge selection.
+#. For an exact shared sampling lattice, canonicalize each triangle as three
+   unordered vertex IDs and compare the sorted triangle sets. If connectivity
+   matches and the provisional density-aware map covers at most one third of
+   target vertices, retry all four signs. Each retry fits one Procrustes
+   covariance from the best 70% forward pairs plus an independently normalized
+   covariance from the best 70% reverse pairs. Maximum dense bidirectional
+   cycle coverage wins, with descriptor-augmented angular median as tie-break.
+   Connectivity is an eligibility check only; vertex IDs and benchmark labels
+   never choose the sign. Independently remeshed inputs skip this rule. Point
+   clouds have no connectivity certificate, so their retry remains disabled
+   unless the caller explicitly sets the threshold; equal cardinality is then
+   only a caller-accepted proxy for shared sampling.
 #. Rotate the source spherical map. For a pointwise map, query a KD tree in
    ``(sphere position, standardized log conformal density)``. In parallel,
    apply the inverse target Möbius composition, then locate every direction in

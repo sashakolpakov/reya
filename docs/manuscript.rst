@@ -47,6 +47,9 @@ non-rigid spherical correspondence.
    * - Official BeCoS F2F subset
      - Ten pinned full-to-full rows with robust-heat target geodesics
      - ``becos_available_f2f_reference.json`` and unified preparation/geodesic receipts
+   * - Complete registered-FAUST sign audit
+     - 9,900 shared-template pairs, symmetric cycle retry, and remeshing guard
+     - ``faust_symmetric_cycle_guarded_summary.json`` and external-gate receipt
    * - Wide parameterization scope
      - Complete 551-mesh topology strata, bounded repairs, and fail-closed maps
      - ``surface_collection_*`` receipts and ``audit_surface_collection.py``
@@ -67,6 +70,17 @@ The current default-policy aggregate is ``full_reya_smoke_v3.json`` under run
 key ``0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26``;
 it completes the same five rows and retains all ten passing gates after the
 label-free refinement update.
+
+The manuscript now also records the complete registered-FAUST failure study.
+The final selector is not “nearest neighbours back and forth” in mesh
+connectivity: it computes dense source--target--source and reverse nearest
+neighbour cycles on the centered spherical point sets. When canonical
+unoriented connectivity proves a shared sampling lattice and provisional
+coverage is at most one third, each of the four signs receives a 70%-trimmed
+forward/reverse Procrustes fit. This resolves the final 8/9,900 catastrophic
+sign choices with zero new catastrophes on the 426-pair trigger cohort. Smoke
+and BeCoS remain unchanged because their low-coverage comparisons are
+independently remeshed.
 
 The separate direct-TOSCA artifact is older. Its graph construction summed two
 face incidences per closed-mesh edge, so the declared exact ``0.5`` correction

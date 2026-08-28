@@ -67,6 +67,7 @@ from reya import CenteringResult, ParameterizationResult
         "compare_faust_selector_external_gates.py",
         "analyze_faust_failures.py",
         "analyze_faust_residual_branches.py",
+        "materialize_faust_symmetric_cycle_retry.py",
         "materialize_faust_parameterization_candidate.py",
         "summarize_faust_branch_audit.py",
     ),
@@ -330,6 +331,23 @@ def test_selector_external_comparison_rejects_regressions(tmp_path: Path) -> Non
     }
     assert result["smoke"]["changed_branch_count"] == 1
     assert result["becos"]["candidate_minus_baseline_macro_auc_x100"] == -40.0
+
+    strict = compare_external_gates(
+        documents["smoke_baseline"],
+        documents["smoke_candidate"],
+        documents["becos_baseline"],
+        documents["becos_candidate"],
+        paths=paths,
+        require_inactive_exact=True,
+    )
+    assert strict["gate_policy"]["require_inactive_exact"] is True
+    assert strict["acceptance"][
+        "smoke_all_shared_sampling_ineligible"
+    ] is False
+    assert strict["acceptance"][
+        "becos_all_shared_sampling_ineligible"
+    ] is False
+    assert strict["acceptance"]["candidate_accepted_for_production"] is False
 
 
 def _tetrahedron() -> tuple[np.ndarray, np.ndarray]:
@@ -935,6 +953,44 @@ def test_faust_cycle_selector_holdout_is_disjoint_and_predeclared() -> None:
     ]["rotation_candidate_recovery_margin"]
     assert len(protocol["baseline"]["runner_code_sha256"]) == 64
     assert len(protocol["baseline"]["archive_sha256"]) == 64
+
+
+def test_checked_guarded_symmetric_cycle_receipts_support_the_claims() -> None:
+    data = Path(__file__).resolve().parents[1] / "docs" / "_data"
+    summary = json.loads(
+        (data / "faust_symmetric_cycle_guarded_summary.json").read_text()
+    )
+    external = json.loads(
+        (data / "faust_symmetric_cycle_guarded_external_gates.json").read_text()
+    )
+
+    aggregate = summary["aggregate_summary"]
+    thresholds = summary["method_pair_distributions"]["reya_density_vertex"][
+        "threshold_counts"
+    ]
+    assert aggregate["selected_pairs"] == 9_900
+    assert aggregate["completed_pairs"] == 9_900
+    assert aggregate["rejected_pairs"] == 0
+    assert aggregate["worst_pair_median_normalized_euclidean"] == pytest.approx(
+        0.3184145828483433
+    )
+    assert thresholds["pair_median_at_least_0.50"] == 0
+    assert summary["run_contract"]["selection"][
+        "ground_truth_used_for_selection"
+    ] is False
+
+    assert all(external["acceptance"].values())
+    assert external["gate_policy"]["require_inactive_exact"] is True
+    assert external["smoke"]["pair_count"] == 5
+    assert external["becos"]["pair_count"] == 10
+    for row in external["smoke"]["rows"]:
+        assert row["candidate_shared_sampling_eligible"] is False
+        assert row["candidate_retry_activated"] is False
+        assert row["metric_object_exactly_equal"] is True
+    for row in external["becos"]["rows"]:
+        assert row["candidate_shared_sampling_eligible"] is False
+        assert row["candidate_retry_activated"] is False
+        assert row["evaluation_object_exactly_equal"] is True
 
 
 def _selector_comparison_fixture(

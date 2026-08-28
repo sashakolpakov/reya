@@ -725,6 +725,21 @@ def _refinement_receipt(refinement: Any) -> dict[str, Any] | None:
         "candidate_cycle_margin": refinement.candidate_cycle_margin,
         "selection_policy": refinement.selection_policy,
         "candidate_recovery_ratio": refinement.candidate_recovery_ratio,
+        "symmetric_cycle_retry_unique_fraction_threshold": (
+            refinement.symmetric_cycle_retry_unique_fraction_threshold
+        ),
+        "pre_retry_selected_candidate_index": (
+            refinement.pre_retry_selected_candidate_index
+        ),
+        "observed_unique_target_fraction": (
+            refinement.observed_unique_target_fraction
+        ),
+        "symmetric_cycle_retry_shared_sampling_eligible": (
+            refinement.symmetric_cycle_retry_shared_sampling_eligible
+        ),
+        "symmetric_cycle_retry_activated": (
+            refinement.symmetric_cycle_retry_activated
+        ),
     }
 
 
@@ -930,7 +945,15 @@ def main() -> None:
         "--parameterization-method", choices=("flash", "cmcf"), default="flash"
     )
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
-    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
+    parser.add_argument(
+        "--flash-fallback-anchor-trials",
+        type=int,
+        default=32,
+        help=(
+            "fallback-only FLASH anchor budget; registered FAUST uses the "
+            "externally gated 32-anchor shared-sampling configuration"
+        ),
+    )
     parser.add_argument(
         "--centering-measure",
         choices=("vertex-lumped", "triangle-3", "triangle-7"),
@@ -940,11 +963,11 @@ def main() -> None:
     parser.add_argument("--correspondence-feature-weight", type=float, default=1.0)
     parser.add_argument("--trim-fraction", type=float, default=1.0)
     parser.add_argument("--rotation-refinement-fraction", type=float, default=0.7)
-    parser.add_argument("--rotation-candidate-rescore-margin", type=float, default=1e-3)
+    parser.add_argument("--rotation-candidate-rescore-margin", type=float, default=5e-3)
     parser.add_argument(
         "--rotation-candidate-rescore-policy",
         choices=("charge", "shared-sampling-cycle"),
-        default="charge",
+        default="shared-sampling-cycle",
         help=(
             "use general continuous-charge selection or the explicit "
             "equal-sampling cycle selector"
@@ -952,6 +975,15 @@ def main() -> None:
     )
     parser.add_argument("--rotation-candidate-recovery-margin", type=float, default=5e-3)
     parser.add_argument("--rotation-candidate-recovery-ratio", type=float, default=0.75)
+    parser.add_argument(
+        "--rotation-symmetric-cycle-retry-unique-fraction",
+        type=float,
+        default=1.0 / 3.0,
+        help=(
+            "for exact shared-template sampling, retry all signs symmetrically "
+            "when at most one third of provisional target vertices are covered"
+        ),
+    )
     parser.add_argument(
         "--alignment-score-mode",
         choices=("nearest", "moments", "hybrid"),
@@ -977,6 +1009,14 @@ def main() -> None:
             raise ValueError("--flash-anchor-trials must be positive")
         if arguments.flash_fallback_anchor_trials < 1:
             raise ValueError("--flash-fallback-anchor-trials must be positive")
+        if not (
+            0.0
+            <= arguments.rotation_symmetric_cycle_retry_unique_fraction
+            <= 1.0
+        ):
+            raise ValueError(
+                "--rotation-symmetric-cycle-retry-unique-fraction must be in [0, 1]"
+            )
         archive_receipt = audit_archive(
             arguments.archive, verify_digest=not arguments.skip_archive_digest
         )
@@ -1003,6 +1043,9 @@ def main() -> None:
         ),
         "rotation_candidate_recovery_margin": arguments.rotation_candidate_recovery_margin,
         "rotation_candidate_recovery_ratio": arguments.rotation_candidate_recovery_ratio,
+        "rotation_symmetric_cycle_retry_unique_fraction": (
+            arguments.rotation_symmetric_cycle_retry_unique_fraction
+        ),
     }
     pair_ids = [f"{source}-to-{target}" for source, target in pairs]
     runner_sha256 = _runner_code_sha256()
