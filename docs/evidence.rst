@@ -110,14 +110,22 @@ query-detail sidecars; the frozen v2 receipt remains the auditable per-query
 distribution used by the generated tables above.
 
 A separate registered-template stress test exercises the sign ambiguity far
-more deeply than this five-pair panel. On fallback-32 FAUST, provisional
-unique-target coverage at most one third selects 426/9,900 rows. Equal-weight
-forward/reverse Procrustes refinement followed by dense nearest-neighbour
-two-cycle selection resolves the remaining eight catastrophic sign flips and
-creates none. Complete mean/median pair median are 0.082235/0.055342, macro
-PCK@.10 is 0.721101, and worst pair median is 0.318415. The compact receipt
-``faust_symmetric_cycle_guarded_summary.json`` binds the 43-MiB materialized
+more deeply than this five-pair panel. The historical guarded symmetric retry
+selected 426/9,900 fallback-32 FAUST rows and removed the last eight medians at
+or above 0.5. The compact receipt
+``faust_symmetric_cycle_guarded_summary.json`` binds that 43-MiB materialized
 aggregate and 22-MiB all-branch audit by SHA-256.
+
+The current post-exposure method adds pairwise surface checks, conservative
+forward/reverse consensus, and sparse Z2 collection synchronization. Its exact
+projection from exhaustively evaluated retained branches has mean/median pair
+median 0.05372/0.05288, macro PCK@.10 0.84806, worst 0.18061, and zero of 9,900
+at or above 0.20. The analogous 4,970-pair registered-SCAPE projection has
+macro PCK 0.90251, worst 0.16919, and zero at or above 0.20. A complete fresh
+56-direction registered-SMAL run has macro PCK 0.58532, worst 0.19373, and zero
+at or above 0.20 under its explicit 128-anchor schedule; the compact checked
+receipt is ``registered_smal_full_v7.json``. These are inspected-
+dataset software results, not held-out leaderboard estimates.
 
 This retry is not applied merely because coverage is low. The parameterized
 meshes must have equal vertex counts and identical canonical unoriented

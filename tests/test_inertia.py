@@ -82,6 +82,43 @@ def test_shared_sampling_connectivity_ignores_face_order_and_winding():
     assert not registration_module._same_sampling_connectivity(source, reordered, 4, 5)
 
 
+def test_severe_collapse_paired_sign_requires_sparse_and_dense_consensus():
+    edge = np.asarray([1.09, 2.0, 2.0, 1.0])
+    sparse = np.asarray([0.80, 2.0, 2.0, 1.0])
+    dense = np.asarray([0.64, 2.0, 2.0, 1.0])
+    area = np.asarray([1.11, 2.0, 2.0, 1.0])
+    cycle = np.asarray([0.86, 0.1, 0.1, 1.0])
+
+    selected = registration_module._surface_collapse_paired_candidate(
+        3, edge, sparse, dense, area, cycle
+    )
+    assert selected == 0
+
+    sparse[0] = 0.82
+    vetoed = registration_module._surface_collapse_paired_candidate(
+        3, edge, sparse, dense, area, cycle
+    )
+    assert vetoed is None
+
+
+def test_severe_collapse_charge_area_restores_only_strong_charge_consensus():
+    charge = np.asarray([1.0, 2.0, 2.0, 0.89])
+    edge = np.asarray([1.0, 2.0, 2.0, 1.09])
+    area = np.asarray([1.0, 2.0, 2.0, 0.97])
+    cycle = np.asarray([1.0, 0.1, 0.1, 0.86])
+
+    selected = registration_module._surface_collapse_charge_area_candidate(
+        0, charge, edge, area, cycle
+    )
+    assert selected == 3
+
+    charge[3] = 0.91
+    vetoed = registration_module._surface_collapse_charge_area_candidate(
+        0, charge, edge, area, cycle
+    )
+    assert vetoed is None
+
+
 def test_symmetric_cycle_retry_requires_shared_sampling_and_uses_cycle_score(
     monkeypatch,
 ):
@@ -166,7 +203,35 @@ def test_symmetric_cycle_retry_requires_shared_sampling_and_uses_cycle_score(
     assert ineligible.symmetric_cycle_retry_shared_sampling_eligible is False
     assert ineligible.symmetric_cycle_retry_activated is False
 
-    cycle_scores = np.asarray([0.1, 0.2, 0.9, 0.4])
+    audited = replace(current, surface_conflict_rescue_evaluated=True)
+
+    def fail_if_retried(*args, **kwargs):
+        raise AssertionError("a moderate-band surface audit must end dispatch")
+
+    monkeypatch.setattr(
+        registration_module, "_symmetric_descriptor_rotation", fail_if_retried
+    )
+    unchanged, dispatch_ended = registration_module._symmetric_cycle_retry(
+        alignment,
+        points,
+        points,
+        points[:, 0],
+        points[:, 0],
+        1.0,
+        0.7,
+        candidates[0],
+        audited,
+        collapsed,
+        1.0 / 3.0,
+        shared_sampling_eligible=True,
+    )
+    assert np.array_equal(unchanged, candidates[0])
+    assert dispatch_ended is not None
+    assert dispatch_ended.observed_unique_target_fraction == pytest.approx(1 / 24)
+    assert dispatch_ended.symmetric_cycle_retry_shared_sampling_eligible is True
+    assert dispatch_ended.symmetric_cycle_retry_activated is False
+
+    cycle_scores = np.asarray([0.1, 0.85, 0.9, 0.4])
 
     def candidate_index(candidate):
         return int(np.argmin(np.linalg.norm(candidates - candidate, axis=(1, 2))))
@@ -214,6 +279,168 @@ def test_symmetric_cycle_retry_requires_shared_sampling_and_uses_cycle_score(
     assert diagnostic.symmetric_cycle_retry_activated is True
     assert diagnostic.candidate_cycle_scores is not None
     assert np.array_equal(diagnostic.candidate_cycle_scores, cycle_scores)
+
+    edge_scores = np.asarray([1.1, 0.98, 0.99, 1.2])
+    procrustes_scores = np.asarray([1.0, 0.7, 1.0, 0.9])
+    sparse_procrustes_scores = np.asarray([1.0, 0.4, 1.0, 1.0])
+    area_scores = np.asarray([1.0, 0.5, 1.0, 1.0])
+
+    def fake_surface_scores(*args):
+        return edge_scores, procrustes_scores
+
+    def fake_sampling_scores(*args):
+        return sparse_procrustes_scores, area_scores
+
+    monkeypatch.setattr(
+        registration_module, "_surface_geometry_sign_scores", fake_surface_scores
+    )
+    monkeypatch.setattr(
+        registration_module, "_surface_sampling_sign_scores", fake_sampling_scores
+    )
+    faces = np.asarray([[0, 1, 2]])
+    geometry_selected, geometry_diagnostic = (
+        registration_module._symmetric_cycle_retry(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            candidates[0],
+            current,
+            collapsed,
+            1.0 / 3.0,
+            shared_sampling_eligible=True,
+            source_surface_vertices=points,
+            target_surface_vertices=points,
+            source_faces=faces,
+            target_faces=faces,
+        )
+    )
+
+    assert np.array_equal(geometry_selected, candidates[1])
+    assert geometry_diagnostic is not None
+    assert geometry_diagnostic.pre_geometry_guard_selected_candidate_index == 2
+    assert geometry_diagnostic.surface_geometry_guard_proposed_candidate_index == 1
+    assert geometry_diagnostic.surface_geometry_guard_evaluated is True
+    assert geometry_diagnostic.surface_geometry_guard_switched is True
+    assert geometry_diagnostic.surface_geometry_guard_area_ratio == 0.95
+    assert np.array_equal(
+        geometry_diagnostic.candidate_surface_edge_scores, edge_scores
+    )
+    assert np.array_equal(
+        geometry_diagnostic.candidate_surface_procrustes_scores,
+        procrustes_scores,
+    )
+    assert np.array_equal(
+        geometry_diagnostic.candidate_surface_sparse_procrustes_scores,
+        sparse_procrustes_scores,
+    )
+    assert np.array_equal(
+        geometry_diagnostic.candidate_surface_area_scores, area_scores
+    )
+    assert (
+        geometry_diagnostic.pre_surface_sampling_guard_selected_candidate_index
+        == 1
+    )
+    assert geometry_diagnostic.surface_sampling_guard_proposed_candidate_index == 1
+    assert geometry_diagnostic.surface_sampling_guard_evaluated is True
+    assert geometry_diagnostic.surface_sampling_guard_switched is False
+    assert geometry_diagnostic.surface_sampling_area_ratio == 0.95
+
+    area_scores = np.asarray([1.0, 0.96, 1.0, 1.0])
+    area_vetoed, area_veto_diagnostic = (
+        registration_module._symmetric_cycle_retry(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            candidates[0],
+            current,
+            collapsed,
+            1.0 / 3.0,
+            shared_sampling_eligible=True,
+            source_surface_vertices=points,
+            target_surface_vertices=points,
+            source_faces=faces,
+            target_faces=faces,
+        )
+    )
+    assert np.array_equal(area_vetoed, candidates[2])
+    assert area_veto_diagnostic is not None
+    assert area_veto_diagnostic.surface_geometry_guard_proposed_candidate_index == 1
+    assert area_veto_diagnostic.surface_geometry_guard_switched is False
+    assert area_veto_diagnostic.surface_sampling_guard_proposed_candidate_index == 1
+    assert area_veto_diagnostic.surface_sampling_guard_switched is False
+
+    cycle_scores = np.asarray([0.86, 0.80, 1.0, 0.95])
+    edge_scores = np.asarray([1.0, 0.98, 1.1, 0.99])
+    procrustes_scores = np.asarray([0.45, 1.0, 1.0, 0.5])
+    sparse_procrustes_scores = np.asarray([0.4, 1.0, 1.0, 0.5])
+    area_scores = np.asarray([0.5, 1.0, 1.0, 0.6])
+    sampling_selected, sampling_diagnostic = (
+        registration_module._symmetric_cycle_retry(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            candidates[0],
+            current,
+            collapsed,
+            1.0 / 3.0,
+            shared_sampling_eligible=True,
+            source_surface_vertices=points,
+            target_surface_vertices=points,
+            source_faces=faces,
+            target_faces=faces,
+        )
+    )
+
+    assert np.array_equal(sampling_selected, candidates[0])
+    assert sampling_diagnostic is not None
+    assert sampling_diagnostic.pre_geometry_guard_selected_candidate_index == 2
+    assert sampling_diagnostic.surface_geometry_guard_proposed_candidate_index == 3
+    assert sampling_diagnostic.surface_geometry_guard_switched is True
+    assert (
+        sampling_diagnostic.pre_surface_sampling_guard_selected_candidate_index
+        == 3
+    )
+    assert sampling_diagnostic.surface_sampling_guard_proposed_candidate_index == 0
+    assert sampling_diagnostic.surface_sampling_guard_switched is True
+
+    area_scores = np.asarray([0.58, 1.0, 1.0, 0.6])
+    sampling_vetoed, sampling_veto_diagnostic = (
+        registration_module._symmetric_cycle_retry(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            candidates[0],
+            current,
+            collapsed,
+            1.0 / 3.0,
+            shared_sampling_eligible=True,
+            source_surface_vertices=points,
+            target_surface_vertices=points,
+            source_faces=faces,
+            target_faces=faces,
+        )
+    )
+    assert np.array_equal(sampling_vetoed, candidates[3])
+    assert sampling_veto_diagnostic is not None
+    assert sampling_veto_diagnostic.surface_geometry_guard_switched is True
+    assert sampling_veto_diagnostic.surface_sampling_guard_proposed_candidate_index == 0
+    assert sampling_veto_diagnostic.surface_sampling_guard_switched is False
 
 
 def test_reused_nearest_trees_match_per_candidate_tree_scores():
@@ -727,6 +954,215 @@ def test_tight_margin_uses_charge_when_cycle_coverage_disagrees(monkeypatch):
     assert np.array_equal(cycle_selected, candidates[2])
 
 
+def test_moderate_surface_conflict_rescue_reuses_directional_candidates(monkeypatch):
+    rng = np.random.default_rng(617)
+    points = rng.normal(size=(40, 3))
+    points /= np.linalg.norm(points, axis=1)[:, None]
+    candidates = np.asarray([rotation(value) for value in (0.0, 0.2, 0.4, 0.6)])
+    alignment = inertia_module.InertiaAlignment(
+        rotation=candidates[0],
+        candidate_rotations=candidates,
+        score_mode="nearest",
+        selected_candidate_index=0,
+        candidate_scores=np.arange(4.0),
+        moment_candidate_scores=np.arange(4.0),
+        nearest_candidate_scores=np.arange(4.0),
+        source_eigenvalues=np.arange(3.0),
+        target_eigenvalues=np.arange(3.0),
+        source_eigengap=0.1,
+        target_eigengap=0.1,
+        candidate_margin=5e-4,
+    )
+    charge_scores = np.asarray([0.3, 0.1, 0.4, 0.2])
+    angular_medians = np.asarray([0.5, 0.5, 0.4, 0.6])
+    moderate_map = np.arange(len(points), dtype=np.int64) % 16
+
+    def candidate_index(candidate):
+        return int(np.argmin(np.linalg.norm(candidates - candidate, axis=(1, 2))))
+
+    def fake_refinement(source, target, candidate, *args):
+        return candidate, registration_module.RotationRefinement(
+            fraction=0.7,
+            correspondence_count=len(source),
+            retained_count=28,
+            descriptor_residual_threshold=0.1,
+            angular_update=0.0,
+        )
+
+    def fake_correspondences(source, target, candidate, *args):
+        index = candidate_index(candidate)
+        return (
+            moderate_map.copy(),
+            np.full(len(source), angular_medians[index]),
+            moderate_map.copy(),
+        )
+
+    def fake_cycle(source, target, candidate, **kwargs):
+        return moderate_map, moderate_map, (0.4, 0.4, 0.4, 0.4)
+
+    monkeypatch.setattr(
+        registration_module, "_descriptor_consistent_rotation", fake_refinement
+    )
+    monkeypatch.setattr(
+        registration_module, "_feature_correspondences", fake_correspondences
+    )
+    monkeypatch.setattr(
+        registration_module, "_bidirectional_correspondence_diagnostics", fake_cycle
+    )
+    monkeypatch.setattr(
+        registration_module,
+        "_symmetric_rotation_score",
+        lambda source, target, candidate, *args: charge_scores[
+            candidate_index(candidate)
+        ],
+    )
+    intrinsic = np.asarray([1.0, 1.0, 0.95, 0.8])
+    one_ring = np.asarray([1.0, 1.0, 0.95, 0.9])
+    descriptor = np.asarray([1.0, 1.0, 0.9, 1.3])
+    surface_edge = np.asarray([1.0, 1.0, 0.9, 1.02])
+    surface_procrustes = np.asarray([1.0, 1.0, 0.9, 0.9])
+    sparse_surface_procrustes = np.asarray([1.0, 1.0, 0.9, 0.9])
+    surface_area = np.asarray([1.0, 1.0, 0.9, 0.9])
+    monkeypatch.setattr(
+        registration_module,
+        "_surface_conflict_sign_scores",
+        lambda *args: (
+            intrinsic,
+            one_ring,
+            descriptor,
+            surface_edge,
+            surface_procrustes,
+            sparse_surface_procrustes,
+            surface_area,
+        ),
+    )
+
+    selected, diagnostic = registration_module._refine_rotation_candidates(
+        alignment,
+        points,
+        points,
+        points[:, 0],
+        points[:, 0],
+        1.0,
+        0.7,
+        1e-3,
+        score_source=points,
+        score_target=points,
+        score_source_weights=np.full(len(points), 1.0 / len(points)),
+        score_target_weights=np.full(len(points), 1.0 / len(points)),
+        score_source_features=points[:, 0],
+        score_target_features=points[:, 0],
+        score_feature_weight=0.25,
+        trim_fraction=1.0,
+        score_measure="synthetic point charge",
+        shared_sampling_eligible=True,
+        source_surface_vertices=points,
+        target_surface_vertices=points,
+        source_faces=np.asarray([[0, 1, 2]]),
+        target_faces=np.asarray([[0, 1, 2]]),
+        surface_conflict_rescue_minimum_unique_fraction=1.0 / 3.0,
+        surface_conflict_rescue_unique_fraction=0.45,
+    )
+
+    assert np.array_equal(selected, candidates[3])
+    assert diagnostic is not None
+    assert diagnostic.pre_surface_conflict_rescue_selected_candidate_index == 1
+    assert diagnostic.surface_conflict_rescue_proposed_candidate_index == 3
+    assert diagnostic.surface_conflict_rescue_observed_unique_target_fraction == 0.4
+    assert diagnostic.surface_conflict_rescue_evaluated is True
+    assert diagnostic.surface_conflict_rescue_switched is True
+    assert diagnostic.surface_conflict_rescue_path == "balanced_surface_evidence"
+    assert diagnostic.surface_conflict_selector_version == "v5-near-collapse-sparse"
+    assert diagnostic.surface_conflict_v1_path == "legacy_dense_guard"
+    assert diagnostic.surface_conflict_v2_path == "balanced_surface_evidence"
+    assert diagnostic.surface_conflict_observed_unique_target_ratio == 1.0
+    assert np.array_equal(diagnostic.candidate_surface_intrinsic_edge_scores, intrinsic)
+    assert np.array_equal(
+        diagnostic.candidate_symmetric_descriptor_residual_scores, descriptor
+    )
+    assert np.array_equal(diagnostic.candidate_surface_area_scores, surface_area)
+
+    clear_alignment = replace(alignment, candidate_margin=6e-3)
+    clear_selected, clear_diagnostic = (
+        registration_module._refine_rotation_candidates(
+            clear_alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            1e-3,
+            score_source=points,
+            score_target=points,
+            score_source_weights=np.full(len(points), 1.0 / len(points)),
+            score_target_weights=np.full(len(points), 1.0 / len(points)),
+            score_source_features=points[:, 0],
+            score_target_features=points[:, 0],
+            score_feature_weight=0.25,
+            trim_fraction=1.0,
+            score_measure="synthetic point charge",
+            shared_sampling_eligible=True,
+            source_surface_vertices=points,
+            target_surface_vertices=points,
+            source_faces=np.asarray([[0, 1, 2]]),
+            target_faces=np.asarray([[0, 1, 2]]),
+            surface_conflict_rescue_minimum_unique_fraction=1.0 / 3.0,
+            surface_conflict_rescue_unique_fraction=0.45,
+        )
+    )
+
+    assert np.array_equal(clear_selected, candidates[3])
+    assert clear_diagnostic is not None
+    assert clear_diagnostic.initial_candidate_index == 0
+    assert clear_diagnostic.pre_surface_conflict_rescue_selected_candidate_index == 0
+    assert clear_diagnostic.surface_conflict_rescue_evaluated is True
+    assert clear_diagnostic.surface_conflict_rescue_switched is True
+
+    descriptor = np.asarray([1.0, 1.0, 0.9, 1.1])
+    angular_medians = np.asarray([0.5, 0.5, 0.4, 0.46])
+    surface_edge = np.asarray([1.0, 1.0, 0.9, 0.99])
+    surface_procrustes = np.asarray([1.0, 1.0, 0.9, 0.95])
+    sparse_surface_procrustes = np.asarray([1.0, 1.0, 0.9, 0.95])
+    consensus_selected, consensus_diagnostic = (
+        registration_module._refine_rotation_candidates(
+            alignment,
+            points,
+            points,
+            points[:, 0],
+            points[:, 0],
+            1.0,
+            0.7,
+            1e-3,
+            score_source=points,
+            score_target=points,
+            score_source_weights=np.full(len(points), 1.0 / len(points)),
+            score_target_weights=np.full(len(points), 1.0 / len(points)),
+            score_source_features=points[:, 0],
+            score_target_features=points[:, 0],
+            score_feature_weight=0.25,
+            trim_fraction=1.0,
+            score_measure="synthetic point charge",
+            shared_sampling_eligible=True,
+            source_surface_vertices=points,
+            target_surface_vertices=points,
+            source_faces=np.asarray([[0, 1, 2]]),
+            target_faces=np.asarray([[0, 1, 2]]),
+            surface_conflict_rescue_minimum_unique_fraction=1.0 / 3.0,
+            surface_conflict_rescue_unique_fraction=0.45,
+        )
+    )
+
+    assert np.array_equal(consensus_selected, candidates[3])
+    assert consensus_diagnostic is not None
+    assert consensus_diagnostic.surface_conflict_rescue_switched is True
+    assert (
+        consensus_diagnostic.surface_conflict_rescue_path
+        == "balanced_surface_evidence"
+    )
+    assert consensus_diagnostic.surface_conflict_v1_path == "legacy_dense_guard"
+
+
 def test_invalid_rotation_refinement_fraction_is_rejected():
     rng = np.random.default_rng(59)
     points = rng.normal(size=(20, 3))
@@ -741,6 +1177,91 @@ def test_invalid_rotation_refinement_fraction_is_rejected():
             1.0,
             1.01,
         )
+
+
+def test_surface_conflict_v3_requires_the_frozen_coverage_budget() -> None:
+    scores = {
+        "intrinsic": np.asarray([1.0, 0.9, 1.4, 1.5]),
+        "one_ring": np.asarray([1.0, 0.9, 1.4, 1.5]),
+        "descriptor": np.asarray([1.0, 1.2, 1.4, 1.5]),
+        "angular": np.asarray([1.0, 1.0, 1.4, 1.5]),
+        "surface_edge": np.asarray([1.0, 1.0, 1.4, 1.5]),
+        "sparse_procrustes": np.asarray([1.0, 1.1, 1.4, 1.5]),
+        "dense_procrustes": np.asarray([1.0, 0.8, 1.4, 1.5]),
+    }
+
+    rejected = registration_module._surface_conflict_rule_v3_decision(
+        0,
+        **scores,
+        unique_target_fractions=np.asarray([1.0, 0.979, 0.8, 0.7]),
+    )
+    accepted = registration_module._surface_conflict_rule_v3_decision(
+        0,
+        **scores,
+        unique_target_fractions=np.asarray([1.0, 0.98, 0.8, 0.7]),
+    )
+
+    assert rejected.v2_path == "strong_dense_conflict"
+    assert rejected.selected_path is None
+    assert accepted.v2_path == "strong_dense_conflict"
+    assert accepted.selected_path == "strong_dense_conflict"
+
+
+def test_surface_conflict_v4_accepts_sparse_paired_area_without_labels() -> None:
+    decision = registration_module._surface_conflict_rule_v4_decision(
+        0,
+        intrinsic=np.asarray([1.0, 2.0, 2.0, 0.97]),
+        one_ring=np.asarray([1.2, 2.0, 2.0, 1.16]),
+        descriptor=np.asarray([1.0, 2.0, 2.0, 1.0]),
+        angular=np.asarray([1.0, 2.0, 2.0, 0.9]),
+        surface_edge=np.asarray([1.0, 2.0, 2.0, 1.0]),
+        sparse_procrustes=np.asarray([1.0, 2.0, 2.0, 1.1]),
+        dense_procrustes=np.asarray([1.0, 2.0, 2.0, 1.1]),
+        area=np.asarray([1.0, 2.0, 2.0, 0.99]),
+        unique_target_fractions=np.asarray([1.0, 0.8, 0.8, 0.96]),
+        observed_unique_target_fraction=0.40,
+    )
+
+    assert decision.proposal == 3
+    assert decision.selected_path == "paired_sparse_area_consensus"
+    assert decision.unique_target_ratio == pytest.approx(0.96)
+
+
+def test_surface_conflict_v5_accepts_near_collapse_sparse_core() -> None:
+    decision = registration_module._surface_conflict_rule_v5_decision(
+        0,
+        intrinsic=np.asarray([1.0, 2.0, 2.0, 0.94]),
+        one_ring=np.asarray([1.0, 2.0, 2.0, 0.94]),
+        descriptor=np.asarray([1.0, 2.0, 2.0, 1.0]),
+        angular=np.asarray([1.0, 2.0, 2.0, 0.9]),
+        surface_edge=np.asarray([1.0, 2.0, 2.0, 1.01]),
+        sparse_procrustes=np.asarray([1.0, 2.0, 2.0, 0.70]),
+        dense_procrustes=np.asarray([1.0, 2.0, 2.0, 0.70]),
+        area=np.asarray([1.0, 2.0, 2.0, 0.99]),
+        unique_target_fractions=np.asarray([1.0, 0.7, 0.7, 0.82]),
+        observed_unique_target_fraction=0.34,
+    )
+
+    assert decision.proposal == 3
+    assert decision.selected_path == "paired_near_collapse_sparse_core"
+
+
+def test_surface_conflict_v4_rejects_area_worse_paired_control() -> None:
+    decision = registration_module._surface_conflict_rule_v4_decision(
+        0,
+        intrinsic=np.asarray([1.0, 2.0, 2.0, 0.97]),
+        one_ring=np.asarray([1.2, 2.0, 2.0, 1.16]),
+        descriptor=np.asarray([1.0, 2.0, 2.0, 1.0]),
+        angular=np.asarray([1.0, 2.0, 2.0, 0.9]),
+        surface_edge=np.asarray([1.0, 2.0, 2.0, 1.0]),
+        sparse_procrustes=np.asarray([1.0, 2.0, 2.0, 1.1]),
+        dense_procrustes=np.asarray([1.0, 2.0, 2.0, 1.1]),
+        area=np.asarray([1.0, 2.0, 2.0, 1.001]),
+        unique_target_fractions=np.asarray([1.0, 0.8, 0.8, 0.96]),
+        observed_unique_target_fraction=0.40,
+    )
+
+    assert decision.selected_path is None
 
 
 def test_angular_recovery_requires_the_registered_improvement_ratio(monkeypatch):

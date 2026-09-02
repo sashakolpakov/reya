@@ -31,7 +31,11 @@ from benchmarks.benchmark_protocol import (
     official_shrec_pairs,
     validate_manifest,
 )
-from reya import register_parameterizations, spherical_parameterize
+from reya import (
+    register_parameterizations,
+    select_registration_sign_candidate,
+    spherical_parameterize,
+)
 
 from ._meshes import asymmetric_surface, octasphere, rotation
 
@@ -332,6 +336,35 @@ def test_precomputed_parameterizations_can_skip_continuous_surface_transfer() ->
 
     assert np.array_equal(result.src_to_dst, np.arange(len(vertices)))
     assert result.surface_transfer is None
+
+
+def test_retained_sign_candidate_rebuilds_the_discrete_registration() -> None:
+    vertices, faces = asymmetric_surface(1)
+    source = spherical_parameterize(vertices, faces)
+    target = spherical_parameterize(vertices, faces)
+    result = register_parameterizations(
+        source,
+        target,
+        rotation_candidate_rescore_margin=1.0,
+        compute_surface_transfer=False,
+    )
+    current = result.rotation_refinement.selected_candidate_index
+    candidate = 3 - current
+
+    updated = select_registration_sign_candidate(result, candidate)
+
+    assert updated.rotation_refinement.selected_candidate_index == candidate
+    assert (
+        updated.rotation_refinement.pre_collection_sign_selected_candidate_index
+        == current
+    )
+    assert updated.rotation_refinement.collection_sign_switched is True
+    assert np.array_equal(
+        updated.rotation,
+        result.rotation_refinement.candidate_refined_rotations[candidate],
+    )
+    assert updated.src_to_dst.shape == (len(vertices),)
+    assert updated.surface_transfer is None
 
 
 def test_surface_transfer_requires_target_vertices() -> None:

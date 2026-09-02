@@ -92,6 +92,61 @@ Algorithm
    clouds have no connectivity certificate, so their retry remains disabled
    unless the caller explicitly sets the threshold; equal cardinality is then
    only a caller-accepted proxy for shared sampling.
+#. A second, moderate-coverage check is available only under that same exact
+   shared-connectivity certificate and only after the ordinary ambiguity audit
+   has produced all four refined branches. For coverage in ``(1/3, 0.48]``,
+   propose the branch with the smallest bidirectional 70%-trimmed residual in
+   scale-normalized mean incident-edge length. The proposal may replace the
+   incumbent through either of two frozen conservative paths:
+
+   * a descriptor-conflict path requires at least a 1% intrinsic-edge gain,
+     at least 20% worse descriptor residual, no smaller angular median, and
+     at most 4% worse mapped surface-edge distortion;
+   * a surface-consensus path requires at least a 3% intrinsic-edge gain,
+     no better descriptor residual, at least 90% of the incumbent angular
+     median, no worse mapped edge distortion, and both 30%- and 70%-trimmed
+     proper surface-Procrustes residuals within 20% of the incumbent.
+
+   The deliberately counter-directional descriptor/angular conditions detect
+   a sign for which spherical density looks attractive while measured original-
+   surface geometry disagrees. The proposal, guards, and thresholds use no
+   ground-truth correspondence. Independently remeshed inputs remain
+   ineligible.
+#. When original surface geometry is available in the severe ``u <= 1/3``
+   retry, maximum cycle coverage is itself guarded. Mapped-edge distortion,
+   30%- and 70%-trimmed proper surface-Procrustes residuals, and local-area
+   consistency can override it only through recorded conjunctions. Two final
+   algebraically paired-sign checks inspect ``3 - incumbent``:
+
+   * the rigid-core check requires at least 19% better sparse Procrustes and
+     35% better dense Procrustes, while bounding edge, area, and cycle loss;
+   * only if that check declines and four continuous-charge scores exist, the
+     charge/area check requires at least 10% better charge score and 2% better
+     local-area consistency, no more than 10% edge degradation, and at least
+     85% retained cycle coverage.
+
+   The charge/area rule was formed post-hoc on registered SMAL. It resolves
+   the sole remaining 0.20 SMAL direction and triggers on none of 722 severe-
+   cycle registered-SCAPE controls. This is a software stress-test result, not
+   independent validation.
+#. If the caller retains both directions and all four refined rotations for a
+   collection of at least three shapes, ``refine_registration_collection_signs``
+   performs an optional label-free collection post-pass. It first requires
+   conservative forward/reverse agreement. It then interprets the three sign
+   coordinates independently in :math:`\mathbb Z_2`, forms one signed
+   observation matrix per coordinate, and takes the sign of each leading
+   eigenvector as the node state. Relative node states project back to one of
+   the four legal pair candidates.
+
+   A complete pair graph is accepted only at 95% observed agreement. Below
+   that coherence, a sparse graph may orient the collection only if it is
+   connected, forward and reverse choose the same branch, all six surface
+   scores prefer it by at least 1%, and the sparse inference graph is at least
+   99% coherent. Local guards veto a proposal that materially worsens
+   intrinsic edges and target utilization without improving dense surface fit,
+   as well as unanimous low-coverage surface degradation. Candidate signs and
+   label-free scores are the only inputs; benchmark correspondences and vertex
+   identities are not accepted by the API.
 #. Rotate the source spherical map. For a pointwise map, query a KD tree in
    ``(sphere position, standardized log conformal density)``. In parallel,
    apply the inverse target Möbius composition, then locate every direction in

@@ -78,6 +78,12 @@ def _smoke_rows(
                 "candidate_retry_activated": bool(
                     new_refinement.get("symmetric_cycle_retry_activated", False)
                 ),
+                "candidate_surface_conflict_evaluated": bool(
+                    new_refinement.get("surface_conflict_rescue_evaluated", False)
+                ),
+                "candidate_surface_conflict_switched": bool(
+                    new_refinement.get("surface_conflict_rescue_switched", False)
+                ),
                 "metric_object_exactly_equal": old_metric == new_metric,
             }
         )
@@ -126,6 +132,12 @@ def _becos_rows(
                 "candidate_retry_activated": bool(
                     new_refinement.get("symmetric_cycle_retry_activated", False)
                 ),
+                "candidate_surface_conflict_evaluated": bool(
+                    new_refinement.get("surface_conflict_rescue_evaluated", False)
+                ),
+                "candidate_surface_conflict_switched": bool(
+                    new_refinement.get("surface_conflict_rescue_switched", False)
+                ),
                 "evaluation_object_exactly_equal": (
                     before["evaluation"] == after["evaluation"]
                 ),
@@ -163,6 +175,9 @@ def compare(
         "smoke_retry_inactive": all(
             not row["candidate_retry_activated"] for row in smoke
         ),
+        "smoke_surface_conflict_inactive": all(
+            not row["candidate_surface_conflict_evaluated"] for row in smoke
+        ),
         "smoke_metric_objects_exactly_equal": all(
             row["metric_object_exactly_equal"] for row in smoke
         ),
@@ -171,6 +186,9 @@ def compare(
         ),
         "becos_retry_inactive": all(
             not row["candidate_retry_activated"] for row in becos
+        ),
+        "becos_surface_conflict_inactive": all(
+            not row["candidate_surface_conflict_evaluated"] for row in becos
         ),
         "becos_evaluation_objects_exactly_equal": all(
             row["evaluation_object_exactly_equal"] for row in becos
@@ -194,8 +212,8 @@ def compare(
         "gate_policy": {
             "require_inactive_exact": require_inactive_exact,
             "interpretation": (
-                "all external rows must be ineligible, retry-inactive, and "
-                "exactly equal to baseline"
+                "all external rows must be ineligible, both shared-template "
+                "sign audits inactive, and exactly equal to baseline"
                 if require_inactive_exact
                 else "smoke quality gates and non-lower available BeCoS macro AUC"
             ),
@@ -262,7 +280,8 @@ def main() -> None:
         action="store_true",
         help=(
             "require every smoke and BeCoS row to be shared-sampling "
-            "ineligible, retry-inactive, and exactly equal to its baseline"
+            "ineligible, both shared-template sign audits inactive, and "
+            "exactly equal to its baseline"
         ),
     )
     parser.add_argument("--output", required=True, type=Path)

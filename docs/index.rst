@@ -37,16 +37,24 @@ remain auditable diagnostics. No rotational grid search is performed.
 
 .. important::
 
-   The complete 9,900-pair registered-FAUST failure study now closes the sign
-   tail. After the shared-template fallback-32 chart search, an observable
-   common-connectivity guard activates symmetric forward/reverse Procrustes
-   refinement only when provisional target coverage is at most one third.
-   Dense two-cycle selection resolves the final 8 catastrophic pairs, creates
-   none among all 426 triggered controls, lowers worst pair median from 0.9310
-   to 0.3184, and raises macro PCK@.10 from 0.71982 to 0.72110. A fresh smoke
-   run passes unchanged; all 10 available BeCoS remeshes are ineligible and
-   reproduce their full PCK curves exactly. This is a registered-template
-   result, not a general state-of-the-art claim.
+   The current common-template sign study has no pair median at or above 0.20
+   on 9,900 registered-FAUST or 4,970 registered-SCAPE directions. FAUST's
+   exact retained-candidate projection has mean/median pair median
+   0.05372/0.05288, worst 0.18061, and macro PCK@.10 0.84806; SCAPE's worst is
+   0.16919 and macro PCK is 0.90251. The method combines guarded pairwise
+   surface evidence with forward/reverse consensus and sparse Z2 collection
+   synchronization. A fresh smoke run passes unchanged; all 10 available
+   BeCoS remeshes are ineligible and reproduce their full PCK curves exactly.
+   The rules were developed post-exposure on the registered datasets, so this
+   is not a general state-of-the-art claim.
+
+.. important::
+
+   All 56 registered-SMAL cow directions now also stay below 0.20 under the
+   runner's explicit 128-anchor schedule: mean/median pair median are
+   0.08755/0.06281, worst is 0.19373, and macro PCK@.10 is 0.58532. The final
+   charge/area guard was fitted after inspecting this panel and is reported as
+   a post-hoc software repair, not independent validation.
 
 .. important::
 
@@ -81,8 +89,8 @@ remain auditable diagnostics. No rotational grid search is performed.
 .. important::
 
    A separate wide audit now inventories all 551 installed TOSCA, SCAPE, and
-   SHREC'07 meshes. Under the explicit repair and certificate policy, 425
-   obtain certified spherical maps: 53/80 TOSCA, 71/71 SCAPE, and 301/400
+   SHREC'07 meshes. Under the explicit repair and certificate policy, 426
+   obtain certified spherical maps: 53/80 TOSCA, 71/71 SCAPE, and 302/400
    SHREC. Every failure remains a checked record; this is parameterization
    coverage, not correspondence accuracy.
 

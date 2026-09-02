@@ -270,6 +270,42 @@ every evaluation object and 100-threshold curve exactly at macro AUC 89.9925.
 The result therefore supports a registered-template sign selector with
 external no-regression, not a general remeshing improvement.
 
+Current collection-level result
+-------------------------------
+
+The guarded-symmetric table above is the historical pairwise endpoint. The
+current selector also uses original-surface branch checks, conservative
+forward/reverse consensus, and spectral synchronization of the three binary
+sign coordinates. Because the complete FAUST sign graph is below the required
+95% coherence, a connected sparse graph of 3,908 directed surface-consensus
+anchors orients the collection; its inference agreement is 1.0. Every accepted
+proposal has an explicitly evaluated retained branch.
+
+The resulting exact aggregate projection covers all 9,900 directions:
+
+.. list-table:: Current registered-FAUST projection
+   :header-rows: 1
+   :widths: 48 24
+
+   * - Metric
+     - Value
+   * - mean pair-median normalized E
+     - 0.053716
+   * - median of pair medians
+     - 0.052884
+   * - macro PCK@0.10
+     - 0.848062
+   * - worst pair median E
+     - 0.180607
+   * - pair median E at least 0.10 / 0.15 / 0.20
+     - 104 / 5 / 0
+
+This is an exact projection through the public collection API from exhaustive
+candidate receipts, not a second monolithic 9,900-pair materialization. The
+pairwise and collection rules were developed after inspecting registered
+FAUST/SCAPE, so the result is post-exposure and cannot be used as a held-out
+leaderboard claim.
+
 Checked artifacts
 -----------------
 

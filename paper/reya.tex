@@ -70,22 +70,23 @@ recovery raises the matched ten-row diagnostic from $76.5356$, but its
 thresholds were chosen after inspecting test failures; this is a post-hoc
 software-repair result, not an unbiased full-split ranking. Each of the
 remaining 132 rows requires DT4D.
-A complete 9,900-pair registered-FAUST audit finds 516 catastrophic
-pair medians under the then-current mixed selector. A frozen cycle expansion
-reduces that count to 31 on FAUST, but fails both the five-pair smoke and
-available-BeCoS external gates and is therefore retained as a negative result.
-Expanding fallback-only chart search reduces the residual to eight.  A final
-shared-sampling rule then activates only when both meshes have the same
-unoriented indexed triangulation and the provisional map covers at most one
-third of target vertices.  It refines all four signs with equal forward and
-reverse Procrustes evidence and maximizes dense two-cycle coverage.  On all
-9,900 FAUST pairs it reduces catastrophic medians from eight to zero, lowers
-the worst pair median from $.93101$ to $.31841$, and raises macro PCK from
-$.71982$ to $.72110$.  A fresh five-pair smoke gate passes unchanged, and all
-ten available BeCoS rows reproduce their complete 100-threshold curves and
+A complete 9,900-pair registered-FAUST audit historically exposed 516 large
+sign failures.  Shared-sampling Procrustes retries, pairwise surface guards,
+conservative forward/reverse consensus, and sparse spectral synchronization
+of the three binary sign coordinates now form the collection policy.  An exact
+projection of every exhaustively evaluated retained branch through the public
+selector gives mean/median pair median error $.05372/.05288$, worst $.18061$,
+macro PCK@.10 $.84806$, and zero pairs at or above $.20$.  The analogous
+4,970-pair registered-SCAPE projection has worst $.16919$, macro PCK $.90251$,
+and zero at or above $.20$.  On all 56 directions among eight registered-SMAL
+cows, an explicit 128-anchor fallback schedule and a narrow charge/area sign
+guard give mean/median pair median $.08755/.06281$, worst $.19373$, macro PCK
+$.58532$, and zero at or above $.20$.  The pairwise and collection rules were
+formed after inspecting these registered datasets; these are post-exposure
+common-template stress tests, not leaderboard estimates.  A fresh five-pair
+smoke gate passes unchanged, and all ten locally available BeCoS rows reproduce
 macro AUC $89.9925$ exactly because their remeshed triangulations are
-ineligible.  This is a guarded registered-template result, not a universal
-remeshing selector.
+ineligible.
 Deterministic, bounded topology adapters make the available rows executable,
 but the repairs and extremely small positive spherical faces remain important
 limitations.
@@ -134,8 +135,9 @@ Our contributions are:
   continuous-charge selection and a conservative wider robust-angular gate
   followed by bidirectional-cycle selection over eligible sign branches;
   \item a shared-connectivity guard and symmetric forward/reverse Procrustes
-  retry that removes the complete registered-FAUST sign-flip tail while
-  remaining inactive on independently remeshed external controls;
+  retry, original-surface sign guards, and a public collection post-pass that
+  combines forward/reverse consensus with sparse spectral synchronization of
+  the three binary sign coordinates;
   \item explicit conditioning diagnostics and robustness bounds;
   \item a numerical contract rejecting collapsed, flipped, unstable, or
   topologically invalid spherical maps;
@@ -151,7 +153,10 @@ Our contributions are:
   \item an executable, hash-pinned BeCoS full-to-full consumer, including a
   checked robust-heat receipt for all ten official test pairs constructible
   from the currently installed TOSCA, SCAPE, KIDS, FAUST, and registered-SMAL
-  cow inputs, plus an exact inventory of the 132 DT4D-gated rows.
+  cow inputs, plus an exact inventory of the 132 DT4D-gated rows;
+  \item complete common-template stress tests over 9,900 registered-FAUST,
+  4,970 registered-SCAPE, and 56 registered-SMAL directions, with explicit
+  post-exposure status and tail counts.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -363,6 +368,87 @@ spherical point sets; it is not a traversal of mesh edges.  The general API
 default disables this retry.  The registered-FAUST runner enables it together
 with the shared-template chart configuration.
 
+The same connectivity certificate permits a second, moderate-collapse audit
+when all four refined branches already exist and $1/3<u\leq .48$.  Let
+$h_M(i)$ be the logarithm of the mean length of edges incident on vertex $i$
+after dividing surface coordinates by $\sqrt{A(M)}$, and define $h_N$
+analogously.  After pooled standardization, let $L_D^h$ be the average of the
+lowest 70\% forward residuals
+$|h_M(i)-h_N(\pi_D(i))|$ and the independently retained lowest 70\% reverse
+residuals.  The proposal is $\widehat D=\arg\min_D L_D^h$; mesh connectivity
+establishes eligibility but does not enter this score.  For each branch also
+record the corresponding symmetric descriptor residual $L_D^\ell$, angular
+median $m_D$, mean clipped absolute log distortion $e_D$ of mapped source
+edges, and 30\%- and 70\%-trimmed proper-Procrustes residuals
+$p_D^{.3},p_D^{.7}$ between normalized original-surface coordinates and their
+mapped targets.
+
+Let $D_0$ be the incumbent from the ordinary candidate audit.  We accept
+$\widehat D\ne D_0$ only if one of two frozen conjunctions holds:
+\begin{align}
+ L_{\widehat D}^h&\leq .99L_{D_0}^h,&
+ L_{\widehat D}^\ell&\geq1.20L_{D_0}^\ell,\nonumber\\
+ m_{\widehat D}&\geq m_{D_0},&
+ e_{\widehat D}&\leq1.04e_{D_0},\label{eq:surface-conflict-strict}\\
+\intertext{or}
+ L_{\widehat D}^h&\leq .97L_{D_0}^h,&
+ L_{\widehat D}^\ell&\geq L_{D_0}^\ell,\nonumber\\
+ m_{\widehat D}&\geq .90m_{D_0},&
+ e_{\widehat D}&\leq e_{D_0},\nonumber\\
+ p_{\widehat D}^{.3}&\leq1.20p_{D_0}^{.3},&
+ p_{\widehat D}^{.7}&\leq1.20p_{D_0}^{.7}.
+ \label{eq:surface-conflict-consensus}
+\end{align}
+The counter-directional descriptor and angular inequalities are intentional:
+they identify cases in which density-space evidence attracts the incumbent
+while multiple measurements of the original surface support another global
+sign.  No correspondence labels enter the proposal or either acceptance
+path, and independently remeshed pairs are ineligible.
+
+The severe $u\leq1/3$ path also records mapped-edge, 30\%- and 70\%-trimmed
+surface-Procrustes, local-area, and cycle scores for all four branches.  After
+the frozen geometry and sampling guards, a rigid-core rule may select the
+algebraically paired branch $3-D_0$ only with at least 19\% lower sparse and
+35\% lower dense Procrustes residual and bounded edge, area, and cycle loss.
+If that rule declines and four continuous-charge scores $q_D$ are available,
+a final charge/area rule accepts $3-D_0$ only when
+\begin{equation}\label{eq:collapse-charge-area}
+ \begin{aligned}
+ \frac{q_{3-D_0}}{q_{D_0}}&\leq.90,&
+ \frac{a_{3-D_0}}{a_{D_0}}&\leq.98,\\
+ \frac{e_{3-D_0}}{e_{D_0}}&\leq1.10,&
+ \frac{B(3-D_0)}{B(D_0)}&\geq.85.
+ \end{aligned}
+\end{equation}
+This last conjunction was formed post hoc on registered SMAL and is audited as
+such below.
+
+For a collection, pairwise signs have additional algebraic structure.  Let
+$s_{ij}\in\{\pm1\}^3$ be the retained sign triple for directed pair $(i,j)$.
+We first reconcile a forward/reverse disagreement only when intrinsic-edge and
+dense-Procrustes scores choose the same branch by a two-percent margin.  If
+both directions already agree, their paired branch replaces them only when
+the geometric means of intrinsic-edge, mapped-edge, sparse-Procrustes, and
+dense-Procrustes scores all improve by one percent; a separate near-collapse
+path requires both Procrustes ratios at most $.85$.
+
+For each coordinate $k$, form a symmetric signed observation matrix
+\begin{equation}\label{eq:sign-sync}
+ A^{(k)}_{ij}=\tfrac12\{s^{(k)}_{ij}+s^{(k)}_{ji}\}
+\end{equation}
+on observed edges and let $z^{(k)}$ be the sign of its leading eigenvector.
+The synchronized relative sign is
+$\widehat s_{ij}^{(k)}=z_i^{(k)}z_j^{(k)}$, which projects uniquely onto one of
+the four legal E-Init candidates.  The complete graph is accepted only when at
+least 95\% of its observations agree.  Below that coherence, inference uses
+only a connected bidirectional subgraph on which all six surface scores support
+the selected branch by one percent; that sparse graph must be at least 99\%
+coherent.  Local guards veto material intrinsic/coverage regression and
+unanimous low-coverage surface degradation.  The public
+\texttt{refine\_registration\_collection\_signs} routine materializes the
+accepted rotations and maps; it accepts no point identities or benchmark
+labels.
+
 The aligned sphere supports two deliberately different outputs. Let
 $\ell_M(p)$ denote the same standardized log conformal area scale and let
 $\lambda\geq0$. For vertex correspondence we query target vertices with
@@ -406,6 +492,24 @@ threshold $\varepsilon_R$, audit threshold $\varepsilon_A$, ratio $\tau$
     \State $R\gets\widetilde R_{D^*}$ by~\eqref{eq:procrustes-refinement}
   \EndIf
 \EndIf
+\If{$M,N$ have canonical shared connectivity}
+  \State $u\gets|\operatorname{im}\pi_R|/n_v$
+  \If{$u\leq1/3$}
+    \State symmetrically refine all four signs by~\eqref{eq:symmetric-procrustes}
+    \State $R\gets\widetilde R_{\arg\max_D B(D)}$
+    \Comment{angular tie-break}
+    \State apply the recorded surface rigid-core guards
+    \If{the rigid-core guard declines and~\eqref{eq:collapse-charge-area} holds}
+      \State $R\gets\widetilde R_{3-D_0}$
+    \EndIf
+  \ElsIf{$u\leq.48$ and all four refined branches are available}
+    \State $\widehat D\gets\arg\min_D L_D^h$
+    \If{\eqref{eq:surface-conflict-strict} or
+          \eqref{eq:surface-conflict-consensus} holds}
+      \State $R\gets\widetilde R_{\widehat D}$
+    \EndIf
+  \EndIf
+\EndIf
 \State query target vertices with $q_M(p)$ from~\eqref{eq:augmented-query}
 \State locate $Ru_M(p)$ in the target spherical triangulation
 \State \Return density-aware vertex IDs and smooth barycentric transfer
@@ -422,6 +526,13 @@ SVD, or $O((n_v+m_v)\log(n_v+m_v))$ time and $O(n_v+m_v)$ memory. When the
 audit margin triggers, the constant factor rises to four refinement passes,
 four angular audits, four pure-spherical bidirectional cycle audits, and four
 bidirectional continuous-charge re-scores; the asymptotic order is unchanged.
+The shared-surface conflict audit additionally evaluates a constant number of
+one-ring, edge-distortion, and robust $3\times3$ Procrustes summaries in linear
+time. Its asymptotic order and memory remain unchanged.
+For a $K$-shape collection with $E$ directed pair observations, synchronization
+stores $O(E+K)$ compact sign diagnostics and solves three $K\times K$ symmetric
+eigenproblems. It does not require all prepared meshes to be resident; the wide
+benchmark projection is therefore performed from retained candidate receipts.
 Surface transfer uses a target
 face-center tree followed by adjacency walks and barycentric interpolation;
 its observed cost is near $O((n+m)\log m)$ on regular meshes.
@@ -583,6 +694,15 @@ compression constructs primal and dual spanning trees from fixed roots, sorts
 the remaining tree--cotree generator cycles deterministically, cuts along the
 first eligible cycle, and caps the two resulting boundary loops. All original
 vertices remain an exact coordinate-and-index prefix.
+
+An additional geometric adapter handles a bounded number of isolated
+scale-aware zero-area triangles on an otherwise closed genus-zero complex. It
+flips an incident edge only when the alternative diagonal is absent, both
+replacement triangles clear the parameterizer's area threshold, and the
+new-to-old diagonal-length ratio is at most 2.5. It performs at most eight
+flips, preserves all vertex coordinates and indices and the face count, and
+reruns the closed-genus-zero certificate. If no legal bounded flip exists, the
+input remains an explicit rejection.
 
 These checks certify the repaired complex's combinatorial topology, not its
 fidelity as an embedding of the raw surface. In particular, link splitting
@@ -1083,6 +1203,7 @@ TOSCA, FLASH & 80 & 53 & 27\\
 SCAPE, link repair + FLASH & 71 & 71 & 0\\
 SHREC initial FLASH pass & 400 & 300 & 100\\
 SHREC genus-one repair & 46 & 1 & 45\\
+SHREC shape 351 edge-flip repair & 1 & 1 & 0\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1095,15 +1216,20 @@ produces 71/71 closed genus-zero complexes and 71/71 certified FLASH maps.
 
 On SHREC, 300 maps certify directly, 40 clean genus-zero maps fail FLASH, 59
 positive-genus meshes stop before parameterization, and one otherwise clean
-mesh has a zero-area triangle. CMCF also collapses on all 40 clean FLASH
+mesh has five scale-aware zero-area triangles. CMCF also collapses on all 40 clean FLASH
 failures. The registered genus-one adapter accepts shape~5; 41 shapes first
 exceed its 64-edge cycle cap and four exceed its cut-length cap. A sensitivity
 run raises only the cycle cap to 256. All 45 still require cut boundaries
 larger than the registered $0.1\sqrt A$ limit: fractions range from .457 to
 5.081 with median 2.579. We therefore retain the geometric limit rather than
 turning a broad audit into aggressive surgery. Genus two and higher remains
-unsupported. Combining non-overlapping successful paths gives 425 certified
-spherical maps out of 551 (77.1\%): 53 TOSCA, 71 SCAPE, and 301 SHREC. Every
+unsupported.  On shape~351, five legal local edge flips preserve all 5,192
+vertex IDs and 10,380 face rows; the new-diagonal ratios range from 1.227 to
+2.081 and the repaired map passes FLASH. Combining non-overlapping successful
+paths gives 426 certified spherical maps out of 551 (77.3\%): 53 TOSCA, 71
+SCAPE, and 302 SHREC. The 125 remaining rejections are 67 spherical-chart or
+certificate failures and 58 positive-genus meshes outside the registered
+repair policy. Every
 shape-level receipt, including each rejection, is checked in.
 
 \subsection{Available BeCoS full-to-full rows}
@@ -1344,6 +1470,50 @@ reference-matrix run reproduces every evaluation object and every
 accepted claim is elimination of the registered-template sign tail with
 external no-regression, not improved correspondence under remeshing.
 
+\subsection{Current collection synchronization and registered SMAL}
+
+The preceding paragraphs preserve the chronological failure analysis.  The
+current selector adds the pairwise surface rules and collection synchronization
+of Eq.~\eqref{eq:sign-sync}.  On FAUST, the complete pair graph is not coherent
+enough to orient the collection directly.  A connected graph of 3,908 directed
+surface-consensus anchors has inference agreement $1.0$ and supplies the three
+node-sign states; every proposed branch used in Table~\ref{tab:current-wide-tail}
+was explicitly evaluated.  The reported aggregate is therefore exact from the
+exhaustive retained-candidate receipts, although it is not a second monolithic
+9,900-pair materialization.  Registered SCAPE has sufficient complete-graph
+coherence, so its sparse fallback does not activate.
+
+\begin{table*}[t]
+\centering
+\caption{Current common-template sign stress tests. FAUST and SCAPE are exact
+retained-candidate projections through the public selector; SMAL is a complete
+fresh run. Rules were developed post-exposure on these datasets.}
+\label{tab:current-wide-tail}
+\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+dataset & pairs & mean med. E & median med. E & worst med. E & PCK@.10 &
+$E\geq.10$ & $E\geq.15$ & $E\geq.20$\\
+\midrule
+registered FAUST & 9,900 & .05372 & .05288 & .18061 & .84806 & 104 & 5 & 0\\
+registered SCAPE & 4,970 & .04938 & .04759 & .16919 & .90251 & 51 & 3 & 0\\
+registered SMAL  & 56    & .08755 & .06281 & .19373 & .58532 & 19 & 6 & 0\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+For SMAL, the benchmark runner records an explicit 128-anchor fallback search,
+not a changed library default.  It finds corrected FLASH charts for
+\texttt{Davis\_cow\_00000} and \texttt{muybridge\_087\_04}; the other six cows
+retain harmonic fallbacks.  The final former failure,
+\texttt{cow\_alph--cow2}, changes from $.200516$ to $.191909$ under
+Eq.~\eqref{eq:collapse-charge-area}.  That rule triggers on one of 56 SMAL
+directions and none of 722 severe-cycle registered-SCAPE controls.  It was
+formed after inspecting the SMAL branch audit, so the zero-at-$.20$ result is
+a repaired software stress test rather than independent evidence of a universal
+sign rule.  Nineteen SMAL directions still exceed $.10$ and six exceed $.15$;
+the cutoff crossing is not ``supremacy.''
+
 \subsection{Controlled failure surface}
 
 Wolf is one successful operating point, not an engineering characterization.
@@ -1452,7 +1622,7 @@ alarms; registered-accuracy thresholds still require expanded panels. We will
 also vary tree roots and
 eligible generator cycles, link-component choices, and cap geometry to measure
 the sensitivity introduced by topology repair. The 551-mesh current-runner
-audit supersedes the pending broad-coverage item, but its 126 explicit
+audit supersedes the pending broad-coverage item, but its 125 explicit
 rejections and the older high-resolution TOSCA discrepancies still make a
 bijective backend the preferred route to expanded valid coverage. The
 protocol now covers the available FAUST and broader SCAPE rows; acquiring
@@ -1501,7 +1671,11 @@ selector were finalized after inspecting available BeCoS test labels. The
 shared-sampling one-third retry was developed on registered-FAUST sources
 000--049 and tested on sources 050--099; the complete 426-row audit and
 external no-op gates do not turn that same-dataset holdout into remeshing
-evidence. Cat's
+evidence. The later pairwise surface rules and collection synchronizer were
+formed after inspecting FAUST and SCAPE, and the charge/area conjunction in
+Eq.~\eqref{eq:collapse-charge-area} was formed after inspecting registered
+SMAL. Their zero-at-$.20$ tails are post-exposure software results, even though
+the executed selectors use no correspondence labels. Cat's
 19.45\% unique-target coverage shows
 that a better median can coexist with substantial many-to-one collapse. The
 BeCoS evidence covers only 10 of 142 F2F test pairs, selected by input
@@ -1538,23 +1712,29 @@ angular gate.
 For a verified common indexed triangulation, a separate low-coverage safeguard
 combines equally normalized forward and reverse descriptor-trimmed covariance
 terms, audits all four signs by dense two-cycle coverage, and is disabled on
-independently remeshed inputs.
+independently remeshed inputs. Original-surface guards constrain that cycle
+choice, and a collection post-pass synchronizes the three binary sign
+coordinates from conservative forward/reverse evidence.
 The public artifact now establishes one concrete point on the
 accuracy--runtime frontier: density-aware REYA is more accurate and more than
 three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
 shows where that result stops: sphere-only and smooth transfer can be worse,
 the separate earlier seven-family high-resolution audit rejects every pose at
 the parameterization gate, while the current-runner 551-mesh audit certifies
-425 maps and records 126 rejections; controlled deformations expose failures
+426 maps and records 125 rejections; controlled deformations expose failures
 after that gate. The hash-pinned Stage~3 v2 protocol completes 5/5 pairs and passes
 all ten versioned checks after deterministic bounded topology preprocessing.
 The two wolf rows pass registered-accuracy gates; SHREC, SCAPE, and cat pass
 only software-no-regression alarms. Exact nearest-charge selection fixes the
 wrong SCAPE sign; the label-free rotation pass improves cat but does not cure
-its many-to-one map.  On the complete registered-FAUST stress test, the guarded
-shared-sampling retry eliminates the final eight catastrophic sign choices
-without creating one, while the smoke and available-BeCoS panels remain
-exactly unchanged because their low-coverage remeshes are ineligible. On the
+its many-to-one map.  In the current post-exposure common-template studies,
+FAUST (9,900 pairs), SCAPE (4,970), and SMAL (56) have worst pair medians
+$.18061$, $.16919$, and $.19373$ and no pair at or above $.20$.  FAUST and
+SCAPE are exact projections of exhaustively evaluated retained candidates;
+SMAL is a complete fresh run. The rules were developed on these datasets and
+do not establish held-out or remeshed superiority. The smoke and available-
+BeCoS panels remain exactly unchanged because their low-coverage remeshes are
+ineligible. On the
 ten available official BeCoS rows, the wider
 label-free branch audit raises matched robust-heat macro AUC from 76.5356 to
 89.9925 by rescuing two TOSCA--FAUST signs, and all ten rows complete. Because

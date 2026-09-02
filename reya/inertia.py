@@ -24,6 +24,7 @@ class InertiaAlignment:
     target_eigengap: float
     candidate_margin: float
     candidate_rotations: np.ndarray | None = None
+    candidate_signs: np.ndarray | None = None
 
 
 def _measure(points: np.ndarray, weights: np.ndarray, name: str) -> tuple[np.ndarray, np.ndarray]:
@@ -284,6 +285,7 @@ def register_weighted_sphere(
             ),
         )
     candidates: list[np.ndarray] = []
+    candidate_signs: list[np.ndarray] = []
     moment_scores: list[float] = []
     nearest_scores: list[float] = []
     for signs in product((-1.0, 1.0), repeat=3):
@@ -292,6 +294,7 @@ def register_weighted_sphere(
         if np.linalg.det(rotation) <= 0:
             continue
         candidates.append(rotation)
+        candidate_signs.append(sign_array.copy())
         moment_scores.append(_moment_score(sign_array, moment_pairs))
         if score_mode in {"nearest", "hybrid"}:
             assert nearest_trees is not None
@@ -329,6 +332,7 @@ def register_weighted_sphere(
     return InertiaAlignment(
         rotation=candidates[best],
         candidate_rotations=np.asarray(candidates),
+        candidate_signs=np.asarray(candidate_signs),
         score_mode=score_mode,
         selected_candidate_index=best,
         candidate_scores=score_array,

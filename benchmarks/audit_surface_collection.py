@@ -23,9 +23,11 @@ from benchmarks.benchmark_tosca_wolf import _off
 from reya import (
     cap_boundary_loops,
     compress_handles,
+    normalize_degenerate_faces,
     normalize_vertex_links,
     spherical_parameterize,
 )
+from reya._validation import triangle_areas
 
 
 COLLECTIONS = {
@@ -432,6 +434,8 @@ def audit_one(
     flash_anchor_trials: int,
     flash_fallback_anchor_trials: int,
     repair_topology: bool,
+    max_degenerate_faces: int,
+    max_inserted_diagonal_ratio: float,
     max_split_vertices: int,
     max_link_components: int,
     max_generator_cycle_edges: int,
@@ -464,6 +468,70 @@ def audit_one(
     repairs: list[dict] = []
     if repair_topology:
         try:
+            scale2 = max(
+                float(np.ptp(repaired_vertices, axis=0).max()) ** 2,
+                1.0,
+            )
+            minimum_area = 128.0 * np.finfo(float).eps * scale2
+            has_degenerate_faces = bool(
+                np.any(
+                    triangle_areas(repaired_vertices, repaired_faces)
+                    <= minimum_area
+                )
+            )
+            if repaired_topology["closed_genus_zero"] and has_degenerate_faces:
+                before = repaired_topology
+                normalization = normalize_degenerate_faces(
+                    repaired_vertices,
+                    repaired_faces,
+                    max_degenerate_faces=max_degenerate_faces,
+                    max_inserted_diagonal_ratio=(
+                        max_inserted_diagonal_ratio
+                    ),
+                )
+                repaired_vertices = normalization.vertices
+                repaired_faces = normalization.faces
+                repairs.append(
+                    {
+                        "operation": "normalize_degenerate_faces",
+                        "original_indices_preserved": bool(
+                            np.array_equal(repaired_vertices, vertices)
+                        ),
+                        "original_face_count_preserved": bool(
+                            len(repaired_faces) == len(faces)
+                        ),
+                        "degenerate_faces_repaired": len(
+                            normalization.repairs
+                        ),
+                        "minimum_area": minimum_area,
+                        "limits": {
+                            "max_degenerate_faces": max_degenerate_faces,
+                            "max_inserted_diagonal_ratio": (
+                                max_inserted_diagonal_ratio
+                            ),
+                        },
+                        "flips": [
+                            {
+                                "replaced_faces": list(repair.replaced_faces),
+                                "removed_edge": list(repair.removed_edge),
+                                "inserted_edge": list(repair.inserted_edge),
+                                "original_area": repair.original_area,
+                                "replacement_areas": list(
+                                    repair.replacement_areas
+                                ),
+                                "inserted_diagonal_ratio": (
+                                    repair.inserted_diagonal_ratio
+                                ),
+                            }
+                            for repair in normalization.repairs
+                        ],
+                    }
+                )
+                repaired_topology = stratified_topology(
+                    repaired_vertices, repaired_faces
+                )
+                repairs[-1]["before"] = before
+                repairs[-1]["after"] = repaired_topology
             if (
                 repaired_topology["nonmanifold_edges"] == 0
                 and repaired_topology["boundary_edges"] == 0
@@ -724,7 +792,14 @@ def main() -> None:
     parser.add_argument(
         "--repair-topology",
         action="store_true",
-        help="apply bounded disconnected-link and genus-one repair adapters",
+        help=(
+            "apply bounded degenerate-face, disconnected-link, and genus-one "
+            "repair adapters"
+        ),
+    )
+    parser.add_argument("--max-degenerate-faces", type=int, default=8)
+    parser.add_argument(
+        "--max-inserted-diagonal-ratio", type=float, default=2.5
     )
     parser.add_argument("--max-split-vertices", type=int, default=8)
     parser.add_argument("--max-link-components", type=int, default=4)
@@ -753,7 +828,9 @@ def main() -> None:
     if arguments.flash_fallback_anchor_trials < 1:
         parser.error("--flash-fallback-anchor-trials must be positive")
     if (
-        arguments.max_split_vertices < 1
+        arguments.max_degenerate_faces < 1
+        or arguments.max_inserted_diagonal_ratio <= 0.0
+        or arguments.max_split_vertices < 1
         or arguments.max_link_components < 2
         or arguments.max_generator_cycle_edges < 3
         or arguments.max_cut_boundary_length_fraction <= 0.0
@@ -792,6 +869,10 @@ def main() -> None:
         "flash_anchor_trials": arguments.flash_anchor_trials,
         "flash_fallback_anchor_trials": arguments.flash_fallback_anchor_trials,
         "repair_topology": arguments.repair_topology,
+        "max_degenerate_faces": arguments.max_degenerate_faces,
+        "max_inserted_diagonal_ratio": (
+            arguments.max_inserted_diagonal_ratio
+        ),
         "max_split_vertices": arguments.max_split_vertices,
         "max_link_components": arguments.max_link_components,
         "max_generator_cycle_edges": arguments.max_generator_cycle_edges,
@@ -847,6 +928,8 @@ def main() -> None:
                 arguments.flash_anchor_trials,
                 arguments.flash_fallback_anchor_trials,
                 arguments.repair_topology,
+                arguments.max_degenerate_faces,
+                arguments.max_inserted_diagonal_ratio,
                 arguments.max_split_vertices,
                 arguments.max_link_components,
                 arguments.max_generator_cycle_edges,
@@ -868,6 +951,8 @@ def main() -> None:
                     arguments.flash_anchor_trials,
                     arguments.flash_fallback_anchor_trials,
                     arguments.repair_topology,
+                    arguments.max_degenerate_faces,
+                    arguments.max_inserted_diagonal_ratio,
                     arguments.max_split_vertices,
                     arguments.max_link_components,
                     arguments.max_generator_cycle_edges,
@@ -914,6 +999,10 @@ def main() -> None:
         },
         "topology_repair_policy": {
             "enabled": arguments.repair_topology,
+            "max_degenerate_faces": arguments.max_degenerate_faces,
+            "max_inserted_diagonal_ratio": (
+                arguments.max_inserted_diagonal_ratio
+            ),
             "max_split_vertices": arguments.max_split_vertices,
             "max_link_components": arguments.max_link_components,
             "max_handles": 1,

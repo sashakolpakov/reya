@@ -188,6 +188,12 @@ parameterization runs::
        --checkpoint /tmp/reya-scape.jsonl \
        --output /tmp/reya-scape.json
 
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> \
+       --collection SHREC07 --shape 351 --repair-topology --workers 1 \
+       --output /tmp/reya-shrec351-repair.json
+
 ``--shape`` may repeat to run a topology stratum or fallback panel;
 ``--parameterization-method cmcf`` selects the alternative backend. The exact
 checked commands and full receipts are registered in
@@ -223,6 +229,27 @@ key, deterministic modulo assignment, parameterization inventory, asset-cache
 capacity, all shard indices, and all 9,900 directed pairs before marking the
 campaign complete. Raw FAUST scans are not admitted to this closed-surface
 experiment.
+
+Complete registered-SMAL cows
+-----------------------------
+
+The registered cow archive contains eight common-template meshes. Run all 56
+directions in one memory-bounded process; the runner default records the
+dataset-specific 128-anchor fallback schedule::
+
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/benchmark_registered_smal.py /path/to/registered/cows \
+       --cache-directory /tmp/reya-smal-cache \
+       --checkpoint /tmp/reya-smal.jsonl \
+       --output /tmp/reya-smal.json
+
+Do not increase BLAS threads or launch pair workers: the parameterizations are
+reused from disk and concurrency changes memory use, not the method. The
+current run must report 56 completed pairs, zero pair medians at or above 0.20,
+and one ``surface_collapse_charge_area_switched`` activation.
+The hash-pinned compact receipt is
+``docs/_data/registered_smal_full_v7.json``.
 
 Authors' Möbius Registration executable
 ---------------------------------------

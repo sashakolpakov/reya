@@ -636,13 +636,19 @@ def analyze(
     cache_directory: Path,
     threshold: float | None,
     maximum_unique_target_fraction: float | None,
+    pair_ids: frozenset[str] | None,
     mapping_feature_weights: tuple[float, ...],
     sparse_landmark_counts: tuple[int, ...],
     sparse_feature_weights: tuple[float, ...],
 ) -> dict[str, Any]:
     records = _validate_complete(aggregate, "aggregate")
-    if (threshold is None) == (maximum_unique_target_fraction is None):
-        raise ValueError("select failures or a maximum unique-target fraction")
+    if sum(
+        option is not None
+        for option in (threshold, maximum_unique_target_fraction, pair_ids)
+    ) != 1:
+        raise ValueError(
+            "select failures, a maximum unique-target fraction, or pair IDs"
+        )
     if threshold is not None:
         selected_records = [
             record
@@ -650,7 +656,7 @@ def analyze(
             if float(record["methods"][REYA]["median"]) >= threshold
         ]
         input_selection = f"pair median normalized error >= {threshold}"
-    else:
+    elif maximum_unique_target_fraction is not None:
         assert maximum_unique_target_fraction is not None
         selected_records = [
             record
@@ -662,6 +668,16 @@ def analyze(
             "final unique-target fraction <= "
             f"{maximum_unique_target_fraction}"
         )
+    else:
+        assert pair_ids is not None
+        known = {record["pair_id"] for record in records}
+        missing = sorted(pair_ids - known)
+        if missing:
+            raise ValueError(f"pair selection contains unknown IDs: {missing[:5]}")
+        selected_records = [
+            record for record in records if record["pair_id"] in pair_ids
+        ]
+        input_selection = f"explicit label-free pair manifest ({len(pair_ids)} pairs)"
     if not selected_records:
         raise ValueError("aggregate has no pairs under the requested selection")
     parameterizations = aggregate.get("parameterizations")
@@ -851,6 +867,9 @@ def analyze(
             "input_maximum_unique_target_fraction": (
                 maximum_unique_target_fraction
             ),
+            "input_explicit_pair_count": (
+                len(pair_ids) if pair_ids is not None else None
+            ),
             "catastrophic_pair_threshold": CATASTROPHIC_THRESHOLD,
             "mapping_feature_weights": list(mapping_feature_weights),
             "sparse_landmark_counts": list(sparse_landmark_counts),
@@ -913,6 +932,7 @@ def main() -> None:
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--failure-threshold", type=float)
     selection.add_argument("--maximum-unique-target-fraction", type=float)
+    selection.add_argument("--pair-file", type=Path)
     parser.add_argument(
         "--mapping-feature-weights",
         nargs="+",
@@ -937,6 +957,7 @@ def main() -> None:
         CATASTROPHIC_THRESHOLD
         if arguments.failure_threshold is None
         and arguments.maximum_unique_target_fraction is None
+        and arguments.pair_file is None
         else arguments.failure_threshold
     )
     if (
@@ -964,6 +985,20 @@ def main() -> None:
     sparse_feature_weights = tuple(
         dict.fromkeys(arguments.sparse_feature_weights)
     )
+    pair_ids = None
+    if arguments.pair_file is not None:
+        try:
+            raw_pair_ids = json.loads(arguments.pair_file.read_text())
+        except (OSError, json.JSONDecodeError) as error:
+            parser.error(f"cannot read pair file: {error}")
+        if (
+            not isinstance(raw_pair_ids, list)
+            or not raw_pair_ids
+            or not all(isinstance(pair_id, str) and pair_id for pair_id in raw_pair_ids)
+            or len(set(raw_pair_ids)) != len(raw_pair_ids)
+        ):
+            parser.error("--pair-file must contain a non-empty JSON list of unique IDs")
+        pair_ids = frozenset(raw_pair_ids)
     if not sparse_feature_weights or any(
         not math.isfinite(value) or value < 0.0
         for value in sparse_feature_weights
@@ -979,6 +1014,7 @@ def main() -> None:
             maximum_unique_target_fraction=(
                 arguments.maximum_unique_target_fraction
             ),
+            pair_ids=pair_ids,
             mapping_feature_weights=mapping_feature_weights,
             sparse_landmark_counts=sparse_landmark_counts,
             sparse_feature_weights=sparse_feature_weights,

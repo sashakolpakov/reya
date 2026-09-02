@@ -222,6 +222,11 @@ def _refinement_receipt(result: Any) -> dict[str, Any] | None:
             if refinement.candidate_scores is None
             else refinement.candidate_scores.tolist()
         ),
+        "candidate_refined_rotations": (
+            None
+            if refinement.candidate_refined_rotations is None
+            else refinement.candidate_refined_rotations.tolist()
+        ),
         "candidate_margin": refinement.candidate_margin,
         "candidate_angular_updates": (
             None
@@ -281,6 +286,263 @@ def _refinement_receipt(result: Any) -> dict[str, Any] | None:
         "symmetric_cycle_retry_activated": (
             refinement.symmetric_cycle_retry_activated
         ),
+        "candidate_surface_edge_scores": (
+            None
+            if refinement.candidate_surface_edge_scores is None
+            else refinement.candidate_surface_edge_scores.tolist()
+        ),
+        "candidate_surface_procrustes_scores": (
+            None
+            if refinement.candidate_surface_procrustes_scores is None
+            else refinement.candidate_surface_procrustes_scores.tolist()
+        ),
+        "candidate_surface_sparse_procrustes_scores": (
+            None
+            if refinement.candidate_surface_sparse_procrustes_scores is None
+            else refinement.candidate_surface_sparse_procrustes_scores.tolist()
+        ),
+        "candidate_surface_area_scores": (
+            None
+            if refinement.candidate_surface_area_scores is None
+            else refinement.candidate_surface_area_scores.tolist()
+        ),
+        "surface_geometry_guard_edge_tolerance": (
+            refinement.surface_geometry_guard_edge_tolerance
+        ),
+        "surface_geometry_guard_cycle_ratio": (
+            refinement.surface_geometry_guard_cycle_ratio
+        ),
+        "surface_geometry_guard_procrustes_ratio": (
+            refinement.surface_geometry_guard_procrustes_ratio
+        ),
+        "surface_geometry_guard_area_ratio": (
+            refinement.surface_geometry_guard_area_ratio
+        ),
+        "pre_geometry_guard_selected_candidate_index": (
+            refinement.pre_geometry_guard_selected_candidate_index
+        ),
+        "surface_geometry_guard_proposed_candidate_index": (
+            refinement.surface_geometry_guard_proposed_candidate_index
+        ),
+        "surface_geometry_guard_evaluated": (
+            refinement.surface_geometry_guard_evaluated
+        ),
+        "surface_geometry_guard_switched": (
+            refinement.surface_geometry_guard_switched
+        ),
+        "surface_sampling_area_ratio": refinement.surface_sampling_area_ratio,
+        "surface_sampling_sparse_procrustes_ratio": (
+            refinement.surface_sampling_sparse_procrustes_ratio
+        ),
+        "surface_sampling_dense_procrustes_ratio": (
+            refinement.surface_sampling_dense_procrustes_ratio
+        ),
+        "surface_sampling_edge_ratio": refinement.surface_sampling_edge_ratio,
+        "surface_sampling_cycle_ratio": refinement.surface_sampling_cycle_ratio,
+        "pre_surface_sampling_guard_selected_candidate_index": (
+            refinement.pre_surface_sampling_guard_selected_candidate_index
+        ),
+        "surface_sampling_guard_proposed_candidate_index": (
+            refinement.surface_sampling_guard_proposed_candidate_index
+        ),
+        "surface_sampling_guard_evaluated": (
+            refinement.surface_sampling_guard_evaluated
+        ),
+        "surface_sampling_guard_switched": (
+            refinement.surface_sampling_guard_switched
+        ),
+        "surface_collapse_paired_selector_version": (
+            refinement.surface_collapse_paired_selector_version
+        ),
+        "surface_collapse_paired_edge_ratio": (
+            refinement.surface_collapse_paired_edge_ratio
+        ),
+        "surface_collapse_paired_sparse_procrustes_ratio": (
+            refinement.surface_collapse_paired_sparse_procrustes_ratio
+        ),
+        "surface_collapse_paired_dense_procrustes_ratio": (
+            refinement.surface_collapse_paired_dense_procrustes_ratio
+        ),
+        "surface_collapse_paired_area_ratio": (
+            refinement.surface_collapse_paired_area_ratio
+        ),
+        "surface_collapse_paired_cycle_ratio": (
+            refinement.surface_collapse_paired_cycle_ratio
+        ),
+        "pre_surface_collapse_paired_selected_candidate_index": (
+            refinement.pre_surface_collapse_paired_selected_candidate_index
+        ),
+        "surface_collapse_paired_proposed_candidate_index": (
+            refinement.surface_collapse_paired_proposed_candidate_index
+        ),
+        "surface_collapse_paired_evaluated": (
+            refinement.surface_collapse_paired_evaluated
+        ),
+        "surface_collapse_paired_switched": (
+            refinement.surface_collapse_paired_switched
+        ),
+        "surface_collapse_charge_area_selector_version": (
+            refinement.surface_collapse_charge_area_selector_version
+        ),
+        "surface_collapse_charge_area_charge_ratio": (
+            refinement.surface_collapse_charge_area_charge_ratio
+        ),
+        "surface_collapse_charge_area_edge_ratio": (
+            refinement.surface_collapse_charge_area_edge_ratio
+        ),
+        "surface_collapse_charge_area_area_ratio": (
+            refinement.surface_collapse_charge_area_area_ratio
+        ),
+        "surface_collapse_charge_area_cycle_ratio": (
+            refinement.surface_collapse_charge_area_cycle_ratio
+        ),
+        "pre_surface_collapse_charge_area_selected_candidate_index": (
+            refinement.pre_surface_collapse_charge_area_selected_candidate_index
+        ),
+        "surface_collapse_charge_area_proposed_candidate_index": (
+            refinement.surface_collapse_charge_area_proposed_candidate_index
+        ),
+        "surface_collapse_charge_area_evaluated": (
+            refinement.surface_collapse_charge_area_evaluated
+        ),
+        "surface_collapse_charge_area_switched": (
+            refinement.surface_collapse_charge_area_switched
+        ),
+        "surface_conflict_rescue_minimum_unique_fraction_threshold": (
+            refinement.surface_conflict_rescue_minimum_unique_fraction_threshold
+        ),
+        "surface_conflict_rescue_unique_fraction_threshold": (
+            refinement.surface_conflict_rescue_unique_fraction_threshold
+        ),
+        "surface_conflict_rescue_shared_sampling_eligible": (
+            refinement.surface_conflict_rescue_shared_sampling_eligible
+        ),
+        "surface_conflict_rescue_observed_unique_target_fraction": (
+            refinement.surface_conflict_rescue_observed_unique_target_fraction
+        ),
+        "candidate_surface_intrinsic_edge_scores": (
+            None
+            if refinement.candidate_surface_intrinsic_edge_scores is None
+            else refinement.candidate_surface_intrinsic_edge_scores.tolist()
+        ),
+        "candidate_surface_one_ring_metric_scores": (
+            None
+            if refinement.candidate_surface_one_ring_metric_scores is None
+            else refinement.candidate_surface_one_ring_metric_scores.tolist()
+        ),
+        "candidate_symmetric_descriptor_residual_scores": (
+            None
+            if refinement.candidate_symmetric_descriptor_residual_scores is None
+            else refinement.candidate_symmetric_descriptor_residual_scores.tolist()
+        ),
+        "candidate_conflict_surface_edge_scores": (
+            None
+            if refinement.candidate_conflict_surface_edge_scores is None
+            else refinement.candidate_conflict_surface_edge_scores.tolist()
+        ),
+        "candidate_conflict_surface_procrustes_scores": (
+            None
+            if refinement.candidate_conflict_surface_procrustes_scores is None
+            else refinement.candidate_conflict_surface_procrustes_scores.tolist()
+        ),
+        "candidate_conflict_surface_sparse_procrustes_scores": (
+            None
+            if refinement.candidate_conflict_surface_sparse_procrustes_scores
+            is None
+            else refinement.candidate_conflict_surface_sparse_procrustes_scores.tolist()
+        ),
+        "candidate_surface_conflict_unique_target_fractions": (
+            None
+            if refinement.candidate_surface_conflict_unique_target_fractions
+            is None
+            else refinement.candidate_surface_conflict_unique_target_fractions.tolist()
+        ),
+        "surface_conflict_intrinsic_edge_ratio": (
+            refinement.surface_conflict_intrinsic_edge_ratio
+        ),
+        "surface_conflict_descriptor_disagreement_ratio": (
+            refinement.surface_conflict_descriptor_disagreement_ratio
+        ),
+        "surface_conflict_angular_ratio": refinement.surface_conflict_angular_ratio,
+        "surface_conflict_surface_edge_ratio": (
+            refinement.surface_conflict_surface_edge_ratio
+        ),
+        "surface_consensus_intrinsic_edge_ratio": (
+            refinement.surface_consensus_intrinsic_edge_ratio
+        ),
+        "surface_consensus_descriptor_ratio": (
+            refinement.surface_consensus_descriptor_ratio
+        ),
+        "surface_consensus_angular_ratio": (
+            refinement.surface_consensus_angular_ratio
+        ),
+        "surface_consensus_surface_edge_ratio": (
+            refinement.surface_consensus_surface_edge_ratio
+        ),
+        "surface_consensus_sparse_procrustes_ratio": (
+            refinement.surface_consensus_sparse_procrustes_ratio
+        ),
+        "surface_consensus_dense_procrustes_ratio": (
+            refinement.surface_consensus_dense_procrustes_ratio
+        ),
+        "surface_conflict_selector_version": (
+            refinement.surface_conflict_selector_version
+        ),
+        "surface_conflict_v1_path": refinement.surface_conflict_v1_path,
+        "surface_conflict_v1_raw_paths": list(
+            refinement.surface_conflict_v1_raw_paths
+        ),
+        "surface_conflict_v2_path": refinement.surface_conflict_v2_path,
+        "surface_conflict_v2_raw_paths": list(
+            refinement.surface_conflict_v2_raw_paths
+        ),
+        "surface_conflict_balanced_descriptor_ratio": (
+            refinement.surface_conflict_balanced_descriptor_ratio
+        ),
+        "surface_conflict_balanced_sparse_procrustes_ratio": (
+            refinement.surface_conflict_balanced_sparse_procrustes_ratio
+        ),
+        "surface_conflict_balanced_dense_procrustes_ratio": (
+            refinement.surface_conflict_balanced_dense_procrustes_ratio
+        ),
+        "surface_conflict_strong_dense_one_ring_ratio": (
+            refinement.surface_conflict_strong_dense_one_ring_ratio
+        ),
+        "surface_conflict_strong_dense_descriptor_ratio": (
+            refinement.surface_conflict_strong_dense_descriptor_ratio
+        ),
+        "surface_conflict_strong_dense_procrustes_ratio": (
+            refinement.surface_conflict_strong_dense_procrustes_ratio
+        ),
+        "surface_conflict_minimum_unique_target_ratio": (
+            refinement.surface_conflict_minimum_unique_target_ratio
+        ),
+        "surface_conflict_observed_unique_target_ratio": (
+            refinement.surface_conflict_observed_unique_target_ratio
+        ),
+        "pre_surface_conflict_rescue_selected_candidate_index": (
+            refinement.pre_surface_conflict_rescue_selected_candidate_index
+        ),
+        "surface_conflict_rescue_proposed_candidate_index": (
+            refinement.surface_conflict_rescue_proposed_candidate_index
+        ),
+        "surface_conflict_rescue_path": refinement.surface_conflict_rescue_path,
+        "surface_conflict_rescue_evaluated": (
+            refinement.surface_conflict_rescue_evaluated
+        ),
+        "surface_conflict_rescue_switched": (
+            refinement.surface_conflict_rescue_switched
+        ),
+        "pre_collection_sign_selected_candidate_index": (
+            refinement.pre_collection_sign_selected_candidate_index
+        ),
+        "collection_sign_selected_candidate_index": (
+            refinement.collection_sign_selected_candidate_index
+        ),
+        "collection_sign_selection_reason": (
+            refinement.collection_sign_selection_reason
+        ),
+        "collection_sign_switched": refinement.collection_sign_switched,
     }
 
 
@@ -578,6 +840,8 @@ def run_pair(
         result = register_parameterizations(
             source,
             target,
+            parameterization_target_vertices,
+            src_vertices=parameterization_source_vertices,
             compute_surface_transfer=False,
             **registration_options,
         )
@@ -648,6 +912,7 @@ def run_pair(
         record["diagnostics"] = {
             "alignment_candidate": alignment.selected_candidate_index,
             "alignment_candidate_margin": alignment.candidate_margin,
+            "alignment_candidate_signs": alignment.candidate_signs.tolist(),
             "rotation_refinement": _refinement_receipt(result),
             "surface_transfer_computed": result.surface_transfer is not None,
             "source_minimum_spherical_face_area": source.min_spherical_face_area,
@@ -764,6 +1029,11 @@ def main() -> None:
         default=0.0,
     )
     parser.add_argument(
+        "--rotation-surface-conflict-rescue-unique-fraction",
+        type=float,
+        default=0.0,
+    )
+    parser.add_argument(
         "--alignment-score-mode",
         choices=("nearest", "moments", "hybrid"),
         default="nearest",
@@ -813,6 +1083,23 @@ def main() -> None:
         parser.error(
             "--rotation-symmetric-cycle-retry-unique-fraction must be in [0, 1]"
         )
+    if not (
+        0.0
+        <= arguments.rotation_surface_conflict_rescue_unique_fraction
+        <= 1.0
+    ):
+        parser.error(
+            "--rotation-surface-conflict-rescue-unique-fraction must be in [0, 1]"
+        )
+    if (
+        arguments.rotation_surface_conflict_rescue_unique_fraction > 0.0
+        and arguments.rotation_surface_conflict_rescue_unique_fraction
+        < arguments.rotation_symmetric_cycle_retry_unique_fraction
+    ):
+        parser.error(
+            "surface conflict rescue coverage must not be below symmetric retry "
+            "coverage"
+        )
 
     started = time.perf_counter()
     try:
@@ -847,6 +1134,9 @@ def main() -> None:
         ),
         "rotation_symmetric_cycle_retry_unique_fraction": (
             arguments.rotation_symmetric_cycle_retry_unique_fraction
+        ),
+        "rotation_surface_conflict_rescue_unique_fraction": (
+            arguments.rotation_surface_conflict_rescue_unique_fraction
         ),
     }
     records = []

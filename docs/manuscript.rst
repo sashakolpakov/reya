@@ -30,7 +30,7 @@ non-rigid spherical correspondence.
      - Spherical face location and barycentric interpolation
      - ``reya/transfer.py``
    * - Explicit topology adapters
-     - Exact-prefix boundary caps, link splits, and tree--cotree handle compression
+     - Exact-prefix boundary caps, bounded degenerate-face flips, link splits, and tree--cotree handle compression
      - ``reya/completion.py`` and ``reya/topology_repair.py``
    * - Efficiency
      - Four candidates, exact nearest-charge scoring, and moment diagnostics
@@ -48,10 +48,13 @@ non-rigid spherical correspondence.
      - Ten pinned full-to-full rows with robust-heat target geodesics
      - ``becos_available_f2f_reference.json`` and unified preparation/geodesic receipts
    * - Complete registered-FAUST sign audit
-     - 9,900 shared-template pairs, symmetric cycle retry, and remeshing guard
-     - ``faust_symmetric_cycle_guarded_summary.json`` and external-gate receipt
+     - 9,900 shared-template pairs, pairwise surface guards, and sparse Z2 collection synchronization
+     - exhaustive candidate audits, ``reya/sign_sync.py``, and external-gate receipts
+   * - Complete registered-SMAL sign audit
+     - 56 shared-template cow directions under an explicit 128-anchor schedule
+     - ``benchmark_registered_smal.py``, ``registered_smal_full_v7.json``, and the four-branch audit receipt
    * - Wide parameterization scope
-     - Complete 551-mesh topology strata, bounded repairs, and fail-closed maps
+     - Complete 551-mesh topology strata, bounded geometry/topology repairs, and fail-closed maps
      - ``surface_collection_*`` receipts and ``audit_surface_collection.py``
 
 The checked broad receipt completes all five production-smoke rows and reports
@@ -71,16 +74,37 @@ key ``0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26``;
 it completes the same five rows and retains all ten passing gates after the
 label-free refinement update.
 
+The wide collection audit now certifies 426/551 installed meshes. The added
+case is SHREC shape 351: five bounded local edge flips remove its five
+scale-aware collapsed triangles while preserving every vertex ID and the face
+count, after which FLASH passes its full spherical certificate. The 125
+remaining rejections are 67 chart/certificate failures and 58 positive-genus
+meshes outside the registered repair policy; this is coverage, not a
+correspondence score.
+
 The manuscript now also records the complete registered-FAUST failure study.
-The final selector is not “nearest neighbours back and forth” in mesh
-connectivity: it computes dense source--target--source and reverse nearest
+The cycle selector is not “nearest neighbours back and forth” in mesh
+connectivity: it computes dense source--target--source and reverse nearest-
 neighbour cycles on the centered spherical point sets. When canonical
 unoriented connectivity proves a shared sampling lattice and provisional
 coverage is at most one third, each of the four signs receives a 70%-trimmed
-forward/reverse Procrustes fit. This resolves the final 8/9,900 catastrophic
-sign choices with zero new catastrophes on the 426-pair trigger cohort. Smoke
-and BeCoS remain unchanged because their low-coverage comparisons are
-independently remeshed.
+forward/reverse Procrustes fit. That pairwise rule removed the historical last
+eight medians above 0.5. The current method then reconciles forward/reverse
+surface evidence and synchronizes the three Z2 sign coordinates over a
+connected sparse surface-consensus graph. Its exact exhaustive-candidate
+projection has mean/median pair median 0.05372/0.05288, worst 0.18061, macro
+PCK@0.10 0.84806, and zero of 9,900 at or above 0.20. The analogous 4,970-pair
+registered-SCAPE projection also has zero at or above 0.20. These thresholds
+were developed after inspecting the registered datasets and are not holdout
+leaderboard evidence.
+
+On the eight registered-SMAL cows, the explicit 128-anchor schedule changes
+only two harmonic charts. A complete 56-direction rerun has mean/median pair
+median 0.08755/0.06281, worst 0.19373, macro PCK@0.10 0.58532, and zero pairs
+at or above 0.20. The final charge/area guard was formed post-hoc on this panel;
+it switches one direction and none of 722 severe-cycle registered-SCAPE
+controls. Smoke and BeCoS remain unchanged because their low-coverage
+comparisons are independently remeshed.
 
 The separate direct-TOSCA artifact is older. Its graph construction summed two
 face incidences per closed-mesh edge, so the declared exact ``0.5`` correction

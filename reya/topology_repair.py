@@ -52,6 +52,24 @@ class CancelingFacePairNormalization:
 
 
 @dataclass(frozen=True)
+class DegenerateFaceFlip:
+    replaced_faces: tuple[int, int]
+    removed_edge: tuple[int, int]
+    inserted_edge: tuple[int, int]
+    original_area: float
+    replacement_areas: tuple[float, float]
+    inserted_diagonal_ratio: float
+
+
+@dataclass(frozen=True)
+class DegenerateFaceNormalization:
+    vertices: np.ndarray
+    faces: np.ndarray
+    original_vertex_count: int
+    repairs: tuple[DegenerateFaceFlip, ...]
+
+
+@dataclass(frozen=True)
 class GeneratorCycle:
     generator_edge: tuple[int, int]
     vertices: tuple[int, ...]
@@ -96,6 +114,142 @@ def _split_oriented_face_on_edge(
         if {first, second} == set(edge):
             return (first, inserted, third), (inserted, second, third)
     raise RuntimeError("face selected for edge split does not contain the edge")
+
+
+def normalize_degenerate_faces(
+    vertices: np.ndarray,
+    faces: np.ndarray,
+    *,
+    max_degenerate_faces: int = 8,
+    max_inserted_diagonal_ratio: float = 2.5,
+) -> DegenerateFaceNormalization:
+    """Replace isolated collapsed triangles by bounded local edge flips.
+
+    Each accepted operation flips one edge shared by a degenerate triangle and
+    a positive-area neighbour.  The alternative diagonal must not already be
+    present, both replacement faces must clear the same scale-aware area gate
+    as :func:`spherical_parameterize`, and its length is bounded relative to
+    the removed edge.  Vertex coordinates, vertex indices, and face count are
+    preserved exactly; the closed genus-zero certificate is rerun at the end.
+    """
+    if max_degenerate_faces < 1 or max_inserted_diagonal_ratio <= 0.0:
+        raise ValueError("degenerate-face repair limits must be positive")
+    v = as_points(vertices, name="vertices")
+    repaired_faces = as_faces(faces, len(v)).copy()
+    _closed_edge_inventory(repaired_faces, len(v))
+    scale2 = max(float(np.ptp(v, axis=0).max()) ** 2, 1.0)
+    minimum_area = 128.0 * np.finfo(float).eps * scale2
+    repairs: list[DegenerateFaceFlip] = []
+
+    while True:
+        areas = triangle_areas(v, repaired_faces)
+        bad_rows = np.flatnonzero(areas <= minimum_area)
+        if not len(bad_rows):
+            break
+        if len(repairs) >= max_degenerate_faces:
+            raise ValueError("degenerate-face repair exceeds its face limit")
+        bad_row = min(
+            (int(value) for value in bad_rows),
+            key=lambda value: tuple(sorted(int(x) for x in repaired_faces[value])),
+        )
+        edge_faces, _ = _closed_edge_inventory(repaired_faces, len(v))
+        face = repaired_faces[bad_row]
+        candidates = []
+        for offset in range(3):
+            first = int(face[offset])
+            second = int(face[(offset + 1) % 3])
+            opposite = int(face[(offset + 2) % 3])
+            removed_edge = (min(first, second), max(first, second))
+            incident = edge_faces[removed_edge]
+            adjacent_row = incident[0] if incident[1] == bad_row else incident[1]
+            adjacent_opposite = next(
+                int(value)
+                for value in repaired_faces[adjacent_row]
+                if int(value) not in removed_edge
+            )
+            inserted_edge = (
+                min(opposite, adjacent_opposite),
+                max(opposite, adjacent_opposite),
+            )
+            if inserted_edge in edge_faces:
+                continue
+            removed_length = float(np.linalg.norm(v[first] - v[second]))
+            inserted_length = float(
+                np.linalg.norm(v[opposite] - v[adjacent_opposite])
+            )
+            if removed_length <= 0.0 or not np.isfinite(inserted_length):
+                continue
+            ratio = inserted_length / removed_length
+            replacements = np.asarray(
+                (
+                    (opposite, adjacent_opposite, second),
+                    (adjacent_opposite, opposite, first),
+                ),
+                dtype=np.int64,
+            )
+            replacement_areas = triangle_areas(v, replacements)
+            if (
+                ratio > max_inserted_diagonal_ratio
+                or np.any(replacement_areas <= minimum_area)
+            ):
+                continue
+            candidates.append(
+                (
+                    ratio,
+                    removed_edge,
+                    inserted_edge,
+                    adjacent_row,
+                    replacements,
+                    replacement_areas,
+                )
+            )
+        if not candidates:
+            raise ValueError(
+                "degenerate-face repair found no bounded legal edge flip"
+            )
+        (
+            ratio,
+            removed_edge,
+            inserted_edge,
+            adjacent_row,
+            replacements,
+            replacement_areas,
+        ) = min(
+            candidates,
+            key=lambda value: (value[0], value[1], value[2]),
+        )
+        repaired_faces[[bad_row, adjacent_row]] = replacements
+        repairs.append(
+            DegenerateFaceFlip(
+                replaced_faces=(bad_row, adjacent_row),
+                removed_edge=removed_edge,
+                inserted_edge=inserted_edge,
+                original_area=float(areas[bad_row]),
+                replacement_areas=(
+                    float(replacement_areas[0]),
+                    float(replacement_areas[1]),
+                ),
+                inserted_diagonal_ratio=float(ratio),
+            )
+        )
+
+    if not repairs:
+        raise ValueError("degenerate-face repair found no collapsed triangles")
+    if len(np.unique(np.sort(repaired_faces, axis=1), axis=0)) != len(
+        repaired_faces
+    ):
+        raise ValueError("degenerate-face repair produced duplicate triangles")
+    _closed_edge_inventory(repaired_faces, len(v))
+    validate_closed_genus_zero(v, repaired_faces)
+    orient_outward(v, repaired_faces)
+    if np.any(triangle_areas(v, repaired_faces) <= minimum_area):
+        raise ValueError("degenerate-face repair left a collapsed triangle")
+    return DegenerateFaceNormalization(
+        vertices=v.copy(),
+        faces=repaired_faces,
+        original_vertex_count=len(v),
+        repairs=tuple(repairs),
+    )
 
 
 def normalize_canceling_face_pairs(

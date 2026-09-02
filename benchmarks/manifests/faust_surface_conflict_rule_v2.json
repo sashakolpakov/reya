@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "protocol": "faust-surface-conflict-rule-v2",
+  "frozen_utc": "2026-08-28T21:55:36Z",
+  "purpose": "Revise the failed v1 moderate-coverage sign rule using development sources 000-049 and validation sources 050-069, then evaluate it once on unopened final-test source subjects 070-099.",
+  "extends": {
+    "filename": "faust_surface_conflict_rule_v1.json",
+    "sha256": "cb04daec519892aaf959415a632c37df02fd3461924256ac60095b6f5f80c6cc"
+  },
+  "revision_evidence": {
+    "v1_validation_receipt_sha256": "08c73f0c7462580a12b2488fcafae7159b7738a1d418cb8dff10d6ca58dbd284",
+    "candidate_checkpoint_sha256": "f42b87e86e807e671ef6a548747bf6a6b47f18ad296d9b35351470cba2568b50",
+    "novel_validation_rows": 1627,
+    "v1_novel_validation_switches": 126,
+    "v1_novel_validation_switches_with_lower_pair_median": 122,
+    "v1_novel_validation_switches_with_higher_pair_median": 4,
+    "v1_novel_validation_created_median_at_least_0.20": 4,
+    "v1_validation_acceptance_passed": false,
+    "ground_truth_used_for_v2_revision": true,
+    "ground_truth_used_by_runtime_selector": false
+  },
+  "selector_revision": {
+    "proposal": "unchanged v1 candidate with minimum symmetric 70%-trimmed log mean-edge residual",
+    "path_priority": [
+      "balanced_surface_evidence",
+      "strong_dense_conflict"
+    ],
+    "balanced_surface_evidence": {
+      "description": "A proposal that cleared any v1 path is retained only when descriptor disagreement is at least 5% and both spatially sparse 30%-trimmed and dense 70%-trimmed proper-surface Procrustes fits are non-worse.",
+      "requires_any_v1_path": true,
+      "thresholds": {
+        "descriptor_minimum": 1.05,
+        "sparse_procrustes_maximum": 1.0,
+        "dense_procrustes_maximum": 1.0
+      }
+    },
+    "strong_dense_conflict": {
+      "description": "Independently accept a proposal when the five-coordinate one-ring metric is non-worse, descriptor disagreement is at least 10%, and dense proper-surface Procrustes improves by at least 10%.",
+      "thresholds": {
+        "one_ring_metric_maximum": 1.0,
+        "descriptor_minimum": 1.1,
+        "dense_procrustes_maximum": 0.9
+      }
+    },
+    "ratio_definition": "Every threshold is proposal score divided by incumbent score. The sparse and dense Procrustes scores use original surface coordinates and retain the best 30% and 70% of residuals, respectively.",
+    "ground_truth_used_for_decision": false
+  },
+  "sealed_final_test": {
+    "source_ids": "070-099",
+    "source_subjects": "7-9",
+    "candidate_rows": 2318,
+    "errors_inspected_before_v2_freeze": false,
+    "computed_but_sealed_checkpoint_rows": "The 5,800-row checkpoint necessarily contains 82 source-070 candidates after the 5,718-row validation boundary. Their stdout was quarantined and neither their exact metrics nor aggregate summary was read before this freeze.",
+    "prior_panel_pair_ids_to_exclude": 211
+  },
+  "final_test_acceptance": {
+    "novel_rows_only": true,
+    "created_median_at_least_0.20": 0,
+    "switches_with_pair_median_increase": 0,
+    "median_at_least_0.20_must_decrease": true,
+    "macro_pair_pck_0.10_must_not_decrease": true
+  },
+  "anti_tuning_rule": "Do not change v2 paths, thresholds, proposal, or acceptance criteria after reading any source-070-through-099 correspondence error. A failed v2 remains a recorded negative result; no v3 may be claimed against this same final split."
+}

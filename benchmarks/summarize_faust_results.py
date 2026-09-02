@@ -165,6 +165,23 @@ def _pair_extreme(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _compact_audit(value: Any) -> Any:
+    """Drop long pair-ID inventories while retaining every audit count."""
+    if isinstance(value, dict):
+        return {
+            key: _compact_audit(item)
+            for key, item in value.items()
+            if key
+            not in {
+                "persistent_pair_ids",
+                "switched_pair_ids_with_higher_median",
+            }
+        }
+    if isinstance(value, list):
+        return [_compact_audit(item) for item in value]
+    return value
+
+
 def _group_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
     return {method: _primary(records, method) for method in METHODS}
 
@@ -345,7 +362,7 @@ def build_summary(
         ),
     )
     source_results = aggregate.get("aggregation", {}).get("source_results", [])
-    return {
+    result = {
         "schema_version": 1,
         "benchmark": aggregate.get("benchmark"),
         "scope": aggregate.get("scope"),
@@ -390,6 +407,15 @@ def build_summary(
             "supervision": "ground truth is evaluated only after REYA inference",
         },
     }
+    if "surface_conflict_aggregation" in aggregate:
+        result["surface_conflict_aggregation"] = _compact_audit(
+            aggregate["surface_conflict_aggregation"]
+        )
+    if "comparison_to_surface_sampling_baseline" in aggregate:
+        result["comparison_to_surface_sampling_baseline"] = _compact_audit(
+            aggregate["comparison_to_surface_sampling_baseline"]
+        )
+    return result
 
 
 def main() -> None:

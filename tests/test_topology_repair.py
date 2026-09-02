@@ -6,6 +6,7 @@ import pytest
 from reya import (
     compress_handles,
     normalize_canceling_face_pairs,
+    normalize_degenerate_faces,
     normalize_vertex_links,
 )
 from reya._validation import triangle_areas, validate_closed_genus_zero
@@ -79,6 +80,14 @@ def _sphere_with_canceling_flap() -> tuple[np.ndarray, np.ndarray]:
         ],
         dtype=np.int64,
     )
+    return vertices, faces
+
+
+def _sphere_with_collapsed_face() -> tuple[np.ndarray, np.ndarray]:
+    vertices, faces = octasphere(1)
+    vertices = vertices.copy()
+    first, second, collapsed = faces[0]
+    vertices[collapsed] = 0.5 * (vertices[first] + vertices[second])
     return vertices, faces
 
 
@@ -172,6 +181,36 @@ def test_canceling_face_normalization_does_not_depend_on_face_row_order() -> Non
     validate_closed_genus_zero(repaired.vertices, repaired.faces)
     assert len(repaired.faces) == len(faces)
     assert np.all(triangle_areas(repaired.vertices, repaired.faces) > 0.0)
+
+
+def test_degenerate_face_normalization_is_bounded_and_prefix_preserving() -> None:
+    vertices, faces = _sphere_with_collapsed_face()
+
+    first = normalize_degenerate_faces(vertices, faces)
+    second = normalize_degenerate_faces(vertices, faces)
+
+    validate_closed_genus_zero(first.vertices, first.faces)
+    assert np.array_equal(first.vertices, vertices)
+    assert len(first.faces) == len(faces)
+    assert np.all(triangle_areas(first.vertices, first.faces) > 0.0)
+    assert np.array_equal(first.faces, second.faces)
+    assert first.repairs == second.repairs
+    assert len(first.repairs) == 1
+    assert first.repairs[0].inserted_diagonal_ratio <= 2.5
+
+
+def test_degenerate_face_normalization_fails_closed_outside_policy() -> None:
+    vertices, faces = _sphere_with_collapsed_face()
+    with pytest.raises(ValueError, match="no bounded legal edge flip"):
+        normalize_degenerate_faces(
+            vertices,
+            faces,
+            max_inserted_diagonal_ratio=0.1,
+        )
+
+    clean_vertices, clean_faces = octasphere(1)
+    with pytest.raises(ValueError, match="found no collapsed"):
+        normalize_degenerate_faces(clean_vertices, clean_faces)
 
 
 def test_handle_compression_is_deterministic_and_preserves_the_raw_prefix() -> None:

@@ -166,6 +166,14 @@ COMMANDS = {
         "--output docs/_data/full_reya_smoke_v3.json"
     ),
     "robustness.json": "python benchmarks/benchmark_robustness.py",
+    "registered_smal_full_v7.json": (
+        "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "
+        "VECLIB_MAXIMUM_THREADS=1 PYTHONPATH=. python "
+        "benchmarks/benchmark_registered_smal.py <registered-cow-directory> "
+        "--cache-directory <cache-directory> --checkpoint <checkpoint.json> "
+        "--output <full-result.json>; compact and hash-pin the full result to "
+        "docs/_data/registered_smal_full_v7.json"
+    ),
     "surface_collection_scape_repaired_flash_71.json": (
         "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
         "--collection SCAPE --repair-topology --workers 2 --checkpoint "
@@ -183,6 +191,12 @@ COMMANDS = {
         "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
         "--collection SHREC07 --workers 2 --checkpoint <checkpoint.jsonl> "
         "--output docs/_data/surface_collection_shrec_flash_400.json"
+    ),
+    "surface_collection_shrec351_degenerate_repair.json": (
+        "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "
+        "--collection SHREC07 --shape 351 --repair-topology --workers 1 "
+        "--output <full-shrec351-repair.json>; compact the checked repair "
+        "receipt to docs/_data/surface_collection_shrec351_degenerate_repair.json"
     ),
     "surface_collection_shrec_genus1_cycle256_46.json": (
         "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> "

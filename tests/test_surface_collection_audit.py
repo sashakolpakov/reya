@@ -16,6 +16,7 @@ from benchmarks.audit_surface_collection import (
     stratified_topology,
     summarize,
 )
+from ._meshes import octasphere
 
 
 def tetrahedron(offset: int = 0) -> np.ndarray:
@@ -240,6 +241,8 @@ def test_surface_audit_applies_and_receipts_vertex_link_repair(
         8,
         True,
         8,
+        2.5,
+        8,
         4,
         64,
         0.1,
@@ -253,6 +256,62 @@ def test_surface_audit_applies_and_receipts_vertex_link_repair(
     assert observed["repairs"][0]["operation"] == "normalize_vertex_links"
     assert observed["repairs"][0]["added_vertices"] == 1
     assert observed["repairs"][0]["original_indices_preserved"] is True
+    assert observed["parameterization"]["certified"] is True
+
+
+def test_surface_audit_applies_and_receipts_degenerate_face_repair(
+    tmp_path, monkeypatch
+) -> None:
+    mesh = tmp_path / "watertight_shrec07" / "Meshes" / "351.off"
+    mesh.parent.mkdir(parents=True)
+    vertices, faces = octasphere(1)
+    vertices = vertices.copy()
+    first, second, collapsed = faces[0]
+    vertices[collapsed] = 0.5 * (vertices[first] + vertices[second])
+    rows = ["OFF", f"{len(vertices)} {len(faces)} 0"]
+    rows.extend(" ".join(map(str, vertex)) for vertex in vertices)
+    rows.extend("3 " + " ".join(map(str, face)) for face in faces)
+    mesh.write_text("\n".join(rows) + "\n")
+
+    monkeypatch.setattr(
+        surface_audit,
+        "spherical_parameterize",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            method="flash",
+            anchor_attempts=1,
+            flash_fixed_fraction=0.1,
+            min_spherical_face_area=1e-6,
+            sphere_area=4.0 * np.pi,
+            centering=SimpleNamespace(residual=0.0),
+        ),
+    )
+
+    observed = audit_one(
+        "SHREC07",
+        str(mesh),
+        str(tmp_path),
+        True,
+        "flash",
+        8,
+        8,
+        True,
+        8,
+        2.5,
+        8,
+        4,
+        64,
+        0.1,
+        0.25,
+        512,
+    )
+
+    repair = observed["repairs"][0]
+    assert repair["operation"] == "normalize_degenerate_faces"
+    assert repair["original_indices_preserved"] is True
+    assert repair["original_face_count_preserved"] is True
+    assert repair["degenerate_faces_repaired"] == 1
+    assert repair["flips"][0]["inserted_diagonal_ratio"] <= 2.5
+    assert observed["topology_after_repairs"]["closed_genus_zero"] is True
     assert observed["parameterization"]["certified"] is True
 
 
@@ -317,6 +376,21 @@ def test_checked_wide_surface_audits_preserve_scope_and_rejections() -> None:
         if "cycle has" in record["parameterization"].get("error", "")
     ]
     assert len(cycle_rejections) == 41
+
+    degenerate = json.loads(
+        (root / "surface_collection_shrec351_degenerate_repair.json").read_text()
+    )
+    assert degenerate["integrity"]["input_sha256"] == (
+        "e21c6263eacd168c05602afc0d68749e3baaf92cba70f122b15c9e9e9f764465"
+    )
+    assert degenerate["repair"]["degenerate_faces_repaired"] == 5
+    assert degenerate["repair"]["original_indices_preserved"] is True
+    assert degenerate["repair"]["original_face_count_preserved"] is True
+    assert max(
+        flip["inserted_diagonal_ratio"]
+        for flip in degenerate["repair"]["flips"]
+    ) <= degenerate["policy"]["max_inserted_diagonal_ratio"]
+    assert degenerate["result"]["parameterization_certified"] is True
 
     cycle_sensitivity = json.loads(
         (root / "surface_collection_shrec_genus1_cycle256_46.json").read_text()

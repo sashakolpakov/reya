@@ -70,6 +70,7 @@ from reya import CenteringResult, ParameterizationResult
         "materialize_faust_symmetric_cycle_retry.py",
         "materialize_faust_parameterization_candidate.py",
         "summarize_faust_branch_audit.py",
+        "benchmark_registered_smal.py",
     ),
 )
 def test_faust_report_clis_run_directly_outside_repository(
@@ -880,6 +881,30 @@ def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
         if source != target
     ]
     aggregate_payload = _compact_summary_fixture(pair_ids)
+    aggregate_payload["surface_conflict_aggregation"] = {
+        "switch_count": 2,
+        "decision_summary": {
+            "novel_final_test": {
+                "switches_with_higher_pair_median": 0,
+                "switched_pair_ids_with_higher_median": [],
+                "threshold_counts": {
+                    "median_at_least_0.20": {
+                        "current": 3,
+                        "selected": 1,
+                        "persistent_pair_ids": ["010-to-011"],
+                    }
+                },
+            }
+        },
+    }
+    aggregate_payload["comparison_to_surface_sampling_baseline"] = {
+        "pairs_with_lower_median": 2,
+        "median_at_least_0.20": {
+            "baseline": 3,
+            "candidate": 1,
+            "persistent_pair_ids": ["010-to-011"],
+        },
+    }
     aggregate_payload["records"][-1]["diagnostics"]["rotation_refinement"][
         "candidate_cycle_margin"
     ] = None
@@ -914,6 +939,16 @@ def test_compact_faust_summary_preserves_tails_blocks_and_integrity(
     assert compact["reya_pair_extremes"]["worst_20_by_median"][0][
         "pair_id"
     ] == pair_ids[-1]
+    assert compact["surface_conflict_aggregation"]["switch_count"] == 2
+    assert "persistent_pair_ids" not in compact["surface_conflict_aggregation"][
+        "decision_summary"
+    ]["novel_final_test"]["threshold_counts"]["median_at_least_0.20"]
+    assert "switched_pair_ids_with_higher_median" not in compact[
+        "surface_conflict_aggregation"
+    ]["decision_summary"]["novel_final_test"]
+    assert "persistent_pair_ids" not in compact[
+        "comparison_to_surface_sampling_baseline"
+    ]["median_at_least_0.20"]
 
 
 def test_compact_faust_summary_rejects_incomplete_pair_order(tmp_path: Path) -> None:

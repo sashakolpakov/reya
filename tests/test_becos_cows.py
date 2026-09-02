@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 import tarfile
 
+import numpy as np
 import pytest
 
 from benchmarks.aggregate_becos_results import aggregate
+from benchmarks.benchmark_registered_smal import _canonical_faces, compare_baseline
 from benchmarks.prepare_becos_smal_cows import EXPECTED_COWS, extract_smal_cows
 
 
@@ -56,6 +58,32 @@ def test_registered_cow_extractor_rejects_incomplete_archive(tmp_path: Path) -> 
 
     with pytest.raises(ValueError, match="missing required"):
         extract_smal_cows(archive, tmp_path / "data")
+
+
+def test_registered_smal_connectivity_ignores_face_order_and_winding() -> None:
+    faces = np.asarray([[0, 1, 2], [2, 3, 0]], dtype=np.int64)
+    reordered = np.asarray([[0, 3, 2], [2, 1, 0]], dtype=np.int64)
+
+    assert np.array_equal(_canonical_faces(faces), _canonical_faces(reordered))
+
+
+def test_registered_smal_comparison_accepts_the_historical_receipt_schema() -> None:
+    metric = {"median": 0.1, "pck_0.10": 0.5}
+    baseline = {
+        "rows": [{"pair_id": "a-to-b", "current_metrics": metric}]
+    }
+    candidate = [
+        {
+            "pair_id": "a-to-b",
+            "methods": {"reya_density_vertex": dict(metric)},
+        }
+    ]
+
+    comparison = compare_baseline(baseline, candidate)
+
+    assert comparison["exact_metric_object_count"] == 1
+    assert comparison["pairs_with_higher_median"] == 0
+    assert comparison["no_regression_passed"] is True
 
 
 def _result(pair_id: str, auc: float, queries: int, dataset_root: str) -> dict:

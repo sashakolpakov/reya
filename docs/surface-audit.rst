@@ -71,6 +71,10 @@ for their declared strata.
      - 46
      - 1
      - 45
+   * - SHREC mesh 351 degenerate-face repair
+     - 1
+     - 1
+     - 0
 
 The TOSCA successes cover every cat (11/11), centaur (6/6), dog (9/9),
 gorilla (4/4), horse (8/8), Victoria (12/12), and wolf (3/3).  David (0/7)
@@ -86,7 +90,8 @@ and indices as a prefix, and obtain certified FLASH maps.
 
 In the initial SHREC pass, 300 shapes certify, 40 clean genus-zero shapes fail
 the FLASH spherical-face certificate, 59 positive-genus shapes are rejected
-before parameterization, and mesh 351 is rejected for a zero-area triangle.
+before parameterization, and mesh 351 is rejected for five scale-aware
+zero-area triangles.
 CMCF also collapses on all 40 clean FLASH failures.  A separate bounded repair
 run covers all 46 genus-one shapes: shape 5 passes; 41 exceed the 64-edge
 generator-cycle limit and four exceed the 10% cut-boundary limit.  Raising
@@ -96,9 +101,21 @@ required fractions range from 0.457 to 5.081, with median 2.579, so the
 geometric safety bound is retained.  Genus two and higher are outside the
 registered adapter and remain explicit rejections.
 
-Combining the non-overlapping successful paths gives 425 certified spherical
-maps out of 551 meshes (77.1%).  That composite count consists of 53 TOSCA,
-71 SCAPE, and 301 SHREC shapes; it is not a correspondence-accuracy score.
+Mesh 351 is a distinct geometric-degeneracy case, not a topology failure.  A
+deterministic local adapter flips one incident edge for each of its five
+collapsed triangles.  Every alternative diagonal is absent from the original
+edge set, both replacement triangles must clear the same scale-aware area
+gate as the parameterizer, and the new-to-old diagonal ratio is capped at
+2.5.  The checked run preserves all 5,192 vertex coordinates and indices and
+all 10,380 face rows; its five observed ratios range from 1.227 to 2.081.
+FLASH then certifies the repaired sphere.  The adapter fails closed when more
+than eight flips are required or no bounded legal flip exists.
+
+Combining the non-overlapping successful paths gives 426 certified spherical
+maps out of 551 meshes (77.3%).  That composite count consists of 53 TOSCA,
+71 SCAPE, and 302 SHREC shapes; it is not a correspondence-accuracy score.
+The 125 remaining rejections comprise 67 spherical-chart/certificate failures
+and 58 positive-genus meshes outside the registered geometric safety policy.
 The checked receipts preserve every individual pass, repair, and rejection:
 
 * ``surface_collection_tosca_flash_80.json``
@@ -108,6 +125,7 @@ The checked receipts preserve every individual pass, repair, and rejection:
 * ``surface_collection_shrec_cmcf_failures_40.json``
 * ``surface_collection_shrec_genus1_repair_46.json``
 * ``surface_collection_shrec_genus1_cycle256_46.json``
+* ``surface_collection_shrec351_degenerate_repair.json``
 
 Memory policy
 -------------

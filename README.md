@@ -42,9 +42,23 @@ For the normalized surface-area measure pushed to the sphere:
    refinement; at margin at most `1e-3`, refine all four proper branches and
    minimize the continuous symmetric charge score; through `5e-3`, first
    require robust angular mismatch at most 75% of the initial branch's value
-   and then apply the cycle criterion among eligible alternatives;
+   and then apply the cycle criterion among eligible alternatives; on an exact
+   shared sampling lattice, low coverage activates the symmetric forward/reverse
+   retry and moderate coverage can activate the guarded original-surface
+   conflict check;
 5. return both a density-aware target vertex and a smooth barycentric target-
    surface location for each source vertex.
+
+For a collection of at least three shapes, the optional public
+`refine_registration_collection_signs` post-pass first reconciles conservative
+forward/reverse evidence, then treats the three retained sign coordinates as
+independent Z2 synchronization problems. If the complete pair graph is less
+than 95% coherent, only a connected set of bidirectional edges on which all
+six surface scores agree by at least 1% is allowed to orient the collection;
+that sparse inference graph must itself be at least 99% coherent. Local
+surface guards can veto a globally proposed branch. This stage consumes no
+correspondence labels, but it requires all four refined rotations to have been
+retained by the caller.
 
 Area weights are essential. They encode the conformal density directly and make
 the continuum algorithm independent of vertex sampling density. The default
@@ -76,6 +90,12 @@ eight harmonic charts but reduced the available ten-row BeCoS macro AUC from
 89.9925 to 80.4298. A corrected FLASH chart is therefore not assumed to be a
 better cross-shape correspondence chart.
 
+The registered-SMAL stress-test runner is an explicit exception, not a change
+to the library default: it searches 128 fallback anchors and records that
+dataset-specific schedule in its run contract. On the eight supplied cows this
+finds corrected charts for `Davis_cow_00000` and `muybridge_087_04`; the other
+six retain their certified harmonic fallbacks.
+
 For a formal end-to-end bijectivity guarantee, the intended production backend
 is a globally bijective discrete conformal mapper implementing the same result
 contract. The alignment algorithm is independent of that choice.
@@ -101,9 +121,10 @@ fallback before they are classified as current; the old receipt does not
 contain correspondence scores for rejected maps.
 
 A separate hash-pinned Full REYA smoke gate now spans all four topology strata
-in the assembled 551-mesh Surface Correspondence Benchmark. The authoritative
-v2 receipt from commit `c9dccd2` completes all five pairs, rejects none, passes
-all ten declared checks, and reports `passed: true`.
+in the assembled 551-mesh Surface Correspondence Benchmark. The historical v2
+receipt from commit `c9dccd2` completes all five pairs, rejects none, passes all
+ten declared checks, and reports `passed: true`; the table immediately below
+is that historical receipt. The current-policy table follows it.
 
 | Pair | Result | Median normalized Euclidean | PCK@0.10 | Median edge-geodesic | Elapsed (s) |
 |---|---|---:|---:|---:|---:|
@@ -152,6 +173,11 @@ That current aggregate is checked in as
 key `0575c2699443b673006468080b21751e9b24d10816108c4433b2a522401e3e26`).
 The frozen v2 receipt and its five query-detail sidecars remain checked in for
 the earlier per-query audit; v3 is the current default-policy aggregate.
+A fresh single-process validation of the same current policy on 2026-08-29
+reproduced all five E/PCK rows exactly, passed every gate, and reported peak RSS
+372,310,016 bytes (about 355 MiB). Benchmark commands should retain the
+documented one-process and one-thread defaults; increasing workers is not an
+accuracy setting.
 
 The current edge-geodesic evaluator constructs one weighted edge for each
 unique undirected target-mesh edge. The legacy COO construction inserted the
@@ -232,11 +258,13 @@ python benchmarks/audit_surface_collection.py \
 ```
 
 The checked wide audit covers all 551 installed meshes. With explicit bounded
-repairs and fail-closed spherical certificates, 425 parameterizations certify:
-53/80 TOSCA, 71/71 SCAPE, and 301/400 SHREC. The 126 rejections and both FLASH
+repairs and fail-closed spherical certificates, 426 parameterizations certify:
+53/80 TOSCA, 71/71 SCAPE, and 302/400 SHREC. The 125 rejections and both FLASH
 and targeted CMCF fallback results remain individual checked records; see
 [`docs/surface-audit.rst`](docs/surface-audit.rst). This is parameterization
-coverage, not correspondence accuracy.
+coverage, not correspondence accuracy. The added SHREC success is mesh 351:
+five bounded legal edge flips preserve every vertex ID and the face count,
+then pass the full FLASH certificate.
 
 Verify all smoke inputs, then run the checkpointed five-pair gate:
 
@@ -307,6 +335,26 @@ That archive unlocks official pair 18, TOSCA ``cat10`` to SMAL
 ``cow_alph4``. Its pinned robust-heat result is AUC 89.2349, median normalized
 geodesic error 0.09031, and PCK@0.10 0.56092.
 
+The same eight registered cows also define a complete 56-direction
+common-template sign stress test:
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+python benchmarks/benchmark_registered_smal.py /path/to/registered/cows \
+  --checkpoint /tmp/reya-smal.jsonl --output /tmp/reya-smal.json
+```
+
+With the runner's explicit 128-anchor fallback schedule, all 56 pairs complete.
+The current result has mean/median pair median E 0.08755/0.06281, worst pair
+0.19373, and macro PCK@0.10 0.58532. Nineteen pairs remain at or above 0.10
+and six at or above 0.15, but none reaches 0.20 or 0.25. The last 0.20 case,
+`cow_alph -> cow2`, is resolved by a narrow label-free charge/area guard:
+the paired branch must improve continuous charge by at least 10% and local
+area consistency by at least 2%, retain at least 85% of cycle coverage, and
+stay within 10% mapped-edge distortion. The rule was formed post-hoc on this
+SMAL panel. It triggers on exactly that direction, on none of 722 registered-
+SCAPE severe-cycle controls, and is not an independent generalization result.
+
 Audit or run all 9,900 directed correspondences among the 100 common-template
 FAUST training registrations without extracting the 1.3 GB zip:
 
@@ -327,6 +375,25 @@ The common-template-only selector experiment is explicit:
 `--rotation-candidate-rescore-policy shared-sampling-cycle`. The general API
 keeps continuous-charge selection. `--touching-mesh 025` selects the exact
 directed union needed for a bounded parameterization-delta audit.
+
+The current collection-level FAUST result is an exact aggregate projection of
+the exhaustive retained-candidate receipts through the public label-free
+collection synchronizer; it is not presented as a second materialized
+9,900-pair run. A connected sparse surface graph supplies 3,908 directed
+anchor observations with 1.0 inference agreement. Across all 9,900 directions,
+mean/median pair median E are 0.05372/0.05288, worst pair median is 0.18061,
+and macro PCK@0.10 is 0.84806. The tail counts at 0.10/0.15/0.20 are 104/5/0;
+no pair reaches 0.25, 0.30, or 0.50. Every accepted proposal has an explicitly
+evaluated retained branch, so these aggregate metrics contain no imputed
+unknown switches.
+
+An analogous exact guarded projection over all 4,970 directed registered-
+SCAPE pairs gives mean/median pair median E 0.04938/0.04759, worst 0.16919,
+macro PCK@0.10 0.90251, and tail counts 51/3/0 at 0.10/0.15/0.20. FAUST and
+SCAPE both use common template indices only for evaluation, never sign
+selection. The pairwise rules and collection thresholds were developed after
+examining these registered datasets, so these are controlled post-exposure
+sign studies rather than leaderboard or held-out state-of-the-art claims.
 
 Reproduce the controlled failure surface with:
 

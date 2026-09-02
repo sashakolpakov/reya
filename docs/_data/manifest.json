@@ -206,6 +206,13 @@
       "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --manifest benchmarks/manifests/full_reya_smoke_v2.json --output docs/_data/full_reya_smoke_v3.json"
     },
     {
+      "path": "docs/_data/registered_smal_full_v7.json",
+      "bytes": 2759,
+      "sha256": "51bba342e56c638c10ad7478997ecff0ff76e56aaf59047c468ba6d5a434154f",
+      "record_count": 0,
+      "generating_command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 PYTHONPATH=. python benchmarks/benchmark_registered_smal.py <registered-cow-directory> --cache-directory <cache-directory> --checkpoint <checkpoint.json> --output <full-result.json>; compact and hash-pin the full result to docs/_data/registered_smal_full_v7.json"
+    },
+    {
       "path": "docs/_data/robustness.json",
       "bytes": 44985,
       "sha256": "cdebaa6a7278a78d4e9609698f74b69ce95041a442a6e4e0f6397ffae9263457",
@@ -218,6 +225,13 @@
       "sha256": "9e7e4ec19e5cdc28fc67a44f81c2c30873a0d480e0cd36cc85ae1bc6b36bc004",
       "record_count": 71,
       "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SCAPE --repair-topology --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_scape_repaired_flash_71.json"
+    },
+    {
+      "path": "docs/_data/surface_collection_shrec351_degenerate_repair.json",
+      "bytes": 3453,
+      "sha256": "dcd93a7e227cb8c8db668b336dbdfb2ec10ab0ddb941b750ec8c2c705a9ad0b5",
+      "record_count": 0,
+      "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection SHREC07 --shape 351 --repair-topology --workers 1 --output <full-shrec351-repair.json>; compact the checked repair receipt to docs/_data/surface_collection_shrec351_degenerate_repair.json"
     },
     {
       "path": "docs/_data/surface_collection_shrec_cmcf_failures_40.json",

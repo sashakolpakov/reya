@@ -1,0 +1,160 @@
+{
+  "schema_version": 3,
+  "protocol": "surface-conflict-rule-v3-scape-holdout",
+  "frozen_utc": "2026-08-29T00:14:06Z",
+  "purpose": "Evaluate a conservative coverage guard for the failed FAUST v2 surface-conflict sign rule on an unopened, template-normalized registered-SCAPE index population.",
+  "extends": {
+    "filename": "faust_surface_conflict_rule_v2.json",
+    "sha256": "0f8a417910a357143fec6c8191d37005af7d58ef795ceacb74f8177ee148da2f"
+  },
+  "faust_posthoc_development": {
+    "v2_final_receipt_file": "reya-faust-surface-conflict-rule-v2-final.json",
+    "v2_final_receipt_sha256": "9698522682c6d2cc53be5c2bdeb35af4937a5120085a216a49a18013998a883b",
+    "v2_novel_final_test_passed": false,
+    "v2_novel_final_rows": 2108,
+    "v2_novel_final_switches": 186,
+    "v2_novel_final_improvements": 184,
+    "v2_novel_final_regressions": [
+      "078-to-047",
+      "090-to-058"
+    ],
+    "v2_all_candidate_regressions": [
+      "078-to-047",
+      "090-to-058",
+      "091-to-068"
+    ],
+    "ground_truth_used_for_v3_revision": true,
+    "faust_is_not_a_v3_holdout": true
+  },
+  "selector_revision": {
+    "base_rule": "unchanged v2 balanced_surface_evidence or strong_dense_conflict decision",
+    "additional_requirement": "The proposed density-aware forward map must retain at least 98% as many unique target vertices as the incumbent map.",
+    "minimum_proposal_to_incumbent_unique_target_fraction_ratio": 0.98,
+    "ratio_definition": "number of unique target indices in the proposal map divided by the same count in the incumbent map",
+    "coverage_band_dispatch": "Dispatch is determined once from the incumbent map: (1/3, 0.45] receives the v3 surface-conflict audit and then exits; coverage at or below 1/3 receives the pre-existing symmetric-cycle retry. An accepted moderate-band proposal never cascades into the severe-collapse selector.",
+    "ground_truth_used_for_runtime_decision": false,
+    "threshold_development": "The rounded 2% collision budget was selected after inspecting the failed v2 FAUST final test and is therefore post-hoc on every FAUST row."
+  },
+  "implementation_freeze": {
+    "registration_file": "reya/registration.py",
+    "registration_sha256": "fce44393e031ac41f516732b8fb5221759b4fd314f385563bbeace010baffe6f",
+    "decision_function": "_surface_conflict_rule_v3_decision",
+    "production_parity_candidate_rows": 8036,
+    "production_parity_mismatches": 0,
+    "targeted_tests_passed": 102
+  },
+  "posthoc_faust_result": {
+    "complete_directed_pairs": 9900,
+    "switches": 305,
+    "switches_with_lower_pair_median": 305,
+    "switches_with_higher_pair_median": 0,
+    "mean_pair_median": 0.07711703276997393,
+    "median_pair_median": 0.05480989406689997,
+    "macro_pair_pck_0.10": 0.7440569996041703,
+    "pair_median_at_least_0.20": 890,
+    "pair_median_at_least_0.30": 8,
+    "pair_median_at_least_0.50": 0,
+    "worst_pair_median": 0.31444975286872723
+  },
+  "sealed_scape_holdout": {
+    "inventory_receipt_file": "surface_collection_scape_repaired_flash_71.json",
+    "inventory_receipt_sha256": "9e7e4ec19e5cdc28fc67a44f81c2c30873a0d480e0cd36cc85ae1bc6b36bc004",
+    "registered_meshes": 71,
+    "raw_vertices_per_mesh": 12500,
+    "repaired_vertices_per_mesh": 12501,
+    "directed_pairs": 4970,
+    "known_smoke_pair": "mesh000-to-mesh001",
+    "conservative_endpoint_exclusions": "all directed pairs whose source or target geometry is mesh000 or mesh001; the predeclared mesh000 triangle index template is still shared by every pose",
+    "excluded_directed_pairs": 278,
+    "novel_endpoint_disjoint_directed_pairs": 4692,
+    "correspondence_errors_inspected_before_freeze": false,
+    "native_topology_only_parameterization_receipts_inspected": true,
+    "common_template_topology_and_parameterization_preflight_inspected": true
+  },
+  "scape_preprocessing": {
+    "scientific_scope": "registered-index common-template stress test; not native-triangulation SCAPE",
+    "native_vertex_numbering_compatible": true,
+    "native_triangulations_are_shared": false,
+    "distinct_native_connectivities": 71,
+    "template_mesh_id": "mesh000",
+    "template_raw_sha256": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+    "template_policy": "Apply mesh000's 24,998 triangle index list to every pose's own 12,500 vertex coordinates, then run normalize_vertex_links while preserving all raw vertices as an exact prefix.",
+    "registered_index_metadata_used_for_preprocessing": true,
+    "correspondence_identity_or_error_used_by_runtime_sign_selection": false,
+    "preflight_meshes": 71,
+    "preflight_topology_certified": 71,
+    "preflight_parameterizations_certified": 71,
+    "minimum_template_face_area_to_pose_mean_face_area": 0.000249447029792988,
+    "common_repaired_connectivity_sha256": "cd4d54c5d2862cd5517b831999e05f5626dfa7e653134123a293e47c5582c21e",
+    "topology_repair_sha256": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+    "parameterization_dependency_sha256": "65182bf6b01fdac59e14bc71967a33fc5e6ad620197c2fc962f6850841ba5ffb",
+    "pairwise_correspondence_maps_computed_during_preflight": 0,
+    "correspondence_errors_inspected_during_preflight": false
+  },
+  "scape_execution": {
+    "runner_file": "benchmarks/benchmark_registered_scape.py",
+    "runner_sha256": "d360c16ccb3fd4e083dcb3898abb7e2bb653b9a7718c8b1e939f2bab400cea01",
+    "evaluator_file": "benchmarks/evaluate_registered_scape_v3.py",
+    "evaluator_sha256": "cfdaddd912a64d05fa9237caa649c2a002f36d4fc8189e2681b0f2b973ff481e",
+    "shard_count": 8,
+    "maximum_concurrent_shards": 8,
+    "worker_count_per_shard": 1,
+    "asset_lru_capacity": 2,
+    "maximum_total_resident_assets": 16,
+    "thread_environment": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    },
+    "parameterization_options": {
+      "flow_iterations": 80,
+      "step_size": 0.1,
+      "method": "flash",
+      "flash_anchor_trials": 8,
+      "flash_fallback_anchor_trials": 32,
+      "centering_measure": "triangle-3"
+    },
+    "registration_options": {
+      "feature_weight": 0.25,
+      "correspondence_feature_weight": 1.0,
+      "trim_fraction": 1.0,
+      "alignment_score_mode": "nearest",
+      "rotation_refinement_fraction": 0.7,
+      "rotation_candidate_rescore_margin": 0.005,
+      "rotation_candidate_recovery_margin": 0.005,
+      "rotation_candidate_recovery_ratio": 0.75,
+      "rotation_candidate_rescore_policy": "shared-sampling-cycle",
+      "rotation_symmetric_cycle_retry_unique_fraction": 0.3333333333333333,
+      "rotation_surface_conflict_rescue_unique_fraction": 0.45
+    },
+    "pair_order": "numeric mesh ID, source-major, then numeric target ID, excluding identity",
+    "shard_partition": "global pair at zero-based position p is assigned to shard p mod 8; each shard retains global relative order",
+    "checkpoint_policy": "per shard, one checksummed, fsync-backed, atomically replaced JSON file per completed pair plus an immutable run contract",
+    "metric_exposure_policy": "runner stdout contains operational progress only; correspondence errors are first exposed by the separately frozen eight-shard evaluator after all 4,970 pairs complete",
+    "operational_refreeze": {
+      "reason": "The first serial pairs established a 26-40 second runtime, making the projected serial wall time approximately 44 hours.",
+      "sealed_maps_completed_before_execution_refreeze": 5,
+      "correspondence_errors_medians_or_pck_inspected": false,
+      "operational_fields_inspected": [
+        "pair elapsed seconds",
+        "process peak RSS bytes",
+        "selector evaluated boolean",
+        "selector switched boolean"
+      ],
+      "maximum_observed_process_peak_rss_bytes": 172605440,
+      "prelaunch_eight_shard_rss_projection_bytes": 1380843520,
+      "system_physical_memory_bytes": 25769803776,
+      "system_reported_memory_free_percentage": 83,
+      "algorithm_thresholds_or_acceptance_changed": false,
+      "prior_serial_checkpoint_included_in_holdout_result": false
+    }
+  },
+  "scape_acceptance": {
+    "novel_endpoint_disjoint_rows_only": true,
+    "switches_with_pair_median_increase": 0,
+    "created_median_at_least_0.20": 0,
+    "median_at_least_0.20_must_not_increase": true,
+    "macro_pair_pck_0.10_must_not_decrease": true
+  },
+  "anti_tuning_rule": "Do not change the v1 or v2 paths, the 0.98 coverage guard, eligibility band, or SCAPE acceptance criteria after reading any all-pair SCAPE correspondence error. A failed v3 remains a recorded negative result; no further rule may be called held out on this same SCAPE population."
+}

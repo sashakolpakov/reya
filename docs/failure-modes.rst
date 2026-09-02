@@ -59,6 +59,9 @@ pre-centering face certificate.
    * - Vertex-link or non-manifold defect
      - Core rejects; opt-in runner splits bounded disconnected cyclic links
      - Changing connectivity must retain raw IDs and report the repaired-to-raw map
+   * - Isolated zero-area input triangle
+     - Core rejects; opt-in collection runner tries at most eight bounded legal edge flips
+     - Every replacement must clear the same area gate, preserve all vertex IDs and face count, and rerun the topology certificate
    * - Exact bilateral or rotational symmetry
      - Report ambiguity
      - No intrinsic method can select an unmarked symmetric copy
@@ -83,13 +86,26 @@ the production default remains eight. In the registered-FAUST diagnostic,
 32 anchors replace all eight harmonic charts by corrected charts, but the same
 setting lowers available-ten-row BeCoS macro AUC from 89.9925 to 80.4298.
 Correction status alone is therefore not a safe cross-dataset quality rule.
-The registered-FAUST runner now combines the 32-anchor schedule with a strict
-shared-connectivity dispatch rule. A provisional map covering at most one third
-of target vertices activates equal forward/reverse Procrustes refinement and
-dense two-cycle selection over all four signs. This removes the final 8/9,900
-FAUST catastrophes without creating one. It is not a general fallback rule:
-SHREC smoke and all ten available BeCoS rows have independently remeshed
-triangulations and remain exactly on the eight-anchor continuous-charge path.
+The registered-FAUST runner combines the 32-anchor schedule with a strict
+shared-connectivity dispatch rule. A provisional map covering at most one
+third of target vertices activates equal forward/reverse Procrustes refinement
+and dense two-cycle selection over all four signs. That guarded pairwise rule
+was the first stage to remove the historical final 8/9,900 medians above 0.5.
+The current pairwise surface checks, conservative forward/reverse consensus,
+and sparse collection synchronization go further. An exact projection of all
+exhaustively evaluated retained branches through the public API has mean/
+median pair median 0.05372/0.05288, worst 0.18061, macro PCK@0.10 0.84806,
+and zero of 9,900 pairs at or above 0.20. Registered SCAPE likewise has zero of
+4,970 at or above 0.20 (worst 0.16919). These are post-exposure common-template
+stress tests, not remeshing or leaderboard evidence.
+
+The registered-SMAL runner explicitly searches 128 fallback anchors and is not
+the library default. It finds corrected charts for two of eight cows. After
+the narrow post-hoc charge/area sign guard, all 56 directions complete with
+worst pair median 0.19373 and zero at or above 0.20; 19 remain at or above 0.10
+and six at or above 0.15. SHREC smoke and all ten available BeCoS rows have
+independently remeshed triangulations and remain exactly on the eight-anchor
+continuous-charge path. Their fresh metrics are unchanged.
 The CMCF backend is retained as an explicit ablation.
 Neither proves global
 injectivity before computation. REYA therefore accepts only a facewise
