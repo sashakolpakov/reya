@@ -12,6 +12,7 @@ int main(int argc, char** argv) {
         if (argc < 2) {
             std::cerr << "usage: reya-rivin INPUT.off [--output MAP.off] [--certificate RUN.json] "
                          "[--factorized-map MAP.json] "
+                         "[--evaluation-samples SAMPLES.json] "
                          "[--scale-factors SCALE.json] "
                          "[--scale-factor-corrections CORRECTION.json] "
                          "[--pole INDEX] [--normalize-vertex-links] [--cap-boundaries] "
@@ -20,6 +21,7 @@ int main(int argc, char** argv) {
             return 2;
         }
         std::string input = argv[1], output, certificate, factorized_map,
+                    evaluation_samples,
                     scale_factors, scale_factor_corrections;
         reya::rivin::Options options;
         for (int i = 2; i < argc; ++i) {
@@ -28,6 +30,8 @@ int main(int argc, char** argv) {
             else if (argument == "--certificate" && i + 1 < argc) certificate = argv[++i];
             else if (argument == "--factorized-map" && i + 1 < argc)
                 factorized_map = argv[++i];
+            else if (argument == "--evaluation-samples" && i + 1 < argc)
+                evaluation_samples = argv[++i];
             else if (argument == "--scale-factors" && i + 1 < argc)
                 scale_factors = argv[++i];
             else if (argument == "--scale-factor-corrections" && i + 1 < argc)
@@ -62,6 +66,17 @@ int main(int argc, char** argv) {
             std::ofstream stream(factorized_map);
             if (!stream) throw std::runtime_error("cannot open factorized-map output");
             stream << reya::rivin::factorized_map_json(result.map);
+        }
+        if (!evaluation_samples.empty()) {
+            if (!result.certificate.factorized_map_available ||
+                !result.certificate.common_refinement_available ||
+                !result.certificate.intrinsic_map_injective)
+                throw std::runtime_error(
+                    "evaluation samples require a certified factorized map");
+            std::ofstream stream(evaluation_samples);
+            if (!stream)
+                throw std::runtime_error("cannot open evaluation-sample output");
+            stream << reya::rivin::evaluation_samples_json(result.map);
         }
         if (!scale_factors.empty()) {
             std::ofstream stream(scale_factors);

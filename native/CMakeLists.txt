@@ -17,6 +17,12 @@ add_executable(reya-rivin src/main.cpp)
 target_link_libraries(reya-rivin PRIVATE reya_rivin_core)
 
 enable_testing()
+add_executable(reya-rivin-test tests/test_rivin.cpp)
+target_link_libraries(reya-rivin-test PRIVATE reya_rivin_core)
+add_test(NAME reya-rivin-native COMMAND reya-rivin-test)
+set_tests_properties(reya-rivin-native PROPERTIES LABELS "certified")
+
 add_executable(reya-rivin-fast-test tests/test_rivin_fast.cpp)
 target_link_libraries(reya-rivin-fast-test PRIVATE reya_rivin_core)
 add_test(NAME reya-rivin-fast-native COMMAND reya-rivin-fast-test)
+set_tests_properties(reya-rivin-fast-native PROPERTIES LABELS "experimental-fast")

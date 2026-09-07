@@ -2,10 +2,10 @@
 """End-to-end registered-surface benchmark using the native Rivin uniformizer.
 
 Alignment is driven by positive three-point quadrature over triangle interiors.
-Vertex correspondences are evaluated only after the single global rotation has
-been selected.  Until common-refinement transfer is implemented, this script
-reports a discrete vertex map and explicitly refuses to call it a certified
-continuous surface map.
+In certified mode, both those samples and all vertex queries are evaluated by
+the native common-refinement map; straight endpoint chords never substitute
+for the factorized surface map.  The explicit fast experiment has no such map
+and remains uncertified.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from scipy.spatial import cKDTree
 RUNNER_PATH = Path(__file__).resolve()
 ROOT = RUNNER_PATH.parents[1]
 PROTOCOL_ADAPTER_PATH: Path | None = None
+EVALUATION_SAMPLES_FORMAT = "REYA native common-refinement samples version 1"
 
 sys.path.insert(0, str(ROOT))
 
@@ -134,6 +135,33 @@ def density_coordinates(
     return face_log_density, vertex_log_density
 
 
+def scale_density_coordinates(
+    original_vertices: np.ndarray,
+    faces: np.ndarray,
+    final_log_scale: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return density coordinates without constructing endpoint-chord faces."""
+
+    vertex_log_density = -2.0 * np.asarray(
+        final_log_scale[: len(original_vertices)], dtype=float
+    ).copy()
+    finite = np.isfinite(vertex_log_density)
+    if not np.any(finite):
+        raise RuntimeError("factorized map contains no finite conformal scales")
+    vertex_log_density[~finite] = np.median(vertex_log_density[finite])
+    original_face_area = triangle_areas(original_vertices, faces)
+    original_vertex_area = np.zeros(len(original_vertices))
+    np.add.at(
+        original_vertex_area,
+        faces.ravel(),
+        np.repeat(original_face_area / 3.0, 3),
+    )
+    vertex_log_density -= np.average(
+        vertex_log_density, weights=original_vertex_area
+    )
+    return np.mean(vertex_log_density[faces], axis=1), vertex_log_density
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -166,6 +194,150 @@ def read_off(path: Path) -> tuple[np.ndarray, np.ndarray]:
     if rows.ndim != 2 or rows.shape[1] != 4 or np.any(rows[:, 0] != 3):
         raise ValueError(f"{path} does not contain only triangles")
     return vertices, rows[:, 1:]
+
+
+def read_evaluation_samples(
+    path: Path,
+    certificate: dict,
+    sphere_vertices: np.ndarray,
+    sphere_faces: np.ndarray,
+) -> dict:
+    """Load and fail-closed validate native common-refinement samples."""
+
+    payload = json.loads(path.read_text())
+    required_certificate_flags = (
+        "optimizer_converged",
+        "factorized_map_available",
+        "intrinsic_map_injective",
+        "spherical_coordinates_usable",
+        "common_refinement_available",
+        "common_refinement_target_carrier_certified",
+        "universal_projective_carrier_certified",
+        "universal_carrier_blob_certified",
+        "wide_common_refinement_roundtrip_certified",
+        "continuous_charge_certified",
+    )
+    missing_flags = [
+        name for name in required_certificate_flags if certificate.get(name) is not True
+    ]
+    if (
+        missing_flags
+        or certificate.get("experimental_fast_uncertified") is True
+        or certificate.get("failure_stage") not in {None, ""}
+    ):
+        detail = ", ".join(missing_flags) if missing_flags else "mode or failure stage"
+        raise ValueError(
+            f"native evaluation samples lack a complete certified receipt: {detail}"
+        )
+    if not isinstance(payload, dict) or payload.get("format") != EVALUATION_SAMPLES_FORMAT:
+        raise ValueError("unknown native evaluation-sample format")
+    if payload.get("factorized_map_format_version") != 8:
+        raise ValueError("native evaluation samples are not bound to map version 8")
+    if payload.get("carrier_hash_algorithm") != "fnv1a64":
+        raise ValueError("native evaluation samples use an unknown carrier hash")
+    if payload.get("carrier_payload_hash") != certificate.get(
+        "universal_carrier_blob_hash"
+    ):
+        raise ValueError("native evaluation samples do not match the certified carrier")
+    if payload.get("common_refinement_cells") != certificate.get(
+        "common_refinement_triangles"
+    ):
+        raise ValueError("native evaluation samples have the wrong refinement size")
+    if payload.get("vertex_count") != len(sphere_vertices):
+        raise ValueError("native evaluation samples have the wrong vertex count")
+    if payload.get("face_count") != len(sphere_faces):
+        raise ValueError("native evaluation samples have the wrong face count")
+    if payload.get("triangle_rule") != "triangle-3":
+        raise ValueError("native evaluation samples use the wrong quadrature rule")
+
+    expected_barycentric = np.array(
+        [
+            [2.0 / 3.0, 1.0 / 6.0, 1.0 / 6.0],
+            [1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0],
+            [1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0],
+        ]
+    )
+    barycentric = np.asarray(payload.get("triangle_barycentric"), dtype=float)
+    vertex_points = np.asarray(payload.get("vertex_points"), dtype=float)
+    triangle_points = np.asarray(payload.get("triangle_points"), dtype=float)
+    face_charge_mass = np.asarray(payload.get("input_face_charge_mass"), dtype=float)
+    if barycentric.shape != (3, 3) or not np.array_equal(
+        barycentric, expected_barycentric
+    ):
+        raise ValueError("native evaluation samples changed triangle-3 barycentrics")
+    if vertex_points.shape != sphere_vertices.shape:
+        raise ValueError("native evaluation samples have malformed vertex points")
+    if triangle_points.shape != (len(sphere_faces), 3, 3):
+        raise ValueError("native evaluation samples have malformed triangle points")
+    if face_charge_mass.shape != (len(sphere_faces),):
+        raise ValueError("native evaluation samples have malformed charge masses")
+    if not (
+        np.all(np.isfinite(vertex_points))
+        and np.all(np.isfinite(triangle_points))
+        and np.all(np.isfinite(face_charge_mass))
+        and np.all(face_charge_mass >= 0.0)
+    ):
+        raise ValueError("native evaluation samples contain non-finite or negative data")
+    maximum_unit_error = float(
+        max(
+            np.max(np.abs(np.linalg.norm(vertex_points, axis=1) - 1.0)),
+            np.max(
+                np.abs(
+                    np.linalg.norm(triangle_points.reshape(-1, 3), axis=1) - 1.0
+                )
+            ),
+        )
+    )
+    maximum_vertex_disagreement = float(
+        np.max(np.linalg.norm(vertex_points - sphere_vertices, axis=1))
+    )
+    if maximum_unit_error > 1e-10:
+        raise ValueError("native evaluation samples left the unit sphere")
+    if maximum_vertex_disagreement > 1e-9:
+        raise ValueError("native vertex evaluation disagrees with the sphere output")
+    return {
+        "vertex_points": vertex_points,
+        "triangle_points": triangle_points,
+        "input_face_charge_mass": face_charge_mass,
+        "receipt": {
+            "format": payload["format"],
+            "factorized_map_format_version": payload["factorized_map_format_version"],
+            "carrier_hash_algorithm": payload["carrier_hash_algorithm"],
+            "carrier_payload_hash": payload["carrier_payload_hash"],
+            "vertex_count": payload["vertex_count"],
+            "face_count": payload["face_count"],
+            "common_refinement_cells": payload["common_refinement_cells"],
+            "triangle_rule": payload["triangle_rule"],
+            "maximum_unit_error": maximum_unit_error,
+            "maximum_vertex_disagreement": maximum_vertex_disagreement,
+        },
+    }
+
+
+def native_triangle_charge(
+    samples: dict,
+    face_count: int,
+    independently_measured_area: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Extract measured triangle-3 charge from a validated native sample set."""
+
+    points = samples["triangle_points"][:face_count]
+    masses = samples["input_face_charge_mass"][:face_count]
+    if points.shape != (face_count, 3, 3) or masses.shape != (face_count,):
+        raise RuntimeError("native evaluation samples do not cover the measured faces")
+    absolute_tolerance = 128.0 * np.finfo(float).eps * max(
+        1.0, float(np.max(independently_measured_area))
+    )
+    if not np.allclose(
+        masses,
+        independently_measured_area,
+        rtol=1e-12,
+        atol=absolute_tolerance,
+    ):
+        raise RuntimeError(
+            "native face-charge masses disagree with independently measured areas"
+        )
+    return points.reshape(-1, 3), np.repeat(masses / 3.0, 3)
 
 
 def reference_pairs(data: Path, families: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
@@ -222,7 +394,7 @@ def run_uniformizer(
     timeout_seconds: float,
     fast_uncertified: bool,
     uniformizer_tolerance: float | None,
-) -> tuple[np.ndarray, dict, np.ndarray]:
+) -> tuple[np.ndarray, dict, np.ndarray, dict | None]:
     key = uniformization_cache_key(
         executable,
         mesh,
@@ -232,9 +404,18 @@ def run_uniformizer(
     sphere = scratch / f"{label}-{key}-sphere.off"
     certificate = scratch / f"{label}-{key}-certificate.json"
     scale_factors = scratch / f"{label}-{key}-scale-factors.json"
-    if sphere.is_file() and certificate.is_file() and scale_factors.is_file():
+    scale_corrections = scratch / f"{label}-{key}-scale-corrections.json"
+    evaluation_samples = scratch / f"{label}-{key}-evaluation-samples.json"
+    cached_paths_exist = (
+        sphere.is_file()
+        and certificate.is_file()
+        and scale_factors.is_file()
+        and scale_corrections.is_file()
+        and (fast_uncertified or evaluation_samples.is_file())
+    )
+    if cached_paths_exist:
         try:
-            vertices, _ = read_off(sphere)
+            vertices, faces = read_off(sphere)
             record = json.loads(certificate.read_text())
             if fast_uncertified and (
                 record.get("experimental_fast_uncertified") is not True
@@ -249,12 +430,34 @@ def run_uniformizer(
             ):
                 raise ValueError("cache entry is not the requested fast experiment")
             scale_receipt = json.loads(scale_factors.read_text())
+            correction_receipt = json.loads(scale_corrections.read_text())
             scales = np.array(
                 [np.nan if value is None else value for value in scale_receipt],
                 dtype=float,
             )
+            corrections = np.array(
+                [np.nan if value is None else value for value in correction_receipt],
+                dtype=float,
+            )
+            if scales.shape != corrections.shape:
+                raise ValueError("scale and correction receipts have different shapes")
+            if scales.shape != (len(vertices),):
+                raise ValueError("scale receipts have the wrong vertex count")
+            finite = np.isfinite(scales)
+            if np.any(finite & ~np.isfinite(corrections)):
+                raise ValueError("a finite scale has a non-finite correction")
+            scales[finite] += corrections[finite]
+            samples = (
+                None
+                if fast_uncertified
+                else read_evaluation_samples(
+                    evaluation_samples, record, vertices, faces
+                )
+            )
+            if samples is not None:
+                record["evaluation_samples"] = samples["receipt"]
             record["cache_hit"] = True
-            return vertices, record, scales
+            return vertices, record, scales, samples
         except (OSError, ValueError, json.JSONDecodeError):
             # A killed producer can leave all three pathnames present.  Such a
             # tuple is a cache miss, never a partially trusted result.
@@ -264,6 +467,8 @@ def run_uniformizer(
         staged_sphere = staging / "sphere.off"
         staged_certificate = staging / "certificate.json"
         staged_scales = staging / "scale-factors.json"
+        staged_corrections = staging / "scale-corrections.json"
+        staged_samples = staging / "evaluation-samples.json"
         command = [
             str(executable),
             str(mesh),
@@ -276,6 +481,8 @@ def run_uniformizer(
             str(staged_certificate),
             "--scale-factors",
             str(staged_scales),
+            "--scale-factor-corrections",
+            str(staged_corrections),
         ]
         if fast_uncertified:
             command.extend(
@@ -285,6 +492,8 @@ def run_uniformizer(
                     f"{uniformizer_tolerance:.17g}",
                 ]
             )
+        else:
+            command.extend(["--evaluation-samples", str(staged_samples)])
         started = time.perf_counter()
         try:
             completed = subprocess.run(
@@ -371,13 +580,35 @@ def run_uniformizer(
                 record,
             )
         try:
-            vertices, _ = read_off(staged_sphere)
+            vertices, faces = read_off(staged_sphere)
             scale_receipt = json.loads(staged_scales.read_text())
+            correction_receipt = json.loads(staged_corrections.read_text())
             if not isinstance(scale_receipt, list):
                 raise ValueError("scale-factor receipt is not a JSON array")
+            if not isinstance(correction_receipt, list):
+                raise ValueError("scale-correction receipt is not a JSON array")
             scales = np.array(
                 [np.nan if value is None else value for value in scale_receipt],
                 dtype=float,
+            )
+            corrections = np.array(
+                [np.nan if value is None else value for value in correction_receipt],
+                dtype=float,
+            )
+            if scales.shape != corrections.shape:
+                raise ValueError("scale and correction receipts have different shapes")
+            if scales.shape != (len(vertices),):
+                raise ValueError("scale receipts have the wrong vertex count")
+            finite = np.isfinite(scales)
+            if np.any(finite & ~np.isfinite(corrections)):
+                raise ValueError("a finite scale has a non-finite correction")
+            scales[finite] += corrections[finite]
+            samples = (
+                None
+                if fast_uncertified
+                else read_evaluation_samples(
+                    staged_samples, record, vertices, faces
+                )
             )
         except (OSError, ValueError, json.JSONDecodeError) as error:
             record["failure_stage"] = "native map output"
@@ -389,7 +620,11 @@ def run_uniformizer(
         staged_sphere.replace(sphere)
         staged_certificate.replace(certificate)
         staged_scales.replace(scale_factors)
-        return vertices, record, scales
+        staged_corrections.replace(scale_corrections)
+        if samples is not None:
+            staged_samples.replace(evaluation_samples)
+            record["evaluation_samples"] = samples["receipt"]
+        return vertices, record, scales, samples
 
 
 def main() -> None:
@@ -539,6 +774,11 @@ def main() -> None:
         "geodesic_samples": arguments.geodesic_samples,
         "fast_uncertified": arguments.fast_uncertified,
         "uniformizer_tolerance": arguments.uniformizer_tolerance,
+        "surface_evaluation": (
+            "exported endpoint chords (uncertified fast experiment)"
+            if arguments.fast_uncertified
+            else EVALUATION_SAMPLES_FORMAT
+        ),
     }
     run_key = hashlib.sha256(
         json.dumps(run_contract, sort_keys=True, separators=(",", ":")).encode()
@@ -568,7 +808,9 @@ def main() -> None:
                 stream.write(json.dumps({"run_key": run_key, "record": record}) + "\n")
                 stream.flush()
 
-    uniformization_cache: dict[str, tuple[np.ndarray, dict, np.ndarray]] = {}
+    uniformization_cache: dict[
+        str, tuple[np.ndarray, dict, np.ndarray, dict | None]
+    ] = {}
     uniformization_failures: dict[str, dict] = {}
     temporary = None
     if arguments.uniformization_cache is None:
@@ -634,27 +876,61 @@ def main() -> None:
             evaluation_truth,
             ground_truth,
         ) = load_pair(arguments.data, source_name, target_name)
-        source_sphere, source_certificate, source_scale = uniformization_cache[source_name]
-        target_sphere, target_certificate, target_scale = uniformization_cache[target_name]
+        (
+            source_sphere,
+            source_certificate,
+            source_scale,
+            source_samples,
+        ) = uniformization_cache[source_name]
+        (
+            target_sphere,
+            target_certificate,
+            target_scale,
+            target_samples,
+        ) = uniformization_cache[target_name]
 
         # Boundary caps and split-link copies are appended, preserving every
         # original vertex index.  Artificial caps are absent from this charge.
-        source_sphere = source_sphere[: len(source)]
-        target_sphere = target_sphere[: len(target)]
         source_area = triangle_areas(source, source_faces)
         target_area = triangle_areas(target, target_faces)
-        source_charge, source_weights = _continuous_area_charge(
-            source_sphere, source_faces, source_area, "triangle-3"
-        )
-        target_charge, target_weights = _continuous_area_charge(
-            target_sphere, target_faces, target_area, "triangle-3"
-        )
-        source_face_density, source_vertex_density = density_coordinates(
-            source, source_faces, source_sphere, source_scale
-        )
-        target_face_density, target_vertex_density = density_coordinates(
-            target, target_faces, target_sphere, target_scale
-        )
+        if arguments.fast_uncertified:
+            source_sphere = source_sphere[: len(source)]
+            target_sphere = target_sphere[: len(target)]
+            source_charge, source_weights = _continuous_area_charge(
+                source_sphere, source_faces, source_area, "triangle-3"
+            )
+            target_charge, target_weights = _continuous_area_charge(
+                target_sphere, target_faces, target_area, "triangle-3"
+            )
+            source_face_density, source_vertex_density = density_coordinates(
+                source, source_faces, source_sphere, source_scale
+            )
+            target_face_density, target_vertex_density = density_coordinates(
+                target, target_faces, target_sphere, target_scale
+            )
+            surface_evaluation = "uncertified exported endpoint chords"
+            density_evaluation = "exported chord area or scale fallback"
+        else:
+            if source_samples is None or target_samples is None:
+                raise RuntimeError(
+                    "certified registration omitted native evaluation samples"
+                )
+            source_sphere = source_samples["vertex_points"][: len(source)]
+            target_sphere = target_samples["vertex_points"][: len(target)]
+            source_charge, source_weights = native_triangle_charge(
+                source_samples, len(source_faces), source_area
+            )
+            target_charge, target_weights = native_triangle_charge(
+                target_samples, len(target_faces), target_area
+            )
+            source_face_density, source_vertex_density = scale_density_coordinates(
+                source, source_faces, source_scale
+            )
+            target_face_density, target_vertex_density = scale_density_coordinates(
+                target, target_faces, target_scale
+            )
+            surface_evaluation = EVALUATION_SAMPLES_FORMAT
+            density_evaluation = "corrected native discrete conformal scales"
         started = time.perf_counter()
         alignment = register_weighted_sphere(
             source_charge,
@@ -980,10 +1256,14 @@ def main() -> None:
                 },
                 "method": method,
                 "sphere_only_ablation": geometric_method,
-                "dense_surface_map_certified": False,
+                "dense_surface_map_certified": not arguments.fast_uncertified,
+                "surface_evaluation": surface_evaluation,
+                "density_evaluation": density_evaluation,
                 "dense_surface_map_limitation": (
-                    "common-refinement transfer from the final Penner triangulation "
-                    "to every input triangle is not implemented"
+                    "the explicit fast experiment has no factorized map or "
+                    "common-refinement evaluator"
+                    if arguments.fast_uncertified
+                    else None
                 ),
             }
         )

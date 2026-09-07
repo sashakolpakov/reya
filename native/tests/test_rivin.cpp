@@ -15,6 +15,37 @@ void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
+void require_vertex_evaluator_agreement(
+    const reya::rivin::Mesh& input, const reya::rivin::Result& result) {
+    require(result.spherical_mesh.vertices.size() == input.vertices.size(),
+            "public sphere changed the input vertex count");
+    std::vector<int> incident_face(input.vertices.size(), -1);
+    std::vector<int> incident_corner(input.vertices.size(), -1);
+    for (int face = 0; face < static_cast<int>(input.faces.size()); ++face)
+        for (int corner = 0; corner < 3; ++corner) {
+            const int vertex = input.faces[face][corner];
+            if (incident_face[vertex] < 0) {
+                incident_face[vertex] = face;
+                incident_corner[vertex] = corner;
+            }
+        }
+    for (int vertex = 0; vertex < static_cast<int>(input.vertices.size()); ++vertex) {
+        require(incident_face[vertex] >= 0,
+                "vertex-evaluator regression contains an unused vertex");
+        std::array<double, 3> barycentric{};
+        barycentric[incident_corner[vertex]] = 1.0;
+        const auto mapped = reya::rivin::evaluate(
+            result.map, incident_face[vertex], barycentric);
+        const auto expected = result.spherical_mesh.vertices[vertex];
+        const double error = std::sqrt(
+            (mapped.x - expected.x) * (mapped.x - expected.x) +
+            (mapped.y - expected.y) * (mapped.y - expected.y) +
+            (mapped.z - expected.z) * (mapped.z - expected.z));
+        require(error < 1e-9,
+                "public sphere and common-refinement evaluator disagree at a vertex");
+    }
+}
+
 std::vector<std::uint8_t> decode_base64(const std::string& input) {
     std::array<int,256> value{};
     value.fill(-1);
@@ -321,6 +352,24 @@ int main() {
             "factorized map serialization omitted conditioning provenance");
     require(map_json.find("\"common_refinement\"") != std::string::npos,
             "factorized map serialization omitted the common refinement");
+    const std::string evaluation_json =
+        reya::rivin::evaluation_samples_json(result.map);
+    require(evaluation_json.find(
+                "\"format\": \"REYA native common-refinement samples version 1\"") !=
+                std::string::npos &&
+                evaluation_json.find("\"vertex_count\": 4") !=
+                    std::string::npos &&
+                evaluation_json.find("\"face_count\": 4") !=
+                    std::string::npos &&
+                evaluation_json.find("\"triangle_rule\": \"triangle-3\"") !=
+                    std::string::npos &&
+                evaluation_json.find("\"vertex_points\": [") !=
+                    std::string::npos &&
+                evaluation_json.find("\"triangle_points\": [") !=
+                    std::string::npos &&
+                evaluation_json.find(result.map.universal_carrier.payload_hash) !=
+                    std::string::npos,
+            "native evaluation-sample export is incomplete or unbound");
     require(result.certificate.absolute_sphere_area_error < 1e-6, "sphere area rejected");
     const auto tetra_center = reya::rivin::evaluate(result.map, 0, {1.0 / 3.0,
                                                                     1.0 / 3.0,
@@ -449,6 +498,7 @@ int main() {
             "crossing regression did not exercise input-to-intermediate overlay");
     require(crossing_result.certificate.common_refinement_available,
             "crossing regression lost its certified common refinement");
+    require_vertex_evaluator_agreement(crossing_bipyramid, crossing_result);
 
     // A distorted triangulated cube leaves three nonzero crossings in the
     // intermediate-to-final normal trace.  Their light-cone scale span and
@@ -477,6 +527,8 @@ int main() {
                 target_crossing_result.certificate.common_refinement_triangles>
                     target_crossing_cube.faces.size(),
             "target-side fixture lost its version-8 Gamma refinement");
+    require_vertex_evaluator_agreement(
+        target_crossing_cube, target_crossing_result);
     const auto& crossing_carrier=
         target_crossing_result.map.universal_carrier;
     const std::vector<std::uint8_t> crossing_bytes=

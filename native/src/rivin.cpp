@@ -11651,8 +11651,29 @@ Result uniformize_once(const Mesh& input, const Options& options) {
             result.map.homogeneous_convexification_interior_blend_exponent =
                 reconstruction.projective_ray_interior_blend_exponent;
             result.map.homogeneous_convexification_precision_bits = 512;
+            // The common-refinement target is expressed in the deterministic
+            // binary512 mean-projective gauge.  The separately conditioned
+            // reconstruction is useful for its arithmetic certificates, but
+            // returning those display-gauge vertices here would make the
+            // public mesh disagree with evaluate() as soon as intrinsic flips
+            // produce a nontrivial carrier.  Narrow and radialize the actual
+            // universal owner rays so the vertex view and dense evaluator are
+            // two representations of the same map before Mobius centering.
+            std::vector<Vec3> universal_sphere;
+            universal_sphere.reserve(universal_projective_gauge.ray.size());
+            for (const AtlasVec3& exact_ray : universal_projective_gauge.ray) {
+                const Vec3 ray{
+                    exact_ray.x.convert_to<double>(),
+                    exact_ray.y.convert_to<double>(),
+                    exact_ray.z.convert_to<double>()};
+                const double ray_length = norm(ray);
+                if (!(ray_length > 0.0) || !std::isfinite(ray_length))
+                    throw std::runtime_error(
+                        "universal projective ray does not fit the public mesh");
+                universal_sphere.push_back((1.0 / ray_length) * ray);
+            }
             result.spherical_mesh =
-                tri.connectivity_with_positions(reconstruction.sphere);
+                tri.connectivity_with_positions(universal_sphere);
             result.certificate.failure_stage = "common-refinement construction";
             const auto common_refinement_started =
                 std::chrono::steady_clock::now();
@@ -11934,6 +11955,101 @@ Vec3 evaluate(const FactorizedMap& map, int input_face,
         prepare_charge_center(exact_center);
     return filtered_charge_point(
         best,prepared_center,public_action_budget).point;
+}
+
+std::string evaluation_samples_json(const FactorizedMap& map) {
+    if (map.format_version != 8 || map.common_refinement.empty() ||
+        map.normalized_input.vertices.empty() ||
+        map.normalized_input.faces.empty())
+        throw std::runtime_error(
+            "evaluation samples require a complete version-8 factorized map");
+    if (map.input_face_charge_mass.size() != map.normalized_input.faces.size())
+        throw std::runtime_error(
+            "evaluation samples require one charge mass per input face");
+
+    std::vector<int> incident_face(map.normalized_input.vertices.size(), -1);
+    std::vector<int> incident_corner(map.normalized_input.vertices.size(), -1);
+    for (int face = 0;
+         face < static_cast<int>(map.normalized_input.faces.size()); ++face) {
+        for (int corner = 0; corner < 3; ++corner) {
+            const int vertex = map.normalized_input.faces[face][corner];
+            if (vertex < 0 ||
+                vertex >= static_cast<int>(map.normalized_input.vertices.size()))
+                throw std::runtime_error(
+                    "factorized map contains an invalid input-face index");
+            if (incident_face[vertex] < 0) {
+                incident_face[vertex] = face;
+                incident_corner[vertex] = corner;
+            }
+        }
+    }
+
+    constexpr std::array<std::array<double, 3>, 3> triangle_three{{
+        {{2.0 / 3.0, 1.0 / 6.0, 1.0 / 6.0}},
+        {{1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0}},
+        {{1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0}},
+    }};
+    const auto require_unit = [](Vec3 point) {
+        const double radius = norm(point);
+        if (!std::isfinite(radius) || std::abs(radius - 1.0) > 1e-10)
+            throw std::runtime_error(
+                "factorized evaluator returned a non-finite or non-unit sample");
+        return point;
+    };
+
+    std::ostringstream out;
+    out << std::setprecision(17) << "{\n"
+        << "  \"format\": \"REYA native common-refinement samples version 1\",\n"
+        << "  \"factorized_map_format_version\": " << map.format_version << ",\n"
+        << "  \"carrier_hash_algorithm\": \""
+        << escape_json(map.universal_carrier.hash_algorithm) << "\",\n"
+        << "  \"carrier_payload_hash\": \""
+        << escape_json(map.universal_carrier.payload_hash) << "\",\n"
+        << "  \"vertex_count\": " << map.normalized_input.vertices.size() << ",\n"
+        << "  \"face_count\": " << map.normalized_input.faces.size() << ",\n"
+        << "  \"common_refinement_cells\": " << map.common_refinement.size() << ",\n"
+        << "  \"triangle_rule\": \"triangle-3\",\n"
+        << "  \"triangle_barycentric\": [[0.66666666666666663,"
+           "0.16666666666666666,0.16666666666666666],"
+           "[0.16666666666666666,0.66666666666666663,"
+           "0.16666666666666666],[0.16666666666666666,"
+           "0.16666666666666666,0.66666666666666663]],\n"
+        << "  \"input_face_charge_mass\": [";
+    for (std::size_t face = 0; face < map.input_face_charge_mass.size(); ++face) {
+        if (face) out << ',';
+        const double mass = map.input_face_charge_mass[face];
+        if (!(mass >= 0.0) || !std::isfinite(mass))
+            throw std::runtime_error(
+                "factorized map contains an invalid input-face charge mass");
+        out << mass;
+    }
+    const auto write_point = [&](Vec3 point) {
+        point = require_unit(point);
+        out << '[' << point.x << ',' << point.y << ',' << point.z << ']';
+    };
+    out << "],\n  \"vertex_points\": [";
+    for (std::size_t vertex = 0; vertex < incident_face.size(); ++vertex) {
+        if (vertex) out << ',';
+        if (incident_face[vertex] < 0)
+            throw std::runtime_error(
+                "factorized map contains an unused input vertex");
+        std::array<double, 3> barycentric{};
+        barycentric[incident_corner[vertex]] = 1.0;
+        write_point(evaluate(map, incident_face[vertex], barycentric));
+    }
+    out << "],\n  \"triangle_points\": [";
+    for (std::size_t face = 0; face < map.normalized_input.faces.size(); ++face) {
+        if (face) out << ',';
+        out << '[';
+        for (int sample = 0; sample < 3; ++sample) {
+            if (sample) out << ',';
+            write_point(evaluate(map, static_cast<int>(face),
+                                 triangle_three[sample]));
+        }
+        out << ']';
+    }
+    out << "]\n}\n";
+    return out.str();
 }
 
 Mesh read_off(const std::string& path) {

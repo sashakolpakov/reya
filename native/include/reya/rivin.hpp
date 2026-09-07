@@ -391,5 +391,6 @@ Mesh read_off(const std::string& path);
 void write_off(const Mesh& mesh, const std::string& path);
 std::string certificate_json(const Certificate& certificate);
 std::string factorized_map_json(const FactorizedMap& map);
+std::string evaluation_samples_json(const FactorizedMap& map);
 
 }  // namespace reya::rivin

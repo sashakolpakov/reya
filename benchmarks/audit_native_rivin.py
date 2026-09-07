@@ -17,6 +17,7 @@ import json
 import math
 from pathlib import Path
 import re
+import struct
 import subprocess
 import tempfile
 import time
@@ -491,52 +492,207 @@ def status(certificate: dict) -> str:
     return "certified"
 
 
-def convert_ascii_ply_to_off(source: Path, destination: Path) -> dict:
-    """Convert Stanford's ASCII PLY files, triangulating polygon faces by fans."""
-    with source.open() as stream:
-        if stream.readline().strip() != "ply":
+_PLY_SCALAR_TYPES = {
+    "char": ("b", True),
+    "int8": ("b", True),
+    "uchar": ("B", True),
+    "uint8": ("B", True),
+    "short": ("h", True),
+    "int16": ("h", True),
+    "ushort": ("H", True),
+    "uint16": ("H", True),
+    "int": ("i", True),
+    "int32": ("i", True),
+    "uint": ("I", True),
+    "uint32": ("I", True),
+    "float": ("f", False),
+    "float32": ("f", False),
+    "double": ("d", False),
+    "float64": ("d", False),
+}
+
+
+def _ply_scalar_type(name: str) -> tuple[str, bool]:
+    try:
+        return _PLY_SCALAR_TYPES[name]
+    except KeyError as error:
+        raise ValueError(f"unsupported PLY scalar type: {name}") from error
+
+
+def _ascii_ply_scalar(token: bytes, type_name: str) -> int | float:
+    _, integer = _ply_scalar_type(type_name)
+    try:
+        return int(token) if integer else float(token)
+    except ValueError as error:
+        raise ValueError(f"invalid {type_name} PLY value") from error
+
+
+def _binary_ply_scalar(stream, type_name: str) -> int | float:
+    code, _ = _ply_scalar_type(type_name)
+    size = struct.calcsize("<" + code)
+    payload = stream.read(size)
+    if len(payload) != size:
+        raise ValueError("truncated binary PLY record")
+    return struct.unpack("<" + code, payload)[0]
+
+
+def convert_ply_to_off(source: Path, destination: Path) -> dict:
+    """Convert ASCII or little-endian binary PLY to triangular OFF.
+
+    Only ``x``, ``y``, and ``z`` are copied from each vertex.  Other scalar or
+    list properties are consumed in declared header order, which keeps the
+    converter correct for files containing normals, colors, or auxiliary face
+    data.  Polygon faces are triangulated deterministically by a fan.
+    """
+
+    with source.open("rb") as stream:
+        if stream.readline().strip() != b"ply":
             raise ValueError("not a PLY file")
-        if stream.readline().strip() != "format ascii 1.0":
-            raise ValueError("only ASCII PLY version 1.0 is supported")
-        vertices = faces = None
+
+        elements: list[dict] = []
+        current: dict | None = None
+        encoding: str | None = None
         while True:
-            line = stream.readline()
-            if not line:
+            raw_line = stream.readline()
+            if not raw_line:
                 raise ValueError("unterminated PLY header")
-            fields = line.split()
-            if fields[:2] == ["element", "vertex"]:
-                vertices = int(fields[2])
-            elif fields[:2] == ["element", "face"]:
-                faces = int(fields[2])
-            elif fields and fields[0] == "end_header":
+            try:
+                fields = raw_line.decode("ascii").strip().split()
+            except UnicodeDecodeError as error:
+                raise ValueError("PLY header is not ASCII") from error
+            if not fields or fields[0] in {"comment", "obj_info"}:
+                continue
+            if fields[0] == "format":
+                if len(fields) != 3 or fields[2] != "1.0":
+                    raise ValueError("unsupported PLY format declaration")
+                encoding = fields[1]
+                if encoding not in {"ascii", "binary_little_endian"}:
+                    raise ValueError(f"unsupported PLY encoding: {encoding}")
+            elif fields[0] == "element":
+                if len(fields) != 3:
+                    raise ValueError("invalid PLY element declaration")
+                count = int(fields[2])
+                if count < 0:
+                    raise ValueError("negative PLY element count")
+                current = {"name": fields[1], "count": count, "properties": []}
+                elements.append(current)
+            elif fields[0] == "property":
+                if current is None:
+                    raise ValueError("PLY property precedes its element")
+                if len(fields) == 3:
+                    _ply_scalar_type(fields[1])
+                    current["properties"].append(
+                        ("scalar", fields[2], fields[1], None)
+                    )
+                elif len(fields) == 5 and fields[1] == "list":
+                    _ply_scalar_type(fields[2])
+                    _ply_scalar_type(fields[3])
+                    current["properties"].append(
+                        ("list", fields[4], fields[2], fields[3])
+                    )
+                else:
+                    raise ValueError("invalid PLY property declaration")
+            elif fields[0] == "end_header":
                 break
-        if vertices is None or faces is None:
-            raise ValueError("PLY header lacks vertex or face counts")
-        vertex_lines = [stream.readline() for _ in range(vertices)]
-        if any(not line for line in vertex_lines):
-            raise ValueError("truncated PLY vertex block")
-        triangles: list[tuple[int, int, int]] = []
-        polygon_histogram: Counter[int] = Counter()
-        for _ in range(faces):
-            fields = stream.readline().split()
-            if not fields:
-                raise ValueError("truncated PLY face block")
-            count = int(fields[0])
-            indices = [int(value) for value in fields[1:]]
-            if len(indices) != count or count < 3:
-                raise ValueError("invalid PLY polygon")
-            polygon_histogram[count] += 1
-            triangles.extend(
-                (indices[0], indices[index], indices[index + 1])
-                for index in range(1, count - 1)
-            )
+
+        if encoding is None:
+            raise ValueError("PLY header lacks a format declaration")
+        vertex_elements = [item for item in elements if item["name"] == "vertex"]
+        face_elements = [item for item in elements if item["name"] == "face"]
+        if len(vertex_elements) != 1 or len(face_elements) != 1:
+            raise ValueError("PLY header must contain one vertex and one face element")
+        vertex_count = vertex_elements[0]["count"]
+        face_count = face_elements[0]["count"]
+
+        vertices: list[tuple[float, float, float]] = []
+        polygons: list[list[int]] = []
+
+        def consume_ascii(properties: list[tuple], tokens: list[bytes]) -> dict:
+            values: dict[str, int | float | list[int | float]] = {}
+            cursor = 0
+            for kind, name, first_type, second_type in properties:
+                if cursor >= len(tokens):
+                    raise ValueError("truncated ASCII PLY record")
+                if kind == "scalar":
+                    values[name] = _ascii_ply_scalar(tokens[cursor], first_type)
+                    cursor += 1
+                    continue
+                count = int(_ascii_ply_scalar(tokens[cursor], first_type))
+                cursor += 1
+                if count < 0 or cursor + count > len(tokens):
+                    raise ValueError("invalid ASCII PLY list length")
+                values[name] = [
+                    _ascii_ply_scalar(token, second_type)
+                    for token in tokens[cursor : cursor + count]
+                ]
+                cursor += count
+            if cursor != len(tokens):
+                raise ValueError("ASCII PLY record has undeclared values")
+            return values
+
+        def consume_binary(properties: list[tuple]) -> dict:
+            values: dict[str, int | float | list[int | float]] = {}
+            for kind, name, first_type, second_type in properties:
+                if kind == "scalar":
+                    values[name] = _binary_ply_scalar(stream, first_type)
+                    continue
+                count = int(_binary_ply_scalar(stream, first_type))
+                if count < 0 or count > 10_000_000:
+                    raise ValueError("invalid binary PLY list length")
+                values[name] = [
+                    _binary_ply_scalar(stream, second_type) for _ in range(count)
+                ]
+            return values
+
+        for element in elements:
+            properties = element["properties"]
+            for _ in range(element["count"]):
+                if encoding == "ascii":
+                    line = stream.readline()
+                    if not line:
+                        raise ValueError("truncated ASCII PLY body")
+                    values = consume_ascii(properties, line.split())
+                else:
+                    values = consume_binary(properties)
+                if element["name"] == "vertex":
+                    try:
+                        point = tuple(float(values[axis]) for axis in ("x", "y", "z"))
+                    except KeyError as error:
+                        raise ValueError("PLY vertex lacks x, y, or z") from error
+                    if not all(math.isfinite(value) for value in point):
+                        raise ValueError("PLY vertex coordinate is not finite")
+                    vertices.append(point)
+                elif element["name"] == "face":
+                    raw_indices = values.get(
+                        "vertex_indices", values.get("vertex_index")
+                    )
+                    if not isinstance(raw_indices, list):
+                        raise ValueError("PLY face lacks a vertex-index list")
+                    indices = [int(value) for value in raw_indices]
+                    if any(index < 0 or index >= vertex_count for index in indices):
+                        raise ValueError("PLY face index is out of range")
+                    if len(indices) < 3:
+                        raise ValueError("PLY face has fewer than three vertices")
+                    polygons.append(indices)
+
+    if len(vertices) != vertex_count or len(polygons) != face_count:
+        raise ValueError("PLY body count does not match its header")
+    polygon_histogram: Counter[int] = Counter(map(len, polygons))
+    triangles = [
+        (indices[0], indices[index], indices[index + 1])
+        for indices in polygons
+        for index in range(1, len(indices) - 1)
+    ]
     with destination.open("w") as stream:
-        stream.write(f"OFF\n{vertices} {len(triangles)} 0\n")
-        stream.writelines(vertex_lines)
+        stream.write(f"OFF\n{vertex_count} {len(triangles)} 0\n")
+        stream.writelines(
+            f"{x:.17g} {y:.17g} {z:.17g}\n" for x, y, z in vertices
+        )
         stream.writelines(f"3 {a} {b} {c}\n" for a, b, c in triangles)
     return {
-        "source_vertices": vertices,
-        "source_polygons": faces,
+        "source_format": f"{encoding} 1.0",
+        "source_vertices": vertex_count,
+        "source_polygons": face_count,
         "triangles": len(triangles),
         "polygon_size_histogram": {
             str(size): count for size, count in sorted(polygon_histogram.items())
@@ -559,7 +715,7 @@ def run_one(
         if path.suffix.lower() == ".ply":
             solver_input = temporary / f"{path.stem}.off"
             try:
-                record["conversion"] = convert_ascii_ply_to_off(path, solver_input)
+                record["conversion"] = convert_ply_to_off(path, solver_input)
             except (OSError, ValueError) as error:
                 record["status"] = "conversion_rejected"
                 record["error"] = str(error)
