@@ -145,8 +145,7 @@ def load_pair(
         target, target_faces = _off(target_off)
         if source.shape != target.shape:
             raise ValueError("compatible TOSCA ground truth requires equal vertex counts")
-        if not np.array_equal(source_faces, target_faces):
-            raise ValueError("original TOSCA pair does not have compatible triangulation")
+        shared_triangulation = bool(np.array_equal(source_faces, target_faces))
         source_indices = np.arange(len(source), dtype=np.int64)
         truth_indices = source_indices.copy()
         metadata = {
@@ -157,7 +156,11 @@ def load_pair(
             "target_unique_labels": len(target),
             "unambiguous_shared_labels": len(source),
             "source_evaluation_fraction": 1.0,
-            "shared_triangulation": True,
+            # Original TOSCA poses retain registered vertex numbering even
+            # when an intrinsic diagonal is different.  Correspondence ground
+            # truth is the vertex identity; equal face arrays are recorded as
+            # a separate property and are not required.
+            "shared_triangulation": shared_triangulation,
         }
         return (
             source_faces,

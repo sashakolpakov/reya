@@ -4,84 +4,109 @@ Measured evidence
 All plots and tables on this page are generated from JSON files in ``docs/_data``.
 Run ``python benchmarks/make_docs_assets.py`` to regenerate them.
 
-Complete TOSCA wolf correspondence
-----------------------------------
+Complete wolf correspondence from the TOSCA collection
+-------------------------------------------------------
 
-This is the first end-to-end public dataset result. TUM's official archive
+This is the first complete public dataset result. The Tools for Non-rigid Shape
+Comparison and Analysis collection is abbreviated TOSCA. The Technical
+University of Munich's official archive
 supplies full wolf0, wolf1, and wolf2 meshes. The range fetcher verifies that
 their topology files are byte-identical and that all three ground-truth files
-contain exactly vertex :math:`i\mapsto i`. It records the source URL, ZIP CRC
-values, and SHA-256 hashes; no dataset files are checked into REYA.
+contain exactly vertex :math:`i\mapsto i`. It records the source address, the
+cyclic redundancy check stored in the archive, and a Secure Hash Algorithm 256
+digest for each file. No dataset file is checked into REYA.
 
-The comparison runs REYA and the authors' unmodified ``SphereMap`` plus
-``Register`` executables from raw mesh to correspondence on the same machine.
-Crane's grid resolution is 128. ``REYA + density`` is the pointwise output that
-queries sphere position together with standardized log conformal density.
-``REYA sphere only`` is the required ablation. ``REYA smooth`` is the
-barycentric map, which deliberately does not use the discrete density
-tie-breaker.
+Metric definitions
+~~~~~~~~~~~~~~~~~~
 
-.. image:: _static/tosca_wolf.svg
-   :alt: TOSCA wolf correspondence error and full-pipeline runtime against Möbius Registration
+For a source vertex, Euclidean error is the ordinary three dimensional distance
+between the reported target point and the known target point. Edge graph error
+is the shortest path along target mesh edges after a continuous output has been
+assigned to its nearest target vertex. Each distance is divided by the square
+root of target surface area. The latter is an auditable graph approximation,
+not exact distance on the continuous polyhedral surface.
+
+The median and mean summarize the normalized errors over all 4,344 source
+vertices. ``Fraction within 0.05`` and ``fraction within 0.10`` are the
+fractions whose normalized Euclidean errors do not exceed those thresholds.
+``Exact target vertex`` is the fraction assigned to the known target vertex;
+it is not applicable to a continuous surface output. Wall time includes both
+spherical parameterizations and registration for one pair. Every value below
+comes from ``docs/_data/tosca_wolf.json``.
+
+REYA measurements
+~~~~~~~~~~~~~~~~~
+
+``Sphere position and density`` queries the target vertices with spherical
+position and standardized logarithmic conformal density. ``Sphere position
+only`` removes the density coordinate. ``Surface point`` uses barycentric
+transfer and therefore returns a continuous point rather than a target vertex.
+
+.. image:: _static/tosca_reya.svg
+   :alt: REYA Euclidean and edge graph errors for three output rules on two wolf pairs
+   :width: 88%
+
+.. include:: generated/tosca_reya_metrics_table.rst
+
+The density coordinate is consequential. On wolf0 to wolf2, its Euclidean
+median is 0.031, compared with 0.148 for the sphere position query and 0.149
+for continuous transfer. The exact target vertex fractions, 0.361 and 0.152,
+also show that low median geometric error is not exact recovery.
+
+Comparison with Möbius Registration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The comparison runs REYA and the authors' unmodified ``SphereMap`` and
+``Register`` programs from input mesh to correspondence on the same machine.
+Möbius Registration uses spherical grid resolution 128. ``Euclidean error
+ratio`` and ``edge graph error ratio`` mean the Möbius Registration error
+divided by the REYA error. ``Time ratio`` means Möbius Registration wall time
+divided by REYA wall time. A ratio greater than one favors REYA.
+
+.. image:: _static/tosca_comparison.svg
+   :alt: REYA and Möbius Registration error and complete pair wall time on two wolf pairs
    :width: 100%
 
-.. include:: generated/tosca_wolf_table.rst
+.. include:: generated/tosca_comparison_table.rst
 
-``E`` denotes Euclidean target-surface error and ``G`` shortest-path distance
-on target mesh edges; both are divided by the square root of target area. For
-continuous outputs (REYA barycentric transfer and the reference program's
-surface points), the graph metric first assigns the output to its nearest
-target vertex. That approximation is stated in the JSON and should not be
-confused with an exact polyhedral geodesic.
-
-The density-aware map cuts median Euclidean error by 5.3x and 3.3x on the two
-pairs, and cuts median edge-geodesic error by 5.4x and 3.2x. In this rerun,
-cold-pair wall time is 3.4--4.2x lower. The sphere-only and smooth ablations lose on the harder
-wolf0--wolf2 Euclidean metric; the density feature is therefore causal, not a
-decorative extra.
+The REYA output that uses sphere position and density has 5.3 and 3.3 times
+lower median Euclidean error. Its median edge graph error is 5.4 and 3.2 times
+lower. Its complete pair wall time is 3.4 and 4.2 times lower in this recorded
+run. These ratios are derived from the standalone measurements above; they are
+not independent observations.
 
 .. include:: generated/tosca_conditioning_table.rst
 
 The very small positive face areas expose severe conformal compression. No
 face is flipped and total area remains :math:`4\pi`, but this diagnostic rules
 out describing the chart as uniformly well-conditioned. These two pairs
-support a narrow claim—better and faster than Möbius Registration on TOSCA
-wolf—not a broad state-of-the-art claim.
+support one narrow claim: lower error and lower wall time than Möbius
+Registration on these two TOSCA wolf pairs. They do not establish superiority
+on other classes or methods.
 
-High-resolution TOSCA scope audit
+Native Rivin--Penner audit status
 ---------------------------------
 
-We also ran the registered parameterization contract on seven original TOSCA
-families from the pinned `BeCoS artifact
-<https://github.com/NafieAmrani/becos-code>`_. This is a scope audit, not a
-correspondence benchmark: a pair enters the latter only if both spherical maps
-pass. Cat, dog, David, Michael, and Victoria contain boundary loops; centaur
-and horse are already closed. The opt-in completion adapter accepts all five
-punctured families under its predeclared size limits, then rechecks closed
-genus-zero topology.
+The earlier native breadth tables have been withdrawn. They were generated by
+a reconstruction implementation that attempted to recover spherical
+coordinates indirectly after the metric optimization. That implementation is
+not the algorithm specified here and no result produced by it is admissible as
+evidence for the direct Rivin developer.
 
-.. image:: _static/tosca_scope_audit.svg
-   :alt: Raw topology, explicit completion, and spherical-map certification on high-resolution TOSCA
-   :width: 92%
+The only accepted reconstruction now punctures at the distinguished vertex,
+develops the optimized finite metric from exact triangle lengths, checks edge
+closure and path independence, adds the puncture at infinity, and applies
+inverse stereographic projection. The current regular-tetrahedron regression
+passes that chain. An irregular tetrahedron presently converges in the
+bound-constrained optimizer but leaves an invalid finite self-edge in the
+adjusted cell, so the end-to-end native regression rejects it. Until that defect
+is fixed and the complete datasets are rerun, this report makes no native mesh
+pass-rate or all-pairs registration claim.
 
-.. include:: generated/tosca_scope_table.rst
-
-None of the fourteen high-resolution poses passes the final facewise spherical
-certificate. Cotangent FLASH and its positive mean-value fallback either
-collapse a pole-chart face numerically or return an orientation reversal. We
-therefore report no correspondence numbers for these pairs. This is stricter
-than accepting a finite array: on centaur0, for example, the unmodified
-Möbius Registration ``SphereMap`` writes a unit-sphere array with 1,329
-nonpositive spherical faces (minimum signed area
-:math:`-7.39\times10^{-9}`), despite its summary reporting zero overlaps.
-
-The official TUM ``null`` challenge remeshes were audited separately. They
-provide canonical labels but are not interchangeable with the originals:
-their triangulations differ and their labels map to the high-resolution
-meshes. The sampled cat remesh has 60 boundary and 12 non-manifold edges, so
-REYA rejects it before completion. These negative results identify the present
-bottleneck—a globally bijective high-resolution spherical uniformizer—without
-contaminating the valid wolf comparison.
+The acquisition and audit programs remain in the repository so the eventual
+breadth run keeps every requested mesh in its denominator and reports the exact
+failure stage. Their absence from the checked-result manifest is deliberate:
+there is not yet a valid Rivin-only breadth receipt to publish.
 
 Core scaling
 ------------
@@ -214,18 +239,22 @@ Evidence ledger
      - ``tests/test_inertia.py``
      - Passing
      - Independent implementation
-   * - Tessellation-independent transfer
-     - ``tests/test_parameterization.py``
-     - Passing
-     - Real remeshed datasets
+   * - Factorized discrete conformal injectivity
+     - ``native/tests/test_rivin.cpp``
+     - Regular tetrahedron passes; irregular tetrahedron is rejected
+     - Fix the adjusted-cell defect and test the common-refinement evaluator
    * - Better complete-shape correspondence on TOSCA wolf
      - ``tosca_wolf.json``
      - Two-pair pass
      - Globally bijective backend, then remaining classes
-   * - High-resolution TOSCA input scope
-     - ``tosca_scope_audit.json``
-     - Seven-family fail-closed audit
-     - Certified high-resolution uniformizer
+   * - Broad high-resolution input scope
+     - Withdrawn ``native_rivin_all_551.json`` result
+     - No admissible direct-development receipt
+     - Fix the native regression and rerun every requested mesh
+   * - Broad reference-to-pose registration
+     - Withdrawn native registration results
+     - No admissible direct-development receipt
+     - Rerun all pairs, then test remeshing, partial observations, and current baselines
    * - Controlled parameterization operating envelope
      - ``failure_surface.json``
      - 31 conditions x 2 backends x 2 charge rules

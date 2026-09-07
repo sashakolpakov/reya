@@ -79,6 +79,25 @@ def parse_numeric_pair(value: str) -> tuple[str, str]:
     return str(source), str(target)
 
 
+def select_official_pairs(
+    official: tuple[tuple[str, str], ...],
+    requested: list[tuple[str, str]] | None,
+) -> tuple[tuple[str, str], ...]:
+    """Return an optional ordered subset without leaving the official protocol."""
+    if requested is None:
+        return official
+    selected = tuple(requested)
+    if len(selected) != len(set(selected)):
+        raise ValueError("SHREC pair selection contains a duplicate directed pair")
+    unavailable = [pair for pair in selected if pair not in official]
+    if unavailable:
+        rendered = ", ".join(f"{source}:{target}" for source, target in unavailable)
+        raise ValueError(
+            f"SHREC pair selection is absent from the pinned official query: {rendered}"
+        )
+    return selected
+
+
 def landmark_digest(directory: Path, mesh_names: set[str]) -> str:
     """Hash landmark file names and bytes in numeric mesh order."""
     digest = hashlib.sha256()
@@ -164,13 +183,21 @@ def make_sparse_loader(correspondences: Path):
 def make_failure_cached_uniformizer(original):
     """Cache deterministic native failure receipts beside successful maps."""
 
-    def run(executable, mesh, scratch, label, timeout_seconds):
-        key_material = (
-            native.sha256(executable)
-            + native.sha256(mesh)
-            + "--normalize-vertex-links --cap-boundaries --compress-handles"
-        ).encode()
-        key = hashlib.sha256(key_material).hexdigest()[:16]
+    def run(
+        executable,
+        mesh,
+        scratch,
+        label,
+        timeout_seconds,
+        fast_uncertified,
+        uniformizer_tolerance,
+    ):
+        key = native.uniformization_cache_key(
+            executable,
+            mesh,
+            fast_uncertified,
+            uniformizer_tolerance,
+        )
         failure = scratch / f"{label}-{key}-failure.json"
         if failure.is_file():
             receipt = json.loads(failure.read_text())
@@ -181,7 +208,15 @@ def make_failure_cached_uniformizer(original):
                 receipt,
             )
         try:
-            return original(executable, mesh, scratch, label, timeout_seconds)
+            return original(
+                executable,
+                mesh,
+                scratch,
+                label,
+                timeout_seconds,
+                fast_uncertified,
+                uniformizer_tolerance,
+            )
         except native.UniformizationError as error:
             receipt = dict(error.receipt)
             receipt["cache_hit"] = False
@@ -197,25 +232,32 @@ def main() -> None:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("data", type=Path)
     parser.add_argument("executable", type=Path)
+    parser.add_argument("--pair", action="append", type=parse_numeric_pair)
+    parser.add_argument("--reference-all", action="store_true")
     known, remaining = parser.parse_known_args()
-    if "--pair" in remaining or "--reference-all" in remaining:
-        parser.error("the official SHREC adapter supplies its own fixed query pairs")
+    if known.reference_all:
+        parser.error(
+            "the official SHREC adapter already uses the pinned query; "
+            "use --pair to select an official subset"
+        )
     benchmark_root = known.data.parents[2]
     query = benchmark_root / "Results" / "Corr_SHREC.query"
     correspondences = known.data.parent / "Corrs"
     if sha256(query) != OFFICIAL_QUERY_SHA256:
         raise ValueError("the SHREC query does not match the pinned official protocol")
-    pairs = official_pairs(query)
-    mesh_names = {name for pair in pairs for name in pair}
+    official = official_pairs(query)
+    mesh_names = {name for pair in official for name in pair}
     if landmark_digest(correspondences, mesh_names) != OFFICIAL_SELECTED_LANDMARKS_SHA256:
         raise ValueError("the selected landmark files do not match the pinned protocol")
+    pairs = select_official_pairs(official, known.pair)
 
     native.load_pair = make_sparse_loader(correspondences)
     native.parse_pair = parse_numeric_pair
     native.run_uniformizer = make_failure_cached_uniformizer(native.run_uniformizer)
-    # The base runner records and checkpoints the hash of this adapter, which
-    # binds the pinned query and landmark digest as well as the algorithm.
-    native.__file__ = __file__
+    # Bind both this pinned-protocol adapter and the unchanged base runner into
+    # the checkpoint key.  Mutating the base module's ``__file__`` would omit
+    # the registration implementation itself from provenance.
+    native.PROTOCOL_ADAPTER_PATH = Path(__file__).resolve()
     sys.argv = [
         sys.argv[0],
         str(known.data),

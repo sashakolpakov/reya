@@ -78,6 +78,110 @@ checked-in compact summary is ``docs/_data/tosca_scope_audit.json``; the full
 JSON remains an external run artifact because it repeats all fourteen download
 records and exact solver exception strings.
 
+Native Rivin--Penner audit
+---------------------------
+
+Acquire the 184,438,709-byte Surface Correspondence Benchmark package and
+verify its Secure Hash Algorithm 256 digest before extraction::
+
+   .venv/bin/python benchmarks/fetch_benchmarks.py \
+       /tmp/reya-benchmarks surface-correspondence
+
+The fetcher resumes partial downloads, tries each ``--mirror`` before the
+published address, accepts a hash-checked local archive through
+``--local-archive surface-correspondence=/path/to/archive.zip``, and writes
+``acquisition.json`` with every failed source. The package contains 71 Shape
+Completion and Animation of People meshes, 80 Tools for Non-rigid Shape
+Comparison and Analysis meshes, and 400 Shape Retrieval Contest 2007 meshes.
+
+Redistribution is not silently assumed. The Shape Completion and Animation of
+People read-me prohibits redistribution and commercial use, so the prepared
+Hugging Face preservation bundle contains a verified pointer rather than that
+archive. The Stanford dragon can be copied because its source gives explicit
+research redistribution terms, but it is never placed in a correspondence
+accuracy table because it has no pose ground truth::
+
+   .venv/bin/python benchmarks/prepare_hf_mirror.py \
+       /tmp/reya-benchmarks/acquisition.json /tmp/reya-hf-bundle
+
+This command prepares files locally; it does not upload them or claim rights
+that the original source did not grant.
+
+Build and test the standalone C++ optimizer::
+
+   cmake -S native -B /tmp/reya-rivin-build -DCMAKE_BUILD_TYPE=Release
+   cmake --build /tmp/reya-rivin-build -j4
+   ctest --test-dir /tmp/reya-rivin-build --output-on-failure
+
+After ``fetch_benchmarks.py`` and ``audit_surface_collection.py`` have produced
+the broad topology receipt, run the unmodified-topology audit first. In the
+command, ``SHREC07`` denotes Shape Retrieval Contest 2007::
+
+   .venv/bin/python benchmarks/audit_native_rivin.py \
+       /tmp/reya-benchmarks/broad_topology.json \
+       /tmp/reya-rivin-build/reya-rivin \
+       --collection SCAPE --collection SHREC07 --collection TOSCA \
+       --workers 4 --timeout-seconds 600 \
+       --solver-argument=--normalize-vertex-links \
+       --solver-argument=--cap-boundaries \
+       --output /tmp/reya-native-unmodified.json
+
+Repeat with ``--solver-argument=--compress-handles`` for the explicit
+compression-disc policy. Do not merge the two raw counts: the first says
+whether the original topology is spherical, while the second records every
+cut, seam copy, and density-free cap.
+
+An end-to-end TOSCA vertex-registration run using the same native executable is::
+
+   .venv/bin/python benchmarks/benchmark_native_rivin_registration.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/TOSCA/Meshes \
+       /tmp/reya-rivin-build/reya-rivin \
+       --pair wolf0:wolf1 --pair wolf0:wolf2 \
+       --output /tmp/reya-native-registration.json
+
+Run every lowest-numbered-reference to pose pair in all TOSCA families with::
+
+   .venv/bin/python benchmarks/benchmark_native_rivin_registration.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/TOSCA/Meshes \
+       /tmp/reya-rivin-build/reya-rivin \
+       --reference-all --score-mode coverage --skip-geodesic \
+       --uniformization-workers 4 \
+       --uniformization-cache /tmp/reya-native-map-cache \
+       --checkpoint /tmp/reya-native-tosca-all.jsonl \
+       --quiet --output /tmp/reya-native-tosca-all.json
+
+The content-keyed checkpoint appends one complete pair at a time. Its key binds
+the input mesh hashes, native executable, registration source, selector
+parameters, and geodesic-evaluation policy. Repeating the command restores
+finished pairs and computes only missing ones. The result defines normalized
+Euclidean and edge-graph errors, reports the sphere-only ablation separately,
+and labels the missing triangle-interior common-refinement evaluator
+explicitly.
+
+The default four-rotation selector uses 16,384 deterministic equal-mass charge
+samples and an independent 8,192-sample stability evaluation. A coverage gap
+at most 0.04 may invoke third- and fourth-order moments, but their best
+candidate must have margin at least 0.009. A provisional vertex-edge diagnostic
+may overrule charge only when its median absolute logarithmic length distortion
+is at most :math:`\log 2` and its candidate improvement is at least 0.01. Thus
+a typical mapped edge changes by no more than a factor of two, and a sub-one-
+percent edge difference is treated as numerical ambiguity. The final
+target-vertex query uses sphere position plus 0.25 times standardized
+logarithmic conformal density. These are one global set of parameters, not
+family-specific command-line choices.
+
+Run the corresponding 70-pair Shape Completion and Animation of People sweep
+by changing only the dataset path and checkpoint names::
+
+   .venv/bin/python benchmarks/benchmark_native_rivin_registration.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/SCAPE/Meshes \
+       /tmp/reya-rivin-build/reya-rivin \
+       --reference-all --score-mode coverage --skip-geodesic \
+       --uniformization-workers 4 \
+       --uniformization-cache /tmp/reya-native-map-cache \
+       --checkpoint /tmp/reya-native-scape-all.jsonl \
+       --quiet --output /tmp/reya-native-scape-all.json
+
 Authors' Möbius Registration executable
 ---------------------------------------
 
@@ -114,3 +218,13 @@ Documentation and manuscript
 The JSON files record the operating system and library versions. The current
 timings come from one Apple Silicon machine and should not be presented as
 hardware-independent constants.
+
+Verify checked results and print the public wolf summary with::
+
+   python benchmarks/make_manifest.py --check
+   python benchmarks/summarize_tosca.py
+
+The first command recomputes the byte count and Secure Hash Algorithm 256
+digest of every checked result file and compares them with
+``docs/_data/manifest.json``. The second command always prints REYA
+measurements first and derived baseline ratios second.

@@ -1,0 +1,48 @@
+{
+  "purpose": "Integrity and command manifest for checked benchmark results",
+  "schema_version": 1,
+  "results": [
+    {
+      "path": "docs/_data/core_scaling.json",
+      "bytes": 1703,
+      "sha256": "a4daafdf6ff8b616515aebcf2186f5226942e523e4ce03bb0b795372a8c7884c",
+      "record_count": 3,
+      "generating_command": "python benchmarks/benchmark_core.py"
+    },
+    {
+      "path": "docs/_data/crane_same_machine.json",
+      "bytes": 1835,
+      "sha256": "95a2f2e4aa88ded54163e545c7e4bbe80311d0faa8d835044a75abacaf2ae261",
+      "record_count": 4,
+      "generating_command": "python benchmarks/benchmark_crane.py --crane-bin <path>"
+    },
+    {
+      "path": "docs/_data/failure_surface.json",
+      "bytes": 210946,
+      "sha256": "caf85b894841f3ca7751c19798345c6a309d71b7af61547e7d521432db56b21c",
+      "record_count": 0,
+      "generating_command": "python benchmarks/benchmark_failure_surface.py"
+    },
+    {
+      "path": "docs/_data/robustness.json",
+      "bytes": 44985,
+      "sha256": "cdebaa6a7278a78d4e9609698f74b69ce95041a442a6e4e0f6397ffae9263457",
+      "record_count": 140,
+      "generating_command": "python benchmarks/benchmark_robustness.py"
+    },
+    {
+      "path": "docs/_data/tosca_scope_audit.json",
+      "bytes": 2760,
+      "sha256": "15a7e6442d1b79e178a3f0455c5d0cdc128300ed18948716624e1496808f136d",
+      "record_count": 7,
+      "generating_command": "python benchmarks/audit_tosca_off.py <data directory>"
+    },
+    {
+      "path": "docs/_data/tosca_wolf.json",
+      "bytes": 13078,
+      "sha256": "13daf4b4be1a073f19353b42221fd9b6ab92a5db82f18c6dbcfdc86a1d59dc4e",
+      "record_count": 2,
+      "generating_command": "python benchmarks/benchmark_tosca_wolf.py <data directory>"
+    }
+  ]
+}

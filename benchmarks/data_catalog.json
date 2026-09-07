@@ -1,0 +1,71 @@
+{
+  "schema_version": 2,
+  "packages": {
+    "surface-correspondence": {
+      "archive": "SurfCorr2.0.benchmarks.bins.zip",
+      "format": "zip",
+      "bytes": 184438709,
+      "sha256": "ee007e8bae590f3aef226fd44178714481dd6233f2b1988c86af892d2ad0bbc5",
+      "primary_urls": [
+        "https://vovakim.com/projects/CorrsBlended/SurfCorr2.0.benchmarks.bins.zip"
+      ],
+      "source_page": "https://vovakim.com/projects/CorrsBlended/doc_data.html",
+      "contents": {
+        "SCAPE human poses": 71,
+        "TOSCA people and animals": 80,
+        "SHREC 2007 watertight shapes": 400
+      },
+      "ground_truth": "compatible vertex numbering for SCAPE and TOSCA; sparse manually selected correspondence for selected watertight classes",
+      "redistribution": "Do not mirror this archive. Its SCAPE README prohibits redistribution and commercial use. Fetch it from the published benchmark page.",
+      "mirror_policy": "pointer-only",
+      "citations": [
+        "Anguelov et al., The Correlated Correspondence Algorithm for Unsupervised Registration of Nonrigid Surfaces, 2004",
+        "Bronstein, Bronstein, and Kimmel, Numerical Geometry of Non-Rigid Shapes, 2008",
+        "Giorgi, Biasotti, and Paraboschi, SHREC Watertight Models Track, 2007",
+        "Kim, Lipman, and Funkhouser, Blended Intrinsic Maps, 2011"
+      ]
+    },
+    "stanford-dragon": {
+      "archive": "dragon_recon.tar.gz",
+      "format": "tar.gz",
+      "bytes": 11197764,
+      "sha256": "74ac1d90989c9b1732edee82d57e9ce71452144cf4355f108d8c9c616d28d02f",
+      "primary_urls": [
+        "https://graphics.stanford.edu/pub/3Dscanrep/dragon/dragon_recon.tar.gz"
+      ],
+      "source_page": "https://graphics.stanford.edu/data/3Dscanrep/",
+      "contents": {
+        "full and decimated dragon reconstructions": 4
+      },
+      "ground_truth": "none; topology, resolution, and partial observation stress test only",
+      "redistribution": "The Stanford repository permits free mirroring and redistribution for research and noncommercial use with credit. Preserve the README and the repository's request not to animate or morph the dragon.",
+      "mirror_policy": "archive-with-terms",
+      "citations": [
+        "Stanford Computer Graphics Laboratory, Stanford Range Repository, 1996"
+      ]
+    },
+    "tosca-partial": {
+      "archive": "partial_ascii.zip",
+      "format": "zip",
+      "bytes": 295294136,
+      "sha256": "310e71a45e09e1f951ff46e06f47b5b03cbff6febe393fe2177548126ce7b978",
+      "primary_urls": [
+        "https://cvg.cit.tum.de/_media/data/datasets/partial_ascii.zip"
+      ],
+      "source_page": "https://cvg.cit.tum.de/data/datasets/partial",
+      "contents": {
+        "complete null shapes with ground truth": 76,
+        "cut partial shapes with ground truth": 456,
+        "hole partial shapes with ground truth": 684,
+        "selected challenge shapes with ground truth": 199
+      },
+      "ground_truth": "every listed shape has a .gt file mapping its vertices to the corresponding complete high-resolution TOSCA shape",
+      "redistribution": "No redistribution permission accompanies the archive. Preserve only its address, exact byte count, digest, and acquisition instructions until the rights holder grants permission.",
+      "mirror_policy": "pointer-only",
+      "citations": [
+        "Rodolà et al., Partial Functional Correspondence, Computer Graphics Forum, 2017",
+        "Bronstein, Bronstein, and Kimmel, Numerical Geometry of Non-Rigid Shapes, 2008"
+      ]
+    }
+  }
+}

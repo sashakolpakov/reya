@@ -25,7 +25,11 @@ import time
 import numpy as np
 from scipy.spatial import cKDTree
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+RUNNER_PATH = Path(__file__).resolve()
+ROOT = RUNNER_PATH.parents[1]
+PROTOCOL_ADAPTER_PATH: Path | None = None
+
+sys.path.insert(0, str(ROOT))
 
 from benchmarks.benchmark_tosca_wolf import (
     add_edge_geodesic_metrics,
@@ -138,6 +142,20 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def runner_source_hashes() -> dict[str, str]:
+    """Hash every local source that can change a checkpointed result."""
+    paths = {
+        "registration_runner": RUNNER_PATH,
+        "alignment": ROOT / "reya" / "inertia.py",
+        "parameterization": ROOT / "reya" / "parameterization.py",
+        "validation": ROOT / "reya" / "_validation.py",
+        "metrics_and_pair_loader": ROOT / "benchmarks" / "benchmark_tosca_wolf.py",
+    }
+    if PROTOCOL_ADAPTER_PATH is not None:
+        paths["protocol_adapter"] = PROTOCOL_ADAPTER_PATH
+    return {name: sha256(path) for name, path in paths.items()}
+
+
 def read_off(path: Path) -> tuple[np.ndarray, np.ndarray]:
     with path.open() as stream:
         if stream.readline().strip() != "OFF":
@@ -174,15 +192,13 @@ def reference_pairs(data: Path, families: tuple[str, ...]) -> tuple[tuple[str, s
     return tuple(pairs)
 
 
-def run_uniformizer(
+def uniformization_cache_key(
     executable: Path,
     mesh: Path,
-    scratch: Path,
-    label: str,
-    timeout_seconds: float,
     fast_uncertified: bool,
     uniformizer_tolerance: float | None,
-) -> tuple[np.ndarray, dict, np.ndarray]:
+) -> str:
+    """Bind a native map or failure receipt to every uniformizer input."""
     option_key = (
         f" --fast-uncertified --uniformizer-tolerance "
         f"{uniformizer_tolerance:.17g}"
@@ -195,7 +211,24 @@ def run_uniformizer(
         + "--normalize-vertex-links --cap-boundaries --compress-handles"
         + option_key
     ).encode()
-    key = hashlib.sha256(key_material).hexdigest()[:16]
+    return hashlib.sha256(key_material).hexdigest()[:16]
+
+
+def run_uniformizer(
+    executable: Path,
+    mesh: Path,
+    scratch: Path,
+    label: str,
+    timeout_seconds: float,
+    fast_uncertified: bool,
+    uniformizer_tolerance: float | None,
+) -> tuple[np.ndarray, dict, np.ndarray]:
+    key = uniformization_cache_key(
+        executable,
+        mesh,
+        fast_uncertified,
+        uniformizer_tolerance,
+    )
     sphere = scratch / f"{label}-{key}-sphere.off"
     certificate = scratch / f"{label}-{key}-certificate.json"
     scale_factors = scratch / f"{label}-{key}-scale-factors.json"
@@ -271,13 +304,50 @@ def run_uniformizer(
                 f"{timeout_seconds:g} seconds",
                 receipt,
             ) from error
+        except OSError as error:
+            receipt = {
+                "failure_stage": "process launch",
+                "message": str(error),
+                "process_return_code": None,
+            }
+            raise UniformizationError(
+                f"could not launch native uniformization for {label}: {error}",
+                receipt,
+            ) from error
         elapsed = time.perf_counter() - started
-        record = json.loads(staged_certificate.read_text())
+        process_receipt = {
+            "process_return_code": completed.returncode,
+            "process_wall_seconds": elapsed,
+            "stdout_tail": completed.stdout[-2000:],
+            "stderr_tail": completed.stderr[-2000:],
+        }
+        try:
+            record = json.loads(staged_certificate.read_text())
+        except (OSError, json.JSONDecodeError) as error:
+            receipt = {
+                "failure_stage": "native certificate output",
+                "message": (
+                    "native uniformizer did not write a readable JSON certificate: "
+                    f"{error}"
+                ),
+                **process_receipt,
+            }
+            raise UniformizationError(
+                f"native uniformization returned no usable certificate for {label}",
+                receipt,
+            ) from error
+        if not isinstance(record, dict):
+            receipt = {
+                "failure_stage": "native certificate output",
+                "message": "native uniformizer certificate is not a JSON object",
+                **process_receipt,
+            }
+            raise UniformizationError(
+                f"native uniformization returned an invalid certificate for {label}",
+                receipt,
+            )
         record["cache_hit"] = False
-        record["process_return_code"] = completed.returncode
-        record["process_wall_seconds"] = elapsed
-        record["stdout_tail"] = completed.stdout[-2000:]
-        record["stderr_tail"] = completed.stderr[-2000:]
+        record.update(process_receipt)
         if fast_uncertified and (
             record.get("experimental_fast_uncertified") is not True
             or record.get("experimental_fast_output_usable") is not True
@@ -300,12 +370,22 @@ def run_uniformizer(
                 f"{record.get('failure_stage')}: {record.get('message')}",
                 record,
             )
-        vertices, _ = read_off(staged_sphere)
-        scale_receipt = json.loads(staged_scales.read_text())
-        scales = np.array(
-            [np.nan if value is None else value for value in scale_receipt],
-            dtype=float,
-        )
+        try:
+            vertices, _ = read_off(staged_sphere)
+            scale_receipt = json.loads(staged_scales.read_text())
+            if not isinstance(scale_receipt, list):
+                raise ValueError("scale-factor receipt is not a JSON array")
+            scales = np.array(
+                [np.nan if value is None else value for value in scale_receipt],
+                dtype=float,
+            )
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            record["failure_stage"] = "native map output"
+            record["message"] = f"native uniformizer wrote unusable map output: {error}"
+            raise UniformizationError(
+                f"native uniformization returned unusable map output for {label}",
+                record,
+            ) from error
         staged_sphere.replace(sphere)
         staged_certificate.replace(certificate)
         staged_scales.replace(scale_factors)
@@ -421,16 +501,21 @@ def main() -> None:
         pairs = (("wolf0", "wolf2"),) if arguments.pair is None else tuple(arguments.pair)
 
     mesh_names = tuple(sorted({name for pair in pairs for name in pair}))
+    source_hashes = runner_source_hashes()
     run_contract = {
         "dataset": str(arguments.data.resolve()),
         "mesh_sha256": {
             name: sha256(arguments.data / f"{name}.off") for name in mesh_names
         },
         "executable_sha256": sha256(arguments.executable),
-        "runner_sha256": sha256(Path(__file__)),
-        "alignment_sha256": sha256(
-            Path(__file__).resolve().parents[1] / "reya" / "inertia.py"
-        ),
+        "runner_sha256": source_hashes["registration_runner"],
+        "protocol_adapter_sha256": source_hashes.get("protocol_adapter"),
+        "dependency_sha256": {
+            name: digest
+            for name, digest in source_hashes.items()
+            if name not in {"registration_runner", "protocol_adapter"}
+        },
+        "alignment_sha256": source_hashes["alignment"],
         "score_mode": arguments.score_mode,
         "experimental_axis_permutation_candidates": (
             arguments.experimental_axis_permutation_candidates

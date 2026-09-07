@@ -6,35 +6,36 @@ surfaces.
 `reya` is the spherical, non-rigid analogue of E-Init. A conformal map removes
 the deformation, a conformal barycenter removes the three non-compact Möbius
 degrees of freedom, and an area-weighted inertia tensor reduces the remaining
-rotation to four candidates. Third- and fourth-order moments select a candidate
-without rasterization or an FFT over `SO(3)`.
+rotation to four candidates. The native pipeline selects among those four with
+a deterministic symmetric discrepancy between the continuous triangle
+charges, without rasterization or a grid search over `SO(3)`.
 
-```python
-from reya import register_nonrigid
-
-result = register_nonrigid(src_vertices, src_faces, dst_vertices, dst_faces)
-target_vertex_ids = result.src_to_dst  # sphere position + log-density query
-target_faces = result.surface_transfer.face_indices
-target_barycentric = result.surface_transfer.barycentric
-target_points = result.surface_transfer.surface_points
-```
-
-The current prototype accepts oriented or unoriented triangle meshes. It
-requires each input to be a connected, closed, edge-manifold genus-zero surface.
-Raw point clouds will require either a surface-reconstruction adapter or a
-separately validated point-cloud uniformization backend.
+The intended release path is the standalone native Rivin--Penner uniformizer followed by
+`benchmarks/benchmark_native_rivin_registration.py`. It accepts triangulated
+surfaces, records topology repairs instead of silently gating them, and emits a
+machine-readable certificate for every uniformization and registration pair.
+Raw point clouds still require a separately validated surface reconstruction or
+point-cloud uniformization backend. The proposed front end adopts ANUGA-style
+constrained adaptive sizing--local target triangle areas, preserved breaklines,
+and explicit holes--on intrinsic surface charts; see
+[`docs/cloud-scaffolds.rst`](docs/cloud-scaffolds.rst). ANUGA itself is planar
+and is not used as a three-dimensional surface reconstructor.
 
 ## The five-line idea
 
 For the normalized surface-area measure pushed to the sphere:
 
-1. compute a certified spherical conformal parameterization (linear FLASH by default);
+1. optimize a spherical discrete conformal metric with the native
+   Rivin--Penner volume functional and deterministic Ptolemy flips;
 2. integrate the original-area charge with positive triangle quadrature and
    apply damped hyperbolic translations until its first moment is zero;
 3. diagonalize the weighted second moment `E = sum_i w_i x_i x_i.T`;
-4. score the four proper axis-sign choices with weighted moments of orders 3 and 4;
-5. return both a density-aware target vertex and a smooth barycentric target-
-   surface location for each source vertex.
+4. score the four proper axis-sign choices by symmetric mass coverage at 16,384
+   deterministic equal-mass triangle-charge samples, with an independent 8,192
+   sample stability check;
+5. return a target vertex from spherical position and standardized logarithmic
+   conformal density, while retaining the exact flip-factor receipt needed by a
+   future dense common-refinement evaluator.
 
 Area weights are essential. They encode the conformal density directly and make
 the continuum algorithm independent of vertex sampling density. The default
@@ -44,25 +45,26 @@ analytically. It is not re-triangulated after centering.
 
 ## Non-collapse policy
 
-The default parameterizer is a dependency-light linear FLASH implementation
-with deterministic anchor retries. It uses cotangent weights first and a
-positive mean-value initializer only when the cotangent chart fails. CMCF
-remains available with `parameterization_method="cmcf"` for ablation. `reya`
-rejects the input or
-result unless it verifies topology, finite positive input triangle area,
-positive spherical area for every pre-centering face, total spherical area `4π`, stable
-conformal-barycenter mass, a center strictly inside the Poincaré ball, and
-centering convergence. Very small positive face areas are reported as a
-conditioning warning; they are not mislabeled as topological collapse.
+The native optimizer changes intrinsic triangulations whenever the Delaunay
+condition fails. Each accepted diagonal change is assigned by Ptolemy's
+relation and stored as a positive projective factor. The certificate checks
+optimization convergence, every stored transition, a convex inscribed
+spherical reconstruction, continuous-charge centering, and finite exported
+coordinates. Straight chords between final endpoint coordinates are only a
+diagnostic: after an intrinsic flip they are not the factorized conformal map.
 
-For a formal end-to-end bijectivity guarantee, the intended production backend
-is a globally bijective discrete conformal mapper implementing the same result
-contract. The alignment algorithm is independent of that choice.
+Reconstruction uses the optimized intrinsic lengths themselves: puncture at the
+distinguished vertex, develop the finite flat subcomplex triangle by triangle,
+verify closure and edge lengths, and apply inverse stereographic projection.
+No spectral coordinate recovery or harmonic embedding is an admissible
+substitute. The common-refinement evaluator remains a separately certified
+stage for transferring this intrinsic map to the input triangulation.
 
 ## Status
 
 This is a research prototype, not a finished state-of-the-art claim. On the two
-public TOSCA wolf pairs, the density-aware vertex map reduces median normalized
+public Tools for Non-rigid Shape Comparison and Analysis (TOSCA) wolf pairs,
+the density-aware vertex map reduces median normalized
 Euclidean error by 5.3x and 3.3x against the authors' unmodified Möbius
 Registration pipeline, while cold-pair wall time is 3.4--4.2x lower in the
 checked rerun. The sphere-only ablation is much weaker, which is why both
@@ -71,17 +73,21 @@ Separately, the residual-rotation stage is 52.8x faster at grid resolution 128
 and 244.9x faster at 256. More shape classes and current baselines are required
 before any state-of-the-art claim.
 
-The reproducibility report also includes a seven-family, fourteen-pose
-high-resolution TOSCA scope audit. Five families require an explicit bounded
-boundary completion; none currently passes the strict spherical-face
-certificate, including the two already-closed families. No correspondence
-scores are reported for rejected maps. This isolates globally bijective
-high-resolution uniformization as the next engineering target.
+The previous 551-mesh uniformization and 141-pair registration summaries have
+been withdrawn. Their checked receipts used a reconstruction implementation
+that is no longer part of the method, so retaining their pass counts would be
+false evidence for the direct Rivin developer. A new broad audit will be
+published only after the native regression suite accepts exact intrinsic
+development without an alternate embedding. At present the regular
+tetrahedron regression passes and the deliberately irregular tetrahedron
+exposes an unresolved adjusted-cell/development defect; the native pipeline is
+therefore not yet a release-quality uniformizer.
 
 A checked 31-condition failure surface now sweeps resolution, elongation,
 neck pinching, sampling concentration, slivers, holes, and topology corruption
-for both FLASH and CMCF. Fifteen known-index pose pairs locate downstream
-failure thresholds: FLASH fails between twist 0.10 and 0.25, CMCF between 0.50
+for both Fast Landmark Aligned Spherical Harmonic Parameterization (FLASH) and
+conformalized mean curvature flow (CMCF). Fifteen known-index pose pairs locate
+downstream failure thresholds: FLASH fails between twist 0.10 and 0.25, CMCF between 0.50
 and 0.75, and both fail anisotropic stretch by 1.25. These negative results are
 part of the artifact.
 
@@ -102,11 +108,12 @@ python benchmarks/fetch_tosca_wolf.py /tmp/reya-tosca-wolf
 python benchmarks/benchmark_tosca_wolf.py /tmp/reya-tosca-wolf
 ```
 
-Audit the pinned original high-resolution TOSCA meshes with:
+Build and test the native optimizer with:
 
 ```bash
-python benchmarks/fetch_tosca_off.py /tmp/reya-tosca-off
-python benchmarks/audit_tosca_off.py /tmp/reya-tosca-off
+cmake -S native -B /tmp/reya-rivin-build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/reya-rivin-build -j4
+ctest --test-dir /tmp/reya-rivin-build --output-on-failure
 ```
 
 Reproduce the controlled failure surface with:
