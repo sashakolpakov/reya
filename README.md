@@ -34,14 +34,15 @@ For the normalized surface-area measure pushed to the sphere:
    deterministic equal-mass triangle-charge samples, with an independent 8,192
    sample stability check;
 5. return a target vertex from spherical position and standardized logarithmic
-   conformal density, while retaining the exact flip-factor receipt needed by a
-   future dense common-refinement evaluator.
+   conformal density, using hash-bound vertex and triangle-interior evaluations
+   from the certified common-refinement carrier.
 
 Area weights are essential. They encode the conformal density directly and make
-the continuum algorithm independent of vertex sampling density. The default
-uses three positive samples per triangle; seven samples and vertex lumping are
-auditable ablations. The resulting Möbius composition is evaluated at vertices
-analytically. It is not re-triangulated after centering.
+the continuum algorithm independent of vertex sampling density. Alignment uses
+three positive samples per triangle; the native barycenter uses adaptive
+seven-point integration plus an independent refined audit. Vertex lumping is
+an auditable ablation. The resulting Möbius composition is evaluated through
+the common-refinement carrier. It is not re-triangulated after centering.
 
 ## Non-collapse policy
 
@@ -58,7 +59,9 @@ distinguished vertex, develop the finite flat subcomplex triangle by triangle,
 verify closure and edge lengths, and apply inverse stereographic projection.
 No spectral coordinate recovery or harmonic embedding is an admissible
 substitute. The common-refinement evaluator remains a separately certified
-stage for transferring this intrinsic map to the input triangulation.
+stage for transferring this intrinsic map to the input triangulation; the
+native registration runner consumes that evaluator rather than the diagnostic
+endpoint chords.
 
 ## Status
 
@@ -76,12 +79,18 @@ before any state-of-the-art claim.
 The previous 551-mesh uniformization and 141-pair registration summaries have
 been withdrawn. Their checked receipts used a reconstruction implementation
 that is no longer part of the method, so retaining their pass counts would be
-false evidence for the direct Rivin developer. A new broad audit will be
-published only after the native regression suite accepts exact intrinsic
-development without an alternate embedding. At present the regular
-tetrahedron regression passes and the deliberately irregular tetrahedron
-exposes an unresolved adjusted-cell/development defect; the native pipeline is
-therefore not yet a release-quality uniformizer.
+false evidence for the direct Rivin developer. The certified native regression
+is now part of the default CTest suite. Exact intrinsic development and the
+common-refinement evaluator pass the regular and deliberately irregular
+tetrahedra; boundary capping and torus handle compression also pass their
+end-to-end regressions. A hash-bound cow-family diagnostic additionally passes
+8/8 meshes and 7/7 reference-to-pose registrations. Across those seven pairs,
+the worst median normalized Euclidean error is 0.0871 and macro PCK@0.10 is
+0.7737. All meshes share connectivity and compatible vertex numbering, and the
+archive's original publisher and license are not established, so this is a
+backend stress test rather than independent-remeshing, BeCoS, or state-of-the-
+art evidence. The compact receipt is
+[`docs/_data/native_rivin_cows.json`](docs/_data/native_rivin_cows.json).
 
 A checked 31-condition failure surface now sweeps resolution, elongation,
 neck pinching, sampling concentration, slivers, holes, and topology corruption

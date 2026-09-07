@@ -13,10 +13,12 @@ topology defects, and attempts deterministic link normalization, boundary
 completion, and compression-disc repair when requested. It returns a
 density-aware target vertex for each original source vertex. Matching vertex
 counts or connectivity are not required by the algorithm. The native optimizer
-stores the exact sequence of projective flip factors, but the software does not
-yet materialize their common refinement. Consequently the release benchmark is
-a vertex-correspondence pipeline, not a certified map for every point inside
-every original triangle.
+stores the exact sequence of projective flip factors and materializes their
+common refinement. Its native evaluator accepts a face index and barycentric
+coordinates, and the registration runner consumes hash-bound vertex and
+triangle-interior evaluations from that carrier. The final nearest-neighbour
+output is still a discrete target-vertex correspondence; that final lookup is
+not itself a smooth or bijective surface map.
 
 Algorithm
 ---------
@@ -27,11 +29,11 @@ Algorithm
    cell. Store every accepted flip factor and certify convergence, factor
    validity, convex spherical reconstruction, and finite exported coordinates.
 #. Push normalized original surface area to the sphere as a continuous charge,
-   approximated by a positive three-point rule on each triangle. This does not
-   treat mesh vertices as equal-mass observations.
+   integrated by adaptive positive seven-point quadrature with an independent
+   refined audit. This does not treat mesh vertices as equal-mass observations.
 #. Move the conformal barycenter of each charge to the origin with a sequence
-   of open-ball Möbius transformations. Retain that sequence analytically and
-   evaluate it at vertices only after solving for the charge transform.
+   of open-ball Möbius transformations. Collapse that sequence to one canonical
+   binary512 center and evaluate it at both vertices and triangle interiors.
 #. Diagonalize the weighted spherical inertia
    :math:`E=\int_{S^2}xx^\mathsf{T}\,d\mu(x)`.
 #. Ordered eigenvectors leave four determinant-positive sign choices. Compare
@@ -82,7 +84,7 @@ Work and stored state
    * - Factor receipt
      - Linear in the accepted flip sequence
      - Linear in the accepted flip sequence
-     - Ptolemy factors and terminal intrinsic triangulation; no dense evaluator yet
+     - Ptolemy factors, common-refinement carrier, and dense evaluator
 
 What is genuinely new here
 ---------------------------
@@ -93,6 +95,6 @@ composition: continuous triangle-area charge fixes the Möbius gauge, a weighted
 inertia frame replaces global :math:`SO(3)` correlation by four rotations, and
 a deterministic charge comparison selects among them. The same conformal
 density supplies a scalar coordinate for the final vertex query. Sphere-only
-and density-aware vertex outputs are always reported separately. A dense,
-tessellation-independent output remains future work until the stored factor
-sequence has a common-refinement evaluator.
+and density-aware vertex outputs are always reported separately. The dense
+common-refinement evaluator is now implemented, but its claimed robustness
+remains limited by the absence of an independent-remeshing benchmark.

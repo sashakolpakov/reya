@@ -96,17 +96,73 @@ evidence for the direct Rivin developer.
 The only accepted reconstruction now punctures at the distinguished vertex,
 develops the optimized finite metric from exact triangle lengths, checks edge
 closure and path independence, adds the puncture at infinity, and applies
-inverse stereographic projection. The current regular-tetrahedron regression
-passes that chain. An irregular tetrahedron presently converges in the
-bound-constrained optimizer but leaves an invalid finite self-edge in the
-adjusted cell, so the end-to-end native regression rejects it. Until that defect
-is fixed and the complete datasets are rerun, this report makes no native mesh
-pass-rate or all-pairs registration claim.
+inverse stereographic projection. The default CTest suite runs this certified
+path. Its regular and deliberately irregular tetrahedra both pass exact
+development, common-refinement evaluation, injectivity, and continuous-charge
+checks; the latter also passes an independent depth-8 microtriangle oracle.
+Boundary capping and torus handle compression pass their end-to-end regression
+checks as well.
 
-The acquisition and audit programs remain in the repository so the eventual
-breadth run keeps every requested mesh in its denominator and reports the exact
-failure stage. Their absence from the checked-result manifest is deliberate:
-there is not yet a valid Rivin-only breadth receipt to publish.
+A separate cow-family diagnostic exercises larger flipped meshes. All eight
+3,889-vertex, 7,774-face inputs pass the certified native route, totaling
+23,474 certified flip transitions and 135,268 common-refinement cells. The
+native evaluator and exported sphere agree at every tested vertex to at most
+:math:`3.56\times10^{-16}`. All seven reference-to-pose registrations complete;
+their worst median normalized Euclidean error is 0.0871 and their macro
+PCK@0.10 is 0.7737.
+
+.. list-table:: Certified cow-family diagnostic
+   :header-rows: 1
+   :widths: 22 20 18 22 18
+
+   * - Pair
+     - Median Euclidean
+     - PCK@0.10
+     - Median edge geodesic
+     - Geodesic PCK@0.10
+   * - cow0--cow1
+     - 0.0512
+     - 0.7215
+     - 0.1276
+     - 0.3680
+   * - cow0--cow2
+     - 0.0871
+     - 0.5600
+     - 0.2060
+     - 0.2448
+   * - cow0--cow3
+     - 0.0499
+     - 0.8902
+     - 0.1238
+     - 0.3849
+   * - cow0--cow4
+     - 0.0509
+     - 0.9041
+     - 0.1253
+     - 0.3592
+   * - cow0--cow5
+     - 0.0775
+     - 0.5634
+     - 0.1903
+     - 0.1684
+   * - cow0--cow6
+     - 0.0430
+     - 0.9828
+     - 0.1084
+     - 0.4474
+   * - cow0--cow7
+     - 0.0622
+     - 0.7940
+     - 0.1579
+     - 0.2402
+
+The compact hash-bound receipt is ``native_rivin_cows.json``. This slice has
+compatible vertex numbering and one shared triangulation, while the supplied
+archive did not establish its original publisher or license. It therefore
+validates the native backend and registration plumbing, not independent
+remeshing, BeCoS performance, or a state-of-the-art claim. The acquisition and
+audit programs remain in the repository so the eventual complete rerun keeps
+every requested mesh and failure in its denominator.
 
 Core scaling
 ------------
@@ -241,16 +297,20 @@ Evidence ledger
      - Independent implementation
    * - Factorized discrete conformal injectivity
      - ``native/tests/test_rivin.cpp``
-     - Regular tetrahedron passes; irregular tetrahedron is rejected
-     - Fix the adjusted-cell defect and test the common-refinement evaluator
+     - Certified CTest passes regular, irregular, capped, and compressed-topology fixtures
+     - Add independent remeshing and larger public-mesh checks
+   * - Native carrier end-to-end registration
+     - ``native_rivin_cows.json``
+     - 8/8 compatible meshes and 7/7 pairs complete
+     - Establish provenance, then add independent remeshing and BeCoS
    * - Better complete-shape correspondence on TOSCA wolf
      - ``tosca_wolf.json``
      - Two-pair pass
-     - Globally bijective backend, then remaining classes
+     - Rerun through the native carrier, then test remaining classes
    * - Broad high-resolution input scope
      - Withdrawn ``native_rivin_all_551.json`` result
      - No admissible direct-development receipt
-     - Fix the native regression and rerun every requested mesh
+     - Rerun every requested mesh through the certified native executable
    * - Broad reference-to-pose registration
      - Withdrawn native registration results
      - No admissible direct-development receipt

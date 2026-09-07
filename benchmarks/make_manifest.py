@@ -17,6 +17,11 @@ COMMANDS = {
     "core_scaling.json": "python benchmarks/benchmark_core.py",
     "crane_same_machine.json": "python benchmarks/benchmark_crane.py --crane-bin <path>",
     "failure_surface.json": "python benchmarks/benchmark_failure_surface.py",
+    "native_rivin_cows.json": (
+        "python benchmarks/benchmark_native_rivin_registration.py "
+        "<numbered cow OFF directory> <native executable> "
+        "--reference-all --family cow"
+    ),
     "robustness.json": "python benchmarks/benchmark_robustness.py",
     "tosca_scope_audit.json": "python benchmarks/audit_tosca_off.py <data directory>",
     "tosca_wolf.json": "python benchmarks/benchmark_tosca_wolf.py <data directory>",

@@ -110,14 +110,14 @@ At every objective, gradient, or Hessian evaluation the implementation must:
 The final item is essential. Merely joining the final positions of original
 vertices does not reproduce the discrete conformal map after edge flips.
 
-The native output now records that map as a factorization. Its version-2 map
-receipt contains the normalized input mesh, every accepted diagonal change,
-the five neighboring logarithmic lambda lengths for each change, the final
-logarithmic vertex scales, the terminal intrinsic mesh, and every accepted
-Möbius translation. This is an exact representation of the discrete conformal
-composition. A materialized common refinement and its dense point evaluator
-are still missing; the receipt must not be confused with those two derived
-objects.
+The native output now records that map as a version-8 factorization. Its receipt
+contains the normalized input mesh, every accepted diagonal change, the five
+neighboring logarithmic lambda lengths for each change, corrected final
+logarithmic vertex scales, the terminal intrinsic mesh, the common-refinement
+cells, a hash-bound binary512 universal carrier, and the canonical Möbius
+translation. The dense evaluator locates barycentric input points in those
+cells and evaluates the paired target rays. Straight endpoint chords remain a
+diagnostic and are not substituted for that map.
 
 Native optimizer corrections
 ----------------------------
@@ -187,11 +187,10 @@ is repeated until the repaired mesh has Euler characteristic two.
 The cut changes topology and is therefore recorded separately from ordinary
 uniformizer success. No physical triangle is deleted or counted twice: seam
 copies retain the same positions, while artificial compression caps are
-excluded from the continuous density. In the 38-mesh smoke set the three
-genus-one meshes require 129, 60, and 37 cut edges; the genus-five mesh requires
-five cuts totaling 213 edges. All four repaired meshes pass the same optimizer,
-factor, centering, orientation, and sphere-coverage checks as the original
-genus-zero meshes.
+excluded from the continuous density. The authoritative native regression
+exercises both boundary capping and torus handle compression end to end. The
+former 38-mesh pass counts belonged to a withdrawn reconstruction route and are
+not evidence for this implementation.
 
 Continuous charge evaluation
 ----------------------------
@@ -201,21 +200,23 @@ the map at positive quadrature points in every original triangle. A quadrature
 weight is the original triangle-area contribution multiplied by the supplied
 density. It does not depend on how many mesh vertices happen to lie nearby.
 
-The native prototype presently uses the three-point positive triangle rule.
-The production acceptance test must compare it with a nested higher-order
-positive rule and record both the hyperbolic-center displacement and the
-residual first moment. That comparison is not implemented yet, so current
-certificates establish centering of the three-point discretization only.
+The native implementation constructs the center with an adaptive positive
+seven-point rule, rebuilds the partition after every accepted Möbius move, and
+audits the final first and second moments independently on refined
+microtriangles. The certificate records both estimates, their discrepancies,
+maximum depth, and the final centroid residual. The registration alignment
+uses a separate fixed positive three-point rule evaluated through the same
+common-refinement map.
 
 Required certificates
 ---------------------
 
 A run may enter a dense continuous-correspondence table only when all of the
 following are recorded and pass. The native uniformizer now records the exact
-factorized map but does not yet materialize its common refinement or implement
-the nested-quadrature comparison. Its vertex-registration table is therefore
-evidence for the stated vertex query, not a certified map over every triangle
-interior.
+factorized map, materialized common refinement, universal target carrier, and
+independent continuous-charge audit. Its registration output is evidence for
+the stated sampled alignment and target-vertex query; it is not evidence that
+the final nearest-neighbour correspondence is smooth or bijective.
 
 * valid closed genus-zero input topology, or an explicitly accepted completion;
 * convergence of the bound-constrained convex optimization;
@@ -228,8 +229,8 @@ interior.
 
 The certificate reports the number of Newton steps, Ptolemy flips, active
 bounds, maximum angle defect, smallest convexity margin, quadrature discrepancy,
-wall time, and peak memory. A rejected map remains a rejection; it is never
-converted into a correspondence error.
+and wall time. A rejected map remains a rejection; it is never converted into a
+correspondence error.
 
 The planar straight-triangle counts are diagnostics, not an injectivity gate.
 After legal intrinsic flips, an input edge is represented by the recorded

@@ -417,6 +417,14 @@ small manifests, schemas, summaries, and scripts needed to reproduce them.
 
 ## Known blockers at the time of branch split
 
+Status on 2026-09-07: commit `d89ae27` on
+`experiment/rivin-fast-correspondence` resolves blockers 3 and 4 without
+merging the experimental branch into `main`. The certified runner now consumes
+hash-bound common-refinement evaluations, and its scoring dependencies are
+covered by the Python suite. The remaining items below still apply; any move to
+`main` must be a reviewed narrow cherry-pick followed by the complete main
+branch gates.
+
 1. No committed topology-stratified correspondence smoke manifest exists.
 2. Broad topology/acquisition scripts are preserved but not yet committed on
    clean `main`.

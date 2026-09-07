@@ -24,6 +24,13 @@
       "generating_command": "python benchmarks/benchmark_failure_surface.py"
     },
     {
+      "path": "docs/_data/native_rivin_cows.json",
+      "bytes": 7324,
+      "sha256": "0e2f75b4a0550c63e7ff016a024a7c9b67572962256583544e13e0d497aa3a97",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_native_rivin_registration.py <numbered cow OFF directory> <native executable> --reference-all --family cow"
+    },
+    {
       "path": "docs/_data/robustness.json",
       "bytes": 44985,
       "sha256": "cdebaa6a7278a78d4e9609698f74b69ce95041a442a6e4e0f6397ffae9263457",

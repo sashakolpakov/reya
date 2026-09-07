@@ -16,8 +16,11 @@ signatures remain the analyzable linear-time selector and a recorded ablation.
 
    The former 551-mesh and 141-pair native summaries are withdrawn because
    their coordinate reconstruction is no longer part of the certified method.
-   A new breadth result will appear only after exact Rivin development passes
-   the native regression suite and the complete datasets are rerun.
+   Exact Rivin development now passes the certified native regression suite;
+   the complete datasets still need to be rerun before a replacement breadth
+   result is published. A separate 8-mesh, 7-pair cow diagnostic validates the
+   new end-to-end carrier path but has shared connectivity and is not a
+   substitute for independent remeshing or BeCoS.
 
 .. important::
 
@@ -31,9 +34,17 @@ signatures remain the analyzable linear-time selector and a recorded ablation.
 
    The native implementation has one reconstruction route: direct development
    of the optimized punctured metric followed by inverse stereographic
-   projection. It has no alternate spectral or harmonic embedding. The regular
-   tetrahedron passes; the irregular tetrahedron currently exposes an invalid
-   terminal Penner cell and is rejected rather than rerouted.
+   projection. It has no alternate spectral or harmonic embedding. The default
+   CTest suite exercises this route on regular and deliberately irregular
+   tetrahedra, a capped boundary, and compressed torus topology; all pass.
+
+.. important::
+
+   On the compatible-numbering cow diagnostic, 8/8 native uniformizations and
+   7/7 registrations complete. The worst pair median normalized Euclidean error
+   is 0.0871 and macro PCK@0.10 is 0.7737. The receipt explicitly withholds a
+   published-dataset or state-of-the-art claim because provenance and
+   independent remeshing are unresolved.
 
 .. important::
 

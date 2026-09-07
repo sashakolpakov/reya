@@ -1,0 +1,146 @@
+{
+  "benchmark": "certified native Rivin cow-family diagnostic",
+  "evidence_scope": "diagnostic only: shared triangulation and compatible vertex numbering; no independent-remeshing or published-baseline claim",
+  "dataset_provenance": {
+    "archive": "cows_results.tgz",
+    "archive_bytes": 4138695,
+    "archive_sha256": "4e2f0db8355f186d4763ed2f8cbf3e9ba601783e2dc1b7c0506899d32fe1d43a",
+    "source": "user-supplied archive; original publisher and license not established in this receipt",
+    "shared_triangulation": true,
+    "vertices_per_mesh": 3889,
+    "faces_per_mesh": 7774
+  },
+  "implementation": {
+    "git_revision": "d89ae274b973d3efdc6861ea7fd9f8984d554d35",
+    "executable_sha256": "15289174cc0771c75bf5507b8e6a1f2a6d5a56ab60de94b314cc98275e1ea0ed",
+    "registration_runner_sha256": "923668efcef8abc9b088f1ac19c0f913639c94eaa9de370c23405bc6fcda150d",
+    "audit_runner_sha256": "0ce215fde59dc31cad53bbca97c1aa7150ba856d50a8eab1b5259b68fec3573a",
+    "run_key": "e92c927eedb0087238141838bbefee7fbcc6ab99f3138f56e7fe0b0c5eab33da",
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.6",
+    "uniformization_workers": 1,
+    "uniformization_timeout_seconds": 240,
+    "surface_evaluation": "REYA native common-refinement samples version 1",
+    "density_evaluation": "corrected native discrete conformal scales"
+  },
+  "full_receipt": {
+    "json_bytes": 248862,
+    "json_sha256": "f0f2aee52df727c19dcd5ace09eea01b53e257b8b3e61ea8c59508b9d65a5f2c",
+    "checkpoint_bytes": 197994,
+    "checkpoint_sha256": "10d3b85f501b50718e77957e7ffaee1e44ce7012d550bbc78c7df2c9ed3c4fc0",
+    "note": "large generated maps, cache entries, and full receipts are intentionally not committed"
+  },
+  "uniformization_summary": {
+    "mesh_count": 8,
+    "accepted": 8,
+    "acceptance_fraction": 1.0,
+    "total_native_wall_seconds": 756.038837791,
+    "total_certified_flip_transitions": 23474,
+    "total_common_refinement_cells": 135268,
+    "maximum_continuous_charge_centroid_residual": 1.0063807234909998e-12,
+    "maximum_sample_unit_error": 2.220446049250313e-16,
+    "maximum_vertex_evaluator_disagreement": 3.554447978966673e-16
+  },
+  "mesh_records": [
+    {
+      "label": "cow0",
+      "source_member": "Davis_cow_00000.ply",
+      "source_sha256": "c98d32c11936a7294d472529e15d2da0c5670b4786a0638dbee3e7b51009377b",
+      "off_sha256": "f0ffbef9d81f5b1bbe7b82067d844c22efe3cb16df67eb6b06eaea491e033cf2",
+      "native_wall_seconds": 90.098834917,
+      "common_refinement_cells": 17136,
+      "certified_flip_transitions": 2972,
+      "carrier_hash": "2dd62966e3a833b9"
+    },
+    {
+      "label": "cow1",
+      "source_member": "cow2.ply",
+      "source_sha256": "786636642f6ab7fb84377f7b1bb93ef354a17c28157dafed0a5a66aa95bba3ef",
+      "off_sha256": "bdc1babf20cc0ae610244cbf93de6bb77264ee870334d0c791df952fa1207f8e",
+      "native_wall_seconds": 90.816338833,
+      "common_refinement_cells": 16490,
+      "certified_flip_transitions": 2821,
+      "carrier_hash": "23f40766fed82d66"
+    },
+    {
+      "label": "cow2",
+      "source_member": "cow_alph.ply",
+      "source_sha256": "7a7214efa6c1e2db437f00ea2cb50b9d6e6c8f396b3510a35dcf2dc84e137a60",
+      "off_sha256": "7fa9ec6f2bf1634f971e14c5d30710ce54f14bd965e9d999d6a5db153d06540f",
+      "native_wall_seconds": 97.876321542,
+      "common_refinement_cells": 18004,
+      "certified_flip_transitions": 3143,
+      "carrier_hash": "6bc2ef1886631ffb"
+    },
+    {
+      "label": "cow3",
+      "source_member": "cow_alph4.ply",
+      "source_sha256": "554ae5dd545e5f2f87b86719633a81f426d0e8d79a28b434692bb51c9878941b",
+      "off_sha256": "acf2974a425d6f4ccd3eff3ec3641bdeb60389ee67ec702dc40b1667e935575e",
+      "native_wall_seconds": 84.004256291,
+      "common_refinement_cells": 16074,
+      "certified_flip_transitions": 2746,
+      "carrier_hash": "305df84c3f6a5fd7"
+    },
+    {
+      "label": "cow4",
+      "source_member": "cow_alph5.ply",
+      "source_sha256": "8c8a6bdc1f9f0d9e6c177606e95484dd58ba9addcb2f5855c7436435364c5d85",
+      "off_sha256": "4090b7351fd8a222aa121c39998bc531f41b44f944e5b6831cee3ebb6bf98f8d",
+      "native_wall_seconds": 112.20946725,
+      "common_refinement_cells": 17256,
+      "certified_flip_transitions": 3031,
+      "carrier_hash": "edc3cf26ad725b6d"
+    },
+    {
+      "label": "cow5",
+      "source_member": "muybridge_076_04.ply",
+      "source_sha256": "d953de89fd72571eef7abd988e7ed1154eba788d0caeacebb9c47de922b38789",
+      "off_sha256": "4f163f09b6ce749c5095d08fd0dfb3a337de866cb49b2ac452eb083af39153d9",
+      "native_wall_seconds": 102.319696208,
+      "common_refinement_cells": 16256,
+      "certified_flip_transitions": 2805,
+      "carrier_hash": "5886dd29940ddd1d"
+    },
+    {
+      "label": "cow6",
+      "source_member": "muybridge_087_04.ply",
+      "source_sha256": "62a4749ddda5834c9b956f73263cb109ef2eac6bb85f7d977dc66c70df6b37c3",
+      "off_sha256": "b49e11cf60386a620cadb34b326232de7fbd08113860fe45a0a19126ee9aae51",
+      "native_wall_seconds": 94.047143542,
+      "common_refinement_cells": 16910,
+      "certified_flip_transitions": 2942,
+      "carrier_hash": "04a65a1943a1fcc6"
+    },
+    {
+      "label": "cow7",
+      "source_member": "timthumb.ply",
+      "source_sha256": "ae7e0e43525b17fcc8214ab2b0e5249881588d1e0bfb1620d03fd0c7953c04a9",
+      "off_sha256": "538d14cee0a08a86024a26884f42006e4836ce053e9dda985c199300d630ea61",
+      "native_wall_seconds": 84.666779208,
+      "common_refinement_cells": 17142,
+      "certified_flip_transitions": 3014,
+      "carrier_hash": "f21ebd4adc7191d9"
+    }
+  ],
+  "registration_summary": {
+    "pair_count": 7,
+    "completed": 7,
+    "completion_fraction": 1.0,
+    "pairs_with_median_normalized_euclidean_at_most_0.10": 7,
+    "maximum_pair_median_normalized_euclidean": 0.08710665797418031,
+    "macro_median_normalized_euclidean": 0.0602435503292515,
+    "macro_pck_0.10": 0.7737207508356905,
+    "macro_median_normalized_edge_geodesic": 0.14850493158040803,
+    "macro_edge_geodesic_pck_0.10": 0.316129743231826
+  },
+  "records": [
+    {"pair": "cow0-cow1", "median": 0.051157309517515924, "pck_0.10": 0.7215222422216508, "edge_geodesic_median": 0.12763472975878457, "edge_geodesic_pck_0.10": 0.3679609154024171},
+    {"pair": "cow0-cow2", "median": 0.08710665797418031, "pck_0.10": 0.5600411416816662, "edge_geodesic_median": 0.2060355525673645, "edge_geodesic_pck_0.10": 0.24479300591411673},
+    {"pair": "cow0-cow3", "median": 0.04987031204335263, "pck_0.10": 0.8902031370532271, "edge_geodesic_median": 0.12383527988872904, "edge_geodesic_pck_0.10": 0.3849318590897403},
+    {"pair": "cow0-cow4", "median": 0.050922168584963054, "pck_0.10": 0.9040884546155824, "edge_geodesic_median": 0.12531977100440292, "edge_geodesic_pck_0.10": 0.3592183080483415},
+    {"pair": "cow0-cow5", "median": 0.07749508056306448, "pck_0.10": 0.5633839033170481, "edge_geodesic_median": 0.190329223998192, "edge_geodesic_pck_0.10": 0.16842375932116224},
+    {"pair": "cow0-cow6", "median": 0.04296351884642096, "pck_0.10": 0.9827719208022628, "edge_geodesic_median": 0.10843590081165014, "edge_geodesic_pck_0.10": 0.44741578812033944},
+    {"pair": "cow0-cow7", "median": 0.06218980477526313, "pck_0.10": 0.7940344561583955, "edge_geodesic_median": 0.1579440630337331, "edge_geodesic_pck_0.10": 0.24016456672666495}
+  ]
+}

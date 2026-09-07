@@ -110,7 +110,7 @@ that the original source did not grant.
 Build and test the standalone C++ optimizer::
 
    cmake -S native -B /tmp/reya-rivin-build -DCMAKE_BUILD_TYPE=Release
-   cmake --build /tmp/reya-rivin-build -j4
+   cmake --build /tmp/reya-rivin-build -j1
    ctest --test-dir /tmp/reya-rivin-build --output-on-failure
 
 After ``fetch_benchmarks.py`` and ``audit_surface_collection.py`` have produced
@@ -121,7 +121,7 @@ command, ``SHREC07`` denotes Shape Retrieval Contest 2007::
        /tmp/reya-benchmarks/broad_topology.json \
        /tmp/reya-rivin-build/reya-rivin \
        --collection SCAPE --collection SHREC07 --collection TOSCA \
-       --workers 4 --timeout-seconds 600 \
+       --workers 1 --timeout-seconds 600 \
        --solver-argument=--normalize-vertex-links \
        --solver-argument=--cap-boundaries \
        --output /tmp/reya-native-unmodified.json
@@ -145,7 +145,7 @@ Run every lowest-numbered-reference to pose pair in all TOSCA families with::
        /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/TOSCA/Meshes \
        /tmp/reya-rivin-build/reya-rivin \
        --reference-all --score-mode coverage --skip-geodesic \
-       --uniformization-workers 4 \
+       --uniformization-workers 1 \
        --uniformization-cache /tmp/reya-native-map-cache \
        --checkpoint /tmp/reya-native-tosca-all.jsonl \
        --quiet --output /tmp/reya-native-tosca-all.json
@@ -155,8 +155,10 @@ the input mesh hashes, native executable, registration source, selector
 parameters, and geodesic-evaluation policy. Repeating the command restores
 finished pairs and computes only missing ones. The result defines normalized
 Euclidean and edge-graph errors, reports the sphere-only ablation separately,
-and labels the missing triangle-interior common-refinement evaluator
-explicitly.
+and validates that every hash-bound native vertex evaluation agrees with the
+public sphere output. Certified mode takes both alignment quadrature and vertex
+queries from the common-refinement evaluator; only the explicit fast experiment
+uses endpoint chords.
 
 The default four-rotation selector uses 16,384 deterministic equal-mass charge
 samples and an independent 8,192-sample stability evaluation. A coverage gap
@@ -177,10 +179,18 @@ by changing only the dataset path and checkpoint names::
        /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/SCAPE/Meshes \
        /tmp/reya-rivin-build/reya-rivin \
        --reference-all --score-mode coverage --skip-geodesic \
-       --uniformization-workers 4 \
+       --uniformization-workers 1 \
        --uniformization-cache /tmp/reya-native-map-cache \
        --checkpoint /tmp/reya-native-scape-all.jsonl \
        --quiet --output /tmp/reya-native-scape-all.json
+
+The compact cow-family diagnostic in
+``docs/_data/native_rivin_cows.json`` used eight numbered OFF files with shared
+connectivity and the same command shape (``--reference-all --family cow``).
+Its archive and every converted mesh are hash recorded. Because the supplied
+archive did not establish its original publisher or license and does not test
+independent remeshing, reproduce it as a backend diagnostic only; do not place
+it in a published-baseline comparison.
 
 Authors' Möbius Registration executable
 ---------------------------------------
