@@ -11,6 +11,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+/data/
 docs/_build/
 paper/*.aux
 paper/*.bbl
