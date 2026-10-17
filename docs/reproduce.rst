@@ -39,6 +39,86 @@ surface is::
 This produces 124 parameterization runs and 60 correspondence runs. The JSON
 defines every metric and records the first rejecting gate.
 
+Hash-pinned Full REYA smoke panel
+---------------------------------
+
+Acquire and hash-check the public surface-correspondence archive. Downloads,
+extracted data, and acquisition provenance remain outside the repository::
+
+   .venv/bin/python benchmarks/fetch_benchmarks.py \
+       /tmp/reya-benchmarks surface-correspondence
+
+Verify all mesh and protocol-asset hashes in the five-pair manifest before
+running any solver::
+
+   .venv/bin/python benchmarks/benchmark_full_reya.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+       --verify-only \
+       --output /tmp/full-reya-smoke-verification.json
+
+Run the complete panel with resumable, checksummed JSON-lines checkpoints and
+versioned per-query sidecars::
+
+   .venv/bin/python benchmarks/benchmark_full_reya.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+       --checkpoint /tmp/full-reya-smoke-v2.jsonl \
+       --query-details-directory docs/_data/query_details \
+       --output docs/_data/full_reya_smoke_v2.json
+
+The checked command exits zero after all five pairs complete. The aggregate
+receipt reports ``passed=true`` because no pair rejects and all ten checks
+pass. The two wolf pairs have ``registered_accuracy`` Euclidean-median and PCK
+gates. SHREC07, SCAPE, and cat instead carry versioned, post-hoc
+``software_no_regression`` envelopes. Their checks detect rollback but must not
+be described as scientific accuracy validation. Delete or choose a new
+checkpoint only when changing the run contract; the runner refuses records
+whose run key, pair identity, checksum, or finite-value contract does not
+match.
+
+The current default-policy aggregate is checked in as
+``docs/_data/full_reya_smoke_v3.json``. It was run without query-detail output;
+the v2 command above is retained because it is the source of the five
+checksummed per-query sidecars used by the generated diagnostic tables.
+
+The checked sidecar root is ``docs/_data/query_details``. Its authoritative
+run-key directory is
+``3c46a2a053ee65bdeaf2cacc3af7ad89c76423185feefc40adfdd6e2c6c24a42``;
+the five files and their metadata are bound to source commit ``c9dccd2``, the
+manifest and input hashes, runtime versions, and the enabled sidecar schema.
+The root path itself is intentionally absent from the run key so that the
+bundle can be relocated.
+
+After the first command has populated the checkpoint, run the same contract
+again with a separate output path to exercise checkpoint recovery and sidecar
+validation::
+
+   .venv/bin/python benchmarks/benchmark_full_reya.py \
+       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark \
+       --checkpoint /tmp/full-reya-smoke-v2.jsonl \
+       --query-details-directory docs/_data/query_details \
+       --output /tmp/full-reya-smoke-recovered.json
+
+Before accepting any completed record, recovery checks the canonical sidecar
+filename, file and semantic digests, fixed array schema, embedded run and pair
+identity, cross-array counts and ranges, transfer barycentrics, deterministic G
+sample, and recomputed E/G summaries. A missing, moved-within-the-root,
+truncated, or inconsistent sidecar makes recovery fail closed. Output and
+checkpoint paths may not overlap the active sidecar directory.
+
+The authoritative run took 481.1415 seconds including 9.9316 seconds of input
+verification. Pair elapsed times in manifest order were 19.0505, 20.7922,
+78.9209, 67.5954, and 284.7102 seconds. The timing environment is recorded in
+the JSON. Cat's 284.7102-second pair is dominated by 174.1988 seconds of exact
+full-charge registration scoring; its two uniformizations take 36.3258 and
+38.2873 seconds and sampled G takes 5.4169 seconds.
+
+The repair manifest is part of that run contract. It bounds and records the
+tree--cotree handle compression, disconnected-link split, and boundary caps.
+Each operation preserves raw vertices as an exact prefix, so evaluation remains
+on the declared raw query indices. This is an index and topology guarantee, not
+a claim that an appended cap or coincident cut seam reconstructs missing
+embedded geometry.
+
 Public TOSCA wolf benchmark
 ---------------------------
 
@@ -61,6 +141,15 @@ Use ``--skip-geodesic`` for a quick smoke run. The checked JSON stores every
 downloaded member hash, metric definition, conditioning diagnostic, and the
 reference program's captured timing output.
 
+The current evaluator sorts and deduplicates undirected target edges before
+building its symmetric shortest-path graph. The checked direct-TOSCA JSON was
+produced by the earlier COO construction, which summed the two face incidences
+of every edge on these closed meshes. Its
+``geodesic_posthoc_correction.factor`` is therefore exactly ``0.5`` for all
+stored G distance summaries. Do not report its stored thresholded graph-PCK:
+those values are withdrawn because they cannot be corrected from aggregates.
+Euclidean PCK, distance ratios, and timing remain supported.
+
 High-resolution TOSCA scope audit
 ---------------------------------
 
@@ -78,119 +167,129 @@ checked-in compact summary is ``docs/_data/tosca_scope_audit.json``; the full
 JSON remains an external run artifact because it repeats all fourteen download
 records and exact solver exception strings.
 
-Native Rivin--Penner audit
+Wide 551-mesh surface audit
 ---------------------------
 
-Acquire the 184,438,709-byte Surface Correspondence Benchmark package and
-verify its Secure Hash Algorithm 256 digest before extraction::
+After installing the complete Surface Correspondence Benchmark, first write a
+topology-only inventory, then parameterize one collection at a time. Keep
+numerical libraries single-threaded and use no more than two workers for the
+parameterization runs::
 
-   .venv/bin/python benchmarks/fetch_benchmarks.py \
-       /tmp/reya-benchmarks surface-correspondence
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> \
+       --topology-only --workers 1 \
+       --output /tmp/reya-surface-topology.json
 
-The fetcher resumes partial downloads, tries each ``--mirror`` before the
-published address, accepts a hash-checked local archive through
-``--local-archive surface-correspondence=/path/to/archive.zip``, and writes
-``acquisition.json`` with every failed source. The package contains 71 Shape
-Completion and Animation of People meshes, 80 Tools for Non-rigid Shape
-Comparison and Analysis meshes, and 400 Shape Retrieval Contest 2007 meshes.
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> \
+       --collection SCAPE --repair-topology --workers 2 \
+       --checkpoint /tmp/reya-scape.jsonl \
+       --output /tmp/reya-scape.json
 
-Redistribution is not silently assumed. The Shape Completion and Animation of
-People read-me prohibits redistribution and commercial use, so the prepared
-Hugging Face preservation bundle contains a verified pointer rather than that
-archive. The Stanford dragon can be copied because its source gives explicit
-research redistribution terms, but it is never placed in a correspondence
-accuracy table because it has no pose ground truth::
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> \
+       --collection SHREC07 --shape 351 --repair-topology --workers 1 \
+       --output /tmp/reya-shrec351-repair.json
 
-   .venv/bin/python benchmarks/prepare_hf_mirror.py \
-       /tmp/reya-benchmarks/acquisition.json /tmp/reya-hf-bundle
+``--shape`` may repeat to run a topology stratum or fallback panel;
+``--parameterization-method cmcf`` selects the alternative backend. The exact
+checked commands and full receipts are registered in
+``docs/_data/manifest.json`` and summarized on :doc:`surface-audit`.
 
-This command prepares files locally; it does not upload them or claim rights
-that the original source did not grant.
+Complete MPI-FAUST registrations
+--------------------------------
 
-Build and test the standalone C++ optimizer::
+The runner reads the official zip directly. Prepare every immutable spherical
+map in one process::
 
-   cmake -S native -B /tmp/reya-rivin-build -DCMAKE_BUILD_TYPE=Release
-   cmake --build /tmp/reya-rivin-build -j1
-   ctest --test-dir /tmp/reya-rivin-build --output-on-failure
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/benchmark_faust_registrations.py MPI-FAUST.zip \
+       --all-pairs --prepare-only --asset-cache-size 2 \
+       --cache-directory /tmp/reya-faust-cache \
+       --output /tmp/reya-faust-preparation.json
 
-After ``fetch_benchmarks.py`` and ``audit_surface_collection.py`` have produced
-the broad topology receipt, run the unmodified-topology audit first. In the
-command, ``SHREC07`` denotes Shape Retrieval Contest 2007::
+Then run each index from 0 through 7 as an independent process, changing all
+three ``INDEX`` occurrences together::
 
-   .venv/bin/python benchmarks/audit_native_rivin.py \
-       /tmp/reya-benchmarks/broad_topology.json \
-       /tmp/reya-rivin-build/reya-rivin \
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/benchmark_faust_registrations.py MPI-FAUST.zip \
+       --all-pairs --shard-count 8 --shard-index INDEX \
+       --asset-cache-size 2 --cache-directory /tmp/reya-faust-cache \
+       --checkpoint /tmp/reya-faust-INDEX.jsonl \
+       --output /tmp/reya-faust-INDEX.json
+
+Finally pass the eight result JSONs to
+``benchmarks/aggregate_faust_results.py``. The aggregator verifies each run
+key, deterministic modulo assignment, parameterization inventory, asset-cache
+capacity, all shard indices, and all 9,900 directed pairs before marking the
+campaign complete. Raw FAUST scans are not admitted to this closed-surface
+experiment.
+
+Complete registered-SMAL cows
+-----------------------------
+
+The registered cow archive contains eight common-template meshes. Run all 56
+directions in one memory-bounded process; the runner default records the
+dataset-specific 128-anchor fallback schedule::
+
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+   NUMEXPR_NUM_THREADS=1 .venv/bin/python \
+       benchmarks/benchmark_registered_smal.py /path/to/registered/cows \
+       --cache-directory /tmp/reya-smal-cache \
+       --checkpoint /tmp/reya-smal.jsonl \
+       --output /tmp/reya-smal.json
+
+Do not increase BLAS threads or launch pair workers: the parameterizations are
+reused from disk and concurrency changes memory use, not the method. The
+current run must report 56 completed pairs, zero pair medians at or above 0.20,
+and one ``surface_collapse_charge_area_switched`` activation.
+The hash-pinned compact receipt is
+``docs/_data/registered_smal_full_v7.json``.
+
+Certified native Rivin--Penner backend
+--------------------------------------
+
+Build and test the standalone C++ optimizer with one build worker until peak
+memory has been measured on the current machine::
+
+   cmake -S native -B /tmp/reya-native-build -DCMAKE_BUILD_TYPE=Release
+   cmake --build /tmp/reya-native-build -j1
+   ctest --test-dir /tmp/reya-native-build --output-on-failure
+
+Audit a topology inventory without hiding failures or timeouts::
+
+   python benchmarks/audit_native_rivin.py \
+       /path/to/broad_topology.json \
+       /tmp/reya-native-build/reya-rivin \
        --collection SCAPE --collection SHREC07 --collection TOSCA \
        --workers 1 --timeout-seconds 600 \
        --solver-argument=--normalize-vertex-links \
        --solver-argument=--cap-boundaries \
-       --output /tmp/reya-native-unmodified.json
+       --output /tmp/reya-native-audit.json
 
-Repeat with ``--solver-argument=--compress-handles`` for the explicit
-compression-disc policy. Do not merge the two raw counts: the first says
-whether the original topology is spherical, while the second records every
-cut, seam copy, and density-free cap.
+Run the registered FAUST meshes prepared under the ignored local data root with
+a persistent map cache and pair checkpoint::
 
-An end-to-end TOSCA vertex-registration run using the same native executable is::
-
-   .venv/bin/python benchmarks/benchmark_native_rivin_registration.py \
-       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/TOSCA/Meshes \
-       /tmp/reya-rivin-build/reya-rivin \
-       --pair wolf0:wolf1 --pair wolf0:wolf2 \
-       --output /tmp/reya-native-registration.json
-
-Run every lowest-numbered-reference to pose pair in all TOSCA families with::
-
-   .venv/bin/python benchmarks/benchmark_native_rivin_registration.py \
-       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/TOSCA/Meshes \
-       /tmp/reya-rivin-build/reya-rivin \
-       --reference-all --score-mode coverage --skip-geodesic \
+   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+   python benchmarks/benchmark_native_rivin_registration.py \
+       data/benchmarks/prepared/faust_registered_off \
+       /tmp/reya-native-build/reya-rivin \
+       --reference-all --family faust --skip-geodesic \
        --uniformization-workers 1 \
-       --uniformization-cache /tmp/reya-native-map-cache \
-       --checkpoint /tmp/reya-native-tosca-all.jsonl \
-       --quiet --output /tmp/reya-native-tosca-all.json
+       --uniformization-cache data/benchmarks/cache/native-faust \
+       --checkpoint data/benchmarks/results/native-faust.jsonl \
+       --output data/benchmarks/results/native-faust.json
 
-The content-keyed checkpoint appends one complete pair at a time. Its key binds
-the input mesh hashes, native executable, registration source, selector
-parameters, and geodesic-evaluation policy. Repeating the command restores
-finished pairs and computes only missing ones. The result defines normalized
-Euclidean and edge-graph errors, reports the sphere-only ablation separately,
-and validates that every hash-bound native vertex evaluation agrees with the
-public sphere output. Certified mode takes both alignment quadrature and vertex
-queries from the common-refinement evaluator; only the explicit fast experiment
-uses endpoint chords.
-
-The default four-rotation selector uses 16,384 deterministic equal-mass charge
-samples and an independent 8,192-sample stability evaluation. A coverage gap
-at most 0.04 may invoke third- and fourth-order moments, but their best
-candidate must have margin at least 0.009. A provisional vertex-edge diagnostic
-may overrule charge only when its median absolute logarithmic length distortion
-is at most :math:`\log 2` and its candidate improvement is at least 0.01. Thus
-a typical mapped edge changes by no more than a factor of two, and a sub-one-
-percent edge difference is treated as numerical ambiguity. The final
-target-vertex query uses sphere position plus 0.25 times standardized
-logarithmic conformal density. These are one global set of parameters, not
-family-specific command-line choices.
-
-Run the corresponding 70-pair Shape Completion and Animation of People sweep
-by changing only the dataset path and checkpoint names::
-
-   .venv/bin/python benchmarks/benchmark_native_rivin_registration.py \
-       /tmp/reya-benchmarks/extracted/surface-correspondence/CorrsBenchmark/Data/SCAPE/Meshes \
-       /tmp/reya-rivin-build/reya-rivin \
-       --reference-all --score-mode coverage --skip-geodesic \
-       --uniformization-workers 1 \
-       --uniformization-cache /tmp/reya-native-map-cache \
-       --checkpoint /tmp/reya-native-scape-all.jsonl \
-       --quiet --output /tmp/reya-native-scape-all.json
-
-The compact cow-family diagnostic in
-``docs/_data/native_rivin_cows.json`` used eight numbered OFF files with shared
-connectivity and the same command shape (``--reference-all --family cow``).
-Its archive and every converted mesh are hash recorded. Because the supplied
-archive did not establish its original publisher or license and does not test
-independent remeshing, reproduce it as a backend diagnostic only; do not place
-it in a published-baseline comparison.
+Certified mode validates the factorized carrier and obtains both alignment
+quadrature and vertex queries from its hash-bound common-refinement samples.
+Only ``--fast-uncertified`` permits endpoint-chord output. The compact checked
+cow receipt is ``docs/_data/native_rivin_cows.json``; it is a shared-template
+backend diagnostic, not an independent-remeshing result.
 
 Authors' Möbius Registration executable
 ---------------------------------------
@@ -228,13 +327,3 @@ Documentation and manuscript
 The JSON files record the operating system and library versions. The current
 timings come from one Apple Silicon machine and should not be presented as
 hardware-independent constants.
-
-Verify checked results and print the public wolf summary with::
-
-   python benchmarks/make_manifest.py --check
-   python benchmarks/summarize_tosca.py
-
-The first command recomputes the byte count and Secure Hash Algorithm 256
-digest of every checked result file and compares them with
-``docs/_data/manifest.json``. The second command always prints REYA
-measurements first and derived baseline ratios second.

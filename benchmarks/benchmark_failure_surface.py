@@ -299,6 +299,7 @@ def run_parameterization_case(
     *,
     flow_iterations: int,
     flash_anchor_trials: int,
+    flash_fallback_anchor_trials: int,
     max_boundary_length_fraction: float,
     max_boundary_edges: int,
 ) -> dict:
@@ -339,6 +340,7 @@ def run_parameterization_case(
             method=method,
             flow_iterations=flow_iterations,
             flash_anchor_trials=flash_anchor_trials,
+            flash_fallback_anchor_trials=flash_fallback_anchor_trials,
             centering_measure=centering_measure,
         )
         record.update(
@@ -349,6 +351,7 @@ def run_parameterization_case(
                 "seconds": time.perf_counter() - started,
                 "initializer": result.flash_initializer,
                 "anchor_attempts": result.anchor_attempts,
+                "fixed_fraction": result.flash_fixed_fraction,
                 "flow_iterations": result.flow_iterations,
                 "minimum_spherical_face_area": result.min_spherical_face_area,
                 "sphere_area_error": abs(result.sphere_area - 4.0 * np.pi),
@@ -436,6 +439,7 @@ def run_correspondence_case(
     level: int,
     flow_iterations: int,
     flash_anchor_trials: int,
+    flash_fallback_anchor_trials: int,
 ) -> dict:
     directions, faces = octasphere(level)
     source = asymmetric_surface(directions)
@@ -460,6 +464,7 @@ def run_correspondence_case(
             parameterization_method=method,
             flow_iterations=flow_iterations,
             flash_anchor_trials=flash_anchor_trials,
+            flash_fallback_anchor_trials=flash_fallback_anchor_trials,
             centering_measure=centering_measure,
         )
         truth = np.arange(len(source))
@@ -522,6 +527,7 @@ def main() -> None:
     )
     parser.add_argument("--flow-iterations", type=int, default=80)
     parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
     parser.add_argument("--max-boundary-edges", type=int, default=512)
     parser.add_argument("--output", type=Path)
@@ -538,6 +544,9 @@ def main() -> None:
                         centering_measure,
                         flow_iterations=args.flow_iterations,
                         flash_anchor_trials=args.flash_anchor_trials,
+                        flash_fallback_anchor_trials=(
+                            args.flash_fallback_anchor_trials
+                        ),
                         max_boundary_length_fraction=args.max_boundary_length_fraction,
                         max_boundary_edges=args.max_boundary_edges,
                     )
@@ -558,6 +567,9 @@ def main() -> None:
                         level=correspondence_level,
                         flow_iterations=args.flow_iterations,
                         flash_anchor_trials=args.flash_anchor_trials,
+                        flash_fallback_anchor_trials=(
+                            args.flash_fallback_anchor_trials
+                        ),
                     )
                 )
 
@@ -586,6 +598,7 @@ def main() -> None:
             "centering_measures": args.centering_measures,
             "flow_iterations": args.flow_iterations,
             "flash_anchor_trials": args.flash_anchor_trials,
+            "flash_fallback_anchor_trials": args.flash_fallback_anchor_trials,
             "completion_max_boundary_length_fraction": args.max_boundary_length_fraction,
             "completion_max_boundary_edges": args.max_boundary_edges,
         },

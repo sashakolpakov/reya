@@ -6,7 +6,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
@@ -20,7 +19,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, FancyArrowPatch, Polygon
+from matplotlib.patches import Circle, Polygon
 import numpy as np
 
 
@@ -35,6 +34,35 @@ ARTIFACT_TIME = datetime(2026, 8, 21, tzinfo=timezone.utc)
 def load(name: str) -> tuple[dict, str]:
     raw = (DATA / name).read_bytes()
     return json.loads(raw), hashlib.sha256(raw).hexdigest()[:12]
+
+
+def load_query_details(record: dict) -> dict[str, np.ndarray]:
+    """Load a checked sidecar only after validating its receipt metadata."""
+
+    metadata = record["query_details"]
+    path = DATA / "query_details" / metadata["relative_path"]
+    raw = path.read_bytes()
+    if len(raw) != metadata["bytes"] or hashlib.sha256(raw).hexdigest() != metadata[
+        "sha256"
+    ]:
+        raise RuntimeError(f"query-detail file integrity failed for {record['pair_id']}")
+    with np.load(path, allow_pickle=False) as archive:
+        arrays = {name: archive[name] for name in archive.files}
+    expected = metadata["arrays"]
+    if set(arrays) != set(expected):
+        raise RuntimeError(f"query-detail array set changed for {record['pair_id']}")
+    for name, array in arrays.items():
+        specification = expected[name]
+        if (
+            array.dtype.str != specification["dtype"]
+            or list(array.shape) != specification["shape"]
+            or hashlib.sha256(array.tobytes(order="C")).hexdigest()
+            != specification["sha256"]
+        ):
+            raise RuntimeError(
+                f"query-detail array integrity failed for {record['pair_id']}:{name}"
+            )
+    return arrays
 
 
 def save_figure(figure: plt.Figure, name: str) -> None:
@@ -85,6 +113,34 @@ def list_table(headers: list[str], rows: list[list[str]], source: str, digest: s
     lines.extend(
         ["", f"Source: ``docs/_data/{source}`` (SHA-256 prefix ``{digest}``).", ""]
     )
+    return "\n".join(lines)
+
+
+def multi_source_table(
+    headers: list[str], rows: list[list[str]], sources: list[tuple[str, str]]
+) -> str:
+    """Render a grid table whose rows intentionally combine checked receipts."""
+
+    widths = [
+        max(len(headers[i]), *(len(row[i]) for row in rows))
+        for i in range(len(headers))
+    ]
+    separator = " ".join("=" * width for width in widths)
+    lines = [
+        separator,
+        " ".join(value.ljust(widths[i]) for i, value in enumerate(headers)).rstrip(),
+        separator,
+    ]
+    lines.extend(
+        " ".join(value.ljust(widths[i]) for i, value in enumerate(row)).rstrip()
+        for row in rows
+    )
+    lines.extend([separator, ""])
+    source_text = "; ".join(
+        f"``docs/_data/{source}`` (SHA-256 prefix ``{digest}``)"
+        for source, digest in sources
+    )
+    lines.extend([f"Sources: {source_text}.", ""])
     return "\n".join(lines)
 
 
@@ -267,6 +323,9 @@ def robustness_assets() -> None:
 def tosca_assets() -> None:
     payload, digest = load("tosca_wolf.json")
     records = payload["records"]
+    geodesic_factor = payload.get("geodesic_posthoc_correction", {}).get(
+        "factor", 1.0
+    )
     method_specs = (
         ("reya_density_vertex", "REYA + density", "#1e7a5c"),
         ("reya_spherical_vertex", "REYA sphere only", "#6f93b5"),
@@ -284,13 +343,18 @@ def tosca_assets() -> None:
             for record in records
         ]
         geodesic = [
-            record["methods"][key]["normalized_edge_geodesic"]["median"]
+            geodesic_factor
+            * record["methods"][key]["normalized_edge_geodesic"]["median"]
             for record in records
         ]
         axes[0].bar(x + offset, euclidean, width, label=label, color=color)
         axes[1].bar(x + offset, geodesic, width, color=color)
     axes[0].set_title("Euclidean correspondence error")
-    axes[1].set_title("Edge-geodesic error")
+    axes[1].set_title(
+        "Edge-geodesic error"
+        if geodesic_factor == 1.0
+        else f"Edge-geodesic error (corrected x{geodesic_factor:g})"
+    )
     for axis in axes[:2]:
         axis.set_xticks(x, pairs)
         axis.set_ylabel(r"median error / $\sqrt{A}$")
@@ -308,111 +372,27 @@ def tosca_assets() -> None:
     axes[2].legend(frameon=False, fontsize=8)
     save_figure(figure, "tosca_wolf.svg")
 
-    reya_specs = method_specs[:3]
-    figure, axes = plt.subplots(1, 2, figsize=(8.6, 3.8))
-    for method_index, (key, label, color) in enumerate(reya_specs):
-        offset = (method_index - 1) * 0.24
-        axes[0].bar(
-            x + offset,
-            [record["methods"][key]["normalized_euclidean"]["median"] for record in records],
-            0.24,
-            label=label,
-            color=color,
-        )
-        axes[1].bar(
-            x + offset,
-            [record["methods"][key]["normalized_edge_geodesic"]["median"] for record in records],
-            0.24,
-            color=color,
-        )
-    axes[0].set_title("REYA Euclidean error")
-    axes[1].set_title("REYA edge graph error")
-    for axis in axes:
-        axis.set_xticks(x, pairs)
-        axis.set_ylabel(r"median error / $\sqrt{A}$")
-        axis.grid(True, axis="y", alpha=0.25)
-    axes[0].legend(frameon=False, fontsize=8)
-    save_figure(figure, "tosca_reya.svg")
-
-    figure, axes = plt.subplots(1, 3, figsize=(10.8, 3.8))
-    comparison_specs = (method_specs[0], method_specs[3])
-    for method_index, (key, label, color) in enumerate(comparison_specs):
-        offset = (method_index - 0.5) * 0.32
-        axes[0].bar(
-            x + offset,
-            [record["methods"][key]["normalized_euclidean"]["median"] for record in records],
-            0.32,
-            label=label,
-            color=color,
-        )
-        axes[1].bar(
-            x + offset,
-            [record["methods"][key]["normalized_edge_geodesic"]["median"] for record in records],
-            0.32,
-            color=color,
-        )
-    axes[0].set_title("Euclidean error")
-    axes[1].set_title("Edge graph error")
-    for axis in axes[:2]:
-        axis.set_xticks(x, pairs)
-        axis.set_ylabel(r"median error / $\sqrt{A}$")
-        axis.grid(True, axis="y", alpha=0.25)
-    axes[0].legend(frameon=False, fontsize=8)
-    axes[2].bar(x - 0.16, reya_seconds, 0.32, color="#1e7a5c", label="REYA")
-    axes[2].bar(x + 0.16, crane_seconds, 0.32, color="#a65353", label="Möbius Registration")
-    axes[2].set_xticks(x, pairs)
-    axes[2].set_ylabel("wall time (seconds)")
-    axes[2].set_title("Complete pair time")
-    axes[2].grid(True, axis="y", alpha=0.25)
-    axes[2].legend(frameon=False, fontsize=8)
-    save_figure(figure, "tosca_comparison.svg")
-
-    reya_rows = []
-    comparison_rows = []
+    rows = []
     conditioning_rows = []
     for record in records:
         density = record["methods"]["reya_density_vertex"]
         sphere = record["methods"]["reya_spherical_vertex"]
-        smooth = record["methods"]["reya_smooth_transfer"]
         crane = record["methods"]["crane_mobius_registration"]
         density_e = density["normalized_euclidean"]["median"]
         crane_e = crane["normalized_euclidean"]["median"]
-        density_g = density["normalized_edge_geodesic"]["median"]
-        crane_g = crane["normalized_edge_geodesic"]["median"]
+        density_g = geodesic_factor * density["normalized_edge_geodesic"]["median"]
+        crane_g = geodesic_factor * crane["normalized_edge_geodesic"]["median"]
         speedup = record["crane_timing"]["cold_pair_seconds"] / record["reya_cold_pair_seconds"]
-        for method, label in (
-            (density, "sphere position and density; target vertex"),
-            (sphere, "sphere position only; target vertex"),
-            (smooth, "sphere position only; surface point"),
-        ):
-            euclidean = method["normalized_euclidean"]
-            graph = method["normalized_edge_geodesic"]
-            reya_rows.append(
-                [
-                    record["pair"],
-                    label,
-                    f'{euclidean["median"]:.3f}',
-                    f'{euclidean["mean"]:.3f}',
-                    f'{euclidean["pck_0.05"]:.3f}',
-                    f'{euclidean["pck_0.10"]:.3f}',
-                    f'{method["exact_vertex_fraction"]:.3f}'
-                    if "exact_vertex_fraction" in method
-                    else "not applicable",
-                    f'{graph["median"]:.3f}',
-                ]
-            )
-        comparison_rows.append(
+        rows.append(
             [
                 record["pair"],
                 f"{density_e:.3f}",
+                f'{sphere["normalized_euclidean"]["median"]:.3f}',
                 f"{crane_e:.3f}",
-                f"{crane_e / density_e:.1f}",
+                f"{crane_e / density_e:.1f}x",
                 f"{density_g:.3f}",
                 f"{crane_g:.3f}",
-                f"{crane_g / density_g:.1f}",
-                f'{record["reya_cold_pair_seconds"]:.2f}',
-                f'{record["crane_timing"]["cold_pair_seconds"]:.2f}',
-                f"{speedup:.1f}",
+                f"{speedup:.1f}x",
             ]
         )
         diagnostics = record["diagnostics"]
@@ -427,42 +407,19 @@ def tosca_assets() -> None:
                 f'{density["normalized_euclidean"]["pck_0.10"]:.3f}',
             ]
         )
-    (GENERATED / "tosca_reya_metrics_table.rst").write_text(
-        list_table(
-            [
-                "pair",
-                "REYA output",
-                "Euclidean median",
-                "Euclidean mean",
-                "fraction within 0.05",
-                "fraction within 0.10",
-                "exact target vertex",
-                "edge graph median",
-            ],
-            reya_rows,
+    wolf_table = table(
+            ["pair", "REYA E med", "sphere E med", "Crane E med", "E gain", "REYA G med", "Crane G med", "speedup"],
+            rows,
             "tosca_wolf.json",
             digest,
         )
-    )
-    (GENERATED / "tosca_comparison_table.rst").write_text(
-        list_table(
-            [
-                "pair",
-                "REYA Euclidean median",
-                "Möbius Registration Euclidean median",
-                "Euclidean error ratio",
-                "REYA edge graph median",
-                "Möbius Registration edge graph median",
-                "edge graph error ratio",
-                "REYA seconds",
-                "Möbius Registration seconds",
-                "time ratio",
-            ],
-            comparison_rows,
-            "tosca_wolf.json",
-            digest,
+    if geodesic_factor != 1.0:
+        wolf_table += (
+            f"Graph-geodesic distance summaries apply the receipt's exact "
+            f"``{geodesic_factor:g}`` shared-edge correction; legacy "
+            "graph-geodesic PCK values are withdrawn.\n"
         )
-    )
+    (GENERATED / "tosca_wolf_table.rst").write_text(wolf_table)
     (GENERATED / "tosca_conditioning_table.rst").write_text(
         table(
             ["pair", "min face area", "kappa", "gamma", "rho", "exact", "PCK@.10"],
@@ -524,8 +481,7 @@ def tosca_scope_assets() -> None:
             ]
         )
     (GENERATED / "tosca_scope_table.rst").write_text(
-        ":orphan:\n\n"
-        + table(
+        table(
             [
                 "family",
                 "vertices",
@@ -541,6 +497,485 @@ def tosca_scope_assets() -> None:
             digest,
         )
     )
+
+
+def full_reya_smoke_assets() -> None:
+    """Render v2 completion, scoped gates, selector evidence, and query tails."""
+
+    source = "full_reya_smoke_v2.json"
+    payload, digest = load(source)
+    legacy_source = "full_reya_smoke_v1.json"
+    legacy_payload, legacy_digest = load(legacy_source)
+    records = payload["records"]
+    pair_labels = {
+        "tosca-wolf0-to-wolf1": "wolf0->wolf1",
+        "tosca-wolf0-to-wolf2": "wolf0->wolf2",
+        "shrec07-5-to-6": "SHREC 5->6",
+        "scape-mesh000-to-mesh001": "SCAPE 000->001",
+        "tosca-cat0-to-cat1": "cat0->cat1",
+    }
+
+    status_rows = []
+    gate_rows = []
+    coverage_tail_rows = []
+    query_detail_rows = []
+    transfer_conditioning_rows = []
+    runtime_rows = []
+    query_arrays = {}
+    method_labels = {
+        "full_reya_density_vertex": "density vertex",
+        "sphere_nearest_vertex_ablation": "sphere vertex",
+        "continuous_surface_transfer_ablation": "continuous",
+    }
+    for record in records:
+        label = pair_labels[record["pair_id"]]
+        if record["status"] == "completed":
+            details = load_query_details(record)
+            query_arrays[record["pair_id"]] = details
+            raw_target_vertices = int(details["raw_target_vertex_count"])
+            raw_target_faces = int(details["raw_target_face_count"])
+            query_rows = details["q_source_raw_id"]
+            selected_faces = details["transfer_target_repaired_face_id"]
+            primary_added = int(
+                np.count_nonzero(
+                    details[
+                        "q_full_reya_density_vertex_target_repaired_id"
+                    ]
+                    >= raw_target_vertices
+                )
+            )
+            sphere_added = int(
+                np.count_nonzero(
+                    details[
+                        "q_sphere_nearest_vertex_ablation_target_repaired_id"
+                    ]
+                    >= raw_target_vertices
+                )
+            )
+            query_added_faces = int(
+                np.count_nonzero(selected_faces[query_rows] >= raw_target_faces)
+            )
+            all_added_faces = int(np.count_nonzero(selected_faces >= raw_target_faces))
+            query_fallback = int(
+                np.count_nonzero(
+                    details["transfer_locator_used_global_fallback"][query_rows]
+                )
+            )
+            query_detail_rows.append(
+                [
+                    label,
+                    str(record["query_details"]["query_count"]),
+                    str(record["query_details"]["transfer_query_count"]),
+                    str(record["query_details"]["geodesic_sample_count"]),
+                    str(primary_added),
+                    str(sphere_added),
+                    f"{query_added_faces}/{all_added_faces}",
+                    str(query_fallback),
+                ]
+            )
+            transfer_conditioning_rows.append(
+                [
+                    label,
+                    f'{np.min(details["transfer_preclip_min_barycentric"][query_rows]):.3e}',
+                    f'{np.min(details["transfer_selected_face_chord_cross_norm"][query_rows]):.3e}',
+                    f'{np.max(details["transfer_selected_face_gram_condition_number"][query_rows]):.3e}',
+                    f'{np.min(details["transfer_ray_plane_abs_cosine"][query_rows]):.3e}',
+                    f'{np.min(details["transfer_minimum_oriented_edge_margin"][query_rows]):.3e}',
+                ]
+            )
+            method = record["methods"]["full_reya_density_vertex"]
+            euclidean = method["normalized_euclidean"]
+            edge = method["normalized_edge_geodesic"]
+            checks = {
+                check["metric"]: check for check in record["quality_gates"]["checks"]
+            }
+            scope = record["quality_gates"].get("scope", "none")
+            scope_label = scope.replace("_", " ")
+            gate_scope = (
+                f"{scope_label}: "
+                f"{'pass' if record['quality_gates']['passed'] else 'fail'}"
+                if checks
+                else "not declared"
+            )
+            status_rows.append(
+                [
+                    label,
+                    record["panel_stratum"],
+                    "completed",
+                    f'{euclidean["median"]:.4f}',
+                    f'{euclidean["pck_0.10"]:.4f}',
+                    f'{edge["median"]:.4f}',
+                    gate_scope,
+                ]
+            )
+            if {
+                "normalized_euclidean_median_max",
+                "pck_0.10_min",
+            } <= checks.keys():
+                median_gate = checks["normalized_euclidean_median_max"]
+                pck_gate = checks["pck_0.10_min"]
+                gate_rows.append(
+                    [
+                        label,
+                        scope_label,
+                        f'{median_gate["observed"]:.6f}',
+                        f'<= {median_gate["threshold"]:.3f}',
+                        f'{pck_gate["observed"]:.6f}',
+                        f'>= {pck_gate["threshold"]:.2f}',
+                        f'{edge["median"]:.6f}',
+                        "pass" if record["quality_gates"]["passed"] else "fail",
+                    ]
+                )
+            if scope == "software_no_regression":
+                for method_key, method_label in method_labels.items():
+                    method = record["methods"][method_key]
+                    euclidean = method["normalized_euclidean"]
+                    edge = method["normalized_edge_geodesic"]
+                    coverage_tail_rows.append(
+                        [
+                            label,
+                            method_label,
+                            f'{euclidean["median"]:.4f}',
+                            f'{euclidean["p90"]:.4f}',
+                            f'{euclidean["p99"]:.4f}',
+                            f'{euclidean["pck_0.10"]:.4f}',
+                            f'{edge["median"]:.4f}',
+                            f'{edge["p90"]:.4f}',
+                            f'{edge["p99"]:.4f}',
+                        ]
+                    )
+            timing = record["timing"]
+            alignment = record["diagnostics"]["alignment"]
+            runtime_rows.append(
+                [
+                    label,
+                    alignment["score_mode"],
+                    str(alignment["selected_candidate_index"]),
+                    f'{timing["source_uniformization_seconds"]:.6f}',
+                    f'{timing["target_uniformization_seconds"]:.6f}',
+                    f'{timing["registration_seconds"]:.6f}',
+                    f'{timing["edge_geodesic_seconds"]:.6f}',
+                    f'{timing["pair_elapsed_seconds"]:.6f}',
+                ]
+            )
+        else:
+            repair = record.get("failure", {}).get("unsupported_repair")
+            failure = record["failure_stage"].replace("_", " ")
+            if repair:
+                failure += f" ({repair} unsupported)"
+            elif record["failure_stage"] == "source_uniformization":
+                failure += " (FLASH rejected both initializers)"
+            status_rows.append(
+                [
+                    label,
+                    record["panel_stratum"],
+                    "rejected",
+                    "--",
+                    "--",
+                    "--",
+                    f"not reached ({failure})",
+                ]
+            )
+
+    (GENERATED / "full_reya_smoke_status_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "panel stratum",
+                "outcome",
+                "E median",
+                "PCK@.10",
+                "edge median",
+                "gate scope/result",
+            ],
+            status_rows,
+            source,
+            digest,
+        )
+    )
+    gate_table = table(
+        [
+            "pair",
+            "gate scope",
+            "E median",
+            "E gate",
+            "PCK@.10",
+            "PCK gate",
+            "edge median",
+            "result",
+        ],
+        gate_rows,
+        source,
+        digest,
+    )
+    (GENERATED / "full_reya_smoke_gate_table.rst").write_text(gate_table)
+    registered_gate_rows = [
+        row for row in gate_rows if row[1] == "registered accuracy"
+    ]
+    (GENERATED / "full_reya_smoke_wolf_table.rst").write_text(
+        table(
+            [
+                "pair",
+                "gate scope",
+                "E median",
+                "E gate",
+                "PCK@.10",
+                "PCK gate",
+                "edge median",
+                "result",
+            ],
+            registered_gate_rows,
+            source,
+            digest,
+        )
+    )
+    (GENERATED / "full_reya_smoke_coverage_tail_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "output",
+                "E med",
+                "E p90",
+                "E p99",
+                "E PCK@.10",
+                "G med",
+                "G p90",
+                "G p99",
+            ],
+            coverage_tail_rows,
+            source,
+            digest,
+        )
+    )
+    (GENERATED / "full_reya_query_detail_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "E queries",
+                "transfer queries",
+                "G sample",
+                "density added vertices",
+                "sphere added vertices",
+                "added faces E/all",
+                "locator fallbacks E",
+            ],
+            query_detail_rows,
+            source,
+            digest,
+        )
+    )
+    (GENERATED / "full_reya_transfer_conditioning_table.rst").write_text(
+        list_table(
+            [
+                "pair",
+                "min preclip bary",
+                "min chord cross",
+                "max Gram cond.",
+                "min ray cosine",
+                "min edge margin",
+            ],
+            transfer_conditioning_rows,
+            source,
+            digest,
+        )
+    )
+
+    (GENERATED / "full_reya_runtime_table.rst").write_text(
+        table(
+            [
+                "pair",
+                "selector",
+                "candidate",
+                "source map s",
+                "target map s",
+                "register s",
+                "edge G s",
+                "pair s",
+            ],
+            runtime_rows,
+            source,
+            digest,
+        )
+    )
+
+    scape = next(
+        record for record in records if record["pair_id"] == "scape-mesh000-to-mesh001"
+    )
+    scape_alignment = scape["diagnostics"]["alignment"]
+    nearest_scores = scape_alignment["nearest_candidate_scores"]
+    moment_scores = scape_alignment["moment_candidate_scores"]
+    nearest_choice = int(np.argmin(nearest_scores))
+    moment_choice = int(np.argmin(moment_scores))
+    if nearest_choice != scape_alignment["selected_candidate_index"]:
+        raise RuntimeError("SCAPE receipt did not select its nearest-score minimizer")
+    candidate_rows = []
+    for candidate, (nearest_score, moment_score) in enumerate(
+        zip(nearest_scores, moment_scores, strict=True)
+    ):
+        candidate_rows.append(
+            [
+                str(candidate),
+                f"{nearest_score:.9f}",
+                "selected" if candidate == nearest_choice else "--",
+                f"{moment_score:.9f}",
+                "selected" if candidate == moment_choice else "--",
+            ]
+        )
+    (GENERATED / "full_reya_scape_candidate_table.rst").write_text(
+        table(
+            [
+                "candidate",
+                "nearest score",
+                "nearest decision",
+                "moment score",
+                "moment decision",
+            ],
+            candidate_rows,
+            source,
+            digest,
+        )
+    )
+
+    legacy_scape = next(
+        record
+        for record in legacy_payload["records"]
+        if record["pair_id"] == "scape-mesh000-to-mesh001"
+    )
+    selector_rows = []
+    for selector, record in (("moments (v1)", legacy_scape), ("nearest (v2)", scape)):
+        method = record["methods"]["full_reya_density_vertex"]
+        timing = record["timing"]
+        selector_rows.append(
+            [
+                selector,
+                str(record["diagnostics"]["alignment"]["selected_candidate_index"]),
+                f'{method["normalized_euclidean"]["median"]:.6f}',
+                f'{method["normalized_euclidean"]["pck_0.10"]:.6f}',
+                f'{method["normalized_edge_geodesic"]["median"]:.6f}',
+                f'{timing["registration_seconds"]:.6f}',
+                f'{timing["pair_elapsed_seconds"]:.6f}',
+            ]
+        )
+    (GENERATED / "full_reya_scape_selector_table.rst").write_text(
+        multi_source_table(
+            [
+                "selector",
+                "candidate",
+                "E median",
+                "PCK@.10",
+                "G median",
+                "register s",
+                "pair s",
+            ],
+            selector_rows,
+            [(legacy_source, legacy_digest), (source, digest)],
+        )
+    )
+
+    coverage_records = [
+        record
+        for record in records
+        if record["status"] == "completed"
+        and record.get("quality_gates", {}).get("scope")
+        == "software_no_regression"
+    ]
+    figure, axes = plt.subplots(1, len(coverage_records), figsize=(11.4, 3.6))
+    axes = np.atleast_1d(axes)
+    colors = ("#1e7a5c", "#6f93b5", "#a65353")
+    for axis, record in zip(axes, coverage_records, strict=True):
+        details = query_arrays[record["pair_id"]]
+        for (method_key, method_label), color in zip(
+            method_labels.items(), colors, strict=True
+        ):
+            values = np.sort(details[f"q_{method_key}_normalized_euclidean"])
+            cumulative = np.arange(1, len(values) + 1) / len(values)
+            axis.step(values, cumulative, where="post", label=method_label, color=color)
+        axis.axvline(0.1, color="#555555", linestyle="--", linewidth=1.0)
+        axis.set_title(pair_labels[record["pair_id"]])
+        axis.set_xlabel(r"normalized Euclidean error")
+        axis.set_ylim(0.0, 1.01)
+        axis.grid(True, alpha=0.25)
+    axes[0].set_ylabel("empirical coverage")
+    axes[-1].legend(frameon=False, fontsize=8, loc="lower right")
+    save_figure(figure, "full_reya_query_error_cdf.svg")
+
+    stages = (
+        "topology repair",
+        "source map",
+        "target map",
+        "alignment",
+        "evaluation",
+        "quality gates",
+    )
+    failed_stage = {
+        "source_topology_repair": 0,
+        "target_topology_repair": 0,
+        "source_uniformization": 1,
+        "target_uniformization": 2,
+        "registration": 3,
+        "evaluation": 4,
+        "quality_gates": 5,
+    }
+    phase = np.zeros((len(records), len(stages)), dtype=int)
+    for row, record in enumerate(records):
+        if record["status"] == "completed":
+            phase[row, :-1] = 2
+            checks = record.get("quality_gates", {}).get("checks", [])
+            if checks:
+                phase[row, -1] = 2 if record["quality_gates"]["passed"] else 1
+        else:
+            column = failed_stage[record["failure_stage"]]
+            phase[row, :column] = 2
+            phase[row, column] = 1
+
+    figure, axes = plt.subplots(1, 2, figsize=(11.2, 4.4), gridspec_kw={"width_ratios": (1.7, 1.0)})
+    axes[0].imshow(
+        phase,
+        cmap=matplotlib.colors.ListedColormap(["#d9dde2", "#a65353", "#1e7a5c"]),
+        aspect="auto",
+        vmin=0,
+        vmax=2,
+    )
+    axes[0].set_xticks(range(len(stages)), stages, rotation=35, ha="right")
+    axes[0].set_yticks(
+        range(len(records)), [pair_labels[record["pair_id"]] for record in records]
+    )
+    axes[0].set_title("Pipeline and declared gate status")
+    axes[0].tick_params(length=0)
+
+    gated_records = [
+        record
+        for record in records
+        if record["status"] == "completed"
+        and record.get("quality_gates", {}).get("checks")
+    ]
+    x = np.arange(len(gated_records), dtype=float)
+    width = 0.34
+    median_ratios = []
+    pck_ratios = []
+    for record in gated_records:
+        checks = {
+            check["metric"]: check for check in record["quality_gates"]["checks"]
+        }
+        median_gate = checks["normalized_euclidean_median_max"]
+        pck_gate = checks["pck_0.10_min"]
+        median_ratios.append(median_gate["observed"] / median_gate["threshold"])
+        pck_ratios.append(pck_gate["threshold"] / pck_gate["observed"])
+    axes[1].bar(x - width / 2, median_ratios, width, label="E median / maximum", color="#325d88")
+    axes[1].bar(x + width / 2, pck_ratios, width, label="PCK minimum / observed", color="#1e7a5c")
+    axes[1].axhline(1.0, linestyle="--", linewidth=1.2, color="#a65353", label="gate boundary")
+    axes[1].set_xticks(
+        x,
+        [pair_labels[record["pair_id"]] for record in gated_records],
+        rotation=25,
+        ha="right",
+    )
+    axes[1].set_ylim(0.0, 1.08)
+    axes[1].set_ylabel("gate utilization (<= 1 passes)")
+    axes[1].set_title("Scoped gate utilization")
+    axes[1].grid(True, axis="y", alpha=0.25)
+    axes[1].legend(frameon=False, fontsize=8)
+    save_figure(figure, "full_reya_smoke.svg")
 
 
 def failure_surface_assets() -> None:
@@ -587,7 +1022,10 @@ def failure_surface_assets() -> None:
             if record["method"] == method
         }
         offset = (method_index - 0.5) * width
-        exact = [records[case].get("density_exact_vertex_fraction", 0.0) for case in corr_cases]
+        exact = [
+            records[case].get("density_exact_vertex_fraction", np.nan)
+            for case in corr_cases
+        ]
         error = [records[case].get("density_median_normalized_euclidean", np.nan) for case in corr_cases]
         axes[1].bar(x + offset, exact, width, label=method_labels[method])
         axes[2].bar(x + offset, error, width, label=method_labels[method])
@@ -685,228 +1123,8 @@ def failure_surface_assets() -> None:
     )
 
 
-def native_broad_assets() -> None:
-    required = (
-        "native_rivin_all_551.json",
-        "native_registration_tosca.json",
-        "native_registration_scape.json",
-    )
-    if not all((DATA / name).is_file() for name in required):
-        return
-    audit, audit_digest = load(required[0])
-    tosca, tosca_digest = load(required[1])
-    scape, scape_digest = load(required[2])
-    collection_names = {
-        "SCAPE": "Shape Completion and Animation of People",
-        "SHREC07": "Shape Retrieval Contest 2007",
-        "TOSCA": "Tools for Non-rigid Shape Comparison and Analysis",
-    }
-
-    audit_rows = []
-    audit_groups = audit["summary"]["by_collection"]
-    for collection, summary in audit_groups.items():
-        audit_rows.append(
-            [
-                collection_names.get(collection, collection),
-                str(summary["meshes"]),
-                str(summary["optimizer_converged"]),
-                str(summary["certified"]),
-                f'{summary["certified"] / summary["meshes"]:.1%}',
-            ]
-        )
-    (GENERATED / "native_uniformization_all_table.rst").write_text(
-        list_table(
-            ["collection", "meshes", "optimizer converged", "certified", "certified fraction"],
-            audit_rows,
-            required[0],
-            audit_digest,
-        )
-    )
-    failure_rows = []
-    for record in audit["records"]:
-        if record.get("status") == "certified":
-            continue
-        certificate = record.get("certificate", {})
-        failure_rows.append(
-            [
-                collection_names.get(record["collection"], record["collection"]),
-                str(record.get("shape", "not recorded")),
-                record.get("family", "not recorded"),
-                str(record.get("known_topology", {}).get("vertices", "not recorded")),
-                str(certificate.get("compressed_handles", 0)),
-                certificate.get("failure_stage", record.get("status", "not recorded")),
-                f'{certificate.get("maximum_kkt_residual", float("nan")):.3g}',
-                certificate.get("message", "not recorded"),
-            ]
-        )
-    (GENERATED / "native_uniformization_failures_table.rst").write_text(
-        list_table(
-            [
-                "collection",
-                "mesh",
-                "family",
-                "vertices",
-                "compression cuts",
-                "failure stage",
-                "maximum Karush--Kuhn--Tucker residual",
-                "message",
-            ],
-            failure_rows,
-            required[0],
-            audit_digest,
-        )
-    )
-
-    registration_rows = []
-    plotted = []
-    animal_families = {"cat", "centaur", "dog", "gorilla", "horse", "wolf"}
-    human_families = {"david", "michael", "victoria"}
-
-    def pair_family(record: dict) -> str:
-        return re.match(r"[A-Za-z]+", record["pair"]).group(0).lower()
-
-    groups = (
-        (
-            "TOSCA animals",
-            [record for record in tosca["records"] if pair_family(record) in animal_families],
-            tosca_digest,
-            required[1],
-            True,
-        ),
-        (
-            "TOSCA people",
-            [record for record in tosca["records"] if pair_family(record) in human_families],
-            tosca_digest,
-            required[1],
-            True,
-        ),
-        ("SCAPE people", scape["records"], scape_digest, required[2], True),
-        ("all registered pairs", tosca["records"] + scape["records"], "", "", False),
-    )
-    for label, all_records, digest, source, plot in groups:
-        records = [
-            record for record in all_records
-            if record.get("pipeline_status") == "completed"
-        ]
-        values = np.asarray(
-            [record["method"]["normalized_euclidean"]["median"] for record in records]
-        )
-        all_pairs = len(all_records)
-        registration_rows.append(
-            [
-                label,
-                str(all_pairs),
-                str(len(records)),
-                f"{np.median(values):.4f}" if len(values) else "not applicable",
-                f"{np.max(values):.4f}" if len(values) else "not applicable",
-                f"{np.sum(values <= 0.05)}/{all_pairs}",
-                f"{np.sum(values <= 0.10)}/{all_pairs}",
-                f"{np.sum(values <= 0.10) / all_pairs:.1%}",
-            ]
-        )
-        if plot:
-            plotted.append((label, np.sort(values)))
-    table_text = list_table(
-        [
-            "registration set",
-            "pairs",
-            "pipeline completed",
-            "median of pair medians",
-            "maximum pair median",
-            "pair median at most 0.05",
-            "pair median at most 0.10",
-            "0.10 quality fraction",
-        ],
-        registration_rows,
-        required[1],
-        tosca_digest,
-    )
-    table_text += (
-        f"\nSecond source: ``docs/_data/{required[2]}`` "
-        f"(SHA-256 prefix ``{scape_digest}``).\n"
-    )
-    (GENERATED / "native_registration_all_table.rst").write_text(table_text)
-
-    worst = []
-    for label, payload in (("TOSCA", tosca), ("SCAPE", scape)):
-        for record in payload["records"]:
-            if record.get("pipeline_status") != "completed":
-                continue
-            worst.append((label, record))
-    worst.sort(
-        key=lambda item: item[1]["method"]["normalized_euclidean"]["median"],
-        reverse=True,
-    )
-    worst_rows = []
-    for label, record in worst[:12]:
-        metric = record["method"]["normalized_euclidean"]
-        sphere = record["sphere_only_ablation"]["normalized_euclidean"]
-        worst_rows.append(
-            [
-                label,
-                record["pair"],
-                f'{metric["median"]:.4f}',
-                f'{metric["pck_0.05"]:.3f}',
-                f'{sphere["median"]:.4f}',
-                record["alignment"]["score_mode_used"],
-            ]
-        )
-    worst_text = list_table(
-        [
-            "collection",
-            "pair",
-            "median normalized Euclidean error",
-            "fraction within 0.05",
-            "sphere-only median",
-            "selector branch",
-        ],
-        worst_rows,
-        required[1],
-        tosca_digest,
-    )
-    worst_text += (
-        f"\nSecond source: ``docs/_data/{required[2]}`` "
-        f"(SHA-256 prefix ``{scape_digest}``).\n"
-    )
-    (GENERATED / "native_registration_worst_table.rst").write_text(worst_text)
-
-    figure, axes = plt.subplots(1, 2, figsize=(9.4, 4.3))
-    chart_labels = {
-        "SCAPE": "SCAPE (71)",
-        "SHREC07": "SHREC 2007 (400)",
-        "TOSCA": "TOSCA (80)",
-    }
-    audit_labels = [chart_labels.get(name, name) for name in audit_groups]
-    audit_values = [
-        100.0 * item["certified"] / item["meshes"]
-        for item in audit_groups.values()
-    ]
-    bars = axes[0].barh(audit_labels, audit_values, color="#1e7a5c")
-    axes[0].bar_label(bars, labels=[f"{value:.1f}%" for value in audit_values], padding=3)
-    axes[0].set_xlim(0, 105)
-    axes[0].set_xlabel("certified meshes (percent)")
-    axes[0].set_title("Native uniformization")
-    axes[0].grid(True, axis="x", alpha=0.25)
-    for label, values in plotted:
-        axes[1].plot(
-            np.arange(1, len(values) + 1),
-            values,
-            marker="o",
-            markersize=3,
-            linewidth=1.5,
-            label=label,
-        )
-    axes[1].axhline(0.10, linestyle="--", color="#a65353", label="0.10 threshold")
-    axes[1].set_xlabel("pairs sorted within each collection")
-    axes[1].set_ylabel(r"median Euclidean error / $\sqrt{A}$")
-    axes[1].set_title("End-to-end vertex registration")
-    axes[1].grid(True, alpha=0.25)
-    axes[1].legend(frameon=False, fontsize=8, loc="upper left")
-    save_figure(figure, "native_broad_results.svg")
-
-
 def geometry_assets() -> None:
-    """Generate theorem-oriented diagrams without external artwork."""
+    """Generate the native uniformizer diagrams without external artwork."""
     vertices = {
         "A": np.array([-1.0, 0.0]),
         "B": np.array([0.0, 1.0]),
@@ -916,24 +1134,52 @@ def geometry_assets() -> None:
     boundary = np.stack([vertices[name] for name in ("A", "B", "C", "D")])
     figure, axes = plt.subplots(1, 2, figsize=(11.2, 4.6))
     for axis in axes:
-        axis.add_patch(Polygon(boundary, closed=True, fill=False, linewidth=2.0, color="#23364d"))
+        axis.add_patch(
+            Polygon(boundary, closed=True, fill=False, linewidth=2.0, color="#23364d")
+        )
         for name, point in vertices.items():
             axis.scatter(*point, s=30, color="#17212b", zorder=4)
-            offset = {"A": (-0.12, 0.06), "B": (0.05, 0.05), "C": (0.05, 0.06), "D": (0.05, -0.13)}[name]
+            offset = {
+                "A": (-0.12, 0.06),
+                "B": (0.05, 0.05),
+                "C": (0.05, 0.06),
+                "D": (0.05, -0.13),
+            }[name]
             axis.text(*(point + offset), name, fontsize=11)
         axis.set_aspect("equal")
         axis.set_xlim(-1.25, 1.25)
         axis.set_ylim(-1.2, 1.25)
         axis.axis("off")
-    axes[0].add_patch(Circle((0.0, 0.0), 1.0, fill=False, linestyle="--", color="#a65353", linewidth=1.5))
+    axes[0].add_patch(
+        Circle(
+            (0.0, 0.0),
+            1.0,
+            fill=False,
+            linestyle="--",
+            color="#a65353",
+            linewidth=1.5,
+        )
+    )
     axes[0].plot([-1, 1], [0, 0], color="#a65353", linewidth=2.5)
     axes[0].text(0.05, 0.10, "old diagonal $e$", color="#a65353", ha="center")
-    axes[0].text(0.0, -0.92, "$D$ is inside the circle through $A$, $B$, and $C$", ha="center", color="#7a3030")
+    axes[0].text(
+        0.0,
+        -0.92,
+        "$D$ is inside the circle through $A$, $B$, and $C$",
+        ha="center",
+        color="#7a3030",
+    )
     axes[0].set_title("Illegal diagonal", pad=8)
     axes[0].text(0.0, 1.12, r"$\angle B+\angle D>\pi$", ha="center", color="#7a3030")
     axes[1].plot([0, 0], [1, -0.45], color="#1e7a5c", linewidth=2.5)
     axes[1].text(0.08, 0.23, "new diagonal $f$", color="#1e7a5c")
-    axes[1].text(0.0, -0.92, r"$\lambda_e\lambda_f=\lambda_a\lambda_c+\lambda_b\lambda_d$", ha="center", color="#155640")
+    axes[1].text(
+        0.0,
+        -0.92,
+        r"$\lambda_e\lambda_f=\lambda_a\lambda_c+\lambda_b\lambda_d$",
+        ha="center",
+        color="#155640",
+    )
     axes[1].set_title("Forced Delaunay flip", pad=8)
     save_figure(figure, "penner_flip.svg")
 
@@ -942,7 +1188,12 @@ def geometry_assets() -> None:
     energy = 0.16 * (x - 0.65) ** 2 + 0.018 * (x + 0.9) ** 4 + 0.35
     axis.plot(x, energy, color="#23364d", linewidth=2.5)
     walls = (-1.25, 0.25, 1.55)
-    labels = ("triangulation $T_0$", "triangulation $T_1$", "triangulation $T_2$", "triangulation $T_3$")
+    labels = (
+        "triangulation $T_0$",
+        "triangulation $T_1$",
+        "triangulation $T_2$",
+        "triangulation $T_3$",
+    )
     for wall in walls:
         axis.axvline(wall, color="#8a929a", linestyle="--", linewidth=1.2)
     intervals = ((-2.7, -1.25), (-1.25, 0.25), (0.25, 1.55), (1.55, 2.7))
@@ -952,10 +1203,26 @@ def geometry_assets() -> None:
     for start, end in zip(points[:-1], points[1:], strict=True):
         y0 = np.interp(start, x, energy)
         y1 = np.interp(end, x, energy)
-        axis.annotate("", xy=(end, y1 + 0.04), xytext=(start, y0 + 0.04), arrowprops={"arrowstyle": "-|>", "color": "#1e7a5c", "linewidth": 1.7, "connectionstyle": "arc3,rad=-0.08"})
+        axis.annotate(
+            "",
+            xy=(end, y1 + 0.04),
+            xytext=(start, y0 + 0.04),
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": "#1e7a5c",
+                "linewidth": 1.7,
+                "connectionstyle": "arc3,rad=-0.08",
+            },
+        )
     minimizer = x[np.argmin(energy)]
     axis.scatter([minimizer], [energy.min()], s=60, color="#d58b2a", zorder=5)
-    axis.annotate("unique metric minimizer", (minimizer, energy.min()), xytext=(1.2, 0.72), arrowprops={"arrowstyle": "->", "color": "#8a5b18"}, color="#8a5b18")
+    axis.annotate(
+        "unique metric minimizer",
+        (minimizer, energy.min()),
+        xytext=(1.2, 0.72),
+        arrowprops={"arrowstyle": "->", "color": "#8a5b18"},
+        color="#8a5b18",
+    )
     axis.set_xlabel("one direction in logarithmic vertex-scale space")
     axis.set_ylabel("Rivin--Springborn convex energy")
     axis.set_ylim(0.20, 1.82)
@@ -982,9 +1249,9 @@ def main() -> None:
     robustness_assets()
     tosca_assets()
     tosca_scope_assets()
+    full_reya_smoke_assets()
     failure_surface_assets()
     geometry_assets()
-    native_broad_assets()
     print("generated Sphinx tables and SVG figures from docs/_data")
 
 

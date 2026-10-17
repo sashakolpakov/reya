@@ -1,0 +1,3232 @@
+{
+  "benchmark": "full-reya-five-pair-smoke-v1",
+  "created_utc": "2026-08-24T09:17:15.928797+00:00",
+  "run_mode": "stage3_gate",
+  "run_key": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731",
+  "run_contract": {
+    "method": "Full REYA production Python correspondence pipeline",
+    "experimental_fast": false,
+    "certification_experiment": false,
+    "git_sha": "1a7103da034d278499b103ad8f84c084d90a1780",
+    "source_tree_sha256": "ee6f685937e21ec63c87eecb2a142b2a7380e94ac88ed407a4d7cc6f67926bd1",
+    "runner_sha256": "29e045b59e82137845b2a54dce5a323baffc238c2291873cd791d42b8e0577b8",
+    "manifest_path": "/private/tmp/reya-main-development/benchmarks/manifests/full_reya_smoke_v1.json",
+    "manifest_sha256": "8cc7c755d34be0516054a25e7f039f309ba4dd6c1c1af59505131f42dea7fea2",
+    "python_executable": "/Users/sasha/.venvs/global/bin/python",
+    "python_executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "declared_dataset_archive_sha256": "ee007e8bae590f3aef226fd44178714481dd6233f2b1988c86af892d2ad0bbc5",
+    "input_mesh_sha256": {
+      "scape-mesh000": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+      "scape-mesh001": "e63717bbeeadca274aa03c5d29c41f57835fbbb3c49a25b73a5f896601bf330d",
+      "shrec07-5": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+      "shrec07-6": "7ba1e2ff925da185b1f9dcc91627e4e8e3d7a81a16909a3b0197402bb7858130",
+      "tosca-cat0": "3dba335bea9d4c9479b932febcc910f395a8d49353849acbea66c1fb5e6a5a1a",
+      "tosca-cat1": "150a44c2b32a541e1e39d474f010f23eca29dd3505707ab3f396a88a679e5cb7",
+      "tosca-wolf0": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+      "tosca-wolf1": "47f1022496c6a59868659dff4d3d15495df69a16de1d73b4048307660b2ea423",
+      "tosca-wolf2": "2efeb6f9907173183ee1cf7a091075274c1ceefabbec6530f434fb856ddbd67a"
+    },
+    "protocol_asset_sha256": {
+      "shrec-official-query": "3f0ebd5cb133bdbe219d139e632b8fc0445caf42e9671f7305dbbf82af7b5172",
+      "shrec07-5-landmarks": "c6ca1e8c3f8fdf2a0534698c7dbda7177b81aaea4a71c981c3e2d81675d97be2",
+      "shrec07-6-landmarks": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
+    },
+    "pair_ids": [
+      "tosca-wolf0-to-wolf1",
+      "tosca-wolf0-to-wolf2",
+      "shrec07-5-to-6",
+      "scape-mesh000-to-mesh001",
+      "tosca-cat0-to-cat1"
+    ],
+    "run_mode": "stage3_gate",
+    "solver_options": {
+      "flow_iterations": 80,
+      "step_size": 0.1,
+      "feature_weight": 0.25,
+      "correspondence_feature_weight": 1.0,
+      "trim_fraction": 1.0,
+      "parameterization_method": "flash",
+      "flash_anchor_trials": 8,
+      "centering_measure": "triangle-3"
+    },
+    "metric_options": {
+      "geodesic_samples": 512,
+      "skip_geodesic": false,
+      "normalization": "sqrt(raw target surface area)",
+      "edge_geodesic": "shortest paths on raw target mesh edges after assigning repaired-only predictions to their nearest raw target vertex",
+      "query_details": {
+        "enabled": true,
+        "schema_version": 1,
+        "format": "canonical-uncompressed-npz"
+      }
+    },
+    "runtime_environment": {
+      "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+      "architecture": "arm64",
+      "python": "3.14.6",
+      "python_compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+      "numpy": "2.4.4",
+      "scipy": "1.17.1"
+    }
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "python_compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1"
+  },
+  "dataset_verification": {
+    "verified": true,
+    "mesh_assets": {
+      "tosca-wolf0": {
+        "path": "Data/TOSCA/Meshes/wolf0.off",
+        "bytes": 249252,
+        "sha256": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+        "raw_topology_verified": true
+      },
+      "tosca-wolf1": {
+        "path": "Data/TOSCA/Meshes/wolf1.off",
+        "bytes": 249670,
+        "sha256": "47f1022496c6a59868659dff4d3d15495df69a16de1d73b4048307660b2ea423",
+        "raw_topology_verified": true
+      },
+      "tosca-wolf2": {
+        "path": "Data/TOSCA/Meshes/wolf2.off",
+        "bytes": 249841,
+        "sha256": "2efeb6f9907173183ee1cf7a091075274c1ceefabbec6530f434fb856ddbd67a",
+        "raw_topology_verified": true
+      },
+      "shrec07-5": {
+        "path": "Data/watertight_shrec07/Meshes/5.off",
+        "bytes": 965347,
+        "sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+        "raw_topology_verified": true
+      },
+      "shrec07-6": {
+        "path": "Data/watertight_shrec07/Meshes/6.off",
+        "bytes": 621222,
+        "sha256": "7ba1e2ff925da185b1f9dcc91627e4e8e3d7a81a16909a3b0197402bb7858130",
+        "raw_topology_verified": true
+      },
+      "scape-mesh000": {
+        "path": "Data/SCAPE/Meshes/mesh000.off",
+        "bytes": 784801,
+        "sha256": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+        "raw_topology_verified": true
+      },
+      "scape-mesh001": {
+        "path": "Data/SCAPE/Meshes/mesh001.off",
+        "bytes": 782249,
+        "sha256": "e63717bbeeadca274aa03c5d29c41f57835fbbb3c49a25b73a5f896601bf330d",
+        "raw_topology_verified": true
+      },
+      "tosca-cat0": {
+        "path": "Data/TOSCA/Meshes/cat0.off",
+        "bytes": 1745576,
+        "sha256": "3dba335bea9d4c9479b932febcc910f395a8d49353849acbea66c1fb5e6a5a1a",
+        "raw_topology_verified": true
+      },
+      "tosca-cat1": {
+        "path": "Data/TOSCA/Meshes/cat1.off",
+        "bytes": 1740568,
+        "sha256": "150a44c2b32a541e1e39d474f010f23eca29dd3505707ab3f396a88a679e5cb7",
+        "raw_topology_verified": true
+      }
+    },
+    "protocol_assets": {
+      "shrec-official-query": {
+        "path": "Results/Corr_SHREC.query",
+        "bytes": 4836,
+        "sha256": "3f0ebd5cb133bdbe219d139e632b8fc0445caf42e9671f7305dbbf82af7b5172"
+      },
+      "shrec07-5-landmarks": {
+        "path": "Data/watertight_shrec07/Corrs/5.vts",
+        "bytes": 1656,
+        "sha256": "c6ca1e8c3f8fdf2a0534698c7dbda7177b81aaea4a71c981c3e2d81675d97be2"
+      },
+      "shrec07-6-landmarks": {
+        "path": "Data/watertight_shrec07/Corrs/6.vts",
+        "bytes": 1656,
+        "sha256": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
+      }
+    },
+    "official_shrec_directed_pairs": 218,
+    "smoke_pairs": 5
+  },
+  "summary": {
+    "panel_pairs_declared": 5,
+    "pairs_selected": 5,
+    "pairs_completed": 5,
+    "pairs_rejected": 0,
+    "quality_gate_failures": 0,
+    "selected_checks_passed": true,
+    "passed": true
+  },
+  "timing": {
+    "dataset_verification_seconds": 15.315754791998188,
+    "total_elapsed_seconds": 302.35500687499734
+  },
+  "peak_memory": {
+    "process_peak_rss_bytes": 269828096,
+    "scope": "complete runner process"
+  },
+  "records": [
+    {
+      "pair_id": "tosca-wolf0-to-wolf1",
+      "panel_stratum": "clean_closed_genus_zero",
+      "source": "tosca-wolf0",
+      "target": "tosca-wolf1",
+      "source_sha256": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+      "target_sha256": "47f1022496c6a59868659dff4d3d15495df69a16de1d73b4048307660b2ea423",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 4344
+      },
+      "timing": {
+        "source_uniformization_seconds": 1.5589522499940358,
+        "target_uniformization_seconds": 1.52408162500069,
+        "registration_seconds": 0.2411114999995334,
+        "edge_geodesic_seconds": 8.365843207997386,
+        "pair_elapsed_seconds": 14.38852804099588
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 5.728886902928391e-13,
+          "centering_min_jacobian_eigenvalue": 0.4091895852988331,
+          "minimum_spherical_face_area": 2.1894637331947435e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 1.563651403763411e-12,
+          "centering_min_jacobian_eigenvalue": 0.4140700191906857,
+          "minimum_spherical_face_area": 2.169024103198753e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 3,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 0.9999999999999992,
+          "selected_candidate_index": 0,
+          "candidate_scores": [
+            0.0016377294267131879,
+            2.481838941878974,
+            2.355670438660714,
+            0.2075544777461374
+          ],
+          "candidate_margin": 0.2059167483194242,
+          "source_eigengap": 0.023566679673569624,
+          "target_eigengap": 0.022963497012089936
+        },
+        "surface_transfer": {
+          "queries_located": 4344,
+          "minimum_barycentric_coordinate": 2.385284749210237e-05,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 249217024,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 4344,
+        "population_count": 4344,
+        "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": {
+        "schema_version": 1,
+        "relative_path": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-wolf0-to-wolf1.query-details-v1.npz",
+        "bytes": 952394,
+        "sha256": "811e9ebf1e69d262778cb6abce2c0d6b20caaf1d49bd2df0916340ba70f87b94",
+        "semantic_sha256": "ebbb23779087b8b09265cf2356f216b17ed2a49d1c3b585bb7115f0797c45093",
+        "query_count": 4344,
+        "transfer_query_count": 4344,
+        "geodesic_sample_count": 4344,
+        "arrays": {
+          "g_continuous_surface_transfer_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "f40acd443ea0e06c859da6e0b9ed25b3ee579cade3d468229c1049fedd7d1196"
+          },
+          "g_continuous_surface_transfer_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "31b5d12a9d7283cf1e310cf008c598a3c193c9b60e9e5509d8365cb729f60fe4"
+          },
+          "g_full_reya_density_vertex_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "d559d3866c2962012b715453fc5cd5b2e4e30a545b30921bdfe5fb9a756bbeab"
+          },
+          "g_full_reya_density_vertex_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "ff3dfb4523019adefedd7361cf9d330af004801a69a00250bb274937f35ada33"
+          },
+          "g_query_position": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "g_sphere_nearest_vertex_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "ac160a5d2b14c773d8dd39557cc084ba52d7ac429ad2ac1fd4a3b723b33bb31d"
+          },
+          "g_sphere_nearest_vertex_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "69b6fcbbc4a3c415c4ff93c9cabf8353d00a964254ff736b9f951037242c967d"
+          },
+          "meta_pair_id_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              20
+            ],
+            "sha256": "375d71b57684a5e126b75ffcaa525a55adf92a036cfedfb7afe8cb7762f1c1be"
+          },
+          "meta_run_key_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              64
+            ],
+            "sha256": "9a049d745d02e6035d35e8172a2b767678537bff5b4eab98c68987e9bbda49d4"
+          },
+          "meta_schema_version": {
+            "dtype": "<u2",
+            "shape": [],
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          "normalization_sqrt_raw_target_area": {
+            "dtype": "<f8",
+            "shape": [],
+            "sha256": "f301e2f41ea75239b591c2aafe5f9295043fa7e8b58858da61b7d415f84dc6bc"
+          },
+          "q_continuous_surface_transfer_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "837dbb901d9c94e149725f7c82f878a7dcd0b7f898119ad7c7605a66d3114594"
+          },
+          "q_full_reya_density_vertex_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "dfae63f9197451eddf9c04d6b77a73a99b22b5408fa7eae2e6ccab2495adab16"
+          },
+          "q_full_reya_density_vertex_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "ff3dfb4523019adefedd7361cf9d330af004801a69a00250bb274937f35ada33"
+          },
+          "q_source_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "q_sphere_nearest_vertex_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "0d9b46594086a3433d49235d022149c1124841eccbd904c76acb94b6e7af458d"
+          },
+          "q_sphere_nearest_vertex_ablation_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "69b6fcbbc4a3c415c4ff93c9cabf8353d00a964254ff736b9f951037242c967d"
+          },
+          "q_truth_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "raw_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "raw_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "c31588a6dd97087d03cfef3e6276e18785ea7f249697fd064a56ce084d1b89df"
+          },
+          "raw_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "repaired_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "repaired_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "c31588a6dd97087d03cfef3e6276e18785ea7f249697fd064a56ce084d1b89df"
+          },
+          "repaired_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "transfer_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              4344,
+              3
+            ],
+            "sha256": "6be37b19c6aa62706a0c65fa792231d4e27d067f36fb8e12c7275c87fa9dac2a"
+          },
+          "transfer_locator_used_global_fallback": {
+            "dtype": "|u1",
+            "shape": [
+              4344
+            ],
+            "sha256": "dcac278c68ea83f7013ef92d781179057d06cd2e53926f1f7e40074f3899b795"
+          },
+          "transfer_minimum_oriented_edge_margin": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "271dd780d821305daa718d70e440f6de4e9874fd0bb28b652c4e489c6b551509"
+          },
+          "transfer_preclip_min_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "16d0d1785bf5b7fde54b95e1efe33696f84c81f06fab5feb174d589b14e1247a"
+          },
+          "transfer_ray_plane_abs_cosine": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "97083778c31cb9756c2a3cced0dfb143709c437fd6b7bb6cc1ff084cefeba6d1"
+          },
+          "transfer_selected_face_chord_cross_norm": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "6a000cd28ceaafcd1eee8190929bdd5d94a79fbe729cd6ca364417042434cec5"
+          },
+          "transfer_selected_face_gram_condition_number": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "c5d766ed77f39b2ac38b0e4831d2dd4d51187f75c3bfa653caf84e1b7b199fac"
+          },
+          "transfer_source_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "transfer_target_repaired_face_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "1c04bc1b6fdc3d02308feb1bed4ddcb2cc67178bb0ccb9b2f658d5e2d736e402"
+          },
+          "transfer_target_repaired_face_vertices": {
+            "dtype": "<i8",
+            "shape": [
+              4344,
+              3
+            ],
+            "sha256": "5ba57e1501df95e62b44ce14a8738a03373ae14eda3128e8ba71564ab395ba5b"
+          }
+        }
+      },
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.029664076158086354,
+            "median": 0.020065975616737196,
+            "p75": 0.05019608736094465,
+            "p90": 0.0771900080738855,
+            "p95": 0.08844328797271223,
+            "p99": 0.11814563347993613,
+            "pck_0.05": 0.7488489871086557,
+            "pck_0.10": 0.9783609576427256
+          },
+          "exact_vertex_fraction": 0.36556169429097607,
+          "normalized_edge_geodesic": {
+            "mean": 0.04476295062681956,
+            "median": 0.023149623743413714,
+            "p75": 0.0704500930146808,
+            "p90": 0.12706027121066915,
+            "p95": 0.181394584785786,
+            "p99": 0.2219070760639857,
+            "pck_0.05": 0.6507826887661142,
+            "pck_0.10": 0.8630294659300184
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.08834812316568673,
+            "median": 0.07210593609017932,
+            "p75": 0.16831899140444895,
+            "p90": 0.21737233873574704,
+            "p95": 0.22554954686241457,
+            "p99": 0.2696370212432384,
+            "pck_0.05": 0.39502762430939226,
+            "pck_0.10": 0.6339779005524862
+          },
+          "exact_vertex_fraction": 0.27601289134438306,
+          "normalized_edge_geodesic": {
+            "mean": 0.1031243020993034,
+            "median": 0.09141640998290851,
+            "p75": 0.18292830740967184,
+            "p90": 0.2420583671565803,
+            "p95": 0.25362575398504267,
+            "p99": 0.2946401479677211,
+            "pck_0.05": 0.3720073664825046,
+            "pck_0.10": 0.5370626151012892
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.09119543693291811,
+            "median": 0.07248381626366335,
+            "p75": 0.17275910277310288,
+            "p90": 0.22261708397277902,
+            "p95": 0.2298315106415931,
+            "p99": 0.2691299695462936,
+            "pck_0.05": 0.39203499079189685,
+            "pck_0.10": 0.6298342541436464
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.10318856305968573,
+            "median": 0.09111179920499766,
+            "p75": 0.18292830740967184,
+            "p90": 0.2420583671565803,
+            "p95": 0.25362575398504267,
+            "p99": 0.2946401479677211,
+            "pck_0.05": 0.3715469613259669,
+            "pck_0.10": 0.537292817679558
+          }
+        }
+      },
+      "quality_gates": {
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.020065975616737196,
+            "relation": "<=",
+            "threshold": 0.025,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.9783609576427256,
+            "relation": ">=",
+            "threshold": 0.95,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "tosca-wolf0-to-wolf2",
+      "panel_stratum": "clean_closed_genus_zero_hard_alignment",
+      "source": "tosca-wolf0",
+      "target": "tosca-wolf2",
+      "source_sha256": "ca930c066c5eecfd8791a8b77e7afd15c62126a50f1140af505af19cf7b6afbe",
+      "target_sha256": "2efeb6f9907173183ee1cf7a091075274c1ceefabbec6530f434fb856ddbd67a",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 4344,
+            "faces": 8684,
+            "edges": 13026,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 4344,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 4344
+      },
+      "timing": {
+        "source_uniformization_seconds": 1.3411670419955044,
+        "target_uniformization_seconds": 1.129810999998881,
+        "registration_seconds": 0.3197358749966952,
+        "edge_geodesic_seconds": 9.909141167001508,
+        "pair_elapsed_seconds": 15.094148500000301
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 5.728886902928391e-13,
+          "centering_min_jacobian_eigenvalue": 0.4091895852988331,
+          "minimum_spherical_face_area": 2.1894637331947435e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 26052,
+          "centering_converged": true,
+          "centering_residual": 1.166817799474254e-15,
+          "centering_min_jacobian_eigenvalue": 0.4263473573889883,
+          "minimum_spherical_face_area": 2.236710614334399e-16,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 0.9999999999999999,
+          "selected_candidate_index": 2,
+          "candidate_scores": [
+            2.2522013542311643,
+            0.24504994083491705,
+            0.15354973884402368,
+            2.428787908177808
+          ],
+          "candidate_margin": 0.09150020199089337,
+          "source_eigengap": 0.023566679673569624,
+          "target_eigengap": 0.019414479972491207
+        },
+        "surface_transfer": {
+          "queries_located": 4344,
+          "minimum_barycentric_coordinate": 3.0394877902136137e-05,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 249217024,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 4344,
+        "population_count": 4344,
+        "sample_pair_index_sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": {
+        "schema_version": 1,
+        "relative_path": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-wolf0-to-wolf2.query-details-v1.npz",
+        "bytes": 952394,
+        "sha256": "2280acbbe1ae10d25b5f6f29f1c02503bee24956def33d76d2320a15624a0c39",
+        "semantic_sha256": "4cb6f4bb32e530a34e20f50f8a4d67fb1adc0a01388633532734c1d0dfe67448",
+        "query_count": 4344,
+        "transfer_query_count": 4344,
+        "geodesic_sample_count": 4344,
+        "arrays": {
+          "g_continuous_surface_transfer_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "88fd0a3b232d7d3a2b12eb94f4ba95885d48ac691ec2adf6e31fdf4748151c6a"
+          },
+          "g_continuous_surface_transfer_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "a98c43fc493328dff0255d81c07d3f54625d9a2c4ef9e59f1f9dd7744cbaa666"
+          },
+          "g_full_reya_density_vertex_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "92715eb60194dd8564b92522823fb5e749728a6d7d470cc311edc325d3901ae5"
+          },
+          "g_full_reya_density_vertex_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "778884a130b96debb4c4eb1679a576c50349390b531b1fabbed5c58712df5151"
+          },
+          "g_query_position": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "g_sphere_nearest_vertex_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "645d16fe6b5d45f2bc762c8ab203edd0c6e6e10500f43ebe981b01c811ddb2cc"
+          },
+          "g_sphere_nearest_vertex_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "dc94ff702fd374633ed04a2f12cb10e9d8dedf9b507010a4e67a23f295606ed1"
+          },
+          "meta_pair_id_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              20
+            ],
+            "sha256": "54a67cbd767136cf7f9b6b17e4d381d4d955338d5a030f4b1cbb86417ceff733"
+          },
+          "meta_run_key_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              64
+            ],
+            "sha256": "9a049d745d02e6035d35e8172a2b767678537bff5b4eab98c68987e9bbda49d4"
+          },
+          "meta_schema_version": {
+            "dtype": "<u2",
+            "shape": [],
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          "normalization_sqrt_raw_target_area": {
+            "dtype": "<f8",
+            "shape": [],
+            "sha256": "460555538202363d324b05c5872fdcd9e05ad9cb4c7d3cd464000340cb044ad1"
+          },
+          "q_continuous_surface_transfer_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "87bb8e4fd707c0ee0b36bba081f13682f2c3ea3dba0646265241bc3d73746685"
+          },
+          "q_full_reya_density_vertex_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "617819de99651e6e263eae334ffc1eb30a8819f632996ce12126ee09285d61ae"
+          },
+          "q_full_reya_density_vertex_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "778884a130b96debb4c4eb1679a576c50349390b531b1fabbed5c58712df5151"
+          },
+          "q_source_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "q_sphere_nearest_vertex_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "a0b164447c08eeaeacef04144511bcdad1261e9c4f324705e16134537565709f"
+          },
+          "q_sphere_nearest_vertex_ablation_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "dc94ff702fd374633ed04a2f12cb10e9d8dedf9b507010a4e67a23f295606ed1"
+          },
+          "q_truth_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "raw_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "raw_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "c31588a6dd97087d03cfef3e6276e18785ea7f249697fd064a56ce084d1b89df"
+          },
+          "raw_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "repaired_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "repaired_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "c31588a6dd97087d03cfef3e6276e18785ea7f249697fd064a56ce084d1b89df"
+          },
+          "repaired_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "08ccc5635fdffec54a2cc6e319d401d31db362161b80a4fb1b47d2ff0758336c"
+          },
+          "transfer_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              4344,
+              3
+            ],
+            "sha256": "ccef9f9292afb9abd6a71fa22c7d6683b73832103d56b09b2fa831cd46ef9792"
+          },
+          "transfer_locator_used_global_fallback": {
+            "dtype": "|u1",
+            "shape": [
+              4344
+            ],
+            "sha256": "dcac278c68ea83f7013ef92d781179057d06cd2e53926f1f7e40074f3899b795"
+          },
+          "transfer_minimum_oriented_edge_margin": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "f7f2dbf1d8a8dffffc418446daced5c91aaf42636861df50cd76d71d0b7c49c3"
+          },
+          "transfer_preclip_min_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "be951369c67714d59c0dfd880468e0c0169f15c652caef98459dcedbc375bf2d"
+          },
+          "transfer_ray_plane_abs_cosine": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "55561bc9dc3bf5e978eb7726ab4f787eb3e2ae9695dca4591e58be84f2acf44c"
+          },
+          "transfer_selected_face_chord_cross_norm": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "6eaba6aaaca1edaab7a92bb737aed36cc8aff354ec4090c060ed3dcdf8f5da4f"
+          },
+          "transfer_selected_face_gram_condition_number": {
+            "dtype": "<f8",
+            "shape": [
+              4344
+            ],
+            "sha256": "a2c9074e9a09b9c81d6553107ccb03cc70aca31e4c4f4368ec2a8d986125da13"
+          },
+          "transfer_source_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "81fcd141e38dec10aba7c25ae20236bde0db985d376820fe5b7a64356c0d2000"
+          },
+          "transfer_target_repaired_face_id": {
+            "dtype": "<i8",
+            "shape": [
+              4344
+            ],
+            "sha256": "a85d42ac0e7445427840d38e0d0c0662e7fde6601c7d2519ee519441794f0a63"
+          },
+          "transfer_target_repaired_face_vertices": {
+            "dtype": "<i8",
+            "shape": [
+              4344,
+              3
+            ],
+            "sha256": "8628022c80424d855e5d0a20e360022c9a255fcf8bb045c85aa422fad2cd0a6d"
+          }
+        }
+      },
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.04836818496618677,
+            "median": 0.039699929012561225,
+            "p75": 0.06399069326174738,
+            "p90": 0.10609274678919403,
+            "p95": 0.13483044871876454,
+            "p99": 0.1737136499408199,
+            "pck_0.05": 0.6273020257826888,
+            "pck_0.10": 0.8929558011049724
+          },
+          "exact_vertex_fraction": 0.08770718232044199,
+          "normalized_edge_geodesic": {
+            "mean": 0.06649497655984721,
+            "median": 0.049631082608173754,
+            "p75": 0.08850341540380782,
+            "p90": 0.1687164553503426,
+            "p95": 0.20202326532799506,
+            "p99": 0.2340813588478796,
+            "pck_0.05": 0.5041436464088398,
+            "pck_0.10": 0.7819981583793738
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.162063107444364,
+            "median": 0.18370219885555855,
+            "p75": 0.24581988393142823,
+            "p90": 0.2789053339382187,
+            "p95": 0.2930952434287898,
+            "p99": 0.3087715735690142,
+            "pck_0.05": 0.20925414364640885,
+            "pck_0.10": 0.3236648250460405
+          },
+          "exact_vertex_fraction": 0.030847145488029467,
+          "normalized_edge_geodesic": {
+            "mean": 0.18926316857622985,
+            "median": 0.2228459909583323,
+            "p75": 0.2882927660683797,
+            "p90": 0.3145300615070301,
+            "p95": 0.32335693552674327,
+            "p99": 0.3358645299882179,
+            "pck_0.05": 0.18738489871086556,
+            "pck_0.10": 0.30064456721915284
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.16287100724903636,
+            "median": 0.18402550724973243,
+            "p75": 0.24954255442519171,
+            "p90": 0.281730320273823,
+            "p95": 0.2993098375737614,
+            "p99": 0.3151578599167016,
+            "pck_0.05": 0.2087937384898711,
+            "pck_0.10": 0.32527624309392267
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.18955613922416856,
+            "median": 0.2237020293549874,
+            "p75": 0.2885201232019987,
+            "p90": 0.3145300615070301,
+            "p95": 0.32335693552674327,
+            "p99": 0.3358645299882179,
+            "pck_0.05": 0.1862338858195212,
+            "pck_0.10": 0.30064456721915284
+          }
+        }
+      },
+      "quality_gates": {
+        "passed": true,
+        "checks": [
+          {
+            "metric": "normalized_euclidean_median_max",
+            "observed": 0.039699929012561225,
+            "relation": "<=",
+            "threshold": 0.04,
+            "passed": true
+          },
+          {
+            "metric": "pck_0.10_min",
+            "observed": 0.8929558011049724,
+            "relation": ">=",
+            "threshold": 0.88,
+            "passed": true
+          }
+        ]
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "shrec07-5-to-6",
+      "panel_stratum": "positive_genus_compression_disc_surgery",
+      "source": "shrec07-5",
+      "target": "shrec07-6",
+      "source_sha256": "f373a0f4978a463efe16835da7c7c72ed642cc7d28754015a5f2c1a38ca01ed1",
+      "target_sha256": "7ba1e2ff925da185b1f9dcc91627e4e8e3d7a81a16909a3b0197402bb7858130",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 15154,
+            "faces": 30308,
+            "edges": 45462,
+            "euler_characteristic": 0,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 15154,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 1,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": true
+            },
+            "defect_stratum": "positive_genus_compression_disc_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "compress_handles",
+              "seconds": 8.944731333998789,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 15154,
+                "faces": 30308,
+                "edges": 45462,
+                "euler_characteristic": 0,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 15154,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 1,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": true
+                },
+                "defect_stratum": "positive_genus_compression_disc_surgery"
+              },
+              "after": {
+                "vertices": 15161,
+                "faces": 30318,
+                "edges": 45477,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 15161,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "tree-cotree-cut-and-cap-v1",
+              "tree_root_vertex": 0,
+              "generator_candidates": [
+                {
+                  "generator_edge": [
+                    865,
+                    14890
+                  ],
+                  "cycle_vertices": [
+                    865,
+                    837,
+                    883,
+                    884,
+                    14890
+                  ],
+                  "cycle_edges": 5,
+                  "cycle_length": 0.04526109677582897
+                },
+                {
+                  "generator_edge": [
+                    772,
+                    819
+                  ],
+                  "cycle_vertices": [
+                    772,
+                    837,
+                    883,
+                    884,
+                    819
+                  ],
+                  "cycle_edges": 5,
+                  "cycle_length": 0.06021637588877149
+                }
+              ],
+              "selected_cycle": {
+                "generator_edge": [
+                  865,
+                  14890
+                ],
+                "vertices": [
+                  865,
+                  837,
+                  883,
+                  884,
+                  14890
+                ],
+                "edges": 5,
+                "length": 0.04526109677582897,
+                "duplicated_vertices": [
+                  15154,
+                  15155,
+                  15156,
+                  15157,
+                  15158
+                ]
+              },
+              "counts": {
+                "cut_boundary_edges": 10,
+                "cut_boundary_loops": 2,
+                "added_vertices": 7,
+                "added_faces": 10
+              },
+              "geometry": {
+                "cut_boundary_length_fraction": 0.05626829267730822
+              }
+            }
+          ],
+          "repaired": {
+            "vertices": 15161,
+            "faces": 30318,
+            "edges": 45477,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 15161,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 10098,
+            "faces": 20192,
+            "edges": 30288,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 10098,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          },
+          "repairs": [],
+          "repaired": {
+            "vertices": 10098,
+            "faces": 20192,
+            "edges": 30288,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 10098,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "ordered_sparse_official_landmarks",
+        "expected_population": 36,
+        "symmetry_correction": "none",
+        "query_record_one_based": 5,
+        "source_landmarks_sha256": "c6ca1e8c3f8fdf2a0534698c7dbda7177b81aaea4a71c981c3e2d81675d97be2",
+        "target_landmarks_sha256": "8f75466acb41e663cada7afbdfb4790af6467d1fae3c739234d9b08b0c8fd039"
+      },
+      "timing": {
+        "source_uniformization_seconds": 32.59931729199889,
+        "target_uniformization_seconds": 17.96992129199498,
+        "registration_seconds": 0.8235849170014262,
+        "edge_geodesic_seconds": 0.30040549999830546,
+        "pair_elapsed_seconds": 71.9837192499981
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 90954,
+          "centering_converged": true,
+          "centering_residual": 4.6349926616282944e-15,
+          "centering_min_jacobian_eigenvalue": 0.3652678640219155,
+          "minimum_spherical_face_area": 3.4605378987432934e-25,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 5,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.6
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 60576,
+          "centering_converged": true,
+          "centering_residual": 6.026259729376708e-11,
+          "centering_min_jacobian_eigenvalue": 0.2040389399263638,
+          "minimum_spherical_face_area": 3.7248116474115044e-23,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359174,
+          "absolute_coverage_error": 1.7763568394002505e-15,
+          "covers_sphere_once": true,
+          "anchor_attempts": 1,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.8
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 1.0000000000000002,
+          "selected_candidate_index": 3,
+          "candidate_scores": [
+            0.6156238837173401,
+            1.986208841585746,
+            1.9587284557163636,
+            0.6085922552779576
+          ],
+          "candidate_margin": 0.007031628439382542,
+          "source_eigengap": 0.05298235415729378,
+          "target_eigengap": 0.035386381480064864
+        },
+        "surface_transfer": {
+          "queries_located": 15161,
+          "minimum_barycentric_coordinate": 8.592670165071732e-07,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 249217024,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "all unambiguous pairs",
+        "sample_count": 36,
+        "population_count": 36,
+        "sample_pair_index_sha256": "0a8debd26c46b3c7b1c0f2cd13e088848852c614fcd2f9fde84622e7b1ba4a00",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": {
+        "schema_version": 1,
+        "relative_path": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/shrec07-5-to-6.query-details-v1.npz",
+        "bytes": 1605677,
+        "sha256": "bef3c91c0fdd50dafce0c9228bf6a49c42475f77a5d8fe2d5cdbf74116b4035d",
+        "semantic_sha256": "27e4cbb9b60072ad1ade9e090da00c5ee03b42ec52857ff5cbc211a729e07c9c",
+        "query_count": 36,
+        "transfer_query_count": 15161,
+        "geodesic_sample_count": 36,
+        "arrays": {
+          "g_continuous_surface_transfer_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              36
+            ],
+            "sha256": "d10f185e89fd10d5ec3da584ddab3398e4f338e603de7467ac6e3c1363e1be81"
+          },
+          "g_continuous_surface_transfer_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "11e6b5b3cec4088c01b50cf6325ee59ffcedf80281a5dbe0d605d42978372a04"
+          },
+          "g_full_reya_density_vertex_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              36
+            ],
+            "sha256": "c867ac29dbba3b9bb473145324e2d306b4183e6f0d2728f5a78c3e62a4b26908"
+          },
+          "g_full_reya_density_vertex_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "079d6f44653dd335fd56f9d31e33451d6ab683ac186b333a23ed7e690d748de0"
+          },
+          "g_query_position": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "0a8debd26c46b3c7b1c0f2cd13e088848852c614fcd2f9fde84622e7b1ba4a00"
+          },
+          "g_sphere_nearest_vertex_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              36
+            ],
+            "sha256": "2043d5a693291d78c8d8d0b6c4fc6c86d397357fd0e376b977a5309054175a3d"
+          },
+          "g_sphere_nearest_vertex_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "c09fd4d2dc3f7703fbe1ab66a286494243382341df3a558f516401245bf5c08a"
+          },
+          "meta_pair_id_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              14
+            ],
+            "sha256": "e28e953c55f31b5015db83a8af11b709de1c94203065f9f0cb66c68b3e2b5a33"
+          },
+          "meta_run_key_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              64
+            ],
+            "sha256": "9a049d745d02e6035d35e8172a2b767678537bff5b4eab98c68987e9bbda49d4"
+          },
+          "meta_schema_version": {
+            "dtype": "<u2",
+            "shape": [],
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          "normalization_sqrt_raw_target_area": {
+            "dtype": "<f8",
+            "shape": [],
+            "sha256": "b1762f2bbbdade27515b7a1fe8aa3fbd858a2c42fa6ab17a58f4d08937a731e6"
+          },
+          "q_continuous_surface_transfer_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              36
+            ],
+            "sha256": "6a661c602175494702d121746fa102af448ac870d814075d4d5803d1d267975b"
+          },
+          "q_full_reya_density_vertex_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              36
+            ],
+            "sha256": "4939befebb43b67d1b03ca439e2f0bd526c908c0942463eee812d24439b3b27a"
+          },
+          "q_full_reya_density_vertex_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "079d6f44653dd335fd56f9d31e33451d6ab683ac186b333a23ed7e690d748de0"
+          },
+          "q_source_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "3f8715dcb5adabdf404356156dfe6e2848cb6972658e45f88a098e0d0b1c520d"
+          },
+          "q_sphere_nearest_vertex_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              36
+            ],
+            "sha256": "4c7f996ffaea2c26ba2f2994a8a16c82f219a82a11fe93d00002932a10c4e1c3"
+          },
+          "q_sphere_nearest_vertex_ablation_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "c09fd4d2dc3f7703fbe1ab66a286494243382341df3a558f516401245bf5c08a"
+          },
+          "q_truth_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              36
+            ],
+            "sha256": "3d12fe5e519dd585042867a0688fb84a59037732180b185665482a0ca2fb216a"
+          },
+          "raw_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "1908fcbe7d2f6196543d3e9b8c8bef100feb8e226cab10672e22fc0fb40415e8"
+          },
+          "raw_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "448b2937cd2e5b51b1ca092a84ac680479e3a7e30abfb972bcd792204c60c8be"
+          },
+          "raw_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "eb660adf72d1336e55b9a64f4e53571fe58a7567725598b7a024eea7af08b474"
+          },
+          "repaired_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "aed61cfe3e933744bf4db70e6c289ad3f1e233b87698baebfad051c7cda96ea2"
+          },
+          "repaired_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "448b2937cd2e5b51b1ca092a84ac680479e3a7e30abfb972bcd792204c60c8be"
+          },
+          "repaired_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "eb660adf72d1336e55b9a64f4e53571fe58a7567725598b7a024eea7af08b474"
+          },
+          "transfer_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              15161,
+              3
+            ],
+            "sha256": "ad1d12639ed4e0beff969ee124eb27f887c22c4c7bb063292074b42f5677bf11"
+          },
+          "transfer_locator_used_global_fallback": {
+            "dtype": "|u1",
+            "shape": [
+              15161
+            ],
+            "sha256": "3d31b5b3cd6bde9edb72c3413e1f87f57e2dffbf837f10e8ab09ebe40bf2714e"
+          },
+          "transfer_minimum_oriented_edge_margin": {
+            "dtype": "<f8",
+            "shape": [
+              15161
+            ],
+            "sha256": "6aacfe805596e47550b4592fe0f382decaf05354a872880fe28da0b4ef365d30"
+          },
+          "transfer_preclip_min_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              15161
+            ],
+            "sha256": "96645e5ad207e4cf667043978872ed1c3dacd19d3ce1ab6921c3155f0f1288a3"
+          },
+          "transfer_ray_plane_abs_cosine": {
+            "dtype": "<f8",
+            "shape": [
+              15161
+            ],
+            "sha256": "dece73ef2e5f70ce3a9b580a21e48241384677e35eb56110095f74a64fe5e1fb"
+          },
+          "transfer_selected_face_chord_cross_norm": {
+            "dtype": "<f8",
+            "shape": [
+              15161
+            ],
+            "sha256": "e9af7bed8ac92098e1b4d57bb9d84d69d76a06cb3c7545d1b4972d18685fbbd0"
+          },
+          "transfer_selected_face_gram_condition_number": {
+            "dtype": "<f8",
+            "shape": [
+              15161
+            ],
+            "sha256": "3777de9727b8b56154ea522895c18d50c6808e1e561b8b3237a272fac07af8a2"
+          },
+          "transfer_source_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              15161
+            ],
+            "sha256": "fc7dee78a545dca6fde769cba3fa43c5b8bccedf5d94928b5cb348d2e811066e"
+          },
+          "transfer_target_repaired_face_id": {
+            "dtype": "<i8",
+            "shape": [
+              15161
+            ],
+            "sha256": "98351cdc193f09cd42747288804ae41b663ea29b0749bd6146b0f28e6fe6f01b"
+          },
+          "transfer_target_repaired_face_vertices": {
+            "dtype": "<i8",
+            "shape": [
+              15161,
+              3
+            ],
+            "sha256": "1fe8f7f96b8df86bd8249e7e161a01eab4dad5d3d18f9b239277025ffa5b21bb"
+          }
+        }
+      },
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.09419868382364568,
+            "median": 0.08878519231205804,
+            "p75": 0.12081990636708691,
+            "p90": 0.161883049551886,
+            "p95": 0.17013644063302008,
+            "p99": 0.17738870856763597,
+            "pck_0.05": 0.1111111111111111,
+            "pck_0.10": 0.6111111111111112
+          },
+          "exact_vertex_fraction": 0.0,
+          "normalized_edge_geodesic": {
+            "mean": 0.10860939441157426,
+            "median": 0.102686224733952,
+            "p75": 0.14059821880510281,
+            "p90": 0.1814696149826604,
+            "p95": 0.19889909970218217,
+            "p99": 0.22265018210068596,
+            "pck_0.05": 0.1111111111111111,
+            "pck_0.10": 0.5
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.2107013418893432,
+            "median": 0.1525057748967723,
+            "p75": 0.25502834996388607,
+            "p90": 0.49554106916528495,
+            "p95": 0.5675330345944738,
+            "p99": 0.5975529797537565,
+            "pck_0.05": 0.027777777777777776,
+            "pck_0.10": 0.2777777777777778
+          },
+          "exact_vertex_fraction": 0.0,
+          "normalized_edge_geodesic": {
+            "mean": 0.24168428620019217,
+            "median": 0.17151131748663112,
+            "p75": 0.3029089417489754,
+            "p90": 0.534300507499451,
+            "p95": 0.6243953000585908,
+            "p99": 0.6764640515673411,
+            "pck_0.05": 0.027777777777777776,
+            "pck_0.10": 0.2777777777777778
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.21001092235260038,
+            "median": 0.15433645208727675,
+            "p75": 0.25065418855406824,
+            "p90": 0.49950290480487136,
+            "p95": 0.5698870340339002,
+            "p99": 0.597983744701046,
+            "pck_0.05": 0.027777777777777776,
+            "pck_0.10": 0.2777777777777778
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.24194574848542555,
+            "median": 0.17151131748663112,
+            "p75": 0.3029089417489754,
+            "p90": 0.534300507499451,
+            "p95": 0.6243953000585908,
+            "p99": 0.6764640515673411,
+            "pck_0.05": 0.027777777777777776,
+            "pck_0.10": 0.2777777777777778
+          }
+        }
+      },
+      "quality_gates": {
+        "passed": true,
+        "checks": []
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "scape-mesh000-to-mesh001",
+      "panel_stratum": "vertex_link_or_nonmanifold_surgery",
+      "source": "scape-mesh000",
+      "target": "scape-mesh001",
+      "source_sha256": "3e3c2c920d511465da7ec7878410002ff4e78d041da6b106f402cc5217a14050",
+      "target_sha256": "e63717bbeeadca274aa03c5d29c41f57835fbbb3c49a25b73a5f896601bf330d",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 12500,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 1,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 12500,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 1,
+            "disconnected_vertex_link_vertices": [
+              419
+            ],
+            "nonmanifold_vertex_links": 1,
+            "nonmanifold_vertex_link_vertices": [
+              419
+            ],
+            "max_vertex_link_components": 2,
+            "inferred_orientable_genus": null,
+            "repair_requirements": {
+              "vertex_surgery": true,
+              "boundary_surgery": false,
+              "compression_disc_surgery": null
+            },
+            "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "normalize_vertex_links",
+              "seconds": 3.969136041996535,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 12500,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 1,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 12500,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 1,
+                "disconnected_vertex_link_vertices": [
+                  419
+                ],
+                "nonmanifold_vertex_links": 1,
+                "nonmanifold_vertex_link_vertices": [
+                  419
+                ],
+                "max_vertex_link_components": 2,
+                "inferred_orientable_genus": null,
+                "repair_requirements": {
+                  "vertex_surgery": true,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": null
+                },
+                "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+              },
+              "after": {
+                "vertices": 12501,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 12501,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "split-disconnected-link-components-v1",
+              "counts": {
+                "affected_original_vertices": 1,
+                "added_vertices": 1,
+                "reassigned_face_corners": 3,
+                "added_faces": 0,
+                "removed_faces": 0
+              },
+              "splits": [
+                {
+                  "original_vertex": 419,
+                  "repaired_vertex": 12500,
+                  "incident_faces": [
+                    4523,
+                    4524,
+                    4525
+                  ],
+                  "link_neighbors": [
+                    435,
+                    473,
+                    511
+                  ]
+                }
+              ]
+            }
+          ],
+          "repaired": {
+            "vertices": 12501,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 12501,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 12500,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 1,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 12500,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 1,
+            "disconnected_vertex_link_vertices": [
+              419
+            ],
+            "nonmanifold_vertex_links": 1,
+            "nonmanifold_vertex_link_vertices": [
+              419
+            ],
+            "max_vertex_link_components": 2,
+            "inferred_orientable_genus": null,
+            "repair_requirements": {
+              "vertex_surgery": true,
+              "boundary_surgery": false,
+              "compression_disc_surgery": null
+            },
+            "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "normalize_vertex_links",
+              "seconds": 4.082569375001185,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 12500,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 1,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 12500,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 1,
+                "disconnected_vertex_link_vertices": [
+                  419
+                ],
+                "nonmanifold_vertex_links": 1,
+                "nonmanifold_vertex_link_vertices": [
+                  419
+                ],
+                "max_vertex_link_components": 2,
+                "inferred_orientable_genus": null,
+                "repair_requirements": {
+                  "vertex_surgery": true,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": null
+                },
+                "defect_stratum": "vertex_link_or_nonmanifold_surgery"
+              },
+              "after": {
+                "vertices": 12501,
+                "faces": 24998,
+                "edges": 37497,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 12501,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "split-disconnected-link-components-v1",
+              "counts": {
+                "affected_original_vertices": 1,
+                "added_vertices": 1,
+                "reassigned_face_corners": 3,
+                "added_faces": 0,
+                "removed_faces": 0
+              },
+              "splits": [
+                {
+                  "original_vertex": 419,
+                  "repaired_vertex": 12500,
+                  "incident_faces": [
+                    4523,
+                    4524,
+                    4525
+                  ],
+                  "link_neighbors": [
+                    435,
+                    473,
+                    511
+                  ]
+                }
+              ]
+            }
+          ],
+          "repaired": {
+            "vertices": 12501,
+            "faces": 24998,
+            "edges": 37497,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 12501,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 12500
+      },
+      "timing": {
+        "source_uniformization_seconds": 5.144723874996998,
+        "target_uniformization_seconds": 26.425665791997744,
+        "registration_seconds": 0.9361050000006799,
+        "edge_geodesic_seconds": 3.4446304999946733,
+        "pair_elapsed_seconds": 53.081019666999055
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 74994,
+          "centering_converged": true,
+          "centering_residual": 1.1264894309539306e-15,
+          "centering_min_jacobian_eigenvalue": 0.32154492022913167,
+          "minimum_spherical_face_area": 8.051604676276572e-21,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 7,
+          "flash_initializer": "cotangent",
+          "flash_fixed_fraction": 0.1
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 74994,
+          "centering_converged": true,
+          "centering_residual": 1.3510966570381446e-14,
+          "centering_min_jacobian_eigenvalue": 0.30395257816777665,
+          "minimum_spherical_face_area": 1.029317236458372e-20,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 4,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.8
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 1.000000000000001,
+          "selected_candidate_index": 3,
+          "candidate_scores": [
+            0.31583889661094355,
+            2.2054673839569037,
+            2.1981346114273275,
+            0.28117922610361185
+          ],
+          "candidate_margin": 0.03465967050733171,
+          "source_eigengap": 0.038600249954402255,
+          "target_eigengap": 0.02514516561321913
+        },
+        "surface_transfer": {
+          "queries_located": 12501,
+          "minimum_barycentric_coordinate": 6.665581308947738e-06,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 249217024,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "index-stratified pair sample",
+        "sample_count": 512,
+        "population_count": 12500,
+        "sample_pair_index_sha256": "16ea7295ae72ad63a1fb3b9269c3e19fc336ec75b28e23645600074d2adf7cd6",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": {
+        "schema_version": 1,
+        "relative_path": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/scape-mesh000-to-mesh001.query-details-v1.npz",
+        "bytes": 2051027,
+        "sha256": "6e497cf07a21a614fce33b6067cfcd3fd7b9c1824107eda55e985d3081c4e34d",
+        "semantic_sha256": "27a205f1520957a66ba764f4208a637d5cec4bbb03c56dcb2c078730f7582c8f",
+        "query_count": 12500,
+        "transfer_query_count": 12501,
+        "geodesic_sample_count": 512,
+        "arrays": {
+          "g_continuous_surface_transfer_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              512
+            ],
+            "sha256": "e7e7f14b2877135be7fac007d24ed94ad53329e8110c8935c2ff975e3d1de8eb"
+          },
+          "g_continuous_surface_transfer_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "07ea08f9432f380157f2e014c7be7298a79076eef91d8f8d4f3358bd08575736"
+          },
+          "g_full_reya_density_vertex_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              512
+            ],
+            "sha256": "a13dac40beb79560d9df042ac50f35a3125bcd1d72f79b38bd8b77e55153e3e5"
+          },
+          "g_full_reya_density_vertex_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "d9638ec7091bd64d0148ddc1f39db4358dec5d931fb6a943faa4ea7b6d44cc24"
+          },
+          "g_query_position": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "16ea7295ae72ad63a1fb3b9269c3e19fc336ec75b28e23645600074d2adf7cd6"
+          },
+          "g_sphere_nearest_vertex_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              512
+            ],
+            "sha256": "a659cc013866bb6a52eb27e9e7e5a671fb5fe8c8a9f757ae66eb002a045ca945"
+          },
+          "g_sphere_nearest_vertex_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "0d862401b5a009b09be3dd500927cafa9b27f967f89dba5d4306e3fdbe7dc44f"
+          },
+          "meta_pair_id_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              24
+            ],
+            "sha256": "612eea21171fabf95232b3124c5e6d1c98ca06fe24625cf63dfdabaf46d1ee7a"
+          },
+          "meta_run_key_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              64
+            ],
+            "sha256": "9a049d745d02e6035d35e8172a2b767678537bff5b4eab98c68987e9bbda49d4"
+          },
+          "meta_schema_version": {
+            "dtype": "<u2",
+            "shape": [],
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          "normalization_sqrt_raw_target_area": {
+            "dtype": "<f8",
+            "shape": [],
+            "sha256": "fcb3a35a3b6582a6329febac7a05323adec1a452e0ff7d563599775114780f2f"
+          },
+          "q_continuous_surface_transfer_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              12500
+            ],
+            "sha256": "070af4a1a8876b14c27cb05924ddadd07aea67186388b8278f389b39cc6dc023"
+          },
+          "q_full_reya_density_vertex_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              12500
+            ],
+            "sha256": "7fdc23f6536cfa85b6ea4a79d44712e9bf41b0672d3274905065d7e818e5d264"
+          },
+          "q_full_reya_density_vertex_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              12500
+            ],
+            "sha256": "95235af261b2d7f9d71b9b2d3de708bd578f64a9a6993c4243b95785917aa20a"
+          },
+          "q_source_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              12500
+            ],
+            "sha256": "c36a766793a03e5ada0d86ad59c923c0852ae927cf2acab1b908e5fab0a7911d"
+          },
+          "q_sphere_nearest_vertex_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              12500
+            ],
+            "sha256": "b080d4c03f2dadcf919da11151a5a236c6d1d14add4a604b69cc6ab462614edc"
+          },
+          "q_sphere_nearest_vertex_ablation_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              12500
+            ],
+            "sha256": "bf0761ebccf00be9c4b78358add964763d69b49fadd2a03579765692f3bc54e8"
+          },
+          "q_truth_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              12500
+            ],
+            "sha256": "c36a766793a03e5ada0d86ad59c923c0852ae927cf2acab1b908e5fab0a7911d"
+          },
+          "raw_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "89b2d23d64d0693fd624f5f95b1d6362798d1c56542b90ced88cead5924f5fd0"
+          },
+          "raw_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "974470c9629dd2e336d686c7d9b1d981350a863da96923749e105138b9c6daa1"
+          },
+          "raw_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "89b2d23d64d0693fd624f5f95b1d6362798d1c56542b90ced88cead5924f5fd0"
+          },
+          "repaired_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "63825186cece98b9c5b9929cf05b04e1789ad6be53fdc6bf3232bdb5c369d06a"
+          },
+          "repaired_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "974470c9629dd2e336d686c7d9b1d981350a863da96923749e105138b9c6daa1"
+          },
+          "repaired_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "63825186cece98b9c5b9929cf05b04e1789ad6be53fdc6bf3232bdb5c369d06a"
+          },
+          "transfer_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              12501,
+              3
+            ],
+            "sha256": "c67e819112c981c456ba8bbda9a9d1c592c956b469f695a01586a54f1176f59f"
+          },
+          "transfer_locator_used_global_fallback": {
+            "dtype": "|u1",
+            "shape": [
+              12501
+            ],
+            "sha256": "c21dfa0973a7202b39012c0ee1923f3269e04a862119381dcf51247b11cd0ccc"
+          },
+          "transfer_minimum_oriented_edge_margin": {
+            "dtype": "<f8",
+            "shape": [
+              12501
+            ],
+            "sha256": "17d053125feab82e401f5b9aaf562519a6d290042bebd6344f67e2fbabda5e35"
+          },
+          "transfer_preclip_min_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              12501
+            ],
+            "sha256": "2284ac86b1bf6e6e149149e38801b28c16a09eb78f22cce6e0cde4bfa35d6be4"
+          },
+          "transfer_ray_plane_abs_cosine": {
+            "dtype": "<f8",
+            "shape": [
+              12501
+            ],
+            "sha256": "2244eb5df3953998da5d428ff60fd746266eae88c7457deb730b4c7d03804e59"
+          },
+          "transfer_selected_face_chord_cross_norm": {
+            "dtype": "<f8",
+            "shape": [
+              12501
+            ],
+            "sha256": "25302e69d12989c0d3436565e20ca37d5463c5b912e8cb0304361f5a05d245ac"
+          },
+          "transfer_selected_face_gram_condition_number": {
+            "dtype": "<f8",
+            "shape": [
+              12501
+            ],
+            "sha256": "c578204c64d1a0774dea4a22100503f6ec6cda16e64ba63d2b46466b57f695e6"
+          },
+          "transfer_source_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              12501
+            ],
+            "sha256": "e24ce732a652564d8adb68899c7566d46a59e92f32a5a89a83a43c84e362b990"
+          },
+          "transfer_target_repaired_face_id": {
+            "dtype": "<i8",
+            "shape": [
+              12501
+            ],
+            "sha256": "a9712c671279e9536a42a124a80da8483652f05563591def1dfa9e13916dd1a3"
+          },
+          "transfer_target_repaired_face_vertices": {
+            "dtype": "<i8",
+            "shape": [
+              12501,
+              3
+            ],
+            "sha256": "721aa8be815c4d14f069f0f3934d8fec5c07a2a700db4d59da46744ee3ab167c"
+          }
+        }
+      },
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.24812010481230853,
+            "median": 0.22236909452427372,
+            "p75": 0.26983009539330316,
+            "p90": 0.4572027083431979,
+            "p95": 0.5602087231425091,
+            "p99": 0.6091522366561261,
+            "pck_0.05": 0.01792,
+            "pck_0.10": 0.08976
+          },
+          "exact_vertex_fraction": 8e-05,
+          "normalized_edge_geodesic": {
+            "mean": 0.5261310144231258,
+            "median": 0.3728872792290313,
+            "p75": 0.7519081710690195,
+            "p90": 1.1515378027735013,
+            "p95": 1.2177974064527113,
+            "p99": 1.3207449840244345,
+            "pck_0.05": 0.015625,
+            "pck_0.10": 0.048828125
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.2986614185181033,
+            "median": 0.25341699494788705,
+            "p75": 0.408046757140329,
+            "p90": 0.5514591764742763,
+            "p95": 0.5884838479497325,
+            "p99": 0.6144771099702843,
+            "pck_0.05": 0.00848,
+            "pck_0.10": 0.0596
+          },
+          "exact_vertex_fraction": 0.0,
+          "normalized_edge_geodesic": {
+            "mean": 0.4261060379246668,
+            "median": 0.37369698321509043,
+            "p75": 0.5815002726895886,
+            "p90": 0.7707242132700243,
+            "p95": 0.8036793651970423,
+            "p99": 0.8379867767468709,
+            "pck_0.05": 0.009765625,
+            "pck_0.10": 0.025390625
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.29851071409766505,
+            "median": 0.25344269025958677,
+            "p75": 0.40767766285296164,
+            "p90": 0.55064774657026,
+            "p95": 0.5875770345320224,
+            "p99": 0.6128395379150152,
+            "pck_0.05": 0.00872,
+            "pck_0.10": 0.05872
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.4261846532199016,
+            "median": 0.37505946889839425,
+            "p75": 0.5815002726895886,
+            "p90": 0.7707242132700243,
+            "p95": 0.8036793651970423,
+            "p99": 0.8379867767468709,
+            "pck_0.05": 0.009765625,
+            "pck_0.10": 0.025390625
+          }
+        }
+      },
+      "quality_gates": {
+        "passed": true,
+        "checks": []
+      },
+      "checkpoint_recovered": false
+    },
+    {
+      "pair_id": "tosca-cat0-to-cat1",
+      "panel_stratum": "boundary_surgery",
+      "source": "tosca-cat0",
+      "target": "tosca-cat1",
+      "source_sha256": "3dba335bea9d4c9479b932febcc910f395a8d49353849acbea66c1fb5e6a5a1a",
+      "target_sha256": "150a44c2b32a541e1e39d474f010f23eca29dd3505707ab3f396a88a679e5cb7",
+      "status": "completed",
+      "failure_stage": null,
+      "topology": {
+        "source": {
+          "raw": {
+            "vertices": 27894,
+            "faces": 55712,
+            "edges": 83606,
+            "euler_characteristic": 0,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 27894,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 2,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": true,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "boundary_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "cap_boundaries",
+              "seconds": 6.0346197499966365,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 27894,
+                "faces": 55712,
+                "edges": 83606,
+                "euler_characteristic": 0,
+                "boundary_edges": 76,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 27894,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 2,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": true,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "boundary_surgery"
+              },
+              "after": {
+                "vertices": 27896,
+                "faces": 55788,
+                "edges": 83682,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 27896,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "centroid-boundary-fans-v1",
+              "counts": {
+                "boundary_edges": 76,
+                "boundary_loops": 2,
+                "added_vertices": 2,
+                "added_faces": 76
+              },
+              "geometry": {
+                "boundary_length_fraction": 0.15603373374959026,
+                "max_loop_length": 10.910320012454426
+              }
+            }
+          ],
+          "repaired": {
+            "vertices": 27896,
+            "faces": 55788,
+            "edges": 83682,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 27896,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        },
+        "target": {
+          "raw": {
+            "vertices": 27894,
+            "faces": 55712,
+            "edges": 83606,
+            "euler_characteristic": 0,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": false,
+            "used_vertices": 27894,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 2,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": true,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "boundary_surgery"
+          },
+          "repairs": [
+            {
+              "operation": "cap_boundaries",
+              "seconds": 5.396404500002973,
+              "original_indices_preserved": true,
+              "before": {
+                "vertices": 27894,
+                "faces": 55712,
+                "edges": 83606,
+                "euler_characteristic": 0,
+                "boundary_edges": 76,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": false,
+                "used_vertices": 27894,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 2,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": true,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "boundary_surgery"
+              },
+              "after": {
+                "vertices": 27896,
+                "faces": 55788,
+                "edges": 83682,
+                "euler_characteristic": 2,
+                "boundary_edges": 0,
+                "nonmanifold_edges": 0,
+                "closed_genus_zero": true,
+                "used_vertices": 27896,
+                "unused_vertices": 0,
+                "connected_components": 1,
+                "boundary_components": 0,
+                "boundary_is_disjoint_loops": true,
+                "orientable": true,
+                "disconnected_vertex_links": 0,
+                "disconnected_vertex_link_vertices": [],
+                "nonmanifold_vertex_links": 0,
+                "nonmanifold_vertex_link_vertices": [],
+                "max_vertex_link_components": 1,
+                "inferred_orientable_genus": 0,
+                "repair_requirements": {
+                  "vertex_surgery": false,
+                  "boundary_surgery": false,
+                  "compression_disc_surgery": false
+                },
+                "defect_stratum": "clean_closed_genus_zero"
+              },
+              "algorithm": "centroid-boundary-fans-v1",
+              "counts": {
+                "boundary_edges": 76,
+                "boundary_loops": 2,
+                "added_vertices": 2,
+                "added_faces": 76
+              },
+              "geometry": {
+                "boundary_length_fraction": 0.15398241799036227,
+                "max_loop_length": 10.91036695180118
+              }
+            }
+          ],
+          "repaired": {
+            "vertices": 27896,
+            "faces": 55788,
+            "edges": 83682,
+            "euler_characteristic": 2,
+            "boundary_edges": 0,
+            "nonmanifold_edges": 0,
+            "closed_genus_zero": true,
+            "used_vertices": 27896,
+            "unused_vertices": 0,
+            "connected_components": 1,
+            "boundary_components": 0,
+            "boundary_is_disjoint_loops": true,
+            "orientable": true,
+            "disconnected_vertex_links": 0,
+            "disconnected_vertex_link_vertices": [],
+            "nonmanifold_vertex_links": 0,
+            "nonmanifold_vertex_link_vertices": [],
+            "max_vertex_link_components": 1,
+            "inferred_orientable_genus": 0,
+            "repair_requirements": {
+              "vertex_surgery": false,
+              "boundary_surgery": false,
+              "compression_disc_surgery": false
+            },
+            "defect_stratum": "clean_closed_genus_zero"
+          }
+        }
+      },
+      "ground_truth": {
+        "policy": "dense_compatible_vertex_numbering",
+        "expected_population": 27894
+      },
+      "timing": {
+        "source_uniformization_seconds": 43.325912917003734,
+        "target_uniformization_seconds": 46.37790229199891,
+        "registration_seconds": 2.077139166998677,
+        "edge_geodesic_seconds": 8.205506625003181,
+        "pair_elapsed_seconds": 132.35168337499636
+      },
+      "diagnostics": {
+        "source_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 167364,
+          "centering_converged": true,
+          "centering_residual": 6.774053790838252e-15,
+          "centering_min_jacobian_eigenvalue": 0.5617080917612239,
+          "minimum_spherical_face_area": 3.408070766582443e-24,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 5,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.5
+        },
+        "target_parameterization": {
+          "method": "flash",
+          "centering_measure": "triangle-3",
+          "centering_samples": 167364,
+          "centering_converged": true,
+          "centering_residual": 6.473418370706213e-15,
+          "centering_min_jacobian_eigenvalue": 0.5006452103967052,
+          "minimum_spherical_face_area": 7.094632912474879e-24,
+          "locally_injective": true,
+          "sphere_area": 12.566370614359172,
+          "absolute_coverage_error": 0.0,
+          "covers_sphere_once": true,
+          "anchor_attempts": 1,
+          "flash_initializer": "mean-value fallback",
+          "flash_fixed_fraction": 0.6
+        },
+        "alignment": {
+          "orientation_preserving": true,
+          "rotation_determinant": 1.0000000000000002,
+          "selected_candidate_index": 2,
+          "candidate_scores": [
+            0.642079312507729,
+            1.820215419280333,
+            0.4399327605341127,
+            2.1894839889408897
+          ],
+          "candidate_margin": 0.2021465519736163,
+          "source_eigengap": 0.03538766683599378,
+          "target_eigengap": 0.036795106245110065
+        },
+        "surface_transfer": {
+          "queries_located": 27896,
+          "minimum_barycentric_coordinate": 1.735929400381429e-05,
+          "maximum_barycentric_sum_error": 2.220446049250313e-16
+        }
+      },
+      "peak_memory": {
+        "process_peak_rss_bytes": 269828096,
+        "scope": "runner process cumulative maximum through this pair"
+      },
+      "normalization": "sqrt(raw target surface area)",
+      "geodesic_evaluation": {
+        "policy": "index-stratified pair sample",
+        "sample_count": 512,
+        "population_count": 27894,
+        "sample_pair_index_sha256": "6bc9b5cd321149c6777098352afc5c983cbbcd3ccf39242bee60d72d19b7bcba",
+        "target_index_space": "raw target mesh vertex IDs",
+        "repair_only_prediction_policy": "nearest raw target vertex"
+      },
+      "query_details": {
+        "schema_version": 1,
+        "relative_path": "29cb813424e05fd73bbab946d4b4d8d04591a55c863cbab21fc8689e3db00731/tosca-cat0-to-cat1.query-details-v1.npz",
+        "bytes": 4529560,
+        "sha256": "af2f217b953cd075bb1ed7886ef8e6051aa0e719463557e807ca864755f89e88",
+        "semantic_sha256": "d14c81a6d00006500fb0464a0f892d365a7bf79e0ed98ae8c50991fcc1d56ed4",
+        "query_count": 27894,
+        "transfer_query_count": 27896,
+        "geodesic_sample_count": 512,
+        "arrays": {
+          "g_continuous_surface_transfer_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              512
+            ],
+            "sha256": "fcf7b9726d79fbcb6a7d780f4b8787e25f3d45d742e04fd3f6663f9882a81229"
+          },
+          "g_continuous_surface_transfer_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "037c5b77a3c318dc2c6a55a66fae1224e5dffe26f76a24ff8c455cc555d1c539"
+          },
+          "g_full_reya_density_vertex_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              512
+            ],
+            "sha256": "c6d8417c189a2129601eb338b54e56f3418e6e95a59f06d8688382cbdad1e5f8"
+          },
+          "g_full_reya_density_vertex_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "ff57b941dcae0cdc3b4f3053dfc871233263188f4869ed71befbc6b4664081e5"
+          },
+          "g_query_position": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "6bc9b5cd321149c6777098352afc5c983cbbcd3ccf39242bee60d72d19b7bcba"
+          },
+          "g_sphere_nearest_vertex_ablation_normalized_edge_geodesic": {
+            "dtype": "<f8",
+            "shape": [
+              512
+            ],
+            "sha256": "1668848626a1f2181684c0a5888232155c0a1e620e9253e88dd99f4caad0fb83"
+          },
+          "g_sphere_nearest_vertex_ablation_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              512
+            ],
+            "sha256": "59b7fd6f0a969f58b34ac5d1fb55e767f4f044318c8c9843b04e3de6d3860a01"
+          },
+          "meta_pair_id_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              18
+            ],
+            "sha256": "a5964431f31e33856ad8801706027cf33569156f130f42d9d34bc0cfcd420f70"
+          },
+          "meta_run_key_utf8": {
+            "dtype": "|u1",
+            "shape": [
+              64
+            ],
+            "sha256": "9a049d745d02e6035d35e8172a2b767678537bff5b4eab98c68987e9bbda49d4"
+          },
+          "meta_schema_version": {
+            "dtype": "<u2",
+            "shape": [],
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          "normalization_sqrt_raw_target_area": {
+            "dtype": "<f8",
+            "shape": [],
+            "sha256": "1b23a7914f180cb1eb248c9dff66ca7e13ba36eebd60d59ad071c20fb364adcd"
+          },
+          "q_continuous_surface_transfer_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              27894
+            ],
+            "sha256": "7e1521464bbc8f9127d55dd6e2893a1506718d9abc91ee33e1ceb65be7562cce"
+          },
+          "q_full_reya_density_vertex_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              27894
+            ],
+            "sha256": "8449b545522bf4adf82e184758609d12d79eff5ce91a1d7b154dd3ebb2b16042"
+          },
+          "q_full_reya_density_vertex_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              27894
+            ],
+            "sha256": "2d6bbe3e9c30eb51018e96a367af4bcc6d16dcde23819461e01e7329df723dbf"
+          },
+          "q_source_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              27894
+            ],
+            "sha256": "3029c816aac473f3215208abfa1a0fd3c5369884183e600f25888e353740f2b9"
+          },
+          "q_sphere_nearest_vertex_ablation_normalized_euclidean": {
+            "dtype": "<f8",
+            "shape": [
+              27894
+            ],
+            "sha256": "914c76e321eb7e44e944fc8fe49d695ce32c6f180918aba76507a578fd11a956"
+          },
+          "q_sphere_nearest_vertex_ablation_target_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              27894
+            ],
+            "sha256": "c60301e1d494488cb94485e4c4191224388cac2f787152fee5434baa59f788d9"
+          },
+          "q_truth_target_raw_id": {
+            "dtype": "<i8",
+            "shape": [
+              27894
+            ],
+            "sha256": "3029c816aac473f3215208abfa1a0fd3c5369884183e600f25888e353740f2b9"
+          },
+          "raw_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "3ae1d73f501dec260af3d287ec253148b7c55150bb9bb2cb101d6ebdd6679cee"
+          },
+          "raw_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "940b316c9681ee6547f6a1fd01d4db47fa20dc2856f0b0f44950e75ecf8069b8"
+          },
+          "raw_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "3ae1d73f501dec260af3d287ec253148b7c55150bb9bb2cb101d6ebdd6679cee"
+          },
+          "repaired_source_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "1951db64ed015c894c2c489a338c999211d688594515d2261abfda3db1cc3834"
+          },
+          "repaired_target_face_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "40620c6fbfe59fa5ec62d461959a2de87aa6e42a92290a1f31ca68e490c3f8e5"
+          },
+          "repaired_target_vertex_count": {
+            "dtype": "<i8",
+            "shape": [],
+            "sha256": "1951db64ed015c894c2c489a338c999211d688594515d2261abfda3db1cc3834"
+          },
+          "transfer_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              27896,
+              3
+            ],
+            "sha256": "8490409ca2118e7167641f4c6a2bfd1f72ced1ab6fb0874b8f4ccafe5c205b23"
+          },
+          "transfer_locator_used_global_fallback": {
+            "dtype": "|u1",
+            "shape": [
+              27896
+            ],
+            "sha256": "9fcc994b2f7fc36a53ef844790bbf6e00d1937cf364eaf6114b47c44f3cd50f2"
+          },
+          "transfer_minimum_oriented_edge_margin": {
+            "dtype": "<f8",
+            "shape": [
+              27896
+            ],
+            "sha256": "df4baee4c8ba8b29751af476bca6c3fc24597e436a642259c04c8ff57bff908c"
+          },
+          "transfer_preclip_min_barycentric": {
+            "dtype": "<f8",
+            "shape": [
+              27896
+            ],
+            "sha256": "2704c1a654b8f80bead905c14fde9067fef3e28dfd99a219616669a46f61f4c0"
+          },
+          "transfer_ray_plane_abs_cosine": {
+            "dtype": "<f8",
+            "shape": [
+              27896
+            ],
+            "sha256": "1258e5c18d06b7b349ca7483b0245b2816107de2d173368494b22b06e1a04cfd"
+          },
+          "transfer_selected_face_chord_cross_norm": {
+            "dtype": "<f8",
+            "shape": [
+              27896
+            ],
+            "sha256": "a96f6920f0bd0ff607ba2d119257071ec613af18c8ab25ea16df499f45fa1c90"
+          },
+          "transfer_selected_face_gram_condition_number": {
+            "dtype": "<f8",
+            "shape": [
+              27896
+            ],
+            "sha256": "e3984f5fedf58d01f2258ee5927928107372b7206cc805d6c6723a0652c9a845"
+          },
+          "transfer_source_repaired_id": {
+            "dtype": "<i8",
+            "shape": [
+              27896
+            ],
+            "sha256": "626f8906cba7cf54f00ea06e5946583c3ecd03b2efcaddcf4d93f6e9037f29f2"
+          },
+          "transfer_target_repaired_face_id": {
+            "dtype": "<i8",
+            "shape": [
+              27896
+            ],
+            "sha256": "c4573579866c1e8411b106db8eeee2dc2b8121ad7fc1711a1a642e554278bd61"
+          },
+          "transfer_target_repaired_face_vertices": {
+            "dtype": "<i8",
+            "shape": [
+              27896,
+              3
+            ],
+            "sha256": "55f1f09b007b29ad6f5610dc2f6183e18a18fbc5aa4a3ce3d9b1d87628926234"
+          }
+        }
+      },
+      "methods": {
+        "full_reya_density_vertex": {
+          "normalized_euclidean": {
+            "mean": 0.11177503296162984,
+            "median": 0.1017832276766232,
+            "p75": 0.15657136692910212,
+            "p90": 0.2235852197440978,
+            "p95": 0.2578347756899534,
+            "p99": 0.2929486424646649,
+            "pck_0.05": 0.25679357567935757,
+            "pck_0.10": 0.4901412490141249
+          },
+          "exact_vertex_fraction": 0.0014340001434000142,
+          "normalized_edge_geodesic": {
+            "mean": 0.18353632826692584,
+            "median": 0.11289792457858389,
+            "p75": 0.2081040786764394,
+            "p90": 0.539884615933859,
+            "p95": 0.5712589803187087,
+            "p99": 0.599446255178742,
+            "pck_0.05": 0.20703125,
+            "pck_0.10": 0.416015625
+          }
+        },
+        "sphere_nearest_vertex_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.20089879602434382,
+            "median": 0.18453056364308434,
+            "p75": 0.28520493812039227,
+            "p90": 0.33065190429409547,
+            "p95": 0.3388836047020609,
+            "p99": 0.35802088600207205,
+            "pck_0.05": 0.02100810210081021,
+            "pck_0.10": 0.15268516526851653
+          },
+          "exact_vertex_fraction": 0.00014340001434000142,
+          "normalized_edge_geodesic": {
+            "mean": 0.2335113802649864,
+            "median": 0.21878219271828186,
+            "p75": 0.3297939418797272,
+            "p90": 0.3686117943196458,
+            "p95": 0.385301662443405,
+            "p99": 0.4732295690851028,
+            "pck_0.05": 0.0234375,
+            "pck_0.10": 0.115234375
+          }
+        },
+        "continuous_surface_transfer_ablation": {
+          "normalized_euclidean": {
+            "mean": 0.19978852159421703,
+            "median": 0.18471776523737599,
+            "p75": 0.28336495259458616,
+            "p90": 0.32594664020547987,
+            "p95": 0.3367986818822526,
+            "p99": 0.35701765038136263,
+            "pck_0.05": 0.02111565211156521,
+            "pck_0.10": 0.15393991539399154
+          },
+          "normalized_edge_geodesic": {
+            "mean": 0.23353108925599458,
+            "median": 0.21878219271828186,
+            "p75": 0.3297939418797272,
+            "p90": 0.3686117943196458,
+            "p95": 0.385301662443405,
+            "p99": 0.4732295690851028,
+            "pck_0.05": 0.0234375,
+            "pck_0.10": 0.111328125
+          }
+        }
+      },
+      "quality_gates": {
+        "passed": true,
+        "checks": []
+      },
+      "checkpoint_recovered": false
+    }
+  ]
+}

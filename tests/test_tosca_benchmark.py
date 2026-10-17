@@ -2,9 +2,28 @@ import numpy as np
 
 from benchmarks.benchmark_tosca_wolf import (
     add_edge_geodesic_metrics,
+    edge_graph,
     geodesic_sample,
     unique_ground_truth_pairs,
 )
+
+
+def test_edge_graph_deduplicates_edges_shared_by_two_faces():
+    vertices = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 1.0, 0.0],
+            [0.0, 1.0, 0.0],
+        ]
+    )
+    faces = np.array([[0, 1, 2], [0, 2, 3]])
+
+    graph = edge_graph(vertices, faces)
+
+    assert graph[0, 1] == 1.0
+    assert graph[0, 2] == np.sqrt(2.0)
+    assert graph[2, 0] == np.sqrt(2.0)
 
 
 def test_unique_ground_truth_pairs_excludes_ambiguous_labels():
@@ -44,6 +63,7 @@ def test_sampled_edge_geodesic_uses_ground_truth_target_indices():
     truth_indices = np.array([2, 0])
     prediction = np.array([3, 2, 1, 0])
     methods = {"exact": {}}
+    details = {}
 
     _, metadata = add_edge_geodesic_metrics(
         methods,
@@ -54,7 +74,11 @@ def test_sampled_edge_geodesic_uses_ground_truth_target_indices():
         truth_indices,
         area_scale=1.0,
         requested_samples=0,
+        detail_arrays=details,
     )
 
     assert methods["exact"]["normalized_edge_geodesic"]["mean"] == 0.0
     assert metadata["policy"] == "all unambiguous pairs"
+    assert np.array_equal(details["g_query_position"], [0, 1])
+    assert np.array_equal(details["g_exact_target_raw_id"], [2, 0])
+    assert np.array_equal(details["g_exact_normalized_edge_geodesic"], [0.0, 0.0])

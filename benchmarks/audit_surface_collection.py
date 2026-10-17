@@ -20,7 +20,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from benchmarks.audit_tosca_off import topology
 from benchmarks.benchmark_tosca_wolf import _off
-from reya import cap_boundary_loops, spherical_parameterize
+from reya import (
+    cap_boundary_loops,
+    compress_handles,
+    normalize_degenerate_faces,
+    normalize_vertex_links,
+    spherical_parameterize,
+)
+from reya._validation import triangle_areas
 
 
 COLLECTIONS = {
@@ -28,6 +35,8 @@ COLLECTIONS = {
     "SCAPE": "SCAPE/Meshes",
     "SHREC07": "watertight_shrec07/Meshes",
 }
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 DEFECT_STRATA = (
@@ -310,6 +319,86 @@ def file_digest(path: Path) -> str:
     return result.hexdigest()
 
 
+def _canonical_digest(value: object) -> str:
+    payload = json.dumps(
+        value, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _source_tree_digest() -> str:
+    paths = sorted((ROOT / "reya").glob("*.py"))
+    paths.extend(
+        [
+            ROOT / "benchmarks" / "audit_tosca_off.py",
+            ROOT / "benchmarks" / "benchmark_tosca_wolf.py",
+            Path(__file__).resolve(),
+        ]
+    )
+    digest = hashlib.sha256()
+    for path in paths:
+        digest.update(str(path.relative_to(ROOT)).encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def _record_key(record: dict) -> str:
+    return f"{record['collection']}/{record['shape']}"
+
+
+def _checkpoint_records(
+    path: Path | None, run_key: str, expected_keys: set[str]
+) -> dict[str, dict]:
+    if path is None or not path.exists():
+        return {}
+    records: dict[str, dict] = {}
+    lines = path.read_text().splitlines()
+    for line_number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            if line_number == len(lines):
+                break
+            raise ValueError(
+                f"checkpoint {path} line {line_number} is not valid JSON"
+            ) from None
+        if payload.get("run_key") != run_key:
+            raise ValueError(
+                f"checkpoint {path} line {line_number} has a different run key"
+            )
+        key = payload.get("record_key")
+        if key not in expected_keys:
+            raise ValueError(f"checkpoint {path} contains unselected mesh {key}")
+        if key in records:
+            raise ValueError(f"checkpoint {path} repeats mesh {key}")
+        record = payload.get("record")
+        if not isinstance(record, dict) or _record_key(record) != key:
+            raise ValueError(f"checkpoint {path} has an invalid record for {key}")
+        if payload.get("record_sha256") != _canonical_digest(record):
+            raise ValueError(f"checkpoint record {key} has an invalid checksum")
+        records[key] = record
+    return records
+
+
+def _append_checkpoint(path: Path | None, run_key: str, record: dict) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "run_key": run_key,
+        "record_key": _record_key(record),
+        "record_sha256": _canonical_digest(record),
+        "record": record,
+    }
+    with path.open("a") as stream:
+        stream.write(
+            json.dumps(payload, sort_keys=True, allow_nan=False) + "\n"
+        )
+
+
 def family(collection: str, stem: str) -> str:
     if collection == "TOSCA":
         match = re.match(r"[A-Za-z]+", stem)
@@ -341,6 +430,16 @@ def audit_one(
     path_text: str,
     data_root_text: str,
     parameterize: bool,
+    parameterization_method: str,
+    flash_anchor_trials: int,
+    flash_fallback_anchor_trials: int,
+    repair_topology: bool,
+    max_degenerate_faces: int,
+    max_inserted_diagonal_ratio: float,
+    max_split_vertices: int,
+    max_link_components: int,
+    max_generator_cycle_edges: int,
+    max_cut_boundary_length_fraction: float,
     max_boundary_length_fraction: float,
     max_boundary_edges: int,
 ) -> dict:
@@ -363,10 +462,171 @@ def audit_one(
         record["parameterization"] = {"attempted": False}
         return record
 
+    repaired_vertices = vertices
+    repaired_faces = faces
+    repaired_topology = record["topology"]
+    repairs: list[dict] = []
+    if repair_topology:
+        try:
+            scale2 = max(
+                float(np.ptp(repaired_vertices, axis=0).max()) ** 2,
+                1.0,
+            )
+            minimum_area = 128.0 * np.finfo(float).eps * scale2
+            has_degenerate_faces = bool(
+                np.any(
+                    triangle_areas(repaired_vertices, repaired_faces)
+                    <= minimum_area
+                )
+            )
+            if repaired_topology["closed_genus_zero"] and has_degenerate_faces:
+                before = repaired_topology
+                normalization = normalize_degenerate_faces(
+                    repaired_vertices,
+                    repaired_faces,
+                    max_degenerate_faces=max_degenerate_faces,
+                    max_inserted_diagonal_ratio=(
+                        max_inserted_diagonal_ratio
+                    ),
+                )
+                repaired_vertices = normalization.vertices
+                repaired_faces = normalization.faces
+                repairs.append(
+                    {
+                        "operation": "normalize_degenerate_faces",
+                        "original_indices_preserved": bool(
+                            np.array_equal(repaired_vertices, vertices)
+                        ),
+                        "original_face_count_preserved": bool(
+                            len(repaired_faces) == len(faces)
+                        ),
+                        "degenerate_faces_repaired": len(
+                            normalization.repairs
+                        ),
+                        "minimum_area": minimum_area,
+                        "limits": {
+                            "max_degenerate_faces": max_degenerate_faces,
+                            "max_inserted_diagonal_ratio": (
+                                max_inserted_diagonal_ratio
+                            ),
+                        },
+                        "flips": [
+                            {
+                                "replaced_faces": list(repair.replaced_faces),
+                                "removed_edge": list(repair.removed_edge),
+                                "inserted_edge": list(repair.inserted_edge),
+                                "original_area": repair.original_area,
+                                "replacement_areas": list(
+                                    repair.replacement_areas
+                                ),
+                                "inserted_diagonal_ratio": (
+                                    repair.inserted_diagonal_ratio
+                                ),
+                            }
+                            for repair in normalization.repairs
+                        ],
+                    }
+                )
+                repaired_topology = stratified_topology(
+                    repaired_vertices, repaired_faces
+                )
+                repairs[-1]["before"] = before
+                repairs[-1]["after"] = repaired_topology
+            if (
+                repaired_topology["nonmanifold_edges"] == 0
+                and repaired_topology["boundary_edges"] == 0
+                and repaired_topology["disconnected_vertex_links"] > 0
+            ):
+                before = repaired_topology
+                normalization = normalize_vertex_links(
+                    repaired_vertices,
+                    repaired_faces,
+                    max_split_vertices=max_split_vertices,
+                    max_link_components=max_link_components,
+                )
+                repaired_vertices = normalization.vertices
+                repaired_faces = normalization.faces
+                repairs.append(
+                    {
+                        "operation": "normalize_vertex_links",
+                        "original_indices_preserved": bool(
+                            np.array_equal(repaired_vertices[: len(vertices)], vertices)
+                        ),
+                        "added_vertices": len(normalization.splits),
+                        "affected_original_vertices": len(
+                            {split.original_vertex for split in normalization.splits}
+                        ),
+                        "limits": {
+                            "max_split_vertices": max_split_vertices,
+                            "max_link_components": max_link_components,
+                        },
+                    }
+                )
+                repaired_topology = stratified_topology(
+                    repaired_vertices, repaired_faces
+                )
+                repairs[-1]["before"] = before
+                repairs[-1]["after"] = repaired_topology
+            if repaired_topology["inferred_orientable_genus"] == 1:
+                before = repaired_topology
+                compression = compress_handles(
+                    repaired_vertices,
+                    repaired_faces,
+                    max_handles=1,
+                    max_generator_cycle_edges=max_generator_cycle_edges,
+                    max_cut_boundary_length_fraction=(
+                        max_cut_boundary_length_fraction
+                    ),
+                )
+                repaired_vertices = compression.vertices
+                repaired_faces = compression.faces
+                repairs.append(
+                    {
+                        "operation": "compress_handles",
+                        "original_indices_preserved": bool(
+                            np.array_equal(repaired_vertices[: len(vertices)], vertices)
+                        ),
+                        "selected_cycle_edges": len(
+                            compression.selected_cycle.vertices
+                        ),
+                        "cut_boundary_length_fraction": (
+                            compression.cut_boundary_length_fraction
+                        ),
+                        "added_vertices": compression.added_vertices,
+                        "added_faces": compression.added_faces,
+                        "limits": {
+                            "max_handles": 1,
+                            "max_generator_cycle_edges": (
+                                max_generator_cycle_edges
+                            ),
+                            "max_cut_boundary_length_fraction": (
+                                max_cut_boundary_length_fraction
+                            ),
+                        },
+                    }
+                )
+                repaired_topology = stratified_topology(
+                    repaired_vertices, repaired_faces
+                )
+                repairs[-1]["before"] = before
+                repairs[-1]["after"] = repaired_topology
+        except (RuntimeError, ValueError) as error:
+            record["repairs"] = repairs
+            record["parameterization"] = {
+                "attempted": False,
+                "certified": False,
+                "failure_stage": "topology repair",
+                "error": str(error),
+            }
+            return record
+    record["repairs"] = repairs
+    if repairs:
+        record["topology_after_repairs"] = repaired_topology
+
     try:
         completion = cap_boundary_loops(
-            vertices,
-            faces,
+            repaired_vertices,
+            repaired_faces,
             max_boundary_length_fraction=max_boundary_length_fraction,
             max_boundary_edges=max_boundary_edges,
         )
@@ -389,12 +649,20 @@ def audit_one(
 
     parameterization_started = time.perf_counter()
     try:
-        result = spherical_parameterize(completion.vertices, completion.faces)
+        result = spherical_parameterize(
+            completion.vertices,
+            completion.faces,
+            method=parameterization_method,
+            flash_anchor_trials=flash_anchor_trials,
+            flash_fallback_anchor_trials=flash_fallback_anchor_trials,
+        )
         record["parameterization"] = {
             "attempted": True,
             "certified": True,
+            "method": result.method,
             "seconds": time.perf_counter() - parameterization_started,
             "anchor_attempts": result.anchor_attempts,
+            "flash_fixed_fraction": result.flash_fixed_fraction,
             "minimum_spherical_face_area": result.min_spherical_face_area,
             "sphere_area": result.sphere_area,
             "centering_residual": result.centering.residual,
@@ -426,6 +694,11 @@ def summarize(records: list[dict]) -> dict:
     strata = Counter(record["topology"]["defect_stratum"] for record in records)
     attempted = [record for record in records if record["parameterization"]["attempted"]]
     certified = [record for record in attempted if record["parameterization"]["certified"]]
+    rejected = [
+        record
+        for record in records
+        if record["parameterization"].get("certified") is False
+    ]
     return {
         "mesh_count": len(records),
         "collections": dict(sorted(collections.items())),
@@ -460,7 +733,10 @@ def summarize(records: list[dict]) -> dict:
         },
         "parameterizations_attempted": len(attempted),
         "parameterizations_certified": len(certified),
-        "parameterizations_rejected": len(attempted) - len(certified),
+        "parameterizations_rejected": len(rejected),
+        "rejected_before_parameterization": sum(
+            not record["parameterization"]["attempted"] for record in rejected
+        ),
     }
 
 
@@ -501,11 +777,44 @@ def main() -> None:
         choices=sorted(COLLECTIONS),
         help="collection to audit; repeat or omit to audit all three",
     )
+    parser.add_argument(
+        "--shape",
+        action="append",
+        help="mesh stem to audit; repeat to select a targeted subset",
+    )
     parser.add_argument("--topology-only", action="store_true")
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument(
+        "--parameterization-method", choices=("flash", "cmcf"), default="flash"
+    )
+    parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
+    parser.add_argument(
+        "--repair-topology",
+        action="store_true",
+        help=(
+            "apply bounded degenerate-face, disconnected-link, and genus-one "
+            "repair adapters"
+        ),
+    )
+    parser.add_argument("--max-degenerate-faces", type=int, default=8)
+    parser.add_argument(
+        "--max-inserted-diagonal-ratio", type=float, default=2.5
+    )
+    parser.add_argument("--max-split-vertices", type=int, default=8)
+    parser.add_argument("--max-link-components", type=int, default=4)
+    parser.add_argument("--max-generator-cycle-edges", type=int, default=64)
+    parser.add_argument(
+        "--max-cut-boundary-length-fraction", type=float, default=0.1
+    )
     parser.add_argument("--max-boundary-length-fraction", type=float, default=0.25)
     parser.add_argument("--max-boundary-edges", type=int, default=512)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="append one checksummed record per mesh and resume an identical run",
+    )
     parser.add_argument(
         "--strata-directory",
         type=Path,
@@ -514,12 +823,89 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.workers < 1:
         parser.error("--workers must be positive")
+    if arguments.flash_anchor_trials < 1:
+        parser.error("--flash-anchor-trials must be positive")
+    if arguments.flash_fallback_anchor_trials < 1:
+        parser.error("--flash-fallback-anchor-trials must be positive")
+    if (
+        arguments.max_degenerate_faces < 1
+        or arguments.max_inserted_diagonal_ratio <= 0.0
+        or arguments.max_split_vertices < 1
+        or arguments.max_link_components < 2
+        or arguments.max_generator_cycle_edges < 3
+        or arguments.max_cut_boundary_length_fraction <= 0.0
+    ):
+        parser.error("topology-repair limits are invalid")
     collections = arguments.collection or list(COLLECTIONS)
     meshes = discover(arguments.data_root, collections)
-    records: list[dict] = []
+    if arguments.shape:
+        requested_shapes = set(arguments.shape)
+        available_shapes = {path.stem for _, path in meshes}
+        missing_shapes = sorted(requested_shapes - available_shapes)
+        if missing_shapes:
+            parser.error("unknown selected shapes: " + ", ".join(missing_shapes))
+        meshes = [
+            (collection, path)
+            for collection, path in meshes
+            if path.stem in requested_shapes
+        ]
+    data_root = arguments.data_root.resolve()
+    inventory = [
+        {
+            "collection": collection,
+            "path": str(path.resolve().relative_to(data_root)),
+            "bytes": path.stat().st_size,
+            "sha256": file_digest(path),
+        }
+        for collection, path in meshes
+    ]
+    run_contract = {
+        "schema_version": 1,
+        "source_tree_sha256": _source_tree_digest(),
+        "data_root": str(data_root),
+        "collections": collections,
+        "topology_only": arguments.topology_only,
+        "parameterization_method": arguments.parameterization_method,
+        "flash_anchor_trials": arguments.flash_anchor_trials,
+        "flash_fallback_anchor_trials": arguments.flash_fallback_anchor_trials,
+        "repair_topology": arguments.repair_topology,
+        "max_degenerate_faces": arguments.max_degenerate_faces,
+        "max_inserted_diagonal_ratio": (
+            arguments.max_inserted_diagonal_ratio
+        ),
+        "max_split_vertices": arguments.max_split_vertices,
+        "max_link_components": arguments.max_link_components,
+        "max_generator_cycle_edges": arguments.max_generator_cycle_edges,
+        "max_cut_boundary_length_fraction": (
+            arguments.max_cut_boundary_length_fraction
+        ),
+        "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
+        "max_boundary_edges": arguments.max_boundary_edges,
+        "inventory": inventory,
+    }
+    run_key = _canonical_digest(run_contract)
+    expected_keys = {
+        f"{collection}/{path.stem}" for collection, path in meshes
+    }
+    try:
+        resumed = _checkpoint_records(arguments.checkpoint, run_key, expected_keys)
+    except (OSError, TypeError, ValueError) as error:
+        parser.error(str(error))
+    records: list[dict] = list(resumed.values())
+    pending = [
+        (collection, path)
+        for collection, path in meshes
+        if f"{collection}/{path.stem}" not in resumed
+    ]
+    if resumed:
+        print(
+            f"[resume] recovered {len(resumed)}/{len(meshes)} checksummed records",
+            file=sys.stderr,
+        )
 
     def report(completed: int, collection: str, name: str, record: dict) -> None:
         records.append(record)
+        _append_checkpoint(arguments.checkpoint, run_key, record)
         status = (
             "topology"
             if arguments.topology_only
@@ -530,12 +916,24 @@ def main() -> None:
         print(f"[{completed}/{len(meshes)}] {collection}/{name}: {status}", file=sys.stderr)
 
     if arguments.workers == 1:
-        for completed, (collection, path) in enumerate(meshes, start=1):
+        for completed, (collection, path) in enumerate(
+            pending, start=len(records) + 1
+        ):
             record = audit_one(
                 collection,
                 str(path),
                 str(arguments.data_root),
                 not arguments.topology_only,
+                arguments.parameterization_method,
+                arguments.flash_anchor_trials,
+                arguments.flash_fallback_anchor_trials,
+                arguments.repair_topology,
+                arguments.max_degenerate_faces,
+                arguments.max_inserted_diagonal_ratio,
+                arguments.max_split_vertices,
+                arguments.max_link_components,
+                arguments.max_generator_cycle_edges,
+                arguments.max_cut_boundary_length_fraction,
                 arguments.max_boundary_length_fraction,
                 arguments.max_boundary_edges,
             )
@@ -549,12 +947,24 @@ def main() -> None:
                     str(path),
                     str(arguments.data_root),
                     not arguments.topology_only,
+                    arguments.parameterization_method,
+                    arguments.flash_anchor_trials,
+                    arguments.flash_fallback_anchor_trials,
+                    arguments.repair_topology,
+                    arguments.max_degenerate_faces,
+                    arguments.max_inserted_diagonal_ratio,
+                    arguments.max_split_vertices,
+                    arguments.max_link_components,
+                    arguments.max_generator_cycle_edges,
+                    arguments.max_cut_boundary_length_fraction,
                     arguments.max_boundary_length_fraction,
                     arguments.max_boundary_edges,
                 ): (collection, path.name)
-                for collection, path in meshes
+                for collection, path in pending
             }
-            for completed, future in enumerate(as_completed(futures), start=1):
+            for completed, future in enumerate(
+                as_completed(futures), start=len(records) + 1
+            ):
                 collection, name = futures[future]
                 report(completed, collection, name, future.result())
     records.sort(key=lambda record: (record["collection"], record["family"], record["shape"]))
@@ -562,6 +972,11 @@ def main() -> None:
         "audit": "Broad correspondence collection scope",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "data_root": str(arguments.data_root),
+        "run_key": run_key,
+        "run_contract": run_contract,
+        "checkpoint": (
+            None if arguments.checkpoint is None else str(arguments.checkpoint)
+        ),
         "collections_requested": collections,
         "defect_stratification": {
             "order": list(DEFECT_STRATA),
@@ -574,6 +989,27 @@ def main() -> None:
         "completion_policy": {
             "max_boundary_length_fraction": arguments.max_boundary_length_fraction,
             "max_boundary_edges": arguments.max_boundary_edges,
+        },
+        "parameterization_policy": {
+            "method": arguments.parameterization_method,
+            "flash_anchor_trials": arguments.flash_anchor_trials,
+            "flash_fallback_anchor_trials": (
+                arguments.flash_fallback_anchor_trials
+            ),
+        },
+        "topology_repair_policy": {
+            "enabled": arguments.repair_topology,
+            "max_degenerate_faces": arguments.max_degenerate_faces,
+            "max_inserted_diagonal_ratio": (
+                arguments.max_inserted_diagonal_ratio
+            ),
+            "max_split_vertices": arguments.max_split_vertices,
+            "max_link_components": arguments.max_link_components,
+            "max_handles": 1,
+            "max_generator_cycle_edges": arguments.max_generator_cycle_edges,
+            "max_cut_boundary_length_fraction": (
+                arguments.max_cut_boundary_length_fraction
+            ),
         },
         "summary": summarize(records),
         "records": records,

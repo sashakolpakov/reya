@@ -61,11 +61,15 @@ def test_tosca_summary_keeps_measurements_and_ratios_separate() -> None:
 
 def test_documentation_short_forms_are_registered() -> None:
     registered = {
-        "ANUGA", "API", "CC", "CFLAGS", "CMCF", "CPU", "CRC", "CRC32", "CXX",
-        "DT4D", "DV", "FAU", "FAUST", "FFT", "FFTW", "FLASH", "GCC", "GNU",
-        "HTTP", "ICP", "JSON", "KD", "KKT", "LFLAGS", "MB", "MR", "OFF", "PCK", "PDF", "PLY",
-        "README", "REYA", "SCAPE", "SHA-256", "SHREC", "SMAL", "SO",
-            "SHREC07", "TOSCA", "TUM", "URL", "W1", "ZIP",
+        "ANUGA", "API", "AUC", "BLAS", "CC", "CFLAGS", "CMCF", "COO", "CPU",
+        "CRC", "CRC32", "CSR", "CXX", "DPFM", "DT4D", "DV", "F090", "F095",
+        "F097", "F098", "F2F", "FAU", "FAUST", "FFT", "FFTW", "FLASH", "GB",
+        "GCC", "GNU", "HKS", "HTTP", "ICP", "ID", "INDEX", "JSON", "JSONL",
+        "KD", "KIDS", "KIDS7", "KIDS9", "KKT", "LFLAGS", "LRU", "MB", "MPI",
+        "MPI-FAUST", "MR", "NN", "NPZ", "OFF", "PCK", "PDF", "PLY", "PWD",
+        "README", "REYA", "ROC", "RSS", "SCAPE", "SCAPE065", "SCAPE066",
+        "SCAPE067", "SCAPE071", "SHA-256", "SHREC", "SHREC07", "SMAL", "SO",
+        "SVD", "TOSCA", "TUM", "ULRSSM", "URL", "VU", "W1", "Z2", "ZIP",
     }
     paths = [ROOT / "README.md", ROOT / "paper" / "reya.tex"]
     paths.extend(

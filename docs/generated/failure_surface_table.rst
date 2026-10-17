@@ -18,9 +18,9 @@
      - cmcf_convergence
    * - elongation
      - FLASH
-     - 3/5
-     - 1, 2, 4
-     - flash_all_anchors
+     - 5/5
+     - 1, 2, 4, 8, 16
+     - none
    * - elongation
      - CMCF
      - 2/5
@@ -87,4 +87,4 @@
      - none
      - topology_nonmanifold
 
-Source: ``docs/_data/failure_surface.json`` (SHA-256 prefix ``caf85b894841``).
+Source: ``docs/_data/failure_surface.json`` (SHA-256 prefix ``f09d4f177b3f``).

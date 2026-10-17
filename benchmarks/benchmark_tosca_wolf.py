@@ -216,6 +216,7 @@ def summary(values: np.ndarray) -> dict[str, float]:
 
 def edge_graph(vertices: np.ndarray, faces: np.ndarray) -> sparse.csr_matrix:
     edges = np.vstack((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
+    edges = np.unique(np.sort(edges, axis=1), axis=0)
     lengths = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1)
     rows = np.concatenate((edges[:, 0], edges[:, 1]))
     cols = np.concatenate((edges[:, 1], edges[:, 0]))
@@ -246,6 +247,8 @@ def add_edge_geodesic_metrics(
     truth_indices: np.ndarray,
     area_scale: float,
     requested_samples: int,
+    *,
+    detail_arrays: dict[str, np.ndarray] | None = None,
 ) -> tuple[float, dict]:
     sample = geodesic_sample(len(source_indices), requested_samples)
     sampled_source = source_indices[sample]
@@ -256,11 +259,17 @@ def add_edge_geodesic_metrics(
     )
     elapsed = time.perf_counter() - started
     rows = np.arange(len(sample))
+    if detail_arrays is not None:
+        detail_arrays["g_query_position"] = sample
     for name, prediction in index_maps.items():
-        values = distances[rows, prediction[sampled_source]] / area_scale
+        sampled_prediction = prediction[sampled_source]
+        values = distances[rows, sampled_prediction] / area_scale
         if not np.all(np.isfinite(values)):
             raise RuntimeError("target edge graph is disconnected")
         methods[name]["normalized_edge_geodesic"] = summary(values)
+        if detail_arrays is not None:
+            detail_arrays[f"g_{name}_target_raw_id"] = sampled_prediction
+            detail_arrays[f"g_{name}_normalized_edge_geodesic"] = values
     policy = (
         "all unambiguous pairs"
         if len(sample) == len(source_indices)
@@ -373,6 +382,8 @@ def main() -> None:
     parser.add_argument("data", type=Path, help="directory created by fetch_tosca_wolf.py")
     parser.add_argument("--crane-bin", type=Path)
     parser.add_argument("--resolution", type=int, default=128)
+    parser.add_argument("--flash-anchor-trials", type=int, default=8)
+    parser.add_argument("--flash-fallback-anchor-trials", type=int, default=8)
     parser.add_argument(
         "--centering-measure",
         choices=("vertex-lumped", "triangle-3", "triangle-7"),
@@ -401,6 +412,8 @@ def main() -> None:
     )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.flash_anchor_trials < 1 or args.flash_fallback_anchor_trials < 1:
+        parser.error("FLASH anchor-trial budgets must be positive")
     pairs = DEFAULT_PAIRS if args.pair is None else tuple(args.pair)
 
     records = []
@@ -459,6 +472,8 @@ def main() -> None:
             source_faces,
             target,
             target_faces,
+            flash_anchor_trials=args.flash_anchor_trials,
+            flash_fallback_anchor_trials=args.flash_fallback_anchor_trials,
             centering_measure=args.centering_measure,
         )
         reya_seconds = time.perf_counter() - started
@@ -577,6 +592,11 @@ def main() -> None:
         "platform": platform.platform(),
         "crane_grid_resolution": args.resolution if args.crane_bin else None,
         "centering_measure": args.centering_measure,
+        "parameterization_options": {
+            "flash_anchor_trials": args.flash_anchor_trials,
+            "flash_fallback_anchor_trials": args.flash_fallback_anchor_trials,
+            "centering_measure": args.centering_measure,
+        },
         "geodesic_note": (
             "Exact shortest paths on target mesh edges for the recorded deterministic "
             "vertex sample; continuous surface outputs are assigned to their nearest "

@@ -7,12 +7,12 @@
      - backend failures
    * - FLASH
      - vertex-lumped
-     - 24/31
-     - 2
+     - 26/31
+     - 0
    * - FLASH
      - triangle-3
-     - 24/31
-     - 2
+     - 26/31
+     - 0
    * - CMCF
      - vertex-lumped
      - 15/31
@@ -22,4 +22,4 @@
      - 15/31
      - 11
 
-Source: ``docs/_data/failure_surface.json`` (SHA-256 prefix ``caf85b894841``).
+Source: ``docs/_data/failure_surface.json`` (SHA-256 prefix ``f09d4f177b3f``).

@@ -1,0 +1,66 @@
+{
+  "artifact": "complete registered-SMAL sign-selection stress test",
+  "scope": "all 56 nonidentity directed pairs among eight common-index cow meshes; post-exposure software result, not an official BeCoS split or held-out estimate",
+  "created_utc": "2026-08-29T18:17:40.502030+00:00",
+  "integrity": {
+    "run_key": "b871d0d513e14e9df21eceab0d787c7221591bfe5b11e70442e6697286614b69",
+    "full_result_sha256": "31453d52d1f641d1199a8577da5193156516b279f83a89e1ed5d6998ea6ca35a",
+    "runner_code_sha256": "c57cf9100460584020781d41f8b5d22f8f98a068cd68a52519bfdae2799ad93e",
+    "parameterization_code_sha256": "b7b6d4cead80504d6cea431377241a672b1987e15afb3d0a6b867424a89032fd",
+    "source_archive": "cows_results.tgz",
+    "source_archive_sha256": "4e2f0db8355f186d4763ed2f8cbf3e9ba601783e2dc1b7c0506899d32fe1d43a",
+    "canonical_connectivity_sha256": "9fdcfd862b41af4bf541cc65161ccac178dc58f3fbd74e7a559f3dbd2897ac14"
+  },
+  "run_contract": {
+    "mesh_count": 8,
+    "vertices_per_mesh": 3889,
+    "faces_per_mesh": 7774,
+    "queries_per_pair": 3889,
+    "worker_count": 1,
+    "ground_truth_used_for_registration": false,
+    "parameterization_method": "flash",
+    "flash_anchor_trials": 8,
+    "flash_fallback_anchor_trials": 128,
+    "rotation_refinement_fraction": 0.7,
+    "symmetric_cycle_retry_unique_fraction": 0.3333333333333333,
+    "surface_conflict_rescue_unique_fraction": 0.48
+  },
+  "posthoc_charge_area_guard": {
+    "selector_version": "v1-smal-posthoc",
+    "paired_branch": "3 - incumbent",
+    "maximum_charge_ratio": 0.9,
+    "maximum_mapped_edge_ratio": 1.1,
+    "maximum_local_area_ratio": 0.98,
+    "minimum_cycle_ratio": 0.85,
+    "registered_smal_switches": 1,
+    "registered_scape_severe_cycle_controls": 722,
+    "registered_scape_control_switches": 0,
+    "status": "formed after inspecting the SMAL four-branch audit"
+  },
+  "peak_memory": {
+    "process_peak_rss_bytes": 107806720
+  },
+  "summary": {
+    "mesh_count": 8,
+    "directed_pair_count": 56,
+    "completed_pairs": 56,
+    "passed": true,
+    "mean_pair_median_normalized_euclidean": 0.08755132584009738,
+    "median_pair_median_normalized_euclidean": 0.06280875109387435,
+    "worst_pair_median_normalized_euclidean": 0.1937282879059192,
+    "macro_pair_pck_0.10": 0.58531848069647,
+    "symmetric_cycle_retry_activated": 47,
+    "surface_conflict_evaluated": 9,
+    "surface_conflict_switched": 0,
+    "surface_collapse_paired_switched": 1,
+    "surface_collapse_charge_area_switched": 1,
+    "threshold_counts": {
+      "pair_median_at_least_0.10": 19,
+      "pair_median_at_least_0.15": 6,
+      "pair_median_at_least_0.20": 0,
+      "pair_median_at_least_0.25": 0,
+      "pair_median_at_least_0.30": 0,
+      "pair_median_at_least_0.50": 0
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "protocol": "faust-cycle-selector-holdout-v1",
+  "frozen_utc": "2026-08-27T18:29:59Z",
+  "purpose": "Evaluate one predeclared label-free sign-selection change on FAUST registration sources whose correspondence errors had not been inspected when this protocol was frozen.",
+  "baseline": {
+    "git_sha": "57c34beb8e076e2a4861e78121de26994c8fd2b1",
+    "runner_code_sha256": "b0367a1b40f42f4804a4d685318e960804c384b4cb16d65c7b0d56d60533731d",
+    "archive_sha256": "38bedf32cf50e0e3a7e37e607739ff75d24c118c84b727378a6cdf6986c28929",
+    "rotation_candidate_rescore_margin": 0.001,
+    "rotation_candidate_recovery_margin": 0.005,
+    "rotation_candidate_recovery_ratio": 0.75
+  },
+  "candidate": {
+    "hypothesis": "Within the already-audited 0.005 initial-score margin, select the refined branch with maximum pure-spherical bidirectional cycle coverage and retain continuous charge only as the deterministic tie-break.",
+    "rotation_candidate_rescore_margin": 0.005,
+    "rotation_candidate_recovery_margin": 0.005,
+    "rotation_candidate_recovery_ratio": 0.75,
+    "other_parameterization_and_registration_options": "identical to baseline"
+  },
+  "freeze_state": {
+    "completed_baseline_pairs_present_at_freeze": 1134,
+    "completed_pairs_in_selector_analysis": 1093,
+    "source_ids_present_at_freeze": [
+      "000", "001", "002", "003", "004", "005",
+      "006", "007", "008", "009", "010", "011"
+    ],
+    "holdout_source_errors_inspected": false,
+    "development_observation": "Among the 1076 then-available rows carrying all-four diagnostics, 960 selected the maximum-cycle branch and 2 were catastrophic at pair median error >= 0.5; 116 did not select it and 65 were catastrophic. This observation selected the single candidate above."
+  },
+  "split": {
+    "development_source_ids": "000-049",
+    "development_directed_pairs": 4950,
+    "holdout_source_ids": "050-099",
+    "holdout_directed_pairs": 4950,
+    "targets_per_source": 99,
+    "target_ids": "all 000-099 except the source ID"
+  },
+  "primary_holdout_metrics": [
+    "macro pair PCK@0.10 (higher is better)",
+    "median of pair median normalized Euclidean error (lower is better)",
+    "count of pairs with median normalized Euclidean error >= 0.50 (lower is better)"
+  ],
+  "acceptance": {
+    "execution": "all 4950 holdout-source pairs complete without rejection",
+    "quality": "candidate must improve holdout macro PCK@0.10, must not increase the holdout median of pair medians, and must not increase the holdout catastrophic-pair count",
+    "regression": "the five-pair smoke must retain every registered and software-no-regression gate; the available ten-row BeCoS panel is rerun and reported separately as test-informed diagnostic evidence"
+  },
+  "anti_tuning_rule": "Do not change the candidate threshold, score, tie-break, or acceptance rules after inspecting any source-050-through-099 candidate result. A failed candidate remains a recorded negative result."
+}

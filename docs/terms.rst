@@ -14,6 +14,13 @@ documentation, or manuscript.
    API
       Application programming interface.
 
+   AUC
+      Area under a curve. BeCoS uses the area under its threshold-accuracy
+      curve; the failure audit also reports area under a ROC curve.
+
+   BLAS
+      Basic Linear Algebra Subprograms.
+
    BeCoS
       Beyond Complete Shapes, a benchmark for quantitative evaluation of
       three dimensional shape matching algorithms.
@@ -33,6 +40,9 @@ documentation, or manuscript.
    CMCF
       Conformalized mean curvature flow.
 
+   COO
+      Coordinate-list sparse-matrix storage.
+
    CPU
       Central processing unit.
 
@@ -42,8 +52,20 @@ documentation, or manuscript.
    CRC32
       The 32 bit cyclic redundancy check used by a ZIP archive.
 
+   CSR
+      Compressed sparse row matrix storage.
+
+   DPFM
+      The published method name Deep Partial Functional Maps.
+
    DT4D
       DeformingThings4D, a four dimensional deformation dataset.
+
+   F090, F095, F097, and F098
+      Compact FAUST shape identifiers used in the BeCoS tables.
+
+   F2F
+      Full-to-full shape matching in the BeCoS protocol.
 
    DV-Matcher
       The published method name DV-Matcher. The name is retained without
@@ -62,6 +84,9 @@ documentation, or manuscript.
    FLASH
       Fast Landmark Aligned Spherical Harmonic Parameterization.
 
+   GB
+      Gigabyte.
+
    GCC
       GNU Compiler Collection.
 
@@ -71,12 +96,31 @@ documentation, or manuscript.
    ICP
       Iterative closest point.
 
+   HKS
+      Heat kernel signature.
+
+   ID
+      Identifier.
+
+   INDEX
+      Shell-command placeholder for a deterministic shard index.
+
    JSON
       JavaScript Object Notation.
+
+   JSONL
+      JSON Lines, with one JSON value per line.
+
+   KIDS, KIDS7, and KIDS9
+      KIDS is a BeCoS dataset family label; KIDS7 and KIDS9 are compact shape
+      labels used in manuscript tables.
 
    KKT
       Karush--Kuhn--Tucker optimality conditions for a constrained
       optimization problem.
+
+   LRU
+      Least recently used, the eviction policy of the bounded FAUST cache.
 
    KD tree
       A k-dimensional tree used for nearest neighbor lookup.
@@ -84,8 +128,18 @@ documentation, or manuscript.
    MB
       Megabyte.
 
+   MPI and MPI-FAUST
+      MPI is the Max Planck Institute label in the distributed FAUST archive;
+      MPI-FAUST is the archive name used by the benchmark commands.
+
    MR
       Möbius Registration. Human facing text uses the full method name.
+
+   NN
+      Nearest neighbor.
+
+   NPZ
+      NumPy's zipped array archive format.
 
    OFF
       Object File Format, a polygon mesh file format.
@@ -101,14 +155,26 @@ documentation, or manuscript.
    PLY
       Polygon File Format.
 
+   PWD
+      The shell variable containing the present working directory.
+
    REYA
       The method name. It is not expanded as an invented initialism.
+
+   ROC
+      Receiver operating characteristic.
+
+   RSS
+      Resident set size, used for process peak-memory measurements.
 
    README
       A read me file that introduces a software package.
 
    SCAPE
       Shape Completion and Animation of People.
+
+   SCAPE065, SCAPE066, SCAPE067, and SCAPE071
+      Compact SCAPE shape identifiers used in the BeCoS tables.
 
    SHA-256
       Secure Hash Algorithm 256.
@@ -126,17 +192,31 @@ documentation, or manuscript.
       The special orthogonal group in three dimensions: all proper three
       dimensional rotations.
 
+   SVD
+      Singular value decomposition.
+
    TOSCA
       Tools for Non-rigid Shape Comparison and Analysis.
 
    TUM
       Technical University of Munich.
 
+   ULRSSM
+      A published shape-matching method name retained without inventing an
+      expansion not given by its cited source.
+
    URL
       Uniform resource locator.
 
+   VU
+      The matrix product :math:`VU^\mathsf{T}` appearing in the proper-SVD
+      correction; it is a formula token, not an abbreviation.
+
    W1
       First Wasserstein distance.
+
+   Z2
+      The two-element cyclic group used for each binary sign coordinate.
 
    ZIP
       The ZIP archive format.

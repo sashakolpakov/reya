@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "protocol": "faust-surface-conflict-rule-v1",
+  "frozen_utc": "2026-08-28T21:12:34Z",
+  "contamination_ledger_updated_utc": "2026-08-28T21:31:12Z",
+  "source_subject_split_frozen_utc": "2026-08-28T21:31:12Z",
+  "purpose": "Evaluate one predeclared label-free rule for choosing among the four refined inertia-sign branches on moderate-coverage, shared-connectivity FAUST pairs.",
+  "candidate_generator": {
+    "git_sha": "120feb49278f5f4ad2185e714899086fb71195bf",
+    "registration_code_sha256": "b1021072143206624b5700d8d2d40f010c86740a87952458a7f0e417e70f3c94",
+    "analyzer_code_sha256": "4c39d84754bf7917f908eb99b5d39998368fed8aef862a542a0bec10a4e4cfea",
+    "baseline_sha256": "e352ed623359beb7e7528dbb8b7277f8a7cc4ddff7fa46edf7301a672ed56eba",
+    "minimum_unique_target_fraction_exclusive": 0.3333333333333333,
+    "maximum_unique_target_fraction_inclusive": 0.45,
+    "proposal": "candidate with minimum symmetric 70%-trimmed log mean-edge residual",
+    "candidate_count": 4
+  },
+  "ratio_definition": "Every named ratio is proposal score divided by incumbent score. All decisions use measured source/target geometry, spherical maps, or intrinsic descriptors; none use ground-truth correspondence errors.",
+  "selector": {
+    "path_priority": [
+      "legacy_dense_guard",
+      "dense_surface_dominance",
+      "descriptor_conflict_extension",
+      "strong_sparse_core"
+    ],
+    "legacy_dense_guard": {
+      "description": "Retain the historical strict-or-consensus conflict detector only when the proposal is also non-worse under dense 70%-trimmed original-surface Procrustes.",
+      "dense_procrustes_maximum": 1.0,
+      "any_of": {
+        "strict_descriptor_conflict": {
+          "intrinsic_edge_maximum": 0.99,
+          "descriptor_minimum": 1.2,
+          "angular_median_minimum": 1.0,
+          "surface_edge_maximum": 1.04
+        },
+        "surface_consensus": {
+          "intrinsic_edge_maximum": 0.97,
+          "descriptor_minimum": 1.0,
+          "angular_median_minimum": 0.9,
+          "surface_edge_maximum": 1.0,
+          "sparse_procrustes_maximum": 1.2,
+          "dense_procrustes_maximum": 1.2
+        }
+      }
+    },
+    "dense_surface_dominance": {
+      "intrinsic_edge_maximum": 0.97,
+      "one_ring_metric_maximum": 0.97,
+      "surface_edge_maximum": 1.0,
+      "sparse_procrustes_maximum": 1.0,
+      "dense_procrustes_maximum": 1.0
+    },
+    "descriptor_conflict_extension": {
+      "intrinsic_edge_maximum": 0.97,
+      "one_ring_metric_maximum": 1.0,
+      "descriptor_minimum": 1.1,
+      "angular_median_minimum": 0.8,
+      "surface_edge_maximum": 1.04,
+      "sparse_procrustes_maximum": 1.2,
+      "dense_procrustes_maximum": 1.0
+    },
+    "strong_sparse_core": {
+      "intrinsic_edge_maximum": 0.92,
+      "descriptor_minimum": 1.0,
+      "angular_median_minimum": 0.8,
+      "surface_edge_maximum": 1.04,
+      "sparse_procrustes_maximum": 1.0,
+      "dense_procrustes_maximum": 1.2
+    }
+  },
+  "development_freeze_state": {
+    "source_ids": "000-049",
+    "candidate_rows": 3926,
+    "canonical_rows_sha256": "5f948d3e90c5e83bc42ec233741ea8ddb2d236902d286025eb9b19bc3b52a88d",
+    "ground_truth_used_for_threshold_development": true,
+    "ground_truth_used_by_selector": false,
+    "switch_count": 458,
+    "switches_with_lower_pair_median": 458,
+    "switches_with_equal_or_higher_pair_median": 0,
+    "macro_pair_median_before": 0.08831946825071166,
+    "macro_pair_median_after": 0.07040662617202326,
+    "macro_pair_pck_0.10_before": 0.702151707902436,
+    "macro_pair_pck_0.10_after": 0.7825305894904796,
+    "median_at_least_0.20_before": 530,
+    "median_at_least_0.20_after": 255,
+    "new_median_at_least_0.20": 0
+  },
+  "split": {
+    "development_source_ids": "000-049",
+    "validation_source_ids": "050-069",
+    "final_test_source_ids": "070-099",
+    "development_maximum_source_exclusive": 50,
+    "validation_maximum_source_exclusive": 70,
+    "development_candidate_rows": 3926,
+    "validation_candidate_rows": 1792,
+    "final_test_candidate_rows": 2318,
+    "source_subject_partition": "development source subjects 0-4; validation source subjects 5-6; final-test source subjects 7-9. Every source remains paired with targets from all ten subjects, so this is source-subject-disjoint rather than fully mesh-disjoint.",
+    "validation_errors_inspected_at_freeze": "One already-computed source-050 row was exposed by a checkpoint-integrity read after the rule was designed; all four already-computed source-050 rows are conservatively excluded from novel validation. Before output was quarantined, progress logging later exposed five more source-050 rows; those rows are also excluded without changing the frozen selector.",
+    "final_test_errors_inspected_at_freeze": false,
+    "incidental_prefreeze_validation_exclusions": [
+      "050-to-000",
+      "050-to-001",
+      "050-to-002",
+      "050-to-004",
+      "050-to-031",
+      "050-to-041",
+      "050-to-064",
+      "050-to-081",
+      "050-to-090"
+    ]
+  },
+  "prior_inspected_panels": [
+    {
+      "filename": "reya-faust-geometry-local-symmetric-moderate-control240.json",
+      "sha256": "d48e916160eeb0cac609601e859adacb14b57bbe4291f5f39ad4fc8be8a477f6",
+      "row_count": 240
+    },
+    {
+      "filename": "reya-faust-geometry-local-symmetric-moderate-validation240.json",
+      "sha256": "2653aaf6fee2570faeeefa4384eda11165d57f1550c93c1feab2875cd27ed648",
+      "row_count": 240
+    },
+    {
+      "filename": "reya-faust-geometry-local-symmetric-moderate-acceptance240.json",
+      "sha256": "b6abd53e99cd8098b646bb77db96c19c030b44690fdea830bdaf5730a34c7907",
+      "row_count": 240
+    }
+  ],
+  "prior_panel_union": {
+    "directed_pair_ids": 720,
+    "development_source_pair_ids": 350,
+    "validation_source_pair_ids": 159,
+    "final_test_source_pair_ids": 211
+  },
+  "primary_validation_acceptance": {
+    "novel_rows_only": true,
+    "created_median_at_least_0.20": 0,
+    "switches_with_pair_median_increase": 0,
+    "median_at_least_0.20_must_decrease": true,
+    "macro_pair_pck_0.10_must_not_decrease": true
+  },
+  "anti_tuning_rule": "Freeze this v1 rule before reading any source-050-through-069 candidate errors. Evaluate validation only after the source-069 boundary. If v1 is revised using validation, freeze a versioned v2 before reading any source-070-through-099 errors. Always report novel validation/test rows after excluding the full union of prior inspected panels."
+}

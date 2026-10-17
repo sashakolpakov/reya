@@ -1,0 +1,2597 @@
+{
+  "audit": "Broad correspondence collection scope",
+  "created_utc": "2026-08-27T17:26:49.216177+00:00",
+  "data_root": "/private/tmp/reya-benchmark-data/extracted/surface-correspondence/CorrsBenchmark/Data",
+  "run_key": "d6fb1d028dc3d8ee1067254f68af3dccc3d9c24f44a6e5eca2ddb3d39a2ac0a7",
+  "run_contract": {
+    "schema_version": 1,
+    "source_tree_sha256": "8bea8e646bafc3c241dd74bc4d5053fc44213633ba05d2ab6488d499e5e06c7c",
+    "data_root": "/private/tmp/reya-benchmark-data/extracted/surface-correspondence/CorrsBenchmark/Data",
+    "collections": [
+      "SHREC07"
+    ],
+    "topology_only": false,
+    "parameterization_method": "cmcf",
+    "flash_anchor_trials": 8,
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512,
+    "inventory": [
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/124.off",
+        "bytes": 186534,
+        "sha256": "4242ad700efdb990c89c23265dfc47009eee45afcc7a574b80516c9e942d5a4d"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/125.off",
+        "bytes": 76030,
+        "sha256": "9200662bf75d81afad202ca28f7ba66b0027fdf5a9fa065626713753216e2bc8"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/126.off",
+        "bytes": 386768,
+        "sha256": "70c9ff8a280694c0eeb58e2ca7a6843a976a0779442914f3c471e15654ac62fe"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/132.off",
+        "bytes": 479179,
+        "sha256": "a111535365bad52f2633cd47c43226477d1e5188da60c2371a06db8c7310d87d"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/137.off",
+        "bytes": 559749,
+        "sha256": "fe7430b24a3b4f0e85b752049cea58c7efa50c75d051bb3b357b820025203cf0"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/138.off",
+        "bytes": 589436,
+        "sha256": "e719fa92c3fb420efaa9de7edcf18945960765ef55fd1f7a3c48b018e99335c4"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/145.off",
+        "bytes": 831195,
+        "sha256": "897cb68b59e214221d554f9f987ec85fb9013555346ec0b0fc734e16f0f64250"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/150.off",
+        "bytes": 853708,
+        "sha256": "2c214294b3f0dad1a43490249528f73d93ca9c8853147754ff85e13c547204d9"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/156.off",
+        "bytes": 615277,
+        "sha256": "6195d8b300be90b80ca242fbb6a59278d4bf7c7fa781e8e1c83c52216de200f6"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/160.off",
+        "bytes": 618562,
+        "sha256": "03c8786d5417e1fdbd2a35948620f8528c62700531bc28e32e2c9107a67cd7f2"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/258.off",
+        "bytes": 550166,
+        "sha256": "3ea8f7f2584063b29023962e6f612ced7f772a13d4869e3fcbbbacb80ba86ed5"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/261.off",
+        "bytes": 487610,
+        "sha256": "3ff80dc6eb89e0af78aa0d937cd3a54f0e90b075eaf38f9f5d33fcb614ce71d5"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/262.off",
+        "bytes": 42631,
+        "sha256": "9bb7a3c88e1152982a6e2fac2b2291e1347f17c5549cf9642bade28827c82675"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/263.off",
+        "bytes": 602536,
+        "sha256": "808613ad3aa38dabed045aefaf1caf20df418acc4dc83d1082de3f491770ded5"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/264.off",
+        "bytes": 231999,
+        "sha256": "586d81268a96b96f653599b057c545c630f915baac40e73756c6648b5e04e659"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/265.off",
+        "bytes": 335527,
+        "sha256": "78cbae61946e090b89c8da2a001d855b766d787f6848fbea6292dfaa64cf8aa3"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/266.off",
+        "bytes": 489379,
+        "sha256": "d4f5d1d6e7628609a45f1e30aefe5aa80846517e49bab9fabaf88b45ab1ab996"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/267.off",
+        "bytes": 489522,
+        "sha256": "0816c6f09bbd411135e499aa8b326074afdaf4d344ddab498ab69103321d6530"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/268.off",
+        "bytes": 184703,
+        "sha256": "83920cc55ce49db7f76614152c19e495bccaef9a7ee153fe7ee95da38dcf67bd"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/269.off",
+        "bytes": 311824,
+        "sha256": "8c136bd76e0d9d567ad7daa75eccd5742a8c4f903c94857ad407fd3f0545e4ca"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/270.off",
+        "bytes": 832895,
+        "sha256": "28c9b9e8e84ef424ab175f89c16416fd8ff01162e44009e9e6c2b8a55d71ccd9"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/271.off",
+        "bytes": 800369,
+        "sha256": "035b8577fde74ae911f67488d78417d344a2200661235c02410aa79c4a99dca3"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/273.off",
+        "bytes": 602401,
+        "sha256": "2e25a8d1d8a3bd7b9f264b4d8251da73c4a5a12bab9b8d754d79f58e0a3a82d4"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/276.off",
+        "bytes": 577297,
+        "sha256": "03f0ebb565c8fadec906f3d3ed0ef8fdb33c4809e50e39a3ef5bf0ab79824d4d"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/277.off",
+        "bytes": 937475,
+        "sha256": "10513aaadc3be28c5c1157ac47d096621ce59441c3bea5785e1f31391d91054e"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/385.off",
+        "bytes": 644272,
+        "sha256": "358537552f1820d5e0d079c9bb87735cc683d1ca4016e9e219e607a9dd4df44a"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/41.off",
+        "bytes": 430771,
+        "sha256": "d629a1384c2243a90bdefec632242f9b050d204deb6959951fdd2a5ac7d1f236"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/42.off",
+        "bytes": 252389,
+        "sha256": "17d03ae354a8a0c4a415f1a2c551d4727f3e53ebf37fff7fc861b4ac798f30ec"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/43.off",
+        "bytes": 204514,
+        "sha256": "1ea73de05b7d2a5c026e46577342c0595696ddc0f5fee064e486ec915ee2c636"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/44.off",
+        "bytes": 382390,
+        "sha256": "55a64f04f63ce51c948b89a4f1ad1a117b9268439354420d5c3e42a46117255d"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/45.off",
+        "bytes": 326942,
+        "sha256": "57995e7a942f5b420ebb8ba173884f8a13fa82c3fbefce75624d17a05619d75c"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/48.off",
+        "bytes": 314977,
+        "sha256": "395f078c5deef44695436a7a0b885da55cf8e63aa84653a85a109fc929e3cb70"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/50.off",
+        "bytes": 455679,
+        "sha256": "54fad1bfd49c5b69e6faf6ece04b86df899c3e6d0de987434c8db2fd1d5fb232"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/51.off",
+        "bytes": 171276,
+        "sha256": "b7afa48c59b9a78a09cd194ecc489dc5ea5de5512b15a06013f3e616fcaa3fc1"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/52.off",
+        "bytes": 90055,
+        "sha256": "05395d0d1ebc0eb025d23b8d3ff5680ef1f566f14785ad5e26a15e1744d8200d"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/54.off",
+        "bytes": 451876,
+        "sha256": "5653916fe3d2fb473eacb7ece766556c59b767dc3a061c95a4cd1b63803517ee"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/55.off",
+        "bytes": 169645,
+        "sha256": "a1203b5fa83c976ef49f1736e3defe9ec61fc8eabbffbfcc0ecbaa8c816abd46"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/56.off",
+        "bytes": 539634,
+        "sha256": "9b72cda2ee3dcc564879cad72c0fcd63f5429ed69903b17f57304c113b7529c1"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/57.off",
+        "bytes": 455403,
+        "sha256": "6641b04da8e53a85e2bb08a822b6dfb75023a350a42aa54307123f0564493d58"
+      },
+      {
+        "collection": "SHREC07",
+        "path": "watertight_shrec07/Meshes/58.off",
+        "bytes": 108847,
+        "sha256": "b2c871a10480759c8f9514f52a9c4d9421fa7249d9acb6266290972c5925c96f"
+      }
+    ]
+  },
+  "checkpoint": "/private/tmp/reya-shrec-cmcf-failures40.jsonl",
+  "collections_requested": [
+    "SHREC07"
+  ],
+  "defect_stratification": {
+    "order": [
+      "clean_closed_genus_zero",
+      "vertex_link_or_nonmanifold_surgery",
+      "boundary_surgery",
+      "positive_genus_compression_disc_surgery",
+      "residual_malformed"
+    ],
+    "policy": "Assign the first required operation in repair order; retain all overlapping raw defects and repair requirements in each topology record; re-audit after every surgery."
+  },
+  "completion_policy": {
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512
+  },
+  "parameterization_policy": {
+    "method": "cmcf",
+    "flash_anchor_trials": 8
+  },
+  "summary": {
+    "mesh_count": 40,
+    "collections": {
+      "SHREC07": 40
+    },
+    "families": {
+      "SHREC07:watertight-class-03": 14,
+      "SHREC07:watertight-class-07": 6,
+      "SHREC07:watertight-class-08": 4,
+      "SHREC07:watertight-class-13": 1,
+      "SHREC07:watertight-class-14": 14,
+      "SHREC07:watertight-class-20": 1
+    },
+    "closed_genus_zero": 40,
+    "defect_strata": {
+      "clean_closed_genus_zero": 40,
+      "vertex_link_or_nonmanifold_surgery": 0,
+      "boundary_surgery": 0,
+      "positive_genus_compression_disc_surgery": 0,
+      "residual_malformed": 0
+    },
+    "repair_requirements": {
+      "vertex_surgery": 0,
+      "boundary_surgery": 0,
+      "compression_disc_surgery_known_true": 0,
+      "compression_disc_surgery_unknown_until_prior_repairs": 0
+    },
+    "parameterizations_attempted": 40,
+    "parameterizations_certified": 0,
+    "parameterizations_rejected": 40,
+    "rejected_before_parameterization": 0
+  },
+  "records": [
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "41",
+      "path": "watertight_shrec07/Meshes/41.off",
+      "bytes": 430771,
+      "sha256": "d629a1384c2243a90bdefec632242f9b050d204deb6959951fdd2a5ac7d1f236",
+      "topology": {
+        "vertices": 7016,
+        "faces": 14028,
+        "edges": 21042,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7016,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/41.vts"
+      },
+      "read_seconds": 0.19191716599925712,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.194707625000774,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "42",
+      "path": "watertight_shrec07/Meshes/42.off",
+      "bytes": 252389,
+      "sha256": "17d03ae354a8a0c4a415f1a2c551d4727f3e53ebf37fff7fc861b4ac798f30ec",
+      "topology": {
+        "vertices": 4164,
+        "faces": 8324,
+        "edges": 12486,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 4164,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/42.vts"
+      },
+      "read_seconds": 0.1097669170003428,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.10664904200075398,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "43",
+      "path": "watertight_shrec07/Meshes/43.off",
+      "bytes": 204514,
+      "sha256": "1ea73de05b7d2a5c026e46577342c0595696ddc0f5fee064e486ec915ee2c636",
+      "topology": {
+        "vertices": 3414,
+        "faces": 6824,
+        "edges": 10236,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 3414,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/43.vts"
+      },
+      "read_seconds": 0.09296983300009742,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.0854724589999023,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "44",
+      "path": "watertight_shrec07/Meshes/44.off",
+      "bytes": 382390,
+      "sha256": "55a64f04f63ce51c948b89a4f1ad1a117b9268439354420d5c3e42a46117255d",
+      "topology": {
+        "vertices": 6288,
+        "faces": 12572,
+        "edges": 18858,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 6288,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/44.vts"
+      },
+      "read_seconds": 0.1691603330000362,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.18080783400000655,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "45",
+      "path": "watertight_shrec07/Meshes/45.off",
+      "bytes": 326942,
+      "sha256": "57995e7a942f5b420ebb8ba173884f8a13fa82c3fbefce75624d17a05619d75c",
+      "topology": {
+        "vertices": 5399,
+        "faces": 10794,
+        "edges": 16191,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 5399,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/45.vts"
+      },
+      "read_seconds": 0.14321599999948376,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.15697370900034002,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "48",
+      "path": "watertight_shrec07/Meshes/48.off",
+      "bytes": 314977,
+      "sha256": "395f078c5deef44695436a7a0b885da55cf8e63aa84653a85a109fc929e3cb70",
+      "topology": {
+        "vertices": 5176,
+        "faces": 10348,
+        "edges": 15522,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 5176,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/48.vts"
+      },
+      "read_seconds": 0.14184220800052572,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.1652070830004959,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "50",
+      "path": "watertight_shrec07/Meshes/50.off",
+      "bytes": 455679,
+      "sha256": "54fad1bfd49c5b69e6faf6ece04b86df899c3e6d0de987434c8db2fd1d5fb232",
+      "topology": {
+        "vertices": 7420,
+        "faces": 14836,
+        "edges": 22254,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7420,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/50.vts"
+      },
+      "read_seconds": 0.20441708299949823,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.20932229200025176,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "51",
+      "path": "watertight_shrec07/Meshes/51.off",
+      "bytes": 171276,
+      "sha256": "b7afa48c59b9a78a09cd194ecc489dc5ea5de5512b15a06013f3e616fcaa3fc1",
+      "topology": {
+        "vertices": 2858,
+        "faces": 5712,
+        "edges": 8568,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 2858,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/51.vts"
+      },
+      "read_seconds": 0.07568137500038574,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.07481808300053672,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "52",
+      "path": "watertight_shrec07/Meshes/52.off",
+      "bytes": 90055,
+      "sha256": "05395d0d1ebc0eb025d23b8d3ff5680ef1f566f14785ad5e26a15e1744d8200d",
+      "topology": {
+        "vertices": 1554,
+        "faces": 3104,
+        "edges": 4656,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 1554,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/52.vts"
+      },
+      "read_seconds": 0.04374079100034578,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.04315633300029731,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "54",
+      "path": "watertight_shrec07/Meshes/54.off",
+      "bytes": 451876,
+      "sha256": "5653916fe3d2fb473eacb7ece766556c59b767dc3a061c95a4cd1b63803517ee",
+      "topology": {
+        "vertices": 7407,
+        "faces": 14810,
+        "edges": 22215,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7407,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/54.vts"
+      },
+      "read_seconds": 0.19838558300034492,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.2167389579999508,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "55",
+      "path": "watertight_shrec07/Meshes/55.off",
+      "bytes": 169645,
+      "sha256": "a1203b5fa83c976ef49f1736e3defe9ec61fc8eabbffbfcc0ecbaa8c816abd46",
+      "topology": {
+        "vertices": 2850,
+        "faces": 5696,
+        "edges": 8544,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 2850,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/55.vts"
+      },
+      "read_seconds": 0.07421758399959799,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.07132295900009922,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "56",
+      "path": "watertight_shrec07/Meshes/56.off",
+      "bytes": 539634,
+      "sha256": "9b72cda2ee3dcc564879cad72c0fcd63f5429ed69903b17f57304c113b7529c1",
+      "topology": {
+        "vertices": 8771,
+        "faces": 17538,
+        "edges": 26307,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 8771,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/56.vts"
+      },
+      "read_seconds": 0.25657275000048685,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.32955358300023363,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "57",
+      "path": "watertight_shrec07/Meshes/57.off",
+      "bytes": 455403,
+      "sha256": "6641b04da8e53a85e2bb08a822b6dfb75023a350a42aa54307123f0564493d58",
+      "topology": {
+        "vertices": 7413,
+        "faces": 14822,
+        "edges": 22233,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7413,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/57.vts"
+      },
+      "read_seconds": 0.2035026250005103,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.21609683400038193,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-03",
+      "shape": "58",
+      "path": "watertight_shrec07/Meshes/58.off",
+      "bytes": 108847,
+      "sha256": "b2c871a10480759c8f9514f52a9c4d9421fa7249d9acb6266290972c5925c96f",
+      "topology": {
+        "vertices": 1857,
+        "faces": 3710,
+        "edges": 5565,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 1857,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/58.vts"
+      },
+      "read_seconds": 0.054761708000114595,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.05750166600046214,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "124",
+      "path": "watertight_shrec07/Meshes/124.off",
+      "bytes": 186534,
+      "sha256": "4242ad700efdb990c89c23265dfc47009eee45afcc7a574b80516c9e942d5a4d",
+      "topology": {
+        "vertices": 3101,
+        "faces": 6198,
+        "edges": 9297,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 3101,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/124.vts"
+      },
+      "read_seconds": 0.10640787500051374,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.0952985419999095,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "125",
+      "path": "watertight_shrec07/Meshes/125.off",
+      "bytes": 76030,
+      "sha256": "9200662bf75d81afad202ca28f7ba66b0027fdf5a9fa065626713753216e2bc8",
+      "topology": {
+        "vertices": 1343,
+        "faces": 2682,
+        "edges": 4023,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 1343,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/125.vts"
+      },
+      "read_seconds": 0.04792287500004022,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.03900808300022618,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "126",
+      "path": "watertight_shrec07/Meshes/126.off",
+      "bytes": 386768,
+      "sha256": "70c9ff8a280694c0eeb58e2ca7a6843a976a0779442914f3c471e15654ac62fe",
+      "topology": {
+        "vertices": 6325,
+        "faces": 12646,
+        "edges": 18969,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 6325,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/126.vts"
+      },
+      "read_seconds": 0.24091279200001736,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.2261149590003697,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "132",
+      "path": "watertight_shrec07/Meshes/132.off",
+      "bytes": 479179,
+      "sha256": "a111535365bad52f2633cd47c43226477d1e5188da60c2371a06db8c7310d87d",
+      "topology": {
+        "vertices": 7812,
+        "faces": 15620,
+        "edges": 23430,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7812,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/132.vts"
+      },
+      "read_seconds": 0.3072481669996705,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.2883747500000027,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "137",
+      "path": "watertight_shrec07/Meshes/137.off",
+      "bytes": 559749,
+      "sha256": "fe7430b24a3b4f0e85b752049cea58c7efa50c75d051bb3b357b820025203cf0",
+      "topology": {
+        "vertices": 9124,
+        "faces": 18244,
+        "edges": 27366,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 9124,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/137.vts"
+      },
+      "read_seconds": 0.34441912500005856,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.34490474999984144,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-07",
+      "shape": "138",
+      "path": "watertight_shrec07/Meshes/138.off",
+      "bytes": 589436,
+      "sha256": "e719fa92c3fb420efaa9de7edcf18945960765ef55fd1f7a3c48b018e99335c4",
+      "topology": {
+        "vertices": 9594,
+        "faces": 19184,
+        "edges": 28776,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 9594,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/138.vts"
+      },
+      "read_seconds": 0.3521198340004048,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.35300508300042566,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-08",
+      "shape": "145",
+      "path": "watertight_shrec07/Meshes/145.off",
+      "bytes": 831195,
+      "sha256": "897cb68b59e214221d554f9f987ec85fb9013555346ec0b0fc734e16f0f64250",
+      "topology": {
+        "vertices": 13206,
+        "faces": 26408,
+        "edges": 39612,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 13206,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/145.vts"
+      },
+      "read_seconds": 0.47004008300064015,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.504103166999812,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-08",
+      "shape": "150",
+      "path": "watertight_shrec07/Meshes/150.off",
+      "bytes": 853708,
+      "sha256": "2c214294b3f0dad1a43490249528f73d93ca9c8853147754ff85e13c547204d9",
+      "topology": {
+        "vertices": 13579,
+        "faces": 27154,
+        "edges": 40731,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 13579,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/150.vts"
+      },
+      "read_seconds": 0.47120408299997507,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.5174067500001911,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-08",
+      "shape": "156",
+      "path": "watertight_shrec07/Meshes/156.off",
+      "bytes": 615277,
+      "sha256": "6195d8b300be90b80ca242fbb6a59278d4bf7c7fa781e8e1c83c52216de200f6",
+      "topology": {
+        "vertices": 10100,
+        "faces": 20196,
+        "edges": 30294,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 10100,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/156.vts"
+      },
+      "read_seconds": 0.32938583299983293,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.35369420799997897,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-08",
+      "shape": "160",
+      "path": "watertight_shrec07/Meshes/160.off",
+      "bytes": 618562,
+      "sha256": "03c8786d5417e1fdbd2a35948620f8528c62700531bc28e32e2c9107a67cd7f2",
+      "topology": {
+        "vertices": 10082,
+        "faces": 20160,
+        "edges": 30240,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 10082,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/160.vts"
+      },
+      "read_seconds": 0.2995748329994967,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.2738475840005776,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-13",
+      "shape": "258",
+      "path": "watertight_shrec07/Meshes/258.off",
+      "bytes": 550166,
+      "sha256": "3ea8f7f2584063b29023962e6f612ced7f772a13d4869e3fcbbbacb80ba86ed5",
+      "topology": {
+        "vertices": 8946,
+        "faces": 17888,
+        "edges": 26832,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 8946,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/258.vts"
+      },
+      "read_seconds": 0.2884144580002612,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.18495058400003472,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "261",
+      "path": "watertight_shrec07/Meshes/261.off",
+      "bytes": 487610,
+      "sha256": "3ff80dc6eb89e0af78aa0d937cd3a54f0e90b075eaf38f9f5d33fcb614ce71d5",
+      "topology": {
+        "vertices": 7950,
+        "faces": 15896,
+        "edges": 23844,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7950,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/261.vts"
+      },
+      "read_seconds": 0.2712768329993196,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.3027758329999415,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "262",
+      "path": "watertight_shrec07/Meshes/262.off",
+      "bytes": 42631,
+      "sha256": "9bb7a3c88e1152982a6e2fac2b2291e1347f17c5549cf9642bade28827c82675",
+      "topology": {
+        "vertices": 771,
+        "faces": 1538,
+        "edges": 2307,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 771,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/262.vts"
+      },
+      "read_seconds": 0.02296062500045082,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.02215112500016403,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "263",
+      "path": "watertight_shrec07/Meshes/263.off",
+      "bytes": 602536,
+      "sha256": "808613ad3aa38dabed045aefaf1caf20df418acc4dc83d1082de3f491770ded5",
+      "topology": {
+        "vertices": 9792,
+        "faces": 19580,
+        "edges": 29370,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 9792,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/263.vts"
+      },
+      "read_seconds": 0.30240383299951645,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.34923466600048414,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "264",
+      "path": "watertight_shrec07/Meshes/264.off",
+      "bytes": 231999,
+      "sha256": "586d81268a96b96f653599b057c545c630f915baac40e73756c6648b5e04e659",
+      "topology": {
+        "vertices": 3840,
+        "faces": 7676,
+        "edges": 11514,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 3840,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/264.vts"
+      },
+      "read_seconds": 0.11726479200024187,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.13813287500033766,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "265",
+      "path": "watertight_shrec07/Meshes/265.off",
+      "bytes": 335527,
+      "sha256": "78cbae61946e090b89c8da2a001d855b766d787f6848fbea6292dfaa64cf8aa3",
+      "topology": {
+        "vertices": 5505,
+        "faces": 11006,
+        "edges": 16509,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 5505,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/265.vts"
+      },
+      "read_seconds": 0.18141995800033328,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.2351895420006258,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "266",
+      "path": "watertight_shrec07/Meshes/266.off",
+      "bytes": 489379,
+      "sha256": "d4f5d1d6e7628609a45f1e30aefe5aa80846517e49bab9fabaf88b45ab1ab996",
+      "topology": {
+        "vertices": 7980,
+        "faces": 15956,
+        "edges": 23934,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7980,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/266.vts"
+      },
+      "read_seconds": 0.27008337499955815,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.3088043750003635,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "267",
+      "path": "watertight_shrec07/Meshes/267.off",
+      "bytes": 489522,
+      "sha256": "0816c6f09bbd411135e499aa8b326074afdaf4d344ddab498ab69103321d6530",
+      "topology": {
+        "vertices": 7983,
+        "faces": 15962,
+        "edges": 23943,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 7983,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/267.vts"
+      },
+      "read_seconds": 0.2743355000002339,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.29860112499954994,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "268",
+      "path": "watertight_shrec07/Meshes/268.off",
+      "bytes": 184703,
+      "sha256": "83920cc55ce49db7f76614152c19e495bccaef9a7ee153fe7ee95da38dcf67bd",
+      "topology": {
+        "vertices": 3078,
+        "faces": 6152,
+        "edges": 9228,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 3078,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/268.vts"
+      },
+      "read_seconds": 0.09911962499973015,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.062403416999586625,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "269",
+      "path": "watertight_shrec07/Meshes/269.off",
+      "bytes": 311824,
+      "sha256": "8c136bd76e0d9d567ad7daa75eccd5742a8c4f903c94857ad407fd3f0545e4ca",
+      "topology": {
+        "vertices": 5124,
+        "faces": 10244,
+        "edges": 15366,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 5124,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/269.vts"
+      },
+      "read_seconds": 0.1648416250000082,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.17291329199997563,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "270",
+      "path": "watertight_shrec07/Meshes/270.off",
+      "bytes": 832895,
+      "sha256": "28c9b9e8e84ef424ab175f89c16416fd8ff01162e44009e9e6c2b8a55d71ccd9",
+      "topology": {
+        "vertices": 13199,
+        "faces": 26394,
+        "edges": 39591,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 13199,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/270.vts"
+      },
+      "read_seconds": 0.3905631670004368,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.3830367919999844,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "271",
+      "path": "watertight_shrec07/Meshes/271.off",
+      "bytes": 800369,
+      "sha256": "035b8577fde74ae911f67488d78417d344a2200661235c02410aa79c4a99dca3",
+      "topology": {
+        "vertices": 12720,
+        "faces": 25436,
+        "edges": 38154,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 12720,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/271.vts"
+      },
+      "read_seconds": 0.37422349999997095,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.3542726670002594,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "273",
+      "path": "watertight_shrec07/Meshes/273.off",
+      "bytes": 602401,
+      "sha256": "2e25a8d1d8a3bd7b9f264b4d8251da73c4a5a12bab9b8d754d79f58e0a3a82d4",
+      "topology": {
+        "vertices": 9800,
+        "faces": 19596,
+        "edges": 29394,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 9800,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/273.vts"
+      },
+      "read_seconds": 0.25888845800000126,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.3118481250003242,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "276",
+      "path": "watertight_shrec07/Meshes/276.off",
+      "bytes": 577297,
+      "sha256": "03f0ebb565c8fadec906f3d3ed0ef8fdb33c4809e50e39a3ef5bf0ab79824d4d",
+      "topology": {
+        "vertices": 9388,
+        "faces": 18772,
+        "edges": 28158,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 9388,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/276.vts"
+      },
+      "read_seconds": 0.2530295409997052,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.2261616249998042,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-14",
+      "shape": "277",
+      "path": "watertight_shrec07/Meshes/277.off",
+      "bytes": 937475,
+      "sha256": "10513aaadc3be28c5c1157ac47d096621ce59441c3bea5785e1f31391d91054e",
+      "topology": {
+        "vertices": 14728,
+        "faces": 29452,
+        "edges": 44178,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 14728,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/277.vts"
+      },
+      "read_seconds": 0.3939062500003274,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.5259409169993887,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "SHREC07",
+      "family": "watertight-class-20",
+      "shape": "385",
+      "path": "watertight_shrec07/Meshes/385.off",
+      "bytes": 644272,
+      "sha256": "358537552f1820d5e0d079c9bb87735cc683d1ca4016e9e219e607a9dd4df44a",
+      "topology": {
+        "vertices": 10436,
+        "faces": 20868,
+        "edges": 31302,
+        "euler_characteristic": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": true,
+        "topology_error": null,
+        "used_vertices": 10436,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 0,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": false,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "clean_closed_genus_zero"
+      },
+      "ground_truth": {
+        "type": "manually selected benchmark vertices",
+        "dense": false,
+        "file": "watertight_shrec07/Corrs/385.vts"
+      },
+      "read_seconds": 0.289944000000105,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 0,
+        "boundary_loops": 0,
+        "added_vertices": 0,
+        "added_faces": 0,
+        "boundary_length_fraction": 0.0
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 0.34101149999969493,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    }
+  ]
+}

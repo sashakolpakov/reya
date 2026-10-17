@@ -1,0 +1,1747 @@
+{
+  "audit": "Broad correspondence collection scope",
+  "created_utc": "2026-08-27T17:14:27.490920+00:00",
+  "data_root": "/private/tmp/reya-benchmark-data/extracted/surface-correspondence/CorrsBenchmark/Data",
+  "run_key": "ef7589a67f9b14869302e5b56dc481e2ddf782b026666f4fc41efc8520d66b03",
+  "run_contract": {
+    "schema_version": 1,
+    "source_tree_sha256": "8bea8e646bafc3c241dd74bc4d5053fc44213633ba05d2ab6488d499e5e06c7c",
+    "data_root": "/private/tmp/reya-benchmark-data/extracted/surface-correspondence/CorrsBenchmark/Data",
+    "collections": [
+      "TOSCA"
+    ],
+    "topology_only": false,
+    "parameterization_method": "cmcf",
+    "flash_anchor_trials": 8,
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512,
+    "inventory": [
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david0.off",
+        "bytes": 3352452,
+        "sha256": "0cc2b9d0a3de2e093d3924c076c9202b43feb7e7ffdd1f330d8c345f0dc83ac1"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david1.off",
+        "bytes": 3371474,
+        "sha256": "a3daecb2138e2c2a8fce3786057f70f7527c7bded24ff8edf09b301384a189d8"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david10.off",
+        "bytes": 3355069,
+        "sha256": "df7e9adabaa0a4e94b2e4a61aadbe62b613686ddf11be1934149f8ecc81d228a"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david11.off",
+        "bytes": 3366850,
+        "sha256": "e741d77d1420c721d072c6648bb6d65bb4b9178406d82f7d4847ccdc8b3c8b61"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david12.off",
+        "bytes": 3346607,
+        "sha256": "b828ffdb5f3e7ef4becca8e5f18703872fd95968f6399a366146e16bc8a15ddf"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david13.off",
+        "bytes": 3334153,
+        "sha256": "40ffb9c67a1e4b37939ab2902e88bdbc507a318d07148885934c8ead2d0c5db6"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/david6.off",
+        "bytes": 3314159,
+        "sha256": "a0b167544227ed3032d808cf78bb9a0f941e73cc483a39772a0db93a71a209d8"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael0.off",
+        "bytes": 3355569,
+        "sha256": "2f72489df7c1936eaee8389769378aec681b05154aaec06dc62ac67bf8ec3bb1"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael1.off",
+        "bytes": 3353346,
+        "sha256": "7d6195510a860d935d02af3bcb31f53e5bca69f07ef40d4bae023e70150776e6"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael10.off",
+        "bytes": 3325181,
+        "sha256": "6129c043ffd3c60f07074bdd9ab03eb517efb0fa7fba3ad67db70b3f7c289fc7"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael11.off",
+        "bytes": 3359125,
+        "sha256": "6849bd726f4feb8bbb754b9903ad06047866dc0b7e3751f46ee1399b29b9c489"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael12.off",
+        "bytes": 3297499,
+        "sha256": "4e2134434ac0d4b4f1961990c437ff441f594501eb5105b61c3e8d14d6cfb977"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael13.off",
+        "bytes": 3334240,
+        "sha256": "950f30e0e93397086af69696ed93edb07c500b0677d56db9cece17b1a79f46b1"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael14.off",
+        "bytes": 3363415,
+        "sha256": "a9adf4c87dea16f8538b32cf67782a0bfb6ffc3d1f5a60ba7ed7ebb2d8a9bfd3"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael15.off",
+        "bytes": 3363251,
+        "sha256": "864f5897c988badc3bc6a0923cc81eeefffd11b2d1d1524ce74c0fd61a0067ab"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael16.off",
+        "bytes": 3342575,
+        "sha256": "05d67f80ef40d16f0d3908d0d019d21a0208f17dae0684483c0d4548cd9f46a6"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael17.off",
+        "bytes": 3346652,
+        "sha256": "673f2869ecb0e00789b9d16ab1a7aee0900b06f142bd49bae9d85e29a88355dc"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael18.off",
+        "bytes": 3359875,
+        "sha256": "c770509057295bc4d6694a740526c07559f5bdc8fe628a8585be8a73a663d75f"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael19.off",
+        "bytes": 3343222,
+        "sha256": "f24649b6daf0ca813435db0196e96bfebb9a0787d9418bd4c505167f77bac516"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael2.off",
+        "bytes": 3360747,
+        "sha256": "9fb951336fd47f609ace75886eee31f81de4368d28d6afc0f5037f6399b11ab4"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael3.off",
+        "bytes": 3336127,
+        "sha256": "5b299ad4e8fcb0a9fe7c47c48fc7b01edbc0bec73a58b418a3e6e278701d0f4b"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael4.off",
+        "bytes": 3340783,
+        "sha256": "2cba6965868f25d5ecab48af261912eaf627fb424d9bf3ff42e3f930fa95ca01"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael5.off",
+        "bytes": 3354317,
+        "sha256": "682d5e613118dc6082d56d8b917b584b60c213b56a0098cc5fe92e818933663f"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael6.off",
+        "bytes": 3355653,
+        "sha256": "0b7e70187842ba465bde949a02428650b62d46729304d1c175615f9a17c845cc"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael7.off",
+        "bytes": 3338756,
+        "sha256": "23f394a2828c8578c3b62757aeef67b3f0edea9f4fc37768d938108f7966592b"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael8.off",
+        "bytes": 3354756,
+        "sha256": "2e494a74f5bee20d4c4a5cce4eb2e36bbf53e1de70a2da7a01fdeca0d750cf83"
+      },
+      {
+        "collection": "TOSCA",
+        "path": "TOSCA/Meshes/michael9.off",
+        "bytes": 3328283,
+        "sha256": "bb5dc3843fa4581bba1e6ab665c38e6e0db2aa4bed9cc9b21e96e68f0cf075fb"
+      }
+    ]
+  },
+  "checkpoint": "/private/tmp/reya-tosca-cmcf-human27.jsonl",
+  "collections_requested": [
+    "TOSCA"
+  ],
+  "defect_stratification": {
+    "order": [
+      "clean_closed_genus_zero",
+      "vertex_link_or_nonmanifold_surgery",
+      "boundary_surgery",
+      "positive_genus_compression_disc_surgery",
+      "residual_malformed"
+    ],
+    "policy": "Assign the first required operation in repair order; retain all overlapping raw defects and repair requirements in each topology record; re-audit after every surgery."
+  },
+  "completion_policy": {
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512
+  },
+  "parameterization_policy": {
+    "method": "cmcf",
+    "flash_anchor_trials": 8
+  },
+  "summary": {
+    "mesh_count": 27,
+    "collections": {
+      "TOSCA": 27
+    },
+    "families": {
+      "TOSCA:david": 7,
+      "TOSCA:michael": 20
+    },
+    "closed_genus_zero": 0,
+    "defect_strata": {
+      "clean_closed_genus_zero": 0,
+      "vertex_link_or_nonmanifold_surgery": 0,
+      "boundary_surgery": 27,
+      "positive_genus_compression_disc_surgery": 0,
+      "residual_malformed": 0
+    },
+    "repair_requirements": {
+      "vertex_surgery": 0,
+      "boundary_surgery": 27,
+      "compression_disc_surgery_known_true": 0,
+      "compression_disc_surgery_unknown_until_prior_repairs": 0
+    },
+    "parameterizations_attempted": 27,
+    "parameterizations_certified": 0,
+    "parameterizations_rejected": 27,
+    "rejected_before_parameterization": 0
+  },
+  "records": [
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david0",
+      "path": "TOSCA/Meshes/david0.off",
+      "bytes": 3352452,
+      "sha256": "0cc2b9d0a3de2e093d3924c076c9202b43feb7e7ffdd1f330d8c345f0dc83ac1",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.8448112500000207,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.14924303060381425
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.6069586250000611,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david1",
+      "path": "TOSCA/Meshes/david1.off",
+      "bytes": 3371474,
+      "sha256": "a3daecb2138e2c2a8fce3786057f70f7527c7bded24ff8edf09b301384a189d8",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.8152884169999197,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.14808824453263705
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.6237028329996974,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david10",
+      "path": "TOSCA/Meshes/david10.off",
+      "bytes": 3355069,
+      "sha256": "df7e9adabaa0a4e94b2e4a61aadbe62b613686ddf11be1934149f8ecc81d228a",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.9666155840000101,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.1366615520937379
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.8444817499998862,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david11",
+      "path": "TOSCA/Meshes/david11.off",
+      "bytes": 3366850,
+      "sha256": "e741d77d1420c721d072c6648bb6d65bb4b9178406d82f7d4847ccdc8b3c8b61",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.9683142909998423,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.13706275548847316
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.868492041999616,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david12",
+      "path": "TOSCA/Meshes/david12.off",
+      "bytes": 3346607,
+      "sha256": "b828ffdb5f3e7ef4becca8e5f18703872fd95968f6399a366146e16bc8a15ddf",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.0406697909998,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.1495494588495291
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.783790957999372,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david13",
+      "path": "TOSCA/Meshes/david13.off",
+      "bytes": 3334153,
+      "sha256": "40ffb9c67a1e4b37939ab2902e88bdbc507a318d07148885934c8ead2d0c5db6",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.068046625000079,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.14807104363959397
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.799308208000184,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "david",
+      "shape": "david6",
+      "path": "TOSCA/Meshes/david6.off",
+      "bytes": 3314159,
+      "sha256": "a0b167544227ed3032d808cf78bb9a0f941e73cc483a39772a0db93a71a209d8",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.003548333999788,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.14726974927649364
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.8132050839994918,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael0",
+      "path": "TOSCA/Meshes/michael0.off",
+      "bytes": 3355569,
+      "sha256": "2f72489df7c1936eaee8389769378aec681b05154aaec06dc62ac67bf8ec3bb1",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.0098174169997947,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13888894888447412
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.8220156250008586,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael1",
+      "path": "TOSCA/Meshes/michael1.off",
+      "bytes": 3353346,
+      "sha256": "7d6195510a860d935d02af3bcb31f53e5bca69f07ef40d4bae023e70150776e6",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.119063042000562,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13834020071772712
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.8688003329998537,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael10",
+      "path": "TOSCA/Meshes/michael10.off",
+      "bytes": 3325181,
+      "sha256": "6129c043ffd3c60f07074bdd9ab03eb517efb0fa7fba3ad67db70b3f7c289fc7",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.113717917000031,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.12522814899029142
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.9078482499999154,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael11",
+      "path": "TOSCA/Meshes/michael11.off",
+      "bytes": 3359125,
+      "sha256": "6849bd726f4feb8bbb754b9903ad06047866dc0b7e3751f46ee1399b29b9c489",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.2223745829996915,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.12509417723348007
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.8664053749998857,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael12",
+      "path": "TOSCA/Meshes/michael12.off",
+      "bytes": 3297499,
+      "sha256": "4e2134434ac0d4b4f1961990c437ff441f594501eb5105b61c3e8d14d6cfb977",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.203327082999749,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.12609850219602925
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.9073321249998116,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael13",
+      "path": "TOSCA/Meshes/michael13.off",
+      "bytes": 3334240,
+      "sha256": "950f30e0e93397086af69696ed93edb07c500b0677d56db9cece17b1a79f46b1",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.101140083000246,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13764795144037698
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.5690788339998107,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael14",
+      "path": "TOSCA/Meshes/michael14.off",
+      "bytes": 3363415,
+      "sha256": "a9adf4c87dea16f8538b32cf67782a0bfb6ffc3d1f5a60ba7ed7ebb2d8a9bfd3",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.0935690420001265,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13792259788619415
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.5856961250001405,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael15",
+      "path": "TOSCA/Meshes/michael15.off",
+      "bytes": 3363251,
+      "sha256": "864f5897c988badc3bc6a0923cc81eeefffd11b2d1d1524ce74c0fd61a0067ab",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.748665166000137,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.1392181894351448
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.5410954999997557,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael16",
+      "path": "TOSCA/Meshes/michael16.off",
+      "bytes": 3342575,
+      "sha256": "05d67f80ef40d16f0d3908d0d019d21a0208f17dae0684483c0d4548cd9f46a6",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.7428558330002488,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13815573810184392
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.5814813749993846,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael17",
+      "path": "TOSCA/Meshes/michael17.off",
+      "bytes": 3346652,
+      "sha256": "673f2869ecb0e00789b9d16ab1a7aee0900b06f142bd49bae9d85e29a88355dc",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.786437124999793,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.1257633657764085
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.5644892909995178,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael18",
+      "path": "TOSCA/Meshes/michael18.off",
+      "bytes": 3359875,
+      "sha256": "c770509057295bc4d6694a740526c07559f5bdc8fe628a8585be8a73a663d75f",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.77899616600007,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.12711313916325526
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.578512082999623,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael19",
+      "path": "TOSCA/Meshes/michael19.off",
+      "bytes": 3343222,
+      "sha256": "f24649b6daf0ca813435db0196e96bfebb9a0787d9418bd4c505167f77bac516",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.7481123330007904,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.1384515257971354
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.734241165999265,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael2",
+      "path": "TOSCA/Meshes/michael2.off",
+      "bytes": 3360747,
+      "sha256": "9fb951336fd47f609ace75886eee31f81de4368d28d6afc0f5037f6399b11ab4",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.7498857919999864,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13808094511906316
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.763363125000069,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael3",
+      "path": "TOSCA/Meshes/michael3.off",
+      "bytes": 3336127,
+      "sha256": "5b299ad4e8fcb0a9fe7c47c48fc7b01edbc0bec73a58b418a3e6e278701d0f4b",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.9914914999999382,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.12765905117244034
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.7563056660001166,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael4",
+      "path": "TOSCA/Meshes/michael4.off",
+      "bytes": 3340783,
+      "sha256": "2cba6965868f25d5ecab48af261912eaf627fb424d9bf3ff42e3f930fa95ca01",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.00849237500006,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13865599489879524
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.7485867499999586,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael5",
+      "path": "TOSCA/Meshes/michael5.off",
+      "bytes": 3354317,
+      "sha256": "682d5e613118dc6082d56d8b917b584b60c213b56a0098cc5fe92e818933663f",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.0098690830000123,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13929641851549832
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.7893469160007953,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael6",
+      "path": "TOSCA/Meshes/michael6.off",
+      "bytes": 3355653,
+      "sha256": "0b7e70187842ba465bde949a02428650b62d46729304d1c175615f9a17c845cc",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.043645208000271,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.1391093927722592
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.8059877089999645,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael7",
+      "path": "TOSCA/Meshes/michael7.off",
+      "bytes": 3338756,
+      "sha256": "23f394a2828c8578c3b62757aeef67b3f0edea9f4fc37768d938108f7966592b",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.0089808749999065,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.12662720064870342
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.743140207999204,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael8",
+      "path": "TOSCA/Meshes/michael8.off",
+      "bytes": 3354756,
+      "sha256": "2e494a74f5bee20d4c4a5cce4eb2e36bbf53e1de70a2da7a01fdeca0d750cf83",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105028,
+        "edges": 157595,
+        "euler_characteristic": -2,
+        "boundary_edges": 106,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=106, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 4,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 2.005343124999854,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 106,
+        "boundary_loops": 4,
+        "added_vertices": 4,
+        "added_faces": 106,
+        "boundary_length_fraction": 0.13814460057356492
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.7477843750002648,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    },
+    {
+      "collection": "TOSCA",
+      "family": "michael",
+      "shape": "michael9",
+      "path": "TOSCA/Meshes/michael9.off",
+      "bytes": 3328283,
+      "sha256": "bb5dc3843fa4581bba1e6ab665c38e6e0db2aa4bed9cc9b21e96e68f0cf075fb",
+      "topology": {
+        "vertices": 52565,
+        "faces": 105032,
+        "edges": 157598,
+        "euler_characteristic": -1,
+        "boundary_edges": 100,
+        "nonmanifold_edges": 0,
+        "closed_genus_zero": false,
+        "topology_error": "faces must describe a closed edge-manifold mesh (boundary edges=100, non-manifold edges=0)",
+        "used_vertices": 52565,
+        "unused_vertices": 0,
+        "connected_components": 1,
+        "boundary_components": 3,
+        "boundary_is_disjoint_loops": true,
+        "orientable": true,
+        "disconnected_vertex_links": 0,
+        "disconnected_vertex_link_vertices": [],
+        "nonmanifold_vertex_links": 0,
+        "nonmanifold_vertex_link_vertices": [],
+        "max_vertex_link_components": 1,
+        "inferred_orientable_genus": 0,
+        "repair_requirements": {
+          "vertex_surgery": false,
+          "boundary_surgery": true,
+          "compression_disc_surgery": false
+        },
+        "defect_stratum": "boundary_surgery"
+      },
+      "ground_truth": {
+        "type": "compatible vertex numbering within the family",
+        "dense": true
+      },
+      "read_seconds": 1.6970584999999119,
+      "completion": {
+        "accepted": true,
+        "boundary_edges": 100,
+        "boundary_loops": 3,
+        "added_vertices": 3,
+        "added_faces": 100,
+        "boundary_length_fraction": 0.1259029039395988
+      },
+      "parameterization": {
+        "attempted": true,
+        "certified": false,
+        "seconds": 1.3583060829996612,
+        "failure_stage": "spherical parameterization",
+        "error": "CMCF collapsed a triangle before convergence"
+      }
+    }
+  ]
+}

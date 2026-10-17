@@ -13,19 +13,24 @@ from scipy.spatial import cKDTree
 @dataclass(frozen=True)
 class InertiaAlignment:
     rotation: np.ndarray
-    candidate_rotations: np.ndarray
+    score_mode: str
+    selected_candidate_index: int
     candidate_scores: np.ndarray
-    score_mode_used: str
+    moment_candidate_scores: np.ndarray
+    nearest_candidate_scores: np.ndarray | None
     source_eigenvalues: np.ndarray
     target_eigenvalues: np.ndarray
     source_eigengap: float
     target_eigengap: float
     candidate_margin: float
-    pre_fallback_candidate_margin: float
-    fine_coverage_candidate: int | None
-    coarse_coverage_candidate: int | None
-    moment_fallback_candidate: int | None
-    moment_fallback_margin: float | None
+    candidate_rotations: np.ndarray | None = None
+    candidate_signs: np.ndarray | None = None
+    score_mode_used: str | None = None
+    pre_fallback_candidate_margin: float | None = None
+    fine_coverage_candidate: int | None = None
+    coarse_coverage_candidate: int | None = None
+    moment_fallback_candidate: int | None = None
+    moment_fallback_margin: float | None = None
 
 
 def _measure(points: np.ndarray, weights: np.ndarray, name: str) -> tuple[np.ndarray, np.ndarray]:
@@ -107,26 +112,43 @@ def _systematic_measure_sample(
     return points[indices], np.full(limit, 1.0 / limit), sampled_features
 
 
+def _augmented_coordinates(
+    points: np.ndarray,
+    features: np.ndarray | None,
+    feature_weight: float,
+) -> np.ndarray:
+    if features is None:
+        return points
+    return np.hstack((points, feature_weight * features))
+
+
 def _score_rotation(
     rotation: np.ndarray,
+    canonical_transform: np.ndarray,
     source: np.ndarray,
-    target: np.ndarray,
+    target_canonical: np.ndarray,
     source_weights: np.ndarray,
     target_weights: np.ndarray,
     source_features: np.ndarray | None,
     target_features: np.ndarray | None,
     feature_weight: float,
     trim_fraction: float,
+    target_tree: cKDTree,
+    source_canonical_tree: cKDTree,
 ) -> float:
     aligned = source @ rotation.T
-    if source_features is None:
-        src_query = aligned
-        dst_query = target
-    else:
-        src_query = np.hstack((aligned, feature_weight * source_features))
-        dst_query = np.hstack((target, feature_weight * target_features))
-    forward = cKDTree(dst_query).query(src_query)[0] ** 2
-    reverse = cKDTree(src_query).query(dst_query)[0] ** 2
+    forward_query = _augmented_coordinates(
+        aligned, source_features, feature_weight
+    )
+    # Expressing the inverse candidate in the source inertia frame avoids
+    # rebuilding a tree for every sign (or experimental axis permutation).
+    reverse_query = _augmented_coordinates(
+        target_canonical @ canonical_transform,
+        target_features,
+        feature_weight,
+    )
+    forward = target_tree.query(forward_query)[0] ** 2
+    reverse = source_canonical_tree.query(reverse_query)[0] ** 2
     return _weighted_trimmed_mean(forward, source_weights, trim_fraction) + _weighted_trimmed_mean(
         reverse, target_weights, trim_fraction
     )
@@ -422,23 +444,38 @@ def register_weighted_sphere(
     coarse_target, coarse_tw, coarse_tf = _systematic_measure_sample(
         target, tw, tf, min(coverage_coarse_samples, nearest_score_samples)
     )
-    moment_pairs = (
-        _moment_pairs(
-            source_canonical,
-            target_canonical,
-            sw,
-            tw,
-            sf,
-            tf,
-            feature_weight,
-            moment_orders,
+    moment_pairs = _moment_pairs(
+        source_canonical,
+        target_canonical,
+        sw,
+        tw,
+        sf,
+        tf,
+        feature_weight,
+        moment_orders,
+    )
+    score_source_canonical = score_source @ source_axes
+    score_target_canonical = score_target @ target_axes
+
+    def nearest_trees() -> tuple[cKDTree, cKDTree]:
+        return (
+            cKDTree(_augmented_coordinates(score_target, score_tf, feature_weight)),
+            cKDTree(
+                _augmented_coordinates(
+                    score_source_canonical, score_sf, feature_weight
+                )
+            ),
         )
-        if score_mode in {"moments", "hybrid", "adaptive", "coverage"}
-        else []
+
+    reused_nearest_trees = (
+        nearest_trees() if score_mode in {"nearest", "hybrid"} else None
     )
     candidates: list[np.ndarray] = []
     candidate_signs: list[np.ndarray] = []
     candidate_axis_permutations: list[tuple[int, int, int]] = []
+    candidate_canonical_transforms: list[np.ndarray] = []
+    moment_scores: list[float] = []
+    nearest_scores: list[float] = []
     scores: list[float] = []
     coarse_coverage_scores: list[float] = []
     axis_permutations = (
@@ -455,25 +492,31 @@ def register_weighted_sphere(
             if np.linalg.det(rotation) <= 0:
                 continue
             candidates.append(rotation)
-            candidate_signs.append(sign_array)
+            candidate_signs.append(sign_array.copy())
             candidate_axis_permutations.append(axis_permutation)
-            score = 0.0
-            if score_mode in {"moments", "hybrid", "adaptive"}:
-                score += _moment_score(
-                    sign_array, moment_pairs, axis_permutation
-                )
+            candidate_canonical_transforms.append(canonical_transform)
+            moment_score = _moment_score(
+                sign_array, moment_pairs, axis_permutation
+            )
+            moment_scores.append(moment_score)
+            score = moment_score if score_mode in {"moments", "hybrid", "adaptive"} else 0.0
             if score_mode in {"nearest", "hybrid"}:
-                score += _score_rotation(
+                assert reused_nearest_trees is not None
+                nearest_score = _score_rotation(
                     rotation,
+                    canonical_transform,
                     score_source,
-                    score_target,
+                    score_target_canonical,
                     score_sw,
                     score_tw,
                     score_sf,
                     score_tf,
                     feature_weight,
                     trim_fraction,
+                    *reused_nearest_trees,
                 )
+                nearest_scores.append(nearest_score)
+                score = nearest_score if score_mode == "nearest" else score + nearest_score
             if score_mode == "coverage":
                 score = _coverage_score(
                     rotation,
@@ -534,20 +577,26 @@ def register_weighted_sphere(
     moment_fallback_margin = None
     if score_mode == "adaptive":
         if pre_fallback_margin <= adaptive_margin_tolerance:
+            reused_nearest_trees = nearest_trees()
             scores = [
                 _score_rotation(
                     rotation,
+                    canonical_transform,
                     score_source,
-                    score_target,
+                    score_target_canonical,
                     score_sw,
                     score_tw,
                     score_sf,
                     score_tf,
                     feature_weight,
                     trim_fraction,
+                    *reused_nearest_trees,
                 )
-                for rotation in candidates
+                for rotation, canonical_transform in zip(
+                    candidates, candidate_canonical_transforms, strict=True
+                )
             ]
+            nearest_scores = list(scores)
             score_mode_used = "nearest fallback"
         else:
             score_mode_used = "moments"
@@ -560,12 +609,6 @@ def register_weighted_sphere(
                 "fine continuous-charge coverage retained after a coarse-fine conflict"
             )
         elif pre_fallback_margin <= coverage_margin_tolerance:
-            moment_scores = [
-                _moment_score(signs, moment_pairs, axis_permutation)
-                for signs, axis_permutation in zip(
-                    candidate_signs, candidate_axis_permutations, strict=True
-                )
-            ]
             moment_margin = float(
                 np.diff(np.sort(np.asarray(moment_scores)))[:1][0]
             )
@@ -587,8 +630,17 @@ def register_weighted_sphere(
     ordered_scores = np.sort(score_array)
     return InertiaAlignment(
         rotation=candidates[best],
+        score_mode=score_mode,
+        selected_candidate_index=best,
         candidate_rotations=np.stack(candidates),
+        candidate_signs=np.stack(candidate_signs),
         candidate_scores=score_array,
+        moment_candidate_scores=np.asarray(moment_scores),
+        nearest_candidate_scores=(
+            np.asarray(nearest_scores)
+            if len(nearest_scores) == len(candidates)
+            else None
+        ),
         score_mode_used=score_mode_used,
         source_eigenvalues=source_eigenvalues,
         target_eigenvalues=target_eigenvalues,

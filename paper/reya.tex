@@ -23,49 +23,84 @@ Fast Non-Rigid Surface Correspondence}
 \maketitle
 
 \begin{abstract}
-We propose a fast initialization method for vertex correspondence between
+We propose a fast initialization method for dense correspondence between
 unlabelled, non-rigidly posed genus-zero surfaces. An orientation-preserving
 conformal parameterization maps each surface to the unit sphere. The conformal
 barycenter removes the non-compact part of the M\"obius gauge. Under an exact
 intrinsic isometry, the two balanced spherical area measures differ only by a
 rotation. As in ellipsoid initialization for rigid point clouds, diagonalizing
 their second-moment matrices reduces this rotation to four proper axis-sign
-choices. The production pipeline selects among those four by deterministic
-symmetric mass coverage on equal-mass triangle-interior quadrature quantiles,
-without rasterizing a spherical signal or searching the rotation group.
-Weighted third- and fourth-order moments provide a linear-time analytic
-selector and perturbation model. Original surface-area weights encode local conformal
+choices. Weighted third- and fourth-order moments select a candidate in linear
+time, without rasterizing a spherical signal or evaluating a Fourier transform
+over the rotation group. Original surface-area weights encode local conformal
 density and make the continuum construction invariant to sampling density. We
 prove exact recovery for generic isometric surfaces, identify unavoidable
 symmetric cases, and derive perturbation bounds in terms of
 conformal-barycenter stiffness, inertia eigengap, missing area, and
-parameterization error. The native Rivin--Penner implementation records
-topology intervention, optimization convergence, every Ptolemy factor, convex
-reconstruction, common-refinement evaluation, and continuous-charge centering.
-Its default certified regression exercises direct development on regular and
-deliberately irregular tetrahedra, boundary capping, and compressed torus
-topology; all pass, and the irregular fixture also passes an independent
-depth-8 microtriangle oracle. On a separate compatible-numbering cow-family
-diagnostic, all eight native uniformizations and all seven reference-to-pose
-registrations complete; the worst pair median normalized Euclidean error is
-0.0871 and macro PCK@0.10 is 0.7737.
-Earlier release-scale measurements are withdrawn because they used an indirect
-coordinate reconstruction that is no longer part of the certified method. On
-two Tools for Non-rigid Shape Comparison and Analysis (TOSCA) wolf pairs, a
-query using sphere position and density reduces median
-normalized Euclidean error by $5.3\times$ and $3.3\times$ relative to the
-authors' M\"obius Registration executable while reducing cold-pair time by
-$3.4\times$ and $4.2\times$. On a controlled
+parameterization error. A fail-closed implementation checks the numerical
+conditions needed to reject an invalid spherical map. An in-tree certified
+Rivin--Penner alternative develops the optimized intrinsic metric directly and
+evaluates a hash-bound common refinement rather than reconnecting transformed
+vertices by straight chords. Its compatible-numbering cow diagnostic passes
+8/8 meshes and 7/7 registrations, with worst median error $.0871$ and macro
+PCK@.10 $.7737$; this validates the native carrier, not independent-remeshing
+accuracy. On two public full-shape
+TOSCA wolf pairs, a density-aware vertex query reduces median normalized
+Euclidean error by $5.3\times$ and $3.3\times$ relative to the authors'
+M\"obius Registration executable while reducing cold-pair time by $3.4\times$
+and $4.2\times$. The corresponding sphere-only and smooth-transfer ablations
+are reported and are weaker on the harder pair. On a controlled
 residual-rotation benchmark, the moment stage is $52.8\times$ faster at grid
 resolution 128 and $244.9\times$ faster at 256. These results support a narrow
-two-pair comparison and a compatible-connectivity backend diagnostic, not
-independent-remeshing or BeCoS coverage, broad benchmark coverage, or
-superiority over current learned systems.
+TOSCA-wolf claim, not a general state-of-the-art claim. A separate hash-pinned
+five-pair Stage~3 v2 smoke gate completes all five rows, passes all ten
+versioned checks, and returns \texttt{passed=true}. The wolf checks are
+registered-accuracy gates; the SHREC, SCAPE, and cat checks are software
+no-regression alarms, not scientific accuracy thresholds. Replacing moment
+sign selection by an exact symmetric nearest-charge score corrects the SCAPE
+sign choice: median normalized Euclidean error falls from $.22237$ to $.03116$
+and PCK at $.10$ rises from $.08976$ to $.95544$. A fixed, label-free
+rotation refinement retains the 70\% most log-density-consistent provisional
+pairs and fits one proper Procrustes rotation. An initial margin at most
+$10^{-3}$ activates all four sign branches and selects the refined branch with
+the minimum continuous symmetric charge score. A wider audit through
+$5\times10^{-3}$ first requires its descriptor-augmented angular mismatch to
+fall by at least 25\%, then applies a bidirectional-cycle criterion among the
+eligible alternatives. It improves cat
+median error/PCK from
+$.10178/.49014$ to $.08016/.62644$. With supplied FAUST and registered-SMAL
+cow inputs and installed TOSCA, SCAPE, and KIDS inputs, the exact BeCoS adapter
+constructs 10 of the official 142 full-to-full test rows. All ten complete
+without rejection at matched robust-heat macro AUC $89.9925$. The wider
+recovery raises the matched ten-row diagnostic from $76.5356$, but its
+thresholds were chosen after inspecting test failures; this is a post-hoc
+software-repair result, not an unbiased full-split ranking. Each of the
+remaining 132 rows requires DT4D.
+A complete 9,900-pair registered-FAUST audit historically exposed 516 large
+sign failures.  Shared-sampling Procrustes retries, pairwise surface guards,
+conservative forward/reverse consensus, and sparse spectral synchronization
+of the three binary sign coordinates now form the collection policy.  An exact
+projection of every exhaustively evaluated retained branch through the public
+selector gives mean/median pair median error $.05372/.05288$, worst $.18061$,
+macro PCK@.10 $.84806$, and zero pairs at or above $.20$.  The analogous
+4,970-pair registered-SCAPE projection has worst $.16919$, macro PCK $.90251$,
+and zero at or above $.20$.  On all 56 directions among eight registered-SMAL
+cows, an explicit 128-anchor fallback schedule and a narrow charge/area sign
+guard give mean/median pair median $.08755/.06281$, worst $.19373$, macro PCK
+$.58532$, and zero at or above $.20$.  The pairwise and collection rules were
+formed after inspecting these registered datasets; these are post-exposure
+common-template stress tests, not leaderboard estimates.  A fresh five-pair
+smoke gate passes unchanged, and all ten locally available BeCoS rows reproduce
+macro AUC $89.9925$ exactly because their remeshed triangulations are
+ineligible.
+Deterministic, bounded topology adapters make the available rows executable,
+but the repairs and extremely small positive spherical faces remain important
+limitations.
 \end{abstract}
 
 \begin{IEEEkeywords}
 Non-rigid registration, surface correspondence, conformal geometry, M\"obius
-transformations, discrete conformal maps, initialization.
+transformations, point clouds, initialization.
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -83,8 +118,7 @@ non-rigid surface alignment.
 Uniformization maps a closed genus-zero surface conformally to $\Sph$, but the
 map is defined only up to the six-dimensional M\"obius group. Previous work
 optimizes all M\"obius degrees of freedom~\cite{koehl2014automatic}, or first
-centers the map and then correlates rasterized spherical signals using a fast
-Fourier transform (FFT)
+centers the map and then correlates rasterized spherical signals using an FFT
 over $\SO$~\cite{baden2018mobius}. The latter correlation costs $O(N^4)$ for an
 $N\times N$ grid. Our observation is that the conformal barycenter plays
 exactly the role of Euclidean centering in E--Init. After it is removed, the
@@ -97,19 +131,41 @@ Our contributions are:
   proper rotations;
   \item direct use of pushed-forward surface area, encoding conformal density
   without a spherical grid, using positive per-triangle quadrature;
-  \item analytic storage of the hyperbolic-centering composition and every
-  projective Ptolemy factor, avoiding a false certificate based on straight
-  endpoint chords;
-  \item deterministic four-candidate selection by symmetric continuous-charge
-  mass coverage, with constant-size third- and fourth-moment signatures as an
-  analyzable linear-time alternative;
+  \item analytic storage of the hyperbolic-centering composition, avoiding
+  spurious folds from re-triangulating transformed circular arcs;
+  \item constant-size third- and fourth-moment signatures selecting the sign
+  candidate after one linear pass, plus an exact symmetric nearest-charge
+  selector for the production mesh API;
+  \item a label-free, one-pass proper Procrustes gauge correction using the
+  70\% most log-density-consistent provisional pairs, with tight all-four
+  continuous-charge selection and a conservative wider robust-angular gate
+  followed by bidirectional-cycle selection over eligible sign branches;
+  \item a shared-connectivity guard and symmetric forward/reverse Procrustes
+  retry, original-surface sign guards, and a public collection post-pass that
+  combines forward/reverse consensus with sparse spectral synchronization of
+  the three binary sign coordinates;
   \item explicit conditioning diagnostics and robustness bounds;
-  \item a numerical contract separating topology intervention, optimizer
-  convergence, factorized injectivity, hash-bound common-refinement evaluation,
-  and exported coordinates;
-  \item a public, hash-checked two-pair TOSCA comparison, controlled failure
-  sweep, and native direct-development regression that retains the exact
-  failure stage.
+  \item a numerical contract rejecting collapsed, flipped, unstable, or
+  topologically invalid spherical maps;
+  \item a certified native Rivin--Penner backend whose Ptolemy transition log,
+  direct intrinsic development, common-refinement evaluator, and continuous-
+  charge certificate remain auditable in the same source tree;
+  \item a public, hash-checked full-shape experiment separating density-aware
+  vertex correspondence, sphere-only lookup, and smooth surface transfer;
+  \item a seven-family high-resolution TOSCA scope audit that reports rejected
+  maps instead of scoring invalid correspondences;
+  \item a hash-pinned five-pair smoke protocol spanning dense-numbered and
+  official-landmark correspondence, with deterministic bounded boundary,
+  remesh-flap, vertex-link, and handle adapters, checkpointed stage receipts,
+  and explicit separation between registered-accuracy and
+  software-no-regression checks;
+  \item an executable, hash-pinned BeCoS full-to-full consumer, including a
+  checked robust-heat receipt for all ten official test pairs constructible
+  from the currently installed TOSCA, SCAPE, KIDS, FAUST, and registered-SMAL
+  cow inputs, plus an exact inventory of the 132 DT4D-gated rows;
+  \item complete common-template stress tests over 9,900 registered-FAUST,
+  4,970 registered-SCAPE, and 56 registered-SMAL directions, with explicit
+  post-exposure status and tail counts.
 \end{itemize}
 
 REYA is intended as a global initializer. Conformality alone cannot perfectly
@@ -121,15 +177,12 @@ initialize functional-map, deformation, or non-rigid ICP refinement.
 The uniformization theorem gives an orientation-preserving conformal
 diffeomorphism from any closed oriented genus-zero Riemannian surface to
 $\Sph$. Practical discrete alternatives include the linear harmonic and
-Beltrami correction used by Fast Landmark Aligned Spherical Harmonic
-Parameterization (FLASH)~\cite{choi2015flash}, conformalized mean curvature
-flow~\cite{kazhdan2012cmcf}, and globally bijective discrete
+Beltrami correction used by FLASH~\cite{choi2015flash}, conformalized
+mean-curvature flow~\cite{kazhdan2012cmcf}, and globally bijective discrete
 conformal equivalence~\cite{gillespie2021dce}. REYA is agnostic to the
 parameterizer, provided it supplies an orientation-preserving spherical map
-and a projective evaluator on the original surface. The dependency-light FLASH
-construction is retained as a measured ablation. The release pipeline uses
-the native convex Rivin--Springborn ideal-polyhedron construction described
-below.
+and quadrature weights. Our dependency-light default follows the FLASH
+construction.
 
 Koehl and Hass~\cite{koehl2014automatic} optimize a M\"obius transformation by
 an elastic objective. Baden, Crane, and Kazhdan~\cite{baden2018mobius} provide
@@ -143,111 +196,72 @@ methods are studied by Cantarella and Schumacher~\cite{cantarella2022barycenter}
 Springborn proves a centering result for finite spherical
 configurations~\cite{springborn2005unique}.
 
-Rivin's 2012 lecture on conformal surface matching gives the closest conceptual
-precursor~\cite{rivin2012conformal}. It treats the conformal factors as positive
-functions on the sphere, computes their conformal barycenters, uses a
-hyperbolic translation to remove the noncompact part of the M\"obius group,
-and leaves only a rotation. It also identifies the unresolved three
-dimensional cost: direct rotation correlation requires spherical harmonics and
-Wigner rotation matrices. REYA keeps Rivin's measure formulation and replaces
-that final correlation with four moment candidates. The lecture concerns
-protein docking, not protein folding.
-
-Rivin's hyperbolic-volume work supplies the missing uniformization component,
-not merely the barycenter component. His variational description relates
-Euclidean structures on simplicial surfaces to volumes of ideal hyperbolic
-tetrahedra~\cite{rivin1994euclidean}. Springborn gives a constructive convex
-formulation of the corresponding spherical uniformization theorem
-~\cite{springborn2020ideal}. The triangulation changes across intrinsic
-Delaunay cells through Ptolemy flips; fixing the input connectivity forfeits
-the global existence argument.
+Rivin's conformal-matching formulation is the closest conceptual precursor:
+it centers positive functions on the sphere by a hyperbolic translation and
+leaves only the rotational gauge~\cite{rivin2012conformal}. REYA keeps that
+measure viewpoint but replaces a continuous spherical rotation correlation by
+four inertia candidates. Rivin's hyperbolic-volume description and
+Springborn's constructive spherical formulation also provide a second,
+variational route to uniformization~\cite{rivin1994euclidean,
+springborn2020ideal}. The in-tree native implementation retains this route as
+a certified alternative to the dependency-light FLASH default.
 
 \section{Main algorithm}
 
-\subsection{Convex spherical uniformization}
+\subsection{Certified Rivin--Penner alternative}
 
-Let $\ell_{ij}$ be an intrinsic edge length and $u_i$ a logarithmic
-vertex scale factor. The changed length is
+Let $\ell_{ij}$ be an intrinsic edge length and $u_i$ a logarithmic vertex
+scale. The conformally changed length is
 \begin{equation}
  \widetilde\ell_{ij}=e^{(u_i+u_j)/2}\ell_{ij}.
 \end{equation}
-The variables are Penner coordinates of a decorated hyperbolic surface even
-when a Euclidean triangle inequality is crossed. A non-Delaunay diagonal $e$
-is replaced by $f$ using
+The scaled lengths remain Penner coordinates even when a Euclidean triangle
+inequality is crossed. Whenever an edge leaves its intrinsic Delaunay cell,
+the unique replacement diagonal is assigned by Ptolemy's relation
 \begin{equation}
  \ell_e\ell_f=\ell_a\ell_c+\ell_b\ell_d.
 \end{equation}
-Figure~\ref{fig:penner-flip} shows the elementary geometry. If the fourth
-vertex lies inside the circumcircle of the adjacent triangle, the sum of the
-two angles opposite $e$ exceeds $\pi$. The Delaunay predicate has the wrong
-sign, so the quadrilateral has exactly one legal replacement diagonal. Its
-positive coordinate is fixed by Ptolemy's relation; it is not a randomized
-combinatorial proposal.
+Thus the optimizer follows one convex Rivin--Springborn energy through an
+atlas of triangulations; it does not search a discrete set of meshes.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.86\textwidth]{figures/penner_flip.pdf}
 \caption{The intrinsic Delaunay test and its forced Ptolemy transition. The
-dashed circle is a diagnostic in one Euclidean development of the two
-triangles; the length relation is intrinsic.}
+dashed circle is a diagnostic in one Euclidean development; the length
+relation is intrinsic.}
 \label{fig:penner-flip}
 \end{figure*}
+
 For logarithmic triangle side lengths $x_j$ and opposite angles $\alpha_j$,
-the objective is assembled from
+the local objective is assembled from
 \begin{align}
  F(x_1,x_2,x_3)&=\sum_{j=1}^{3}
  \left(\alpha_jx_j+\Lambda(\alpha_j)\right),\\
  \Lambda(\alpha)&=-\int_0^\alpha\log|2\sin t|\,dt.
 \end{align}
-The Lobachevsky terms are ideal-tetrahedron volume terms. The complete
-objective has angle-defect gradient and intrinsic cotangent Hessian.
-Distinguishing one vertex at infinity leaves a convex, bound-constrained
-problem in $n-1$ scale variables. Every objective evaluation first performs
-Ptolemy flips to its intrinsic Delaunay cell. The minimizer reconstructs a
-convex sphere-inscribed polyhedron and a circumcircle-preserving projective map
-on the original surface.
+Its gradient is an angle defect and its Hessian is an intrinsic cotangent
+operator. Distinguishing one vertex at infinity leaves a convex,
+bound-constrained problem in the remaining scale variables.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.86\textwidth]{figures/penner_cells.pdf}
 \caption{Penner cells are coordinate charts for one convex variational
-problem. A trial metric fixes the signs of its Delaunay predicates and hence
-the required diagonal sequence. The optimizer does not globally search over
-triangulations.}
+problem. Delaunay predicates determine the forced diagonal sequence.}
 \label{fig:penner-cells}
 \end{figure*}
 
-The production algorithm requires the projective evaluator, rather than a
-fresh straight triangulation of mapped endpoints, for every density quadrature
-point and every transfer query. This distinction is necessary after edge flips
-and is what makes the continuous map the object being certified. The native
-prototype now records an exact factorization: every diagonal transition and
-its five neighboring Penner lengths, the final logarithmic vertex scales, the
-terminal intrinsic mesh, and the analytic M\"obius factors. It does not yet
-materialize the induced common refinement or expose its triangle-interior
-evaluator. We therefore label the present results as certified vertex queries,
-not certified dense surface correspondence.
-
-The implementation audit corrected three optimizer errors before the broad
-evaluation. First, the signed Delaunay predicate is evaluated by logarithmic
-summation; querying it no longer performs a flip followed by an inverse flip.
-Second, the arbitrary limit of one hundred flips per edge was enlarged after a
-valid benchmark required 7,047,940 deterministic puncture-bound flips. Third,
-finite differences showed that the implemented cotangent Hessian was smaller
-than the derivative of the angle-defect gradient by exactly two. For the scale
-convention above, its edge weight is
-$\tfrac12(\cot\alpha_e+\cot\alpha'_e)$. These are algorithm corrections, not
-changes to an acceptance threshold.
-
-For positive-genus stress inputs we report an explicit topology intervention,
-not an implicit exception to spherical uniformization. A deterministic
-tree--cotree generator supplies a nonseparating compression cycle. Cutting the
-cycle at face corners, duplicating its seam vertices, and capping the two new
-boundaries raises Euler characteristic by two. Repeating this operation repairs
-all handles. Artificial cap faces carry zero physical-density weight, and the
-certificate reports the number of handles, cut edges, seam copies, and cap
-faces. Thus topology repair and success of the subsequent convex optimizer
-remain separate auditable events.
+The accepted native path punctures at the distinguished vertex, develops the
+optimized finite metric from exact triangle lengths, verifies closure and path
+independence, adds the puncture at infinity, and applies inverse stereographic
+projection. Every accepted flip, its neighboring lambda lengths, the final
+scales, and the terminal intrinsic mesh are serialized. A hash-bound
+common-refinement carrier then evaluates both positive triangle quadrature and
+interior transfer queries. This avoids the incorrect shortcut of joining only
+the mapped original endpoints after intrinsic flips. The certificate audits
+the transition sequence, direct development, injectivity, common-refinement
+round trips, and continuous-charge centering.
 
 \subsection{Spherical area measures}
 
@@ -304,72 +318,298 @@ Under diagonal signs, each entry is merely multiplied by
 $s_1^as_2^bs_3^c$. Candidate scoring therefore has constant cost after the
 moments are accumulated.
 
-The production selector uses the same continuous charge more directly. Let
-$Q_\mu^L$ and $Q_\nu^L$ be deterministic systematic equal-mass samples of
-positive triangle-interior quadrature, with $L=16384$. For a candidate $R_D$, assign
-each sample in $RQ_\mu^L$ to its nearest sample in $Q_\nu^L$ and let
-$c_{\mu\to\nu}(R_D)$ be the fraction of target mass cells reached at least
-once. The distance augments the spherical coordinate by the standardized
-log-area-density coordinate with a fixed weight. Define $c_{\nu\to\mu}$
-analogously and
-\begin{equation}\label{eq:coverage-score}
- C(R_D)=\frac{2c_{\mu\to\nu}(R_D)c_{\nu\to\mu}(R_D)}
- {c_{\mu\to\nu}(R_D)+c_{\nu\to\mu}(R_D)}.
+The high-level mesh API additionally offers an exact symmetric nearest-charge
+score and uses it by default. With augmented source charges $q_i(R)$, target
+charges $r_j$, and normalized masses $a_i,b_j$, the untrimmed score is
+\begin{equation}\label{eq:nearest-score}
+ S_{\rm NN}(R)=\sum_i a_i\min_j\lVert q_i(R)-r_j\rVert^2
+ +\sum_j b_j\min_i\lVert r_j-q_i(R)\rVert^2.
 \end{equation}
-REYA evaluates~\eqref{eq:coverage-score} independently at $L=16384$ and
-$L=8192$. Agreement chooses the common candidate. If the two resolutions
-disagree, a provisional intrinsic edge-length diagnostic may choose between
-their two candidates only if at least one provisional vertex map has median
-absolute logarithmic edge distortion at most $\log 2$ and the preferred map
-improves that diagnostic by at least $0.01$. This factor-of-two ceiling and
-one-percent separation prevent an already implausible or indistinguishable
-discrete lookup from overruling the finer continuous-charge integral. A fine
-coverage gap at most $0.04$ may invoke the moment score, whose best candidate
-must have separation at least $0.009$. The same edge test validates that
-fallback. Every branch compares at most four prescribed
-rotations. There is no continuous optimization and no use of ground-truth
-correspondences. The moment score remains the constant-size analytic selector
-used in the exact-recovery theorem and a reported ablation.
+The reverse term is evaluated with the inverse sign candidate in source
+inertia coordinates, allowing all four candidates to share two search trees.
+This criterion retains the full quadrature measure and uses no correspondence
+labels. The moment score remains the linear-time theoretical selector and a
+recorded diagnostic; the versioned v2 smoke run selects
+by~\eqref{eq:nearest-score}.
 
-The evaluated vertex output uses a separate, weaker density weight. Let
-$\ell_M(p)$ denote standardized log conformal area scale and let
+\subsection{Label-free residual rotation refinement}
+
+Finite meshes, non-isometry, and imperfect spherical charts can leave a small
+residual rotational gauge even after the best inertia sign branch is chosen.
+We correct only that global gauge. Let $x_i=\widehat u_M(p_i)$ and
+$y_j=\widehat u_N(q_j)$ be centered sphere vertices, and let
+$\ell_M,\ell_N$ be log conformal area scales divided by their pooled standard
+deviation. For a proposed rotation $R$, form provisional, label-free pairs
+\begin{equation}\label{eq:refinement-pairs}
+ \pi_R(i)=\arg\min_j\left(
+ \lVert Rx_i-y_j\rVert^2+
+ \lambda_c^2\lvert\ell_M(p_i)-\ell_N(q_j)\rvert^2\right),
+\end{equation}
+where the production value is $\lambda_c=1$. Rank the pairs by descriptor
+residual
+\begin{equation}
+ d_i=\lvert\ell_M(p_i)-\ell_N(q_{\pi_R(i)})\rvert
+\end{equation}
+and retain the lowest fraction $\alpha=0.70$, with at least three pairs. This
+ordering uses neither benchmark ground truth nor spatial residual, so a
+provisional spherical mismatch alone cannot select its own inliers.
+
+For retained index set $I_\alpha$, define
+\begin{equation}
+ C_R=\sum_{i\in I_\alpha}x_i y_{\pi_R(i)}^\top=U\Sigma V^\top.
+\end{equation}
+When $C_R$ has full rank, the one-pass update is the proper orthogonal
+Procrustes solution
+\begin{equation}\label{eq:procrustes-refinement}
+ \widetilde R=V\,\operatorname{diag}
+ \left(1,1,\det(VU^\top)\right)U^\top.
+\end{equation}
+The covariance is deliberately uncentered: $x_i,y_j$ are directions on the
+already hyperbolically centered sphere, and translation is not part of the
+remaining gauge. There is no iterative closest-point loop.
+
+For a refined candidate $\widetilde R_D$, define pure-spherical nearest-vertex
+maps in both directions,
+\begin{align}\label{eq:cycle-maps}
+ f_D(i)&=\arg\min_j\lVert\widetilde R_Dx_i-y_j\rVert,\\
+ g_D(j)&=\arg\min_i\lVert y_j-\widetilde R_Dx_i\rVert.
+\end{align}
+These diagnostics deliberately exclude the log-density coordinate used to
+form the Procrustes pairs. Let
+\begin{align}
+ u_f(D)&=|\operatorname{im} f_D|/n_v, &
+ u_g(D)&=|\operatorname{im} g_D|/m_v,\\
+ c_f(D)&=|\operatorname{Fix}(g_D\circ f_D)|/n_v,\\
+ c_g(D)&=|\operatorname{Fix}(f_D\circ g_D)|/m_v,\\
+ c(D)&=\tfrac12\{c_f(D)+c_g(D)\},
+\end{align}
+and define bidirectional cycle coverage
+\begin{equation}\label{eq:cycle-score}
+ B(D)=\frac{u_f(D)+u_g(D)+c(D)}{3}.
+\end{equation}
+Thus many-to-one coverage loss and failure of the two nearest-neighbour maps
+to invert each other both reduce the score, without any benchmark labels.
+
+Let $s_{(1)}\leq s_{(2)}$ be the two lowest initial scores among the four sign
+candidates and $\delta=s_{(2)}-s_{(1)}$. We use a tight ambiguity threshold
+$\varepsilon_R=10^{-3}$, a wider audit threshold
+$\varepsilon_A=5\times10^{-3}$, and a recovery ratio $\tau=0.75$. If
+nearest-charge selection is active and $\delta\leq\varepsilon_A$, we apply
+Eqs.~\eqref{eq:refinement-pairs}--\eqref{eq:procrustes-refinement} to all four
+candidates and record their cycle terms, symmetric continuous-charge scores,
+and descriptor-augmented angular medians
+\begin{equation}\label{eq:angular-recovery}
+ m_D=\operatorname*{median}_i
+ \angle\!\left(\widetilde R_Dx_i,
+ y_{\pi_{\widetilde R_D}(i)}\right),
+\end{equation}
+where $\pi_{\widetilde R_D}$ is the same label-free sphere-plus-density query
+as in Eq.~\eqref{eq:refinement-pairs}. For
+$\delta\leq\varepsilon_R$, the minimum continuous-charge score selects the
+branch. For
+$\varepsilon_R<\delta\leq\varepsilon_A$, let $D^*$ be the initial winner and
+admit a different branch only when $m_D/m_{D^*}\leq\tau$; among admitted
+branches, maximum $B(D)$ wins, with $m_D$ as tie-break. If none is admitted,
+we retain $D^*$. Above $\varepsilon_A$, only $D^*$ is refined. The retained
+count, residual cutoff, angular update, initial and final branch,
+post-refinement charge scores, angular medians, forward/reverse unique
+fractions, mutual fraction, cycle scores and margin, thresholds, and recovery
+ratio are recorded. A rank-deficient fit or a matrix outside $\SO$ is
+rejected.
+
+Cycle coverage is sampling-dependent, so a second selector is guarded by an
+observable discretization condition.  Let $F_M,F_N$ be the two triangle lists
+after sorting each triangle's vertex IDs and then sorting the rows.  The meshes
+are \,\emph{shared-sampling eligible} only when $n_v=m_v$ and $F_M=F_N$; face
+order and winding are irrelevant.  Connectivity is used only for eligibility,
+never as a correspondence or sign label.  For an eligible pair, let
+$u=|\operatorname{im}\pi_R|/n_v$ be the unique-target fraction of the
+provisional density-aware map.  If $u\leq 1/3$, all four base sign candidates
+receive a symmetric update.  With forward and reverse descriptor-trimmed sets
+$I_f,I_g$, and with $\bar\pi_D$ denoting the target-to-aligned-source analogue
+of Eq.~\eqref{eq:refinement-pairs}, its covariance is
+\begin{equation}\label{eq:symmetric-procrustes}
+ C_D^{\mathrm{sym}}=
+ \frac{1}{|I_f|}\sum_{i\in I_f}x_i y_{\pi_D(i)}^\top+
+ \frac{1}{|I_g|}\sum_{j\in I_g}x_{\bar\pi_D(j)} y_j^\top .
+\end{equation}
+Each term is normalized independently, preventing the denser direction from
+dominating.  We project $C_D^{\mathrm{sym}}$ to $\SO(3)$ as in
+Eq.~\eqref{eq:procrustes-refinement}, then select maximum dense $B(D)$ with
+descriptor-augmented angular median as a deterministic tie-break.  This is
+exactly a source--target--source nearest-neighbour round trip on the centered
+spherical point sets; it is not a traversal of mesh edges.  The general API
+default disables this retry.  The registered-FAUST runner enables it together
+with the shared-template chart configuration.
+
+The same connectivity certificate permits a second, moderate-collapse audit
+when all four refined branches already exist and $1/3<u\leq .48$.  Let
+$h_M(i)$ be the logarithm of the mean length of edges incident on vertex $i$
+after dividing surface coordinates by $\sqrt{A(M)}$, and define $h_N$
+analogously.  After pooled standardization, let $L_D^h$ be the average of the
+lowest 70\% forward residuals
+$|h_M(i)-h_N(\pi_D(i))|$ and the independently retained lowest 70\% reverse
+residuals.  The proposal is $\widehat D=\arg\min_D L_D^h$; mesh connectivity
+establishes eligibility but does not enter this score.  For each branch also
+record the corresponding symmetric descriptor residual $L_D^\ell$, angular
+median $m_D$, mean clipped absolute log distortion $e_D$ of mapped source
+edges, and 30\%- and 70\%-trimmed proper-Procrustes residuals
+$p_D^{.3},p_D^{.7}$ between normalized original-surface coordinates and their
+mapped targets.
+
+Let $D_0$ be the incumbent from the ordinary candidate audit.  We accept
+$\widehat D\ne D_0$ only if one of two frozen conjunctions holds:
+\begin{align}
+ L_{\widehat D}^h&\leq .99L_{D_0}^h,&
+ L_{\widehat D}^\ell&\geq1.20L_{D_0}^\ell,\nonumber\\
+ m_{\widehat D}&\geq m_{D_0},&
+ e_{\widehat D}&\leq1.04e_{D_0},\label{eq:surface-conflict-strict}\\
+\intertext{or}
+ L_{\widehat D}^h&\leq .97L_{D_0}^h,&
+ L_{\widehat D}^\ell&\geq L_{D_0}^\ell,\nonumber\\
+ m_{\widehat D}&\geq .90m_{D_0},&
+ e_{\widehat D}&\leq e_{D_0},\nonumber\\
+ p_{\widehat D}^{.3}&\leq1.20p_{D_0}^{.3},&
+ p_{\widehat D}^{.7}&\leq1.20p_{D_0}^{.7}.
+ \label{eq:surface-conflict-consensus}
+\end{align}
+The counter-directional descriptor and angular inequalities are intentional:
+they identify cases in which density-space evidence attracts the incumbent
+while multiple measurements of the original surface support another global
+sign.  No correspondence labels enter the proposal or either acceptance
+path, and independently remeshed pairs are ineligible.
+
+The severe $u\leq1/3$ path also records mapped-edge, 30\%- and 70\%-trimmed
+surface-Procrustes, local-area, and cycle scores for all four branches.  After
+the frozen geometry and sampling guards, a rigid-core rule may select the
+algebraically paired branch $3-D_0$ only with at least 19\% lower sparse and
+35\% lower dense Procrustes residual and bounded edge, area, and cycle loss.
+If that rule declines and four continuous-charge scores $q_D$ are available,
+a final charge/area rule accepts $3-D_0$ only when
+\begin{equation}\label{eq:collapse-charge-area}
+ \begin{aligned}
+ \frac{q_{3-D_0}}{q_{D_0}}&\leq.90,&
+ \frac{a_{3-D_0}}{a_{D_0}}&\leq.98,\\
+ \frac{e_{3-D_0}}{e_{D_0}}&\leq1.10,&
+ \frac{B(3-D_0)}{B(D_0)}&\geq.85.
+ \end{aligned}
+\end{equation}
+This last conjunction was formed post hoc on registered SMAL and is audited as
+such below.
+
+For a collection, pairwise signs have additional algebraic structure.  Let
+$s_{ij}\in\{\pm1\}^3$ be the retained sign triple for directed pair $(i,j)$.
+We first reconcile a forward/reverse disagreement only when intrinsic-edge and
+dense-Procrustes scores choose the same branch by a two-percent margin.  If
+both directions already agree, their paired branch replaces them only when
+the geometric means of intrinsic-edge, mapped-edge, sparse-Procrustes, and
+dense-Procrustes scores all improve by one percent; a separate near-collapse
+path requires both Procrustes ratios at most $.85$.
+
+For each coordinate $k$, form a symmetric signed observation matrix
+\begin{equation}\label{eq:sign-sync}
+ A^{(k)}_{ij}=\tfrac12\{s^{(k)}_{ij}+s^{(k)}_{ji}\}
+\end{equation}
+on observed edges and let $z^{(k)}$ be the sign of its leading eigenvector.
+The synchronized relative sign is
+$\widehat s_{ij}^{(k)}=z_i^{(k)}z_j^{(k)}$, which projects uniquely onto one of
+the four legal E-Init candidates.  The complete graph is accepted only when at
+least 95\% of its observations agree.  Below that coherence, inference uses
+only a connected bidirectional subgraph on which all six surface scores support
+the selected branch by one percent; that sparse graph must be at least 99\%
+coherent.  Local guards veto material intrinsic/coverage regression and
+unanimous low-coverage surface degradation.  The public
+\texttt{refine\_registration\_collection\_signs} routine materializes the
+accepted rotations and maps; it accepts no point identities or benchmark
+labels.
+
+The aligned sphere supports two deliberately different outputs. Let
+$\ell_M(p)$ denote the same standardized log conformal area scale and let
 $\lambda\geq0$. For vertex correspondence we query target vertices with
 \begin{equation}\label{eq:augmented-query}
  q_M(p)=
  \begin{bmatrix}R\widehat u_M(p)\\ \lambda\ell_M(p)\end{bmatrix}.
 \end{equation}
 This inexpensive coordinate disambiguates nearby spherical samples with
-different local area density. The release uses $\lambda=0.25$ for this query
-and weight one for candidate selection. These weights are fixed globally.
-Because the stored projective flip sequence does not yet have a materialized
-common refinement, this paper reports the resulting vertex map and a
-sphere-only vertex ablation. It does not rename either output a certified
-dense surface map.
+different local area density. For a continuous map, we instead locate
+$R\widehat u_M(p)$ in the target spherical triangulation and use barycentric
+coordinates. The latter is smooth across face interiors but does not use the
+discrete density tie-breaker. Reporting both prevents a pointwise gain from
+being mistaken for a smooth bijective map.
 
 \begin{algorithm}[t]
-\caption{REYA initialization}\label{alg:reya}
+\caption{REYA initialization with a configurable sign selector}\label{alg:reya}
 \begin{algorithmic}[1]
-\Require Genus-zero surfaces $M,N$
+\Require Genus-zero surfaces $M,N$, selector $S$, retention $\alpha$, ambiguity
+threshold $\varepsilon_R$, audit threshold $\varepsilon_A$, ratio $\tau$
 \State $u_M\gets\operatorname{Uniformize}(M)$,
        $u_N\gets\operatorname{Uniformize}(N)$
 \State $\mu\gets(u_M)_\#a_M$, $\nu\gets(u_N)_\#a_N$
 \State $\mu\gets\operatorname{HyperbolicCenter}(\mu)$
 \State $\nu\gets\operatorname{HyperbolicCenter}(\nu)$
 \State eigendecompose $E_\mu$ and $E_\nu$
-\State $D^*\gets\arg\max_D C(U_\nu D U_\mu^\top)$
-\State $R\gets U_\nu D^*U_\mu^\top$
+\State score all four proper candidates $R_D=U_\nu D U_\mu^\top$
+\State $D^*\gets\arg\min_D S(R_D)$; $R\gets R_{D^*}$
+\If{log-density descriptors are supplied and $\alpha>0$}
+  \If{$S$ is nearest-charge and $s_{(2)}-s_{(1)}\leq\varepsilon_A$}
+    \State refine all four $R_D$ by~\eqref{eq:procrustes-refinement}
+    \State compute all $B(D)$, $S_{\rm NN}(\widetilde R_D)$, and $m_D$
+    \If{$s_{(2)}-s_{(1)}\leq\varepsilon_R$}
+      \State $R\gets\widetilde R_{\arg\min_D S_{\rm NN}(\widetilde R_D)}$
+    \ElsIf{$\exists D\neq D^*:m_D/m_{D^*}\leq\tau$}
+      \State $R\gets\widetilde R_{\arg\max B(D)}$ over eligible $D$
+      \Comment{angular tie-break}
+    \Else
+      \State $R\gets\widetilde R_{D^*}$
+    \EndIf
+  \Else
+    \State $R\gets\widetilde R_{D^*}$ by~\eqref{eq:procrustes-refinement}
+  \EndIf
+\EndIf
+\If{$M,N$ have canonical shared connectivity}
+  \State $u\gets|\operatorname{im}\pi_R|/n_v$
+  \If{$u\leq1/3$}
+    \State symmetrically refine all four signs by~\eqref{eq:symmetric-procrustes}
+    \State $R\gets\widetilde R_{\arg\max_D B(D)}$
+    \Comment{angular tie-break}
+    \State apply the recorded surface rigid-core guards
+    \If{the rigid-core guard declines and~\eqref{eq:collapse-charge-area} holds}
+      \State $R\gets\widetilde R_{3-D_0}$
+    \EndIf
+  \ElsIf{$u\leq.48$ and all four refined branches are available}
+    \State $\widehat D\gets\arg\min_D L_D^h$
+    \If{\eqref{eq:surface-conflict-strict} or
+          \eqref{eq:surface-conflict-consensus} holds}
+      \State $R\gets\widetilde R_{\widehat D}$
+    \EndIf
+  \EndIf
+\EndIf
 \State query target vertices with $q_M(p)$ from~\eqref{eq:augmented-query}
-\State \Return density-aware target vertex IDs and the factor receipt
+\State locate $Ru_M(p)$ in the target spherical triangulation
+\State \Return density-aware vertex IDs and smooth barycentric transfer
 \end{algorithmic}
 \end{algorithm}
 
 For quadrature sizes $n,m$ and $I$ centering iterations, centering costs
 $O(I(n+m))$ with $3\times3$ solves. Inertia and fixed-order moments cost
-$O(n+m)$. With $L$ fixed, the four coverage comparisons cost
-$O(L\log L)$ independently of mesh resolution. Vertex nearest-neighbour
-queries add $O((n+m)\log m)$. Storing the projective map costs space linear in
-the accepted Ptolemy transition sequence; evaluating it densely will require
-the not-yet-implemented common refinement.
+$O(n+m)$. The four moment comparisons are constant size. Exact
+nearest-neighbour selection builds two trees and performs four bidirectional
+query batches, adding $O((n+m)\log(n+m))$ time. One selected-branch refinement
+adds a target-vertex tree, $n_v$ queries, a residual sort, and a $3\times3$
+SVD, or $O((n_v+m_v)\log(n_v+m_v))$ time and $O(n_v+m_v)$ memory. When the
+audit margin triggers, the constant factor rises to four refinement passes,
+four angular audits, four pure-spherical bidirectional cycle audits, and four
+bidirectional continuous-charge re-scores; the asymptotic order is unchanged.
+The shared-surface conflict audit additionally evaluates a constant number of
+one-ring, edge-distortion, and robust $3\times3$ Procrustes summaries in linear
+time. Its asymptotic order and memory remain unchanged.
+For a $K$-shape collection with $E$ directed pair observations, synchronization
+stores $O(E+K)$ compact sign diagnostics and solves three $K\times K$ symmetric
+eigenproblems. It does not require all prepared meshes to be resident; the wide
+benchmark projection is therefore performed from retained candidate receipts.
+Surface transfer uses a target
+face-center tree followed by adjacency walks and barycentric interpolation;
+its observed cost is near $O((n+m)\log m)$ on regular meshes.
 
 \section{Exact correctness}
 
@@ -395,8 +635,8 @@ the origin of $\Ball$. Its stabilizer is exactly $\SO$.
 Under Theorem~\ref{thm:gauge}, suppose $E_{\mu_M}$ has simple spectrum. The
 rotation $R$ belongs to the four-element set~\eqref{eq:candidates}. If the
 balanced measure has no nontrivial rotational symmetry and the moment
-signature distinguishes the candidates, Algorithm~\ref{alg:reya} recovers
-$F$ exactly.
+signature distinguishes the candidates, Algorithm~\ref{alg:reya} in
+moment-selection mode recovers $F$ exactly.
 \end{theorem}
 
 \begin{proof}
@@ -406,6 +646,28 @@ to signs. Orientation leaves four choices. Equivariance gives
 $T_k(R_\#\mu)=R^{\otimes k}T_k(\mu)$, so the true candidate has zero score.
 Signature uniqueness selects it, and the spherical composition equals $F$.
 \end{proof}
+
+\begin{proposition}[Proper residual gauge update]\label{prop:proper-refinement}
+If $C_R$ in Eq.~\eqref{eq:procrustes-refinement} has full rank, then
+$\widetilde R\in\SO$ and it minimizes
+\[
+ \sum_{i\in I_\alpha}\lVert Qx_i-y_{\pi_R(i)}\rVert^2
+ \quad\text{over }Q\in\SO.
+\]
+Consequently the refinement preserves unit directions and orientation and
+cannot reintroduce the non-compact M\"obius gauge.
+\end{proposition}
+
+\begin{proof}
+The determinant correction in Eq.~\eqref{eq:procrustes-refinement} makes the
+orthogonal SVD factor proper. Expanding the squared objective reduces its
+minimization to maximizing $\operatorname{tr}(QC_R)$; the corrected SVD is the
+standard maximizer. Every member of $\SO$ preserves norms and orientation.
+\end{proof}
+
+This proposition is conditional on the provisional pairs. It proves that the
+update is a valid rotation, not that density consistency identifies a semantic
+map or that the update improves every surface pair.
 
 \begin{proposition}[Generic identifiability]
 For a finite spherical measure whose atom positions and positive weights are
@@ -467,29 +729,61 @@ The implementation maps a Newton vector $v$ to a bounded Poincar\'e
 displacement and backtracks until the first-moment norm decreases. Every trial
 center stays in the open ball.
 
-The measured baseline uses the two-chart linear FLASH
+The dependency-light default uses the two-chart linear FLASH
 construction~\cite{choi2015flash}: a harmonic planar map is stereographically
 projected, then a second chart corrects the Beltrami distortion. Deterministic
 well-shaped anchor retries avoid making one arbitrary pole decisive. The
 standard cotangent solve is attempted first. If it collapses, positive
-mean-value weights provide a single maximum-principle fallback; the same
-Beltrami correction and output tests still apply. CMCF is
+mean-value weights provide a maximum-principle fallback. Both initializers
+first search the registered fixed-domain fractions $0.1,0.2,0.5,0.6$. Only if
+none is accepted do they search the deterministic continuation values $0.7$
+and $0.8$, so a continuation result never displaces a result from the primary
+schedule. The accepted initializer, anchor attempt, and fraction are part of
+each parameterization receipt. An optional larger fallback-anchor budget is
+entered only when the registered eight-anchor mean-value result is harmonic.
+It is disabled by default: a 32-anchor registered-FAUST diagnostic replaces
+all eight harmonic charts by corrected charts, but lowers macro AUC on the ten
+available BeCoS rows from $89.9925$ to $80.4298$. Correction status is not by
+itself a cross-shape correspondence-quality criterion. The same Beltrami
+correction and output tests still apply. CMCF is
 retained as an explicit ablation. Neither discrete backend supplies an
 unconditional injectivity theorem in this implementation, so the program
 rejects a result unless: the input is a connected closed edge-manifold of Euler
 characteristic two; all input faces have positive area; every spherical face
 has positive oriented solid angle; total signed area is $4\pi$; the measure is
-stable; and M\"obius centering converges. The Rivin--Springborn production
-backend is required to satisfy the same interface with a formal end-to-end
-guarantee. A tiny but positive face passes
+stable; and M\"obius centering converges. A globally bijective discrete
+conformal backend such as~\cite{gillespie2021dce} can satisfy the same
+interface with a formal end-to-end guarantee. A tiny but positive face passes
 the topological certificate and separately raises a conditioning warning; the
 two notions must not be conflated.
 
-Boundary completion is a separate opt-in gate. It refuses non-manifold edges,
-accepts only disjoint consistently oriented loops, bounds total boundary length
-relative to $\sqrt{A}$ and the number of boundary edges, adds one centroid fan
-per loop, and repeats the closed-genus-zero test. Passing completion does not
-imply that parameterization will pass.
+Topology preprocessing is opt-in, deterministic, bounded by the manifest, and
+followed by the full closed-genus-zero and cyclic-link checks. Boundary
+completion refuses non-manifold edges, accepts only disjoint consistently
+oriented loops, bounds total boundary length relative to $\sqrt{A}$ and the
+number of boundary edges, and adds one centroid fan per loop. Vertex-link
+normalization retains the largest cyclic incident-face component and assigns
+each additional cyclic component to a coincident duplicate vertex. Genus-one
+compression constructs primal and dual spanning trees from fixed roots, sorts
+the remaining tree--cotree generator cycles deterministically, cuts along the
+first eligible cycle, and caps the two resulting boundary loops. All original
+vertices remain an exact coordinate-and-index prefix.
+
+An additional geometric adapter handles a bounded number of isolated
+scale-aware zero-area triangles on an otherwise closed genus-zero complex. It
+flips an incident edge only when the alternative diagonal is absent, both
+replacement triangles clear the parameterizer's area threshold, and the
+new-to-old diagonal-length ratio is at most 2.5. It performs at most eight
+flips, preserves all vertex coordinates and indices and the face count, and
+reruns the closed-genus-zero certificate. If no legal bounded flip exists, the
+input remains an explicit rejection.
+
+These checks certify the repaired complex's combinatorial topology, not its
+fidelity as an embedding of the raw surface. In particular, link splitting
+introduces coincident vertices, and the two seam caps from handle compression
+can overlap in ambient space. A successful adapter therefore neither proves
+that the raw and repaired domains are geometrically equivalent nor guarantees
+that the subsequent parameterization will be well conditioned.
 
 \section{Robustness}\label{sec:robustness}
 
@@ -591,22 +885,31 @@ at mesh vertices. Its spherical area Jacobian updates log-density features.
 The trace of $E_\mu$ is one, making eigengaps dimensionless. Global scale
 disappears under normalized area.
 
-The release parameterizer is the standalone native Rivin--Penner optimizer;
-the dependency-light FLASH construction and conformalized mean-curvature flow
-remain controlled baselines. The default moment orders are three and four.
-Log conformal scale augments both the candidate signature and the final vertex
-query. The native pipeline selects among the same four rotations by symmetric
-mass coverage on 16,384 deterministic equal-mass triangle-interior charge
-samples, with an independent 8,192-sample stability evaluation. Coverage in one direction is the charge
-mass of cells reached by at least one nearest sample from the other surface;
-the score uses the harmonic mean of the two directions. This deterministic
-rule replaces the fragile moment tie-break but introduces no continuous
-rotation search. The coverage, moment, and edge margins are respectively
-$0.04$, $0.009$, and $0.01$; the downstream edge-length diagnostic can
-adjudicate a coarse--fine disagreement only below its $\log 2$ reliability ceiling. The
-final target-vertex query uses sphere position and $0.25$ times standardized
-log conformal scale. Target vertex counts and connectivity may differ. Dense
-triangle-interior evaluation remains explicitly unavailable.
+The default parameterizer is the dependency-light FLASH construction described
+above, with CMCF available by an explicit flag. The default moment orders are
+three and four. Log conformal scale augments both the candidate signature and
+the final vertex query. The low-level weighted-sphere routine retains moment
+selection as its compatibility default, whereas the production mesh APIs and
+smoke runner use the exact untrimmed nearest-charge score in
+Eq.~\eqref{eq:nearest-score}. The mesh APIs then use the fixed
+$\alpha=0.70$ descriptor-consistent rotation pass, tight ambiguity threshold
+$\varepsilon_R=10^{-3}$, wider audit threshold
+$\varepsilon_A=5\times10^{-3}$, recovery ratio $\tau=0.75$, continuous-charge
+selection in the tight band, and
+Eqs.~\eqref{eq:cycle-maps}--\eqref{eq:cycle-score} after the wider angular
+gate. The retention and tight threshold were development
+choices on the smoke panel; the wider threshold, ratio, and cycle selector
+were finalized after inspecting available BeCoS test failures. None was
+selected on a held-out validation set. After rotation, the
+mesh API applies the
+inverse target-centering composition, then locates each source direction in the
+certified pre-centering target spherical triangulation, intersects
+the corresponding planar triangle, and returns its face index and barycentric
+coordinates. Target vertex counts and connectivity may therefore differ for
+the smooth output. The smoke runner records every topology operation and its
+before/after inventory, affected indices, added elements, and registered
+length fraction; it also records the FLASH initializer and fixed-domain
+fraction selected for each side.
 
 \section{Experiments}\label{sec:experiments}
 
@@ -623,7 +926,7 @@ We sample an asymmetric positive measure on $\Sph$, apply a rotation, a
 nontrivial M\"obius transformation, and a random permutation, then center and
 register the two measures. Table~\ref{tab:core} separates the three principal
 costs. Paired angular error remains below $6\times10^{-13}$ radians. The
-moment alignment is 0.084 seconds for 100,000 atoms in the current NumPy
+moment alignment is 0.057 seconds for 100,000 atoms in the current NumPy
 implementation.
 
 \begin{table}[t]
@@ -634,9 +937,9 @@ implementation.
 \toprule
 atoms & center & align & lookup & total\\
 \midrule
-1,000   & 2.23 & 1.19 & 0.84 & 4.48\\
-10,000  & 24.37 & 7.70 & 12.18 & 48.47\\
-100,000 & 216.21 & 83.78 & 176.67 & 475.30\\
+1,000   & 2.40 & 1.27 & 0.83 & 4.43\\
+10,000  & 23.93 & 7.67 & 11.32 & 43.34\\
+100,000 & 164.62 & 57.26 & 116.46 & 338.18\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -704,109 +1007,608 @@ registration.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/tosca_reya.pdf}
-\caption{REYA measurements without a baseline. The three outputs isolate the
-effect of the density coordinate and the choice between a target vertex and a
-continuous target point. Lower error is better.}
-\label{fig:tosca-reya}
+\includegraphics[width=\columnwidth]{figures/tosca_wolf.pdf}
+\caption{Full-pipeline TOSCA wolf results. Density-aware REYA is the discrete
+vertex output; sphere-only and smooth-transfer results expose the contribution
+and limitation of the density coordinate. Lower is better.}
+\label{fig:tosca}
 \end{figure}
 
 \begin{table*}[t]
 \centering
-\caption{Standalone REYA measurements on the TOSCA wolf pairs. Every distance
-is divided by the square root of target area. ``Within'' is the fraction of
-vertices with normalized Euclidean error at most the stated threshold. Exact
-is the fraction assigned to the known target vertex. It is not applicable to
-a continuous output.}
-\label{tab:tosca-reya}
-\scriptsize
-\begin{tabular}{llrrrrrr}
+\caption{TOSCA wolf correspondence. E and G are median normalized Euclidean
+and edge-graph geodesic error. MR is M\"obius Registration. Speedup is MR cold
+time divided by REYA cold time.}
+\label{tab:tosca}
+\begin{tabular}{lrrrrrrr}
 \toprule
-pair & output & Euclidean median & Euclidean mean & within .05 & within .10 & exact & graph median\\
+pair & E density & E sphere & E smooth & E MR & G density & G MR & speedup\\
 \midrule
-wolf0--wolf1 & position and density, vertex & .019 & .030 & .748 & .973 & .361 & .046\\
-              & position only, vertex       & .073 & .089 & .392 & .630 & .278 & .191\\
-              & position only, surface      & .073 & .091 & .390 & .625 & ---  & .191\\
-wolf0--wolf2 & position and density, vertex & .031 & .040 & .714 & .919 & .152 & .078\\
-              & position only, vertex       & .148 & .139 & .285 & .361 & .072 & .364\\
-              & position only, surface      & .149 & .139 & .288 & .359 & ---  & .366\\
+wolf0--wolf1 & .019 & .073 & .073 & .101 & .023 & .124 & $3.4\times$\\
+wolf0--wolf2 & .031 & .148 & .149 & .102 & .039 & .126 & $4.2\times$\\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:tosca-reya} reports REYA before making any comparison. The
-density coordinate changes the harder pair's Euclidean median from 0.148 to
-0.031. Exact target vertex recovery is only 0.361 and 0.152, so the low median
-geometric error must not be described as exact correspondence.
+The archived direct-TOSCA graph builder inserted every undirected edge once
+per incident face and let COO conversion sum duplicates.  Since both target
+meshes are closed, every edge has exactly two incidences, so all archived G
+summaries require the exact post-hoc factor $0.5$.  Table~\ref{tab:tosca}
+reports the corrected medians.  The same factor applies to REYA and MR, hence
+their G ratios are unchanged; E values and cold-pair times are unaffected.
+Thresholded G PCK values cannot be recovered from the stored aggregate
+summaries and are therefore not claimed.
+
+The density-aware vertex output wins both pairs: its Euclidean median is
+$5.3\times$ and $3.3\times$ lower than MR, and its edge-graph median is
+$5.4\times$ and $3.2\times$ lower. PCK at normalized Euclidean error 0.10 is
+0.974 and 0.920; exact-vertex recovery is 0.360 and 0.156. The sphere-only and
+smooth maps lose to MR on wolf0--wolf2, which makes the density coordinate a
+causal ablation rather than decorative metadata. The minimum positive
+spherical face areas are about $3\times10^{-16}$, while
+$\kappa\approx0.41$, $\gamma\approx0.025$, and $\rho\geq0.114$. Thus the maps
+pass orientation and coverage checks but exhibit severe local compression.
+This experiment supports the narrow claim that REYA is better and faster than
+M\"obius Registration on TOSCA wolf, not superiority on other classes, partial
+shapes, remeshings, or current learned systems.
+
+\subsection{Hash-pinned five-pair Full REYA smoke}
+
+We separately assemble a versioned smoke manifest from exact public OFF files.
+It contains two dense-identity TOSCA wolf pairs, the official 36-landmark
+SHREC'07 pair 5--6, the dense-numbered SCAPE pair mesh000--mesh001, and the
+dense-numbered TOSCA cat pair cat0--cat1. The runner rechecks every input hash,
+records topology inspection and repair, times both parameterizations and
+registration separately, checkpoints each completed pair, and evaluates a row
+only after all prerequisite stages succeed. This receipt is distinct from the
+direct M\"obius Registration comparison in Table~\ref{tab:tosca}; it exercises
+the assembled protocol and is not used to revise that comparison.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/tosca_comparison.pdf}
-\caption{REYA against the authors' unmodified M\"obius Registration programs.
-Error and complete pair wall time are shown as measured values.}
-\label{fig:tosca-comparison}
+\includegraphics[width=\columnwidth]{figures/full_reya_smoke.pdf}
+\caption{Stage status for the hash-pinned five-pair Stage~3 v2 protocol. All
+five rows complete and all versioned checks pass. The wolf checks have
+registered-accuracy scope; the other three are software-no-regression alarms.}
+\label{fig:full-reya-smoke}
 \end{figure}
 
 \begin{table*}[t]
 \centering
-\caption{Comparison derived from measured values. Error ratios are M\"obius
-Registration error divided by REYA error. Time ratio is M\"obius Registration
-wall time divided by REYA wall time. A ratio greater than one favors REYA.}
-\label{tab:tosca-comparison}
-\scriptsize
-\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrrrr}
+\caption{Hash-pinned Full REYA v2 smoke receipt. E and G are median normalized
+Euclidean and unique-edge graph errors; PCK uses normalized Euclidean error
+0.10. Time is full-pair wall time in seconds, including detail serialization.
+Metric values are rounded to eight decimal places; the JSON receipt retains
+full precision. Check scope distinguishes accuracy gates from software
+no-regression alarms.}
+\label{tab:full-reya-smoke}
+\begin{tabular}{lllrrrrl}
 \toprule
-pair & REYA Euclidean & reference Euclidean & error ratio & REYA graph & reference graph & graph ratio & REYA seconds & reference seconds & time ratio\\
+pair & supervision & outcome & E & PCK & G & time & check scope\\
 \midrule
-wolf0--wolf1 & .019060 & .100870 & 5.29 & .045731 & .247806 & 5.42 & 3.874 & 13.155 & 3.40\\
-wolf0--wolf2 & .030974 & .102070 & 3.30 & .077657 & .251404 & 3.24 & 2.919 & 12.293 & 4.21\\
+wolf0--wolf1 & dense identity & complete & .02006598 & .97836096 & .02314962 & 19.05054 & accuracy pass\\
+wolf0--wolf2 & dense identity & complete & .03969993 & .89295580 & .04963108 & 20.79217 & accuracy pass\\
+SHREC 5--6 & 36 landmarks & complete & .08878519 & .61111111 & .10268622 & 78.92095 & no-reg. pass\\
+SCAPE 000--001 & dense numbering & complete & .03115957 & .95544000 & .03480985 & 67.59540 & no-reg. pass\\
+cat0--cat1 & dense numbering & complete & .10178323 & .49014125 & .11289792 & 284.71016 & no-reg. pass\\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table*}
 
-The output that uses sphere position and density has $5.3\times$ and
-$3.3\times$ lower Euclidean median than M\"obius Registration, and its edge
-graph median is $5.4\times$ and $3.2\times$ lower. The sphere position and
-continuous surface outputs lose to M\"obius Registration on wolf0--wolf2,
-which makes the density coordinate a causal ablation. The minimum positive
-spherical face areas are about $3\times10^{-16}$, while
-$\kappa\approx0.41$, $\gamma\approx0.025$, and $\rho\geq0.114$. Thus the maps
-pass orientation and coverage checks but exhibit severe local compression.
-This experiment supports the narrow claim that REYA has lower measured error
-and wall time than M\"obius Registration on these TOSCA wolf pairs. It does not
-establish superiority on other classes, partial
-shapes, remeshings, or current learned systems.
+The registered wolf accuracy gates require median E at most .025 and PCK at least
+.95 for wolf0--wolf1, and median E at most .040 and PCK at least .88 for
+wolf0--wolf2. The remaining checks are intentionally looser software
+no-regression alarms: E/PCK limits are $.10/.60$ for SHREC, $.05/.90$ for
+SCAPE, and $.12/.45$ for cat. The v2 receipt completes 5/5 pairs, rejects none,
+passes all ten versioned checks, and returns \texttt{passed=true}. This does
+not promote the three no-regression rows to validated accuracy results. Its
+total wall time is $481.14146$~s, including $9.93163$~s of dataset
+verification. Unlike the legacy direct-TOSCA receipt above, this runner
+deduplicates undirected edges before constructing the graph, so its G values
+require no post-hoc scale correction.
+This v2 receipt remains separate from the direct Crane-code comparison in
+Table~\ref{tab:tosca} and does not revise its timings or conclusions; the v1
+receipt is also retained as historical evidence.
 
-\subsection{Native Rivin--Penner audit status}
+The selector change fixes a concrete SCAPE failure. The v1 moment scores chose
+sign candidate 3 and produced median E $.22236909$, PCK $.08976$, and median G
+$.37288728$. Exact nearest-charge scores $(.00269007,.00904827,.00874758,
+.00295746)$ instead choose candidate 0; v2 obtains median E $.03115957$, PCK
+$.95544$, and median G $.03480985$. This is evidence for the sign correction
+on this fixed pair, not for broad SCAPE accuracy.
 
-The former release-scale tables and figure are withdrawn. They were produced
-by a reconstruction implementation that attempted to recover spherical
-coordinates indirectly after metric optimization. That implementation is not
-the direct Rivin developer specified here, so none of its mesh pass rates or
-registration scores is admissible evidence for the current native method.
+The topology receipts make the preprocessing explicit. SHREC source pose~5 is
+closed genus one; the rooted tree--cotree adapter chooses a five-edge generator
+of length $0.04526110$, cuts it, and caps the two seam loops, adding seven
+vertices and ten faces. Each SCAPE side has two cyclic link components at raw
+vertex 419; its smaller three-face component is assigned to one coincident
+duplicate, adding one vertex and no face. Each cat side has two boundary loops
+with 76 total edges; centroid fans add two vertices and 76 faces. Every
+operation preserves raw vertices as an exact prefix and produces a connected
+closed genus-zero complex. It does not certify that the added caps or
+coincident seams are a faithful embedded continuation of the raw surface.
 
-The accepted reconstruction punctures at the distinguished vertex, develops
-the optimized finite metric from exact triangle lengths, checks edge closure
-and path independence, adds the puncture at infinity, and applies inverse
-stereographic projection. The default CTest suite runs this certified path.
-Regular and deliberately irregular tetrahedra pass exact development,
-common-refinement evaluation, injectivity, and continuous-charge checks. The
-irregular fixture additionally passes an independent depth-8 uniform
-microtriangle oracle with normalized residual $3.09\times10^{-7}$ against a
-$10^{-6}$ threshold. Boundary capping and torus handle compression pass their
-end-to-end regression checks as well.
+The parameterization receipt also records the accepted FLASH initializer and
+fixed-domain fraction. Source/target fractions are $.1/.1$ for both wolf rows,
+$.6/.8$ for SHREC, $.1/.8$ for SCAPE, and $.5/.6$ for cat. SHREC, SCAPE, and
+cat use the mean-value fallback on at least one side. Their minimum positive
+spherical face areas range down to $3.46\times10^{-25}$, so completion and
+orientation certification should not be confused with good conditioning.
 
-A separate cow-family diagnostic uses eight meshes with 3,889 vertices and
-7,774 faces each. All eight pass the certified native route, totaling 23,474
-certified flip transitions and 135,268 common-refinement cells. Hash-bound
-native evaluation and the exported sphere agree at the vertices to at most
+Table~\ref{tab:full-reya-smoke} uses all 4,344 wolf queries, all 36 official
+SHREC landmarks, and all 12,500 and 27,894 original numbered SCAPE and cat
+queries for E and PCK. G uses all wolf and SHREC queries but registered
+index-stratified samples of 512 queries for SCAPE and cat. The registered
+query-scoped sidecars permit a descriptive same-query G-tail audit without
+claiming anything about unqueried locations. Density/sphere/smooth
+G medians are $.10268622/.17151132/.17151132$ for SHREC,
+$.03480985/.10273585/.10291385$ for SCAPE, and
+$.11289792/.21878219/.21878219$ for cat.  Their respective density versus
+sphere/smooth $(p90,p99)$ pairs are $(.18146961,.22265018)$ versus
+$(.53430051,.67646405)$ for SHREC, $(.10927935,.16999842)$ versus
+$(.46766670,.58570289)$ for both SCAPE ablations, and
+$(.53988462,.59944626)$ versus $(.36861179,.47322957)$ for both cat
+ablations. Thus the density output improves the reported central G values and
+the SHREC/SCAPE sampled tails, but has the worse sampled tail on cat. These
+observations do not convert software-no-regression checks into accuracy gates.
+Figure~\ref{fig:full-reya-query-cdf} exposes the corresponding full-query E
+distributions instead of reducing them to one tail summary.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/full_reya_query_error_cdf.pdf}
+\caption{Empirical coverage of every checked normalized-Euclidean query for
+the three software-no-regression smoke rows. Curves come directly from the
+checksummed schema-v1 sidecars; the vertical line at $0.10$ is the common PCK
+operating point. Scope labels prevent these alarms from being read as broad
+accuracy validation.}
+\label{fig:full-reya-query-cdf}
+\end{figure*}
+
+The v2 aggregate JSON has SHA-256 prefix \texttt{d31851c51232}. Every completed
+row has a canonical schema-v1 NPZ whose file, semantic content, and individual
+arrays are checksummed in that receipt.  For cat the file and semantic SHA-256
+prefixes are \texttt{bd53e76c0969} and \texttt{e2bcfcdd43b7}; it binds 27,894
+evaluation rows, 27,896 transfer rows, and the 512 registered G rows.  On the
+original cat queries, the density E $p90/p99$ are $.22358522/.29294864$,
+versus $.33065190/.35802089$ for the sphere output and
+$.32594664/.35701765$ for smooth transfer.  Neither discrete output selects
+an appended target vertex, no smooth-transfer query selects a centroid-cap
+face, and no query uses the global locator fallback.  The minimum pre-clipping
+barycentric coordinate is $1.7359\times10^{-5}$, the minimum selected-face
+chord cross-norm is $9.7893\times10^{-9}$, the maximum selected-face Gram
+condition number is $188.19$, the minimum ray--normal absolute cosine is
+$0.99515$, and the minimum oriented-edge margin is
+$4.1535\times10^{-8}$.  These query-scoped facts show no direct cap incidence
+in this run and make the reported spatial tail auditable.  They do not certify
+unselected faces, remove the global influence of completion on the spherical
+chart, or prove that the transfer is globally bijective.
+
+Cat also exposes the cost of exact scoring. Its two repaired meshes contain
+27,896 vertices and 55,788 faces, and triangle-3 quadrature produces 167,364
+charges per side. With four bidirectional nearest-charge comparisons,
+registration takes $174.20$~s and the full row $284.71$~s; source and target
+uniformization take $36.33$ and $38.29$~s. Registration, not uniformization,
+therefore dominates this row. This is an implementation cost of the exact
+selector, not a geometric peculiarity unique to cats.
+
+We also tested the continuity-motivated idea of deleting a small bad region.
+A fixed, ground-truth-free, one-pass rule excised the top 10\% of measure under
+the symmetric residual. On cat it improved E mean/median from
+$.111775/.101783$ to $.10870/.09294$ and PCK from $.49014$ to $.53621$;
+median G improved from $.11290$ to $.10549$. The same rule regressed SHREC E
+mean/median from $.094199/.088785$ to $.10170/.09280$, PCK from $.61111$ to
+$.58333$, and median G from $.10269$ to $.10608$. The fitted rotations moved
+$5.45^\circ$ and $11.83^\circ$, respectively, despite retaining the same sign
+candidates. We therefore did not adopt excision: continuity makes the removed
+mass a bounded perturbation, but does not guarantee that re-estimating a
+global rotation from the remainder improves correspondence.
+
+\paragraph{Fixed refinement ablation.}
+Against the frozen v2 receipt, the label-free pass in
+Eqs.~\eqref{eq:refinement-pairs}--\eqref{eq:procrustes-refinement} improves cat
+median E/PCK from $.101783/.490141$ to $.080157/.626443$ and SHREC from
+$.088785/.611111$ to $.087678/.638889$. Wolf0--wolf1 moves from
+$.0201/.9784$ to $.01874/.98020$; wolf0--wolf2 median improves from $.0397$
+to $.03555$ while PCK moves from $.8930$ to $.89111$; and SCAPE remains at
+$.03123/.95552$ up to the reported precision. All ten gates remain passing.
+The aggregate receipt has SHA-256 prefix
+\texttt{995ede76424b} and run-key prefix \texttt{0575c2699443}; the frozen v2
+sidecars remain the separate per-query audit.
+Cat nevertheless predicts only 5,426
+unique target vertices for 27,894 queries (19.45\%); the update corrects a
+global spherical gauge but does not establish a local, bijective, or semantic
+refinement. The 70\% retention and $10^{-3}$ tight threshold were fixed on
+this development panel. The later $5\times10^{-3}$ audit band and 0.75 recovery
+ratio do not activate on cat (its initial margin is .00519); they were selected
+post hoc on the available BeCoS rows and require independent validation.
+
+\subsection{High-resolution TOSCA scope audit}
+
+In a separate, earlier pinned scope-audit receipt, we fetched two original
+poses from each of seven TOSCA families from BeCoS's public
+artifact~\cite{ehm2025becos}. Vertex numbering and triangulation are compatible
+within each pair. Cat, dog, David, Michael, and Victoria have boundary loops;
+centaur and horse are closed. That receipt's completion gate accepts all five
+punctured families, with total boundary length between 0.127 and 0.196 times
+$\sqrt{A}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/tosca_scope_audit.pdf}
+\caption{High-resolution TOSCA scope audit. Completion can certify topology
+without certifying the subsequent spherical map. Bars count poses out of two.}
+\label{fig:tosca-scope}
+\end{figure}
+
+In that scope-audit receipt, none of the fourteen poses passes the final
+spherical-face certificate:
+cotangent FLASH and the mean-value fallback return collapsed or flipped faces.
+We therefore publish no correspondence error for these pairs. This is not
+merely a Python-solver discrepancy. On closed centaur0, the unmodified MR
+\texttt{SphereMap} writes 1,329 nonpositive spherical faces, with minimum signed
+area $-7.39\times10^{-9}$, although its summary reports zero overlaps. The
+audit turns a broad but invalid benchmark table into a precise engineering
+target: a globally bijective high-resolution uniformizer. Because the
+Stage~3 runner now uses a revised signed-area predicate and fixed-fraction
+schedule, this separate historical receipt is not retroactively reinterpreted;
+the current-runner corpus audit follows.
+
+\subsection{Wide 551-mesh parameterization audit}
+
+We inventory all installed meshes from the Surface Correspondence Benchmark:
+80 TOSCA, 71 SCAPE, and 400 SHREC'07. Before repair, 357 are clean closed
+genus zero, 71 require disconnected-link surgery, 64 have boundaries, and 59
+have positive genus; none falls into the residual malformed stratum. The
+positive-genus SHREC shapes comprise 46 of genus one, four each of genus two
+and three, three of genus four, and one each of genus five and six.
+
+\begin{table}[t]
+\centering
+\caption{Current-runner wide parameterization audit. ``Certified'' means the
+final spherical-face and centering checks pass; it is not a correspondence
+accuracy score.}
+\label{tab:wide-surface}
+\begin{tabular}{lrrr}
+\toprule
+collection/path & audited & certified & rejected\\
+\midrule
+TOSCA, FLASH & 80 & 53 & 27\\
+SCAPE, link repair + FLASH & 71 & 71 & 0\\
+SHREC initial FLASH pass & 400 & 300 & 100\\
+SHREC genus-one repair & 46 & 1 & 45\\
+SHREC shape 351 edge-flip repair & 1 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All cat, centaur, dog, gorilla, horse, Victoria, and wolf TOSCA maps certify;
+all seven David and 20 Michael maps collapse in the pole chart after their
+boundary caps pass. CMCF also collapses on those 27. The SCAPE result repairs
+an audit-runner omission: invoking the existing prefix-preserving link split
+produces 71/71 closed genus-zero complexes and 71/71 certified FLASH maps.
+
+On SHREC, 300 maps certify directly, 40 clean genus-zero maps fail FLASH, 59
+positive-genus meshes stop before parameterization, and one otherwise clean
+mesh has five scale-aware zero-area triangles. CMCF also collapses on all 40 clean FLASH
+failures. The registered genus-one adapter accepts shape~5; 41 shapes first
+exceed its 64-edge cycle cap and four exceed its cut-length cap. A sensitivity
+run raises only the cycle cap to 256. All 45 still require cut boundaries
+larger than the registered $0.1\sqrt A$ limit: fractions range from .457 to
+5.081 with median 2.579. We therefore retain the geometric limit rather than
+turning a broad audit into aggressive surgery. Genus two and higher remains
+unsupported.  On shape~351, five legal local edge flips preserve all 5,192
+vertex IDs and 10,380 face rows; the new-diagonal ratios range from 1.227 to
+2.081 and the repaired map passes FLASH. Combining non-overlapping successful
+paths gives 426 certified spherical maps out of 551 (77.3\%): 53 TOSCA, 71
+SCAPE, and 302 SHREC. The 125 remaining rejections are 67 spherical-chart or
+certificate failures and 58 positive-genus meshes outside the registered
+repair policy. Every
+shape-level receipt, including each rejection, is checked in.
+
+\subsection{Available BeCoS full-to-full rows}
+
+We audit the hash-pinned BeCoS pairing artifacts and implement their declared
+mesh-0-to-mesh-1 direction, target-area normalization, and 100-threshold
+arithmetic-mean AUC convention~\cite{ehm2025becos}. The general adapter follows
+the official correspondence graph, composes both remesh maps inside that graph,
+and preserves the 142 test IDs. With the supplied MPI FAUST and
+registered-SMAL cow archives and the installed TOSCA, SCAPE, and KIDS assets,
+ten exact rows are constructible: 18, 27, 46, 54, 67, 73, 83, 114, 120, and
+135. This extends the former two same-family Victoria rows with TOSCA--SMAL,
+TOSCA--FAUST, SCAPE--KIDS, SCAPE--TOSCA, FAUST--FAUST, and SCAPE--SCAPE
+cases. Every one of the remaining 132 rows requires at least one unavailable
+DT4D endpoint; the checked preparation receipts record official IDs and exact
+missing paths rather than renumbering a smaller split.
+
+The official graph routes ID 18 through an unavailable SMAL horse template,
+but opens that mesh only to obtain the length of a declared identity map. We
+instead verify the common 3,889-vertex count from the supplied cow endpoint and
+record the substitution. No intermediate horse coordinates or faces enter the
+composed correspondence.
+
+The pinned native remesher produces bounded defects in this realization. In
+addition to small centroid-fan boundary caps, an exact opposite-winding face
+pair with an isolated near-edge apex is normalized into two edge splits while
+preserving vertex and face counts, and a disconnected cyclic vertex link is
+split while preserving all raw indices as a prefix. IDs 54, 67, and 83
+exercise these singularity paths. Every repair has a numeric limit and a
+before/after topology receipt; disabling it turns the row into a rejection.
+
+For evaluation we use target robust-heat matrices from the public downstream
+consumer pinned at commit \texttt{6a86eb09af88}. A new target-only generator
+hash-verifies its four core source files; an independently regenerated
+pair-114 tensor is equal element-for-element to the legacy matrix. Full matrix,
+mesh, and correspondence hashes are stored in the checked receipts.
+Table~\ref{tab:becos} reports the result. All ten rows complete without
+rejection.
+
+\begin{table}[t]
+\centering
+\caption{Available official BeCoS F2F rows (10/142), using robust-heat target
+geodesics. The recovery thresholds are post hoc on this panel.}
+\label{tab:becos}
+\scriptsize
+\begin{tabular}{lrrr}
+\toprule
+ID: pair & AUC & median G & PCK@.10\\
+\midrule
+18: cat10--cow\_alph4 & 89.2349 & .09031 & .56092\\
+27: Victoria25--F090 & 90.8239 & .06915 & .68013\\
+46: F097--F098       & 92.6764 & .05960 & .76939\\
+54: SCAPE065--KIDS9  & 83.3043 & .11720 & .39240\\
+67: KIDS7--SCAPE071  & 86.3318 & .11289 & .43503\\
+73: Victoria10--F095 & 91.4883 & .06531 & .72616\\
+83: SCAPE067--069    & 91.7479 & .06487 & .71063\\
+114: Victoria4--24   & 92.4717 & .06133 & .75060\\
+120: Victoria1--0    & 92.2996 & .05900 & .76007\\
+135: SCAPE066--Victoria21 & 89.5465 & .08480 & .59267\\
+\midrule
+macro                & 89.9925 & --- & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+IDs 27 and 73 diagnose a concrete sign-selection failure. With the wider
+recovery disabled, their AUC values are 23.9973 and 23.7460; their initial
+branches have median angular mismatches .18518 and .21099. The four-branch
+audit admits branches with mismatches .09468 and .06533, ratios .5113 and
+.3096. Their pure-spherical cycle scores rise from .17909 to .20872 and from
+.16857 to .22375, respectively, so the cycle selector accepts them and raises
+their AUC to 90.8239 and 91.4883. The other eight winners do not change.
+Combining the disabled rows with those unchanged records gives macro AUC
+76.5356, versus 89.9925 after recovery.
+
+No correspondence labels enter the executed rule. Nevertheless,
+$\varepsilon_A=.005$, $\tau=.75$, and the cycle selector were finalized after
+inspecting available BeCoS test failures on the original nine-row panel. The
+later cow row retains its initial branch, but the table remains a post-hoc
+software-repair diagnostic, not an unbiased estimate of generalization. The
+paper's complete-split
+Table~4 reports AUC 90.20 for
+supervised DPFM, 88.75 for unsupervised DPFM, 88.72 for supervised GeomFmaps,
+87.45 for ULRSSM, and 73.23 for Smooth Shells. Although 89.9925 is numerically
+close, the populations and tuning status differ; no leaderboard ordering is
+claimed until all 142 pinned rows are run.
+
+\subsection{Complete registered-FAUST failure audit}
+
+We separately evaluate every ordered nonidentity pair among the 100 registered
+FAUST training meshes~\cite{bogo2014faust}: 9,900 directed rows with 6,890
+dense identity-index queries per row. These are common-template registrations,
+not the raw open scans, so this experiment is a controlled sign-selection
+stress test rather than a FAUST leaderboard result. A receipt-bearing
+least-recently-used cache retains two prepared meshes per process. Eight
+independent shards complete without rejection; the maximum per-process RSS is
+128,679,936 bytes.
+
+Table~\ref{tab:faust-selector} reports the complete aggregate produced by the
+then-current mixed selector and one frozen selector experiment. The baseline
+uses cycle selection only in the tight $10^{-3}$ band and the conservative
+angular gate through $.005$. Of its 516 rows with pair-median normalized
+Euclidean error at least $.5$, 494 lie in the wider ambiguity band and 489 are
+among the 838 rows on which the frozen candidate changes branch. Their median
+unique-target fraction is $.2754$, versus $.3929$ for noncatastrophic rows,
+linking the tail to many-to-one spherical maps. Direction also matters: 164
+unordered pairs fail both ways, while 188 fail in exactly one direction.
+
+\begin{table}[t]
+\centering
+\caption{Complete 9,900-pair registered-FAUST sign-selection diagnostic. The
+cycle-$.005$ row passes its frozen internal holdout but fails the independent
+smoke and available-BeCoS regression gates. The fallback-32 row also fails the
+available-BeCoS gate when applied without a sampling guard.  The final row
+uses fallback-32 only in the registered-template runner and permits the
+symmetric retry only under verified shared connectivity.}
+\label{tab:faust-selector}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+selector & mean med. E & median med. E & PCK@.10 & E$\geq$.5\\
+\midrule
+mixed baseline & .12363 & .05850 & .65005 & 516\\
+cycle through $.005$ & .08939 & .05722 & .69305 & 31\\
+cycle + fallback-32 & .08294 & .05535 & .71982 & 8\\
+guarded symmetric retry & .08223 & .05534 & .72110 & 0\\
+production charge & .23869 & .07537 & .47958 & 2,157\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The candidate was frozen before inspecting sources 050--099. On those 4,950
+held-out directed rows it raises macro PCK from $.67890$ to $.71996$, lowers
+the median of pair medians from $.05738$ to $.05659$, and reduces catastrophic
+rows from 213 to 10. Across all rows it resolves 485 catastrophes and creates
+none. This internal result does not survive a domain shift. On the five-pair
+smoke panel it flips SHREC07 5--6, raising median E from $.08768$ to $.19418$
+and reducing PCK@.10 from $.63889$ to $.11111$. On the ten available official
+BeCoS rows, pair 67 loses 38.70 AUC points and pair 135 loses 35.19, reducing
+macro AUC from 89.9925 to 82.6033. Both external gates therefore reject the
+candidate.
+
+For completeness, the current general policy with tight-band continuous-charge
+selection was also replayed on all 9,900 rows rather than inferred from stored branch scores. It
+has 2,157 catastrophic rows: two historical failures are resolved, 514
+persist, and 1,643 new failures appear. Thus the 516-row mixed result is not
+being mislabeled as the production default. The charge policy generalizes
+better on the heterogeneous smoke and BeCoS panels, while the cycle policy
+uses information specific to the registered common template; neither result
+supports a universal selector.
+
+This failure to transfer is explained by the statistic being optimized.
+Registered FAUST presents the same 6,890 template samples on both sides, so
+vertex-level cycle coverage carries information about preservation of the
+shared sampling. SHREC and the available BeCoS pairs instead contain
+independently sampled or remeshed surfaces. Their nearest-vertex cycle score
+also responds to sampling density and may prefer a geometrically wrong
+half-turn. Thus the FAUST cycle result is specific to the registered-template
+diagnostic and is not promoted to the general mesh API.
+
+The remaining 31 FAUST failures under the rejected candidate are qualitatively
+different from the original 516. Only three unordered pairs fail in both
+directions; 25 fail in one direction only. Registration 025 is the source of
+14 rows and has median pair error $.2530$ and macro PCK $.1873$ over all 99
+targets. Twenty-seven residual failures have audited maximum-cycle branches,
+but their mean cycle score is $.1482$ versus $.2213$ outside the tail and their
+mean unique-target fraction is $.2809$ versus $.3961$. Deep harmonic FLASH
+fallback is associated with the residual tail, but scalar centering residual
+and minimum-face-area correlations are weak. These are associations, not
+causal diagnoses, and no further threshold is fitted to this already inspected
+population.
+
+We then replay every refined branch for all 31 rows. In every case at least one
+of the four forward branches has median E below $.5$; the label-only branch
+oracle has mean/median pair median $.08134/.07548$ and zero catastrophes. Thus
+the candidate set still contains a usable global rotation, and the residual
+tail is branch selection rather than failure to generate one. Inverting a
+reverse-direction cycle refinement leaves two failures on these rows, but the
+resulting post-hoc repair creates 14 new catastrophes on the 314-row
+collision-warning population, 13 with registration 025 as target, and is
+rejected.
+
+Maximizing the number of unique target vertices in the final density-aware map
+over the four forward branches is a stronger post-hoc signal. It resolves all
+31 residual rows; on the 314-row warning population it changes 152 branches,
+resolves all 27 included catastrophes, and creates none (103 rows improve, 49
+worsen, and 162 are unchanged). We do not promote it: both the rule and cohort
+were formed after inspecting FAUST, and the statistic depends on sampling.
+
+An upstream intervention isolates registration 025. Its eight-anchor
+mean-value path retains a certified harmonic map; 32 anchors find a corrected
+fixed-fraction-$.5$ chart. Replacing only source 025 while holding the original
+target charts fixes all 14 residual source rows. The expanded fallback-only
+search finds corrected charts for all eight FAUST harmonic maps. A checked
+affected-endpoint materialization recomputes all 1,528 possibly changed rows,
+proves the other 8,372 invariant from their chart receipts, resolves 23 of the
+31 failures, and creates none. Mean/median pair median become
+$.08294/.05535$ and macro PCK becomes $.71982$. The eight survivors are
+003--009, 003--057, 009--003, 011--074, 054--003, 054--076, 058--076, and
+069--007 in directed notation. This too is dataset-specific: applying
+the same chart schedule to the ten available BeCoS rows lowers macro AUC from
+$89.9925$ to $80.4298$, with IDs 67 and 73 losing $59.81$ and $37.35$ points.
+The general API default therefore retains eight anchors; the specialized
+registered-FAUST runner uses 32 only after verifying common connectivity.
+
+As a post-hoc warning signal, final unique-target fraction separates the 31
+residual rows from the remaining 9,869 with ROC AUC $.9859$. A threshold fitted
+for 90% recall on sources 000--049 transfers to 80% recall and a 1.60%
+false-positive rate on sources 050--099. Because this statistic is observed
+after mapping, we freeze development sources 000--049 before testing a repair.
+After fallback-32, the largest unique-target fraction among the four remaining
+development catastrophes is $.332801$.  Rounding this to a simple frozen
+$1/3$ rule selects 426 rows in total; the five rows added by rounding are
+audited separately.  On held-out sources 050--099, the trigger retains 100\%
+recall on the four catastrophes with a 2.77\% false-positive rate.
+
+All four forward sign branches contain a noncatastrophic solution for each of
+the eight residual rows.  Forward-only dense cycle selection still leaves six
+catastrophes on the complete 426-row trigger cohort, and independently fitted
+inverse-reverse refinement leaves one.  The symmetric covariance in
+Eq.~\eqref{eq:symmetric-procrustes} leaves zero.  It resolves all eight former
+catastrophes, creates none, improves 223 selected rows, worsens 201, and leaves
+two unchanged; the other 9,474 rows are invariant by the trigger.  Complete
+mean/median pair median are $.0822348/.0553417$, macro PCK is $.721101$, and
+the worst pair median is $.318415$.  A sparse alternative is rejected:
+although 64 geometry--descriptor landmarks clear the eight residuals, the
+same rule creates 53 catastrophic choices on a 117-pair difficult control.
+Bilateral symmetry makes the sparse subsets too ambiguous.
+
+The guard is essential.  Applying the one-third retry without checking common
+connectivity flips SHREC07 5--6 and raises median E from $.08768$ to $.19020$.
+Under canonical unoriented-connectivity eligibility, the fresh five-pair smoke
+run passes all ten gates with its metrics unchanged.  All ten available BeCoS
+rows have unequal repaired populations and are ineligible; a fresh
+reference-matrix run reproduces every evaluation object and every
+100-threshold curve exactly, retaining macro AUC $89.9925187$.  Thus the
+accepted claim is elimination of the registered-template sign tail with
+external no-regression, not improved correspondence under remeshing.
+
+\subsection{Current collection synchronization and registered SMAL}
+
+The preceding paragraphs preserve the chronological failure analysis.  The
+current selector adds the pairwise surface rules and collection synchronization
+of Eq.~\eqref{eq:sign-sync}.  On FAUST, the complete pair graph is not coherent
+enough to orient the collection directly.  A connected graph of 3,908 directed
+surface-consensus anchors has inference agreement $1.0$ and supplies the three
+node-sign states; every proposed branch used in Table~\ref{tab:current-wide-tail}
+was explicitly evaluated.  The reported aggregate is therefore exact from the
+exhaustive retained-candidate receipts, although it is not a second monolithic
+9,900-pair materialization.  Registered SCAPE has sufficient complete-graph
+coherence, so its sparse fallback does not activate.
+
+\begin{table*}[t]
+\centering
+\caption{Current common-template sign stress tests. FAUST and SCAPE are exact
+retained-candidate projections through the public selector; SMAL is a complete
+fresh run. Rules were developed post-exposure on these datasets.}
+\label{tab:current-wide-tail}
+\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+dataset & pairs & mean med. E & median med. E & worst med. E & PCK@.10 &
+$E\geq.10$ & $E\geq.15$ & $E\geq.20$\\
+\midrule
+registered FAUST & 9,900 & .05372 & .05288 & .18061 & .84806 & 104 & 5 & 0\\
+registered SCAPE & 4,970 & .04938 & .04759 & .16919 & .90251 & 51 & 3 & 0\\
+registered SMAL  & 56    & .08755 & .06281 & .19373 & .58532 & 19 & 6 & 0\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+For SMAL, the benchmark runner records an explicit 128-anchor fallback search,
+not a changed library default.  It finds corrected FLASH charts for
+\texttt{Davis\_cow\_00000} and \texttt{muybridge\_087\_04}; the other six cows
+retain harmonic fallbacks.  The final former failure,
+\texttt{cow\_alph--cow2}, changes from $.200516$ to $.191909$ under
+Eq.~\eqref{eq:collapse-charge-area}.  That rule triggers on one of 56 SMAL
+directions and none of 722 severe-cycle registered-SCAPE controls.  It was
+formed after inspecting the SMAL branch audit, so the zero-at-$.20$ result is
+a repaired software stress test rather than independent evidence of a universal
+sign rule.  Nineteen SMAL directions still exceed $.10$ and six exceed $.15$;
+the cutoff crossing is not ``supremacy.''
+
+\subsection{Certified native backend diagnostic}
+
+The obsolete native breadth tables based on indirect spherical reconstruction
+are withdrawn. The current regression suite exercises direct intrinsic
+development on regular and deliberately irregular tetrahedra, boundary
+capping, and torus handle compression. It also tests injectivity,
+common-refinement evaluation, and continuous-charge centering. The irregular
+fixture passes an independent depth-8 microtriangle oracle with normalized
+residual $3.09\times10^{-7}$ against a $10^{-6}$ threshold.
+
+A separate cow-family diagnostic contains eight meshes with 3,889 vertices
+and 7,774 faces each. All eight pass the certified native route, totaling
+23,474 flip transitions and 135,268 common-refinement cells. Native evaluation
+and the exported sphere agree at tested vertices to at most
 $3.56\times10^{-16}$. Table~\ref{tab:native-cows} reports all seven
-reference-to-pose results.
+reference-to-pose registrations.
 
 \begin{table}[t]
 \centering
 \caption{Certified native cow-family diagnostic. Errors are normalized by the
-square root of target area. ``Geo.'' is edge-graph geodesic error.}
+square root of target area; ``geo.'' uses edge-graph distance.}
 \label{tab:native-cows}
 \begin{tabular}{lrrrr}
 \toprule
@@ -825,12 +1627,11 @@ macro & .0602 & .7737 & .1485 & .3161\\
 \end{tabular}
 \end{table}
 
-These meshes retain compatible vertex numbering and one shared triangulation,
-and the supplied archive does not establish its original publisher or license.
-This result therefore validates the native carrier and registration plumbing;
-it is not independent-remeshing, BeCoS, or published-baseline evidence. The
-acquisition and audit programs remain in the artifact so a future complete run
-retains every requested input and failure in its denominator.
+These meshes share vertex numbering and triangulation, and the supplied
+archive does not establish its original publisher or license. The diagnostic
+therefore validates the carrier and registration plumbing; it is not
+independent-remeshing, BeCoS, or published-baseline evidence. A complete
+memory-bounded native sweep remains required.
 
 \subsection{Controlled failure surface}
 
@@ -844,24 +1645,26 @@ runtime, and the first rejecting gate. We run FLASH and CMCF with both vertex
 lumping and three-point continuous-charge centering, for 124 parameterization
 runs in total.
 
-With the continuous charge, FLASH certifies 24/31 conditions and CMCF 15/31.
+With the continuous charge, FLASH certifies 26/31 conditions and CMCF 15/31.
 The open and non-manifold controls, and three holes exceeding the declared cap
-policy, are intended rejections. FLASH's intrinsic backend failures begin at
-axis ratio 8; CMCF fails earlier under elongation, neck pinching, and sampling
-concentration. Both charge discretizations give identical pass counts. This
+policy, are intended rejections. FLASH certifies every other closed, completed
+case in this sweep; CMCF additionally rejects the coarsest mesh and cases under
+elongation, neck pinching, and sampling concentration. Both charge
+discretizations give identical pass counts. This
 separates two facts: continuous charge is the correct sampling-independent
 centroid, but no post-composed M\"obius diffeomorphism can unfold an invalid
 pre-centering map.
 
 We also test fifteen same-connectivity pairs with known identity correspondence.
-Table~\ref{tab:failure-correspondence} gives representative rows and defines E as median target-space error
-divided by $\sqrt A$. Both backends recover the rigid control. CMCF handles the
-moderate twist substantially better: FLASH fails between twist 0.10 and 0.25,
-whereas CMCF fails between 0.50 and 0.75. Both fail anisotropic stretch by
-1.25, while radial deformation degrades progressively before failing at 0.50.
+Table~\ref{tab:failure-correspondence} gives representative rows and defines E
+as median target-space error divided by $\sqrt A$. Both backends recover the
+rigid control. CMCF handles moderate twist substantially better: FLASH PCK@.05 falls from $.872$ at
+twist $.25$ to $.004$ at $.50$, whereas CMCF falls from $.640$ at $.75$ to
+zero at $1.0$. Both are below $.01$ under anisotropic stretch $1.25$; radial
+PCK falls below $.5$ at $.25$ and is near zero at $.50$.
 A certified spherical map is therefore necessary but not sufficient for useful
-semantic correspondence. Nor is a large $\rho$ sufficient outside the
-rotation model: FLASH is wrong at twist 0.25 despite $\rho=0.353$.
+semantic correspondence. The candidate margin $\rho$ describes stability
+within the four-rotation model, not semantic validity outside that model.
 
 \begin{figure*}[t]
 \centering
@@ -878,18 +1681,18 @@ normalized Euclidean error. Green certification is not an accuracy claim.}
 \label{tab:failure-correspondence}
 \begin{tabular}{llrrr}
 \toprule
-deformation & backend & exact & E median & fraction $\leq .05$\\
+deformation & backend & exact & E median & PCK@.05\\
 \midrule
 rigid & FLASH & 1.000 & .000 & 1.000\\
 rigid & CMCF & 1.000 & .000 & 1.000\\
-twist .5 & FLASH & .004 & .474 & .004\\
-twist .5 & CMCF & .655 & .000 & .829\\
-twist 1.5 & FLASH & .000 & .453 & .000\\
-twist 1.5 & CMCF & .000 & .463 & .000\\
-radial .25 & FLASH & .221 & .057 & .399\\
-radial .25 & CMCF & .159 & .060 & .326\\
-anisotropic 2 & FLASH & .004 & .402 & .016\\
-anisotropic 2 & CMCF & .004 & .403 & .008\\
+twist .5 & FLASH & .004 & .473 & .004\\
+twist .5 & CMCF & .736 & .000 & .895\\
+twist 1.5 & FLASH & .221 & .066 & .322\\
+twist 1.5 & CMCF & .000 & .464 & .000\\
+radial .25 & FLASH & .221 & .056 & .403\\
+radial .25 & CMCF & .167 & .059 & .333\\
+anisotropic 2 & FLASH & .000 & .406 & .000\\
+anisotropic 2 & CMCF & .004 & .400 & .008\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -929,42 +1732,35 @@ $3\times10^{-2}$ & $1.34\times10^{-2}$ & $2.60\times10^{-2}$\\
 
 \subsection{Registered next experiments}
 
-The controlled failure surface covers resolution, triangle quality,
-elongation, neck pinching, sampling concentration, and bounded holes. The
-complete native release sweep remains to be rerun now that the certified
-regression and cow-family diagnostic pass.
-Tests still required vary independent remeshing, coordinate noise, eigengap,
-barycenter stiffness, and missing surface area. Evaluation must be extended to the FAU Surface Tracking
-dataset, partial Shape Completion and Animation of People observations, Shape
-Retrieval Contest 2020, and full/partial Beyond Complete Shapes
-protocols~\cite{bogo2014faust,anguelov2005scape,
+The controlled failure surface now covers resolution, triangle quality,
+elongation, neck pinching, sampling concentration, and bounded holes. Tests
+still required vary independent remeshing, articulated near-isometries,
+coordinate noise, eigengap, and barycenter stiffness. The current single-pair
+SHREC, SCAPE, and cat checks are now versioned as software-no-regression
+alarms; registered-accuracy thresholds still require expanded panels. We will
+also vary tree roots and
+eligible generator cycles, link-component choices, and cap geometry to measure
+the sensitivity introduced by topology repair. The 551-mesh current-runner
+audit supersedes the pending broad-coverage item, but its 125 explicit
+rejections and the older high-resolution TOSCA discrepancies still make a
+bijective backend the preferred route to expanded valid coverage. The
+protocol now covers the available FAUST and broader SCAPE rows; acquiring
+DT4D is the concrete prerequisite for the
+remaining 132 full-to-full test rows. SHREC'20 and the partial BeCoS
+settings remain future work~\cite{bogo2014faust,anguelov2005scape,
 bronstein2008tosca,dyke2020shrec,ehm2025becos}. Baselines must include
 MatchSurface, a strong classical functional-map pipeline, a current
 unsupervised functional-map method, and a current deformation-based
-point-cloud method. We will report normalized geodesic error, percentage of
-correct keypoints,
+point-cloud method. We will report normalized geodesic error, PCK,
 bijectivity, rejection rate, CPU wall time, and peak memory, separating
 initialization from identical refinement.
 
-For raw clouds we will adapt ANUGA's useful meshing policy vocabulary--spatially
-varying maximum triangle area, constrained breaklines, explicit holes, and a
-minimum-angle quality request~\cite{anuga2026domain}--but not its planar mesher.
-The three-dimensional front end must estimate oriented local tangent charts,
-construct a restricted intrinsic Delaunay scaffold, reject cross-sheet edges,
-and attach positive surface quadrature weights.  Its receipt will expose the
-sampling radius, target-area range, triangle-angle distribution, preserved
-features, boundary loops, topology repairs, and mass changed by repair.  Source
-and target scaffolds need not be isomorphic: they discretize two continuous
-charges, while registration is performed only after their independently
-certified spherical maps.  Partial clouds require either a boundary-aware
-canonical domain or a separately reported completion; a large silent cap is
-not an admissible closed-surface experiment.
-
 Required ablations are: uniform versus area weights; no, Euclidean, and
-conformal centering; mass-coverage, nearest-charge, and moment scores; moment orders;
-conformal-scale feature; parameterization backend; and four signs versus all
-24 proper signed permutations under eigenvalue crossings. No state-of-the-art
-claim is made until these experiments and current baselines are complete.
+conformal centering; nearest-neighbor versus moment scores; moment orders;
+conformal-scale feature; Procrustes retention and ambiguity thresholds;
+parameterization backend; and four signs versus all 24 proper signed
+permutations under eigenvalue crossings. No state-of-the-art claim is made
+until these experiments and current baselines are complete.
 
 \section{Limitations}
 
@@ -976,34 +1772,100 @@ non-isometric deformations are only approximately rotational after conformal
 centering. Symmetry, small eigengap, small barycenter stiffness, small
 candidate margin, and small augmented-query margin are genuine identifiability
 problems. The density-aware vertex output is discrete and need not be smooth,
-bijective, or tessellation-independent. The native optimizer stores the exact
-positive projective factor sequence and a certified common-refinement carrier,
-but that evaluator has not yet been validated on independent remeshings or a
-broad public-mesh sweep. Straight endpoint-chord faces are not a substitute.
-The explicit boundary and compression-disc adapters change the
-domain and are appropriate only when their recorded intervention is
-scientifically defensible. Finally, a low error on compatible vertex numbering
-does not by itself establish robustness to independent remeshing or partial
-observation.
+bijective, or tessellation-independent; the smooth barycentric output is
+weaker on the harder reported wolf pair. Finally, both the default FLASH
+backend and the optional CMCF backend are certified after the fact rather than
+globally injective by construction. The very small positive spherical faces on
+TOSCA wolf, the values as small as $3.46\times10^{-25}$ in Stage~3, and the
+fourteen rejected maps in the separate earlier high-resolution audit make this
+numerical limitation visible.
+
+The residual rotation pass is self-consistent, not an oracle: a wrong
+provisional branch can also contain mutually density-consistent pairs. The
+proper-Procrustes certificate guarantees only an element of $\SO$, not a
+correct semantic map or improvement on every pair. Its 70\% retention and
+$10^{-3}$ tight threshold were fixed on the five-pair development smoke panel;
+the $5\times10^{-3}$ audit band, .75 recovery ratio, and bidirectional-cycle
+selector were finalized after inspecting available BeCoS test labels. The
+shared-sampling one-third retry was developed on registered-FAUST sources
+000--049 and tested on sources 050--099; the complete 426-row audit and
+external no-op gates do not turn that same-dataset holdout into remeshing
+evidence. The later pairwise surface rules and collection synchronizer were
+formed after inspecting FAUST and SCAPE, and the charge/area conjunction in
+Eq.~\eqref{eq:collapse-charge-area} was formed after inspecting registered
+SMAL. Their zero-at-$.20$ tails are post-exposure software results, even though
+the executed selectors use no correspondence labels. Cat's
+19.45\% unique-target coverage shows
+that a better median can coexist with substantial many-to-one collapse. The
+BeCoS evidence covers only 10 of 142 F2F test pairs, selected by input
+availability. The remaining 132 all require DT4D. Neither this selected
+subset nor its test-informed recovery rule estimates full-split accuracy.
+
+All four topology adapters change the domain. Boundary and seam caps introduce
+new geometry, canceling-face normalization rewires a zero-thickness flap, and
+vertex-link normalization introduces coincident vertices; the tree--cotree
+choice is deterministic but not canonically dictated by the raw embedded
+shape. Preserving original coordinates and indices as a prefix is an
+auditability property, not a proof that correspondence on the repaired complex
+answers the same scientific question as correspondence on the raw surface. In
+particular, the cat continuous-transfer result covers the stated original
+queries and registered geodesic sample but does not establish global
+bijectivity. Finally, the five-pair Boolean \texttt{passed=true} means that all
+rows completed and all declared checks passed. Only the wolf checks have
+registered-accuracy scope; the other three are software-no-regression alarms.
+It is therefore evidence of executable coverage plus two quality-gated
+accuracy results, not five validated accuracy results.
 
 \section{Conclusion}
 
 REYA transfers ellipsoid initialization from Euclidean rigid registration to
 spherical non-rigid correspondence. Hyperbolic centering removes the
 non-compact M\"obius gauge; area-weighted inertia reduces the remaining
-rotation to four choices; and a fixed continuous-charge discrepancy selects
-among them without reintroducing a continuous rotation search. Two tiny
-higher-moment tensors provide the analyzable linear-time alternative.
-The public artifact establishes that density-aware REYA is more accurate and
-more than three times faster than M\"obius Registration on two TOSCA wolf
-pairs. The native direct-development regression passes regular and deliberately
-irregular tetrahedra, boundary capping, and compressed topology without
-rerouting through an uncertified embedding. The compatible-numbering cow
-diagnostic passes 8/8 meshes and 7/7 registrations through the native
-common-refinement evaluator, but does not establish independent-remeshing or
-broad native dataset performance. Complete reruns, BeCoS, partial shapes, and
-current learned baselines remain open. This separation of theorem, certificate,
-measured gain, and limitation makes the scope falsifiable.
+rotation to four choices; and either tiny higher-moment tensors or an exact
+nearest-charge criterion select among them. A fixed descriptor-consistent
+proper-Procrustes pass then corrects the residual rotational gauge; explicit
+tight and wider small-margin tests determine when all four branches are
+audited; continuous charge selects in the tight band, while pure-spherical
+bidirectional cycle coverage selects among alternatives that pass the wider
+angular gate.
+For a verified common indexed triangulation, a separate low-coverage safeguard
+combines equally normalized forward and reverse descriptor-trimmed covariance
+terms, audits all four signs by dense two-cycle coverage, and is disabled on
+independently remeshed inputs. Original-surface guards constrain that cycle
+choice, and a collection post-pass synchronizes the three binary sign
+coordinates from conservative forward/reverse evidence.
+The public artifact now establishes one concrete point on the
+accuracy--runtime frontier: density-aware REYA is more accurate and more than
+three times faster than M\"obius Registration on two TOSCA wolf pairs. It also
+shows where that result stops: sphere-only and smooth transfer can be worse,
+the separate earlier seven-family high-resolution audit rejects every pose at
+the parameterization gate, while the current-runner 551-mesh audit certifies
+426 maps and records 125 rejections; controlled deformations expose failures
+after that gate. The hash-pinned Stage~3 v2 protocol completes 5/5 pairs and passes
+all ten versioned checks after deterministic bounded topology preprocessing.
+The two wolf rows pass registered-accuracy gates; SHREC, SCAPE, and cat pass
+only software-no-regression alarms. Exact nearest-charge selection fixes the
+wrong SCAPE sign; the label-free rotation pass improves cat but does not cure
+its many-to-one map.  In the current post-exposure common-template studies,
+FAUST (9,900 pairs), SCAPE (4,970), and SMAL (56) have worst pair medians
+$.18061$, $.16919$, and $.19373$ and no pair at or above $.20$.  FAUST and
+SCAPE are exact projections of exhaustively evaluated retained candidates;
+SMAL is a complete fresh run. The rules were developed on these datasets and
+do not establish held-out or remeshed superiority. The smoke and available-
+BeCoS panels remain exactly unchanged because their low-coverage remeshes are
+ineligible. On the
+ten available official BeCoS rows, the wider
+label-free branch audit raises matched robust-heat macro AUC from 76.5356 to
+89.9925 by rescuing two TOSCA--FAUST signs, and all ten rows complete. Because
+the audit thresholds were set after examining test failures and 132
+DT4D-gated rows remain unavailable, this is post-hoc diagnostic evidence,
+not a full-split ranking. The certified native path passes its exact
+development and common-refinement regressions plus the 8/8-mesh, 7/7-pair cow
+diagnostic, while independent-remeshing and broad native evaluation remain
+open. This separation of theorem,
+certificate, pointwise gain,
+execution coverage, and quality-gated evidence is the basis for the next
+evaluation campaign.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

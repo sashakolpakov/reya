@@ -8,7 +8,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
-from .conformal import flash_spherical_map
+from .conformal import _signed_spherical_areas, flash_spherical_map
 from ._validation import (
     as_faces,
     as_points,
@@ -44,6 +44,7 @@ class ParameterizationResult:
     method: str = "cmcf"
     anchor_attempts: int = 0
     flash_initializer: str | None = None
+    flash_fixed_fraction: float | None = None
     centering_measure: str = "triangle-3"
     centering_samples: int = 0
     charge_points: np.ndarray | None = None
@@ -136,17 +137,6 @@ def _radial_deviation(vertices: np.ndarray, weights: np.ndarray) -> float:
     return np.sqrt(max(variance, 0.0)) / max(mean, np.finfo(float).tiny)
 
 
-def _signed_spherical_areas(points: np.ndarray, faces: np.ndarray) -> np.ndarray:
-    tri = points[faces]
-    determinant = np.einsum(
-        "ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])
-    )
-    denominator = 1.0 + np.einsum("ij,ij->i", tri[:, 0], tri[:, 1])
-    denominator += np.einsum("ij,ij->i", tri[:, 1], tri[:, 2])
-    denominator += np.einsum("ij,ij->i", tri[:, 2], tri[:, 0])
-    return 2.0 * np.arctan2(determinant, denominator)
-
-
 def _face_log_scale(
     sphere_vertices: np.ndarray,
     faces: np.ndarray,
@@ -227,6 +217,7 @@ def spherical_parameterize(
     coverage_tolerance: float = 2e-3,
     method: str = "flash",
     flash_anchor_trials: int = 8,
+    flash_fallback_anchor_trials: int = 8,
     centering_measure: str = "triangle-3",
 ) -> ParameterizationResult:
     """Map a closed genus-zero mesh to S², then remove its Möbius gauge.
@@ -245,7 +236,10 @@ def spherical_parameterize(
     approximation. ``triangle-7`` checks quadrature convergence and
     ``vertex-lumped`` retains the older atomic-mesh ablation. Centering is kept
     as an analytic Möbius composition rather than a re-triangulated endpoint
-    map.
+    map. If the first ``flash_anchor_trials`` mean-value charts produce only a
+    harmonic fallback, FLASH searches up to ``flash_fallback_anchor_trials``
+    anchors for a corrected chart; the certified harmonic result is retained
+    when that expanded deterministic search finds none.
     """
     if flow_iterations < 1:
         raise ValueError("flow_iterations must be at least one")
@@ -262,6 +256,8 @@ def spherical_parameterize(
         raise ValueError("method must be 'flash' or 'cmcf'")
     if flash_anchor_trials < 1:
         raise ValueError("flash_anchor_trials must be positive")
+    if flash_fallback_anchor_trials < 1:
+        raise ValueError("flash_fallback_anchor_trials must be positive")
     if centering_measure not in {"vertex-lumped", "triangle-3", "triangle-7"}:
         raise ValueError(
             "centering_measure must be 'vertex-lumped', 'triangle-3', or 'triangle-7'"
@@ -284,19 +280,21 @@ def spherical_parameterize(
         # with positive mean-value weights and their discrete maximum principle.
         flash_initializer = "cotangent"
         try:
-            x, anchor_attempts = flash_spherical_map(
+            x, anchor_attempts, flash_fixed_fraction = flash_spherical_map(
                 v,
                 f,
                 _cotangent_laplacian(v, f),
                 anchor_trials=flash_anchor_trials,
+                allow_harmonic_fallback=False,
             )
         except RuntimeError as cotangent_error:
             flash_initializer = "mean-value fallback"
+            mean_value_laplacian = _mean_value_laplacian(v, f)
             try:
-                x, anchor_attempts = flash_spherical_map(
+                x, anchor_attempts, flash_fixed_fraction = flash_spherical_map(
                     v,
                     f,
-                    _mean_value_laplacian(v, f),
+                    mean_value_laplacian,
                     anchor_trials=flash_anchor_trials,
                 )
             except RuntimeError as mean_value_error:
@@ -304,10 +302,34 @@ def spherical_parameterize(
                     "FLASH cotangent and mean-value initializers both failed; "
                     f"cotangent: {cotangent_error}; mean-value: {mean_value_error}"
                 ) from mean_value_error
+            if (
+                flash_fixed_fraction is None
+                and flash_fallback_anchor_trials > flash_anchor_trials
+            ):
+                # A harmonic chart is certified, but it is a last resort rather
+                # than a conformality correction. Search additional deterministic
+                # anchors for a corrected mean-value chart. Retain the registered
+                # harmonic result when the expanded search finds none so ordinary
+                # meshes and unresolved fallbacks remain bitwise reproducible.
+                expanded_x, expanded_attempts, expanded_fixed_fraction = (
+                    flash_spherical_map(
+                        v,
+                        f,
+                        mean_value_laplacian,
+                        anchor_trials=flash_fallback_anchor_trials,
+                    )
+                )
+                if expanded_fixed_fraction is not None:
+                    x = expanded_x
+                    anchor_attempts = expanded_attempts
+                    flash_fixed_fraction = expanded_fixed_fraction
+        if flash_fixed_fraction is None:
+            flash_initializer += " harmonic fallback"
         performed_iterations = 0
         radial_deviation = 0.0
     else:
         flash_initializer = None
+        flash_fixed_fraction = None
         anchor_attempts = 0
         x = _normalize_pose(v.copy(), f)
         laplacian = _cotangent_laplacian(x, f)
@@ -470,6 +492,7 @@ def spherical_parameterize(
         method=method,
         anchor_attempts=anchor_attempts,
         flash_initializer=flash_initializer,
+        flash_fixed_fraction=flash_fixed_fraction,
         centering_measure=centering_measure,
         centering_samples=centering_samples,
         charge_points=charge_points,

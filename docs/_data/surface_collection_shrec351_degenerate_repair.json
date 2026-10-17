@@ -1,0 +1,109 @@
+{
+  "artifact": "SHREC07 mesh 351 bounded degenerate-face repair",
+  "scope": "targeted checked receipt; parameterization coverage, not correspondence accuracy",
+  "created_utc": "2026-08-28T20:10:18.039691+00:00",
+  "integrity": {
+    "run_key": "888a04acbfa942c4d33029e2e1343bb8b1e022b2af82c3b058a483d4c8c8c556",
+    "source_tree_sha256": "c53ed9532f343a82016a037d0f8961f7042edfc554454ce72e56dc136a35c2f8",
+    "input_path": "watertight_shrec07/Meshes/351.off",
+    "input_bytes": 316770,
+    "input_sha256": "e21c6263eacd168c05602afc0d68749e3baaf92cba70f122b15c9e9e9f764465"
+  },
+  "policy": {
+    "parameterization_method": "flash",
+    "flash_anchor_trials": 8,
+    "flash_fallback_anchor_trials": 8,
+    "max_degenerate_faces": 8,
+    "max_inserted_diagonal_ratio": 2.5,
+    "minimum_face_area": 9.640986082902714e-14,
+    "max_boundary_length_fraction": 0.25,
+    "max_boundary_edges": 512
+  },
+  "input_topology": {
+    "vertices": 5192,
+    "faces": 10380,
+    "edges": 15570,
+    "euler_characteristic": 2,
+    "closed_genus_zero": true,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "inferred_orientable_genus": 0
+  },
+  "repair": {
+    "operation": "normalize_degenerate_faces",
+    "original_indices_preserved": true,
+    "original_face_count_preserved": true,
+    "degenerate_faces_repaired": 5,
+    "flips": [
+      {
+        "replaced_faces": [1497, 1554],
+        "removed_edge": [1341, 4390],
+        "inserted_edge": [16, 901],
+        "original_area": 7.623296525288703e-21,
+        "replacement_areas": [
+          1.9282815000000002e-05,
+          1.928281500000002e-05
+        ],
+        "inserted_diagonal_ratio": 1.2266404427387758
+      },
+      {
+        "replaced_faces": [8888, 3916],
+        "removed_edge": [1217, 3070],
+        "inserted_edge": [49, 3083],
+        "original_area": 0.0,
+        "replacement_areas": [
+          2.6121200000000013e-05,
+          2.6121200000000017e-05
+        ],
+        "inserted_diagonal_ratio": 1.551257237982003
+      },
+      {
+        "replaced_faces": [3565, 3747],
+        "removed_edge": [1218, 3329],
+        "inserted_edge": [55, 3169],
+        "original_area": 4.0657581468206416e-20,
+        "replacement_areas": [
+          2.573874900000002e-05,
+          2.573874899999997e-05
+        ],
+        "inserted_diagonal_ratio": 1.7102788244170648
+      },
+      {
+        "replaced_faces": [3125, 4132],
+        "removed_edge": [59, 2843],
+        "inserted_edge": [1234, 2844],
+        "original_area": 0.0,
+        "replacement_areas": [
+          8.269272599999967e-05,
+          4.134636299999984e-05
+        ],
+        "inserted_diagonal_ratio": 1.6629562322729716
+      },
+      {
+        "replaced_faces": [4433, 680],
+        "removed_edge": [1178, 2172],
+        "inserted_edge": [276, 2795],
+        "original_area": 5.908054807098745e-20,
+        "replacement_areas": [
+          3.222671623757436e-05,
+          3.222671623757438e-05
+        ],
+        "inserted_diagonal_ratio": 2.0807362056382193
+      }
+    ]
+  },
+  "result": {
+    "closed_genus_zero": true,
+    "vertices": 5192,
+    "faces": 10380,
+    "completion_added_vertices": 0,
+    "completion_added_faces": 0,
+    "parameterization_attempted": true,
+    "parameterization_certified": true,
+    "method": "flash",
+    "anchor_attempts": 4,
+    "minimum_spherical_face_area": 6.433278998738382e-14,
+    "sphere_area": 12.566370614359172,
+    "centering_residual": 5.178831225214715e-16
+  }
+}
