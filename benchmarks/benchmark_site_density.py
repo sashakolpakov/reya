@@ -76,7 +76,8 @@ def rank(short, wide, current, left, right, positions):
     return rankings, {"short": len(short[0]), "wide": len(wide[0]), "consensus": mean.nnz}
 
 
-def predict(x, y, f, g, left, right, source_sites, target_sites):
+def prepare(x, y, f, g, left, right, source_sites, target_sites):
+    """Build identical search, site and position evidence for ranking experiments."""
     print("Building the short and wide searches", file=sys.stderr, flush=True)
     original, current, combined, geometry = panel.searches(
         x, y, f, g, left, right, source_sites, target_sites,
@@ -113,6 +114,13 @@ def predict(x, y, f, g, left, right, source_sites, target_sites):
     short = evidence(current, incoming, panel.prior.POWER)
     print("Measuring incoming sites on wide candidates", file=sys.stderr, flush=True)
     wide = evidence(combined, incoming, 1.0)
+    return original, current, short, wide, spatial, positions
+
+
+def predict(x, y, f, g, left, right, source_sites, target_sites):
+    original, current, short, wide, spatial, positions = prepare(
+        x, y, f, g, left, right, source_sites, target_sites,
+    )
     print("Balancing and assigning", file=sys.stderr, flush=True)
     rankings, edges = rank(short, wide, current, left, right, spatial)
     return original, current, rankings, edges, positions
@@ -131,8 +139,13 @@ def benchmark(data, directory=None):
             ref, src.cell_type, original, current, rankings, key, directory, contrasts=CONTRASTS,
         )
         groups[key]["positions"] = density.evaluate(ref, dst.xyz, positions, {})["positions"]
+    return report(src, dst, groups, edges, Path(__file__),
+                  "Test reciprocal positions and local scales before site assignment.")
+
+
+def report(src, dst, groups, edges, runner, purpose):
     return {
-        "purpose": "Test reciprocal positions and local scales before site assignment.",
+        "purpose": purpose,
         "files": {k: {"url": url, "sha256": sha} for k, (url, sha) in sites.FILES.items()},
         "source_count": len(src.xyz), "target_count": len(dst.xyz), "population_edges": edges,
         "background": density.BACKGROUND, "neighbors": density.NEIGHBORS,
@@ -141,7 +154,7 @@ def benchmark(data, directory=None):
         "feature_multiplier": panel.coordinates.WEIGHT, "cutoff": panel.expansion.CUTOFF,
         "development_split": f"SHA-256 of UTF-8 {sites.SPLIT_PREFIX}<cell_type> is even",
         "groups": groups,
-        "environment": {**sites.fw.environment(Path(__file__)), "pyarrow": version("pyarrow")},
+        "environment": {**sites.fw.environment(runner), "pyarrow": version("pyarrow")},
         "helpers_sha256": {
             Path(mod.__file__).name: _sha256(Path(mod.__file__))
             for mod in (panel, density, panel.coordinates, panel.prior, panel.expansion,

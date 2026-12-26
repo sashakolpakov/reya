@@ -353,6 +353,13 @@
       "generating_command": "python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json"
     },
     {
+      "path": "docs/_data/site_sharing.json",
+      "bytes": 86797,
+      "sha256": "e98d24f86a0bf2dcbf8130482c7647b3956c51f0b14a0bf73e205227d4280ff6",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json"
+    },
+    {
       "path": "docs/_data/site_transfer.json",
       "bytes": 49356,
       "sha256": "b9b115c445fca4571b9de120b78daa2f424af155bbbc4d3219ad440aef24d338",

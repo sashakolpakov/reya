@@ -233,6 +233,25 @@ The runner reuses each search’s site histograms for the forward,
 two-way and locally scaled costs. It then rescores the forward and
 locally scaled assignments by agreement among outgoing partners.
 
+To test how much one search can say about a candidate missing from the
+other, keep the same inputs and run
+
+```sh
+python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json
+python benchmarks/plot_precision_recall.py data/sharing --site-sharing
+```
+
+Compare with `docs/_data/site_sharing.json`. In `data/sharing/site-sharing.html`,
+move the cutoff for all three rankings together. The mean and scores-only
+rankings have identical assignments. The sharing ranking also changes which
+pairs compete successfully. All three use outgoing partners.
+
+The `wide_only` group contains original misses still absent from the short
+search and present in the wide search. The `-exclusive.csv` tables count
+every decision from the wide search alone on a source with a reference.
+This includes errors where the short search contained the reference pair.
+Each row reports cumulative counts through a complete score tie.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a

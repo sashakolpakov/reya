@@ -51,3 +51,42 @@ def test_site_plot_reads_fixed_counts_and_generates_offline_controls(tmp_path):
         for wide in (0, 1):
             assert html.count(f'id="mark-{group}-{wide}"') == 1
     assert not (tmp_path / "curve.html").exists()
+
+
+def test_sharing_explorer_joins_exclusive_counts_at_the_selected_threshold(tmp_path):
+    tables = tmp_path / "tables"
+    tables.mkdir()
+    groups = {}
+    for group in (*plot.SITE_GROUPS, "morphology_all"):
+        groups[group] = {"eligible": 10, "missing": 5, "wide_only": 3}
+        for method in ("adaptive_support", "scores_support", "sharing_support"):
+            active = method != "adaptive_support"
+            groups[group][method] = {
+                "assigned_wide_only": 2, "accepted": 4 if active else 1, "correct": 3 if active else 1,
+            }
+            base = tables / f"{group}-{method}"
+            complete = "score,accepted,correct,precision,recall\n.9,1,1,1,.1\n"
+            exclusive = "score,accepted,correct,wide_only\n"
+            if active:
+                complete += ".8,3,2,.6667,.2\n.775,4,3,.75,.3\n"
+                exclusive += ".8,2,1,1\n"
+            base.with_suffix(".csv").write_text(complete)
+            (tables / f"{base.name}-exclusive.csv").write_text(exclusive)
+    report = {"groups": groups, "cutoff": .775}
+    (tmp_path / "site_sharing.json").write_text(json.dumps(report))
+    plot.main([str(tmp_path), "--site-sharing"])
+    svg = ElementTree.parse(tmp_path / "site-sharing.svg")
+    assert len(svg.findall(".//{*}polyline")) == 4
+    html = (tmp_path / "site-sharing.html").read_text()
+    data, _ = json.JSONDecoder().raw_decode(html.split("const data=")[1])
+    for group, counts in data.items():
+        assert counts["wideOnly"] == 3
+        assert counts["mean"]["775"] == [1, 1, 0, 0, 0]
+        for name in ("rescored", "steps"):
+            assert counts[name]["801"] == [1, 1, 0, 0, 0]
+            assert counts[name]["800"] == [3, 2, 2, 1, 1]
+            assert counts[name]["775"] == [4, 3, 2, 1, 1]
+        if group in plot.SITE_GROUPS:
+            for mark in ("old", "mark"):
+                for wide in (0, 1):
+                    assert html.count(f'id="{mark}-{group}-{wide}"') == 1

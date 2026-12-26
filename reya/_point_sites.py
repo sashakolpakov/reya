@@ -1,6 +1,7 @@
 """Compare spatial distributions of secondary points attached to each observation."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from itertools import product
 from typing import Literal, Sequence
 
@@ -12,6 +13,22 @@ from scipy.spatial.distance import cdist
 
 from ._point_features import _greedy_pairs, _rows, _stochastic, _unit
 from .registration import _neighbor_count
+
+
+@dataclass(frozen=True)
+class SiteEvidence:
+    """Balanced candidate weights and the two vectors used to scale them.
+
+    Obtain this from ``point_site_weights(..., return_slack=True)``. Each
+    weight equals the affinity times its source and target slack factors.
+    Keep the factors with their matrix. Finite balancing iterations mean
+    that subtracting a row or column sum from one can give a different,
+    even negative, value.
+    """
+
+    weights: csr_matrix
+    source_slack: np.ndarray
+    target_slack: np.ndarray
 
 
 def _sites(channels, n):
@@ -173,7 +190,8 @@ def _balance(i, j, affinity, shape):
     a, b = np.ones(shape[0]), np.ones(shape[1])
     for _ in range(24):
         a, b = np.sqrt(a / (1 + matrix @ b)), np.sqrt(b / (1 + matrix.T @ a))
-    return affinity * a[i] * b[j]
+    scores = affinity * a[i] * b[j]
+    return SiteEvidence(csr_matrix((scores, (i, j)), shape=shape), a, b)
 
 
 def _inputs(forward, backward, source_sites, target_sites, spacing, aligned_source, target, align):
@@ -453,10 +471,11 @@ def point_site_weights(
     align: bool = True,
     mode: Literal["mass", "occupancy"] = "mass",
     prior_power: float = 1.0,
-) -> csr_matrix:
+    return_slack: bool = False,
+) -> csr_matrix | SiteEvidence:
     """Return balanced weights for all reciprocal site candidates.
 
-    Arguments are identical to ``rank_point_sites``. The sparse result has
+    Site arguments are as for ``rank_point_sites``. The sparse result has
     the shape of ``forward``. It retains competing edges before one-to-one
     selection and allows unmatched mass at each endpoint. Leave row and
     column sums as returned.
@@ -464,7 +483,12 @@ def point_site_weights(
     For two searches with the same source and target indexing, average
     their matrices and pass the result to ``rank_site_weights`` with the
     same ``mode``. An edge absent from one search contributes zero there.
+    To share evidence on candidates found by only one search, set
+    ``return_slack=True`` in both calls and pass the two ``SiteEvidence``
+    results to ``rank_site_consensus``.
     """
+    if not isinstance(return_slack, (bool, np.bool_)):
+        raise ValueError("return_slack must be a boolean")
     if mode not in ("mass", "occupancy"):
         raise ValueError('mode must be "mass" or "occupancy"')
     if not np.isfinite(prior_power) or not 0 <= prior_power <= 1:
@@ -474,7 +498,7 @@ def point_site_weights(
     )
     positions = _positions(p.shape, x, y, source, aligned_target, position_scales)
     edges = _site_affinity(p, q, left, right, spacing, align, mode, prior_power)
-    return _spatial_balance(edges, p.shape, spacing, positions)
+    return _spatial_balance(edges, p.shape, spacing, positions, return_slack=return_slack)
 
 
 def _positions(shape, x, y, source, aligned_target, position_scales):
@@ -523,10 +547,8 @@ def _site_affinity(p, q, left, right, spacing, align, mode, prior_power):
     return i, j, affinity
 
 
-def _spatial_balance(edges, shape, spacing, positions):
+def _spatial_balance(edges, shape, spacing, positions, *, return_slack=False):
     i, j, affinity = edges
-    if not len(i):
-        return csr_matrix(shape, dtype=float)
     x, y, a, b, scales = positions
     if x is not None:
         affinity = affinity.copy()
@@ -542,8 +564,20 @@ def _spatial_balance(edges, shape, spacing, positions):
                     reverse /= scales[1][c]**2
                 d2 = (d2 + reverse) / 2
             affinity[idx] /= 1 + d2
-    scores = _balance(i, j, affinity, shape)
-    return csr_matrix((scores, (i, j)), shape=shape)
+    result = _balance(i, j, affinity, shape)
+    return result if return_slack else result.weights
+
+
+def _weight_matrix(weights):
+    matrix = csr_matrix(weights, copy=True)
+    if min(matrix.shape) == 0 or matrix.dtype.kind not in "buif":
+        raise ValueError("weights must be a nonempty real matrix")
+    matrix = matrix.astype(float, copy=False)
+    matrix.sum_duplicates()
+    if not np.isfinite(matrix.data).all() or np.any(matrix.data < 0):
+        raise ValueError("weights must be finite and nonnegative")
+    matrix.eliminate_zeros()
+    return matrix
 
 
 def rank_site_weights(
@@ -559,14 +593,7 @@ def rank_site_weights(
     """
     if mode not in ("mass", "occupancy"):
         raise ValueError('mode must be "mass" or "occupancy"')
-    matrix = csr_matrix(weights, copy=True)
-    if min(matrix.shape) == 0 or matrix.dtype.kind not in "buif":
-        raise ValueError("weights must be a nonempty real matrix")
-    matrix = matrix.astype(float, copy=False)
-    matrix.sum_duplicates()
-    if not np.isfinite(matrix.data).all() or np.any(matrix.data < 0):
-        raise ValueError("weights must be finite and nonnegative")
-    matrix.eliminate_zeros()
+    matrix = _weight_matrix(weights)
     i = np.repeat(np.arange(matrix.shape[0]), np.diff(matrix.indptr))
     j, scores = matrix.indices, matrix.data
     keep = _greedy_pairs(i, j, scores, matrix.shape)
@@ -576,6 +603,102 @@ def rank_site_weights(
         order = np.argsort(-values, kind="stable")
         return pairs[order], values[order]
     return pairs, scores[keep]
+
+
+def _checked_evidence(search):
+    if not isinstance(search, SiteEvidence):
+        raise TypeError("expected SiteEvidence from point_site_weights with return_slack=True")
+    weights = _weight_matrix(search.weights)
+    factors = []
+    for values, n in zip((search.source_slack, search.target_slack), weights.shape):
+        scale = np.asarray(values)
+        if (scale.shape != (n,) or scale.dtype.kind not in "fiu" or not np.isfinite(scale).all()
+                or np.any(scale <= 0) or np.any(scale > 1)):
+            raise ValueError("slack factors must have one finite value in (0, 1] per endpoint")
+        factors.append(scale.astype(float, copy=False))
+    return SiteEvidence(weights, *factors)
+
+
+def _availability(search, i, j):
+    return np.sqrt(search.source_slack[i]) * np.sqrt(search.target_slack[j])
+
+
+def _shared_weights(first, second):
+    """Impute only exclusive edges, discounted by competition in the other search."""
+    common = first.weights.astype(bool).multiply(second.weights.astype(bool))
+    total = first.weights + second.weights
+    for own, other in ((first, second), (second, first)):
+        extra = own.weights - own.weights.multiply(common)
+        rows = np.repeat(np.arange(extra.shape[0]), np.diff(extra.indptr))
+        extra.data *= _availability(other, rows, extra.indices)
+        total += extra
+    return total * .5
+
+
+def _rivals(matrix, i, j):
+    """Strongest alternative at each endpoint of disjoint pairs."""
+    rivals = matrix.copy()
+    rivals[i, j] = 0
+    return (rivals.max(axis=1).toarray().ravel()[i],
+            rivals.max(axis=0).toarray().ravel()[j])
+
+
+def _shared_scores(pairs, first, second, assignment):
+    if not len(pairs):
+        return pairs, np.empty(0)
+    i, j = pairs.T
+    a, b = (np.asarray(s.weights[i, j]).ravel() for s in (first, second))
+    shared = (a > 0) & (b > 0)
+    scores = np.empty(len(i))
+    if shared.any():
+        # Keep the original confidence for every retained two-search edge.
+        # An imputed vote must not count as a second observation of a rival.
+        mean = (first.weights + second.weights) * .5
+        row, col = _rivals(mean, i[shared], j[shared])
+        chosen = (a[shared] + b[shared]) * .5
+        scores[shared] = 2 * chosen / (1 + chosen + np.sqrt(row * col))
+    if (~shared).any():
+        r, c = i[~shared], j[~shared]
+        left, right = _availability(first, r, c), _availability(second, r, c)
+        h = np.where(a[~shared] > 0, left, right)
+        g = np.where(a[~shared] > 0, right, left)
+        mass = (a[~shared] + b[~shared]) * g
+        # A crowded row can have tiny slack even if all its candidates
+        # are nearly tied. Limit the odds by the squared winner/rival ratio.
+        rival = np.maximum(*_rivals(assignment, r, c))
+        chosen = np.asarray(assignment[r, c]).ravel()
+        bound = (chosen / np.hypot(chosen, rival))**2
+        scores[~shared] = np.minimum(mass / (mass + h), bound)
+    order = np.argsort(-scores, kind="stable")
+    return pairs[order], scores[order]
+
+
+def rank_site_consensus(
+    first: SiteEvidence, second: SiteEvidence,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Combine two site searches using the unmatched mass at each endpoint.
+
+    Supply two results of ``point_site_weights(..., return_slack=True)``
+    with the same indexing and site mode. The two inputs are interchangeable.
+    For an edge present in both searches use the mean weight and standard
+    occupancy confidence with the original mean rivals.
+    For an edge present in only one search let w be
+    its weight, and h and g the geometric means of its two endpoint factors
+    in the observing and missing searches respectively.
+
+    The exclusive edge competes at weight w(1 + g)/2. This gives full weight
+    when both endpoints are free in the other search. Its score starts at
+    w g / (w g + h). The odds are capped at the squared ratio of its
+    assignment weight to the strongest rival at either endpoint. As for
+    ``rank_site_weights``, contested ties abstain. Returns one-to-one pairs
+    and descending, uncalibrated scores.
+    """
+    first, second = _checked_evidence(first), _checked_evidence(second)
+    if first.weights.shape != second.weights.shape:
+        raise ValueError("both searches must have the same shape")
+    assignment = _shared_weights(first, second)
+    pairs, _ = rank_site_weights(assignment)
+    return _shared_scores(pairs, first, second, assignment)
 
 
 def supplement_point_candidates(

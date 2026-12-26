@@ -69,6 +69,9 @@ positions in both directions and pass the local scales from
 `fit.residual_scales(local, scale=2 * spacing)` as `position_scales`.
 To combine searches on the same points, average their sparse
 `point_site_weights` matrices and pass the result to `rank_site_weights`.
+When one search often misses good candidates, use `return_slack=True`
+in both calls and pass the results to `rank_site_consensus`. This lets
+a match found by only one search earn a high score when its rivals are weak.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.
@@ -107,13 +110,14 @@ cd reya
 python -m pip install -e ".[all]"
 python examples/point_clouds.py
 python examples/partial_points.py
+python examples/point_sites.py
 python examples/soft_correspondence.py
 python -m pytest -q
 python build_docs.py
 python benchmarks/package_repro.py --output dist
 ```
 
-All three examples run offline. Open `docs/_build/html/index.html` for the Sphinx
+These examples run offline. Open `docs/_build/html/index.html` for the Sphinx
 report. The [benchmark guide](https://github.com/sashakolpakov/reya/tree/main/benchmarks)
 covers the three reproduction archives, external datasets, and the limits
 of the reported results. Use Linux or macOS for the benchmark tools.

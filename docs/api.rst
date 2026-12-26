@@ -28,6 +28,11 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.rank_site_weights
 
+.. autoclass:: reya.pointcloud.SiteEvidence
+   :members:
+
+.. autofunction:: reya.pointcloud.rank_site_consensus
+
 .. py:class:: reya.pointcloud.PointCloudRegistration
 
    The registration returns a :class:`reya.soft.SoftCorrespondence` in

@@ -42,6 +42,8 @@ def line(rows, project, left):
 def curve_methods(cutoffs, *, assignment=False):
     if cutoffs is None:
         return METHODS
+    if "sharing_support" in cutoffs:
+        return "adaptive_support", "sharing_support"
     if "adaptive_support" in cutoffs:
         return "consensus", "adaptive_support"
     if "consensus" in cutoffs:
@@ -60,7 +62,10 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignme
     xticks = range(lo, hi + 1, 20 if wide else 5)
     yticks = range(bottom, 101, 20 if wide else (5 if sites else 1))
     subject = "morphology agreement" if sites else "exact identity on partial observations"
-    if sites and "adaptive_support" in cutoffs:
+    if sites and "sharing_support" in cutoffs:
+        labels = ("Mean", "Sharing", "Mean cutoff", "Sharing cutoff")
+        fixed = labels[:2]
+    elif sites and "adaptive_support" in cutoffs:
         labels = ("Consensus", "Scaled + partners", "Consensus cutoff", "Scaled + partners cutoff")
         fixed = ("Consensus", "Scaled + partners")
     elif sites and "consensus" in cutoffs:
@@ -121,13 +126,21 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignme
             points = line(tables[name][key], project, None if sites else left)
             svg.append(f'<polyline points="{points}" fill="none" stroke="{color}" '
                        'stroke-width="2.7" stroke-linejoin="round"/>')
-        if old["accepted"]:
+        sharing = sites and "sharing_support" in cutoffs
+        if old["accepted"] or sharing:
             x, y = project(*coordinates(old, total))
-            svg.append(f'<circle cx="{x}" cy="{y}" r="7" fill="{ORANGE}" stroke="white" stroke-width="2"/>')
+            marker = f' id="old-{region}"' if sharing else ""
+            if not old["accepted"]:
+                marker += ' visibility="hidden"'
+            radius = 5 if sharing else 7
+            svg.append(f'<circle{marker} cx="{x}" cy="{y}" r="{radius}" fill="{ORANGE}" '
+                       'stroke="white" stroke-width="2"/>')
         new = groups[name][methods[1]]
         x, y = project(*coordinates(new, total))
         hidden = '' if new["accepted"] else ' visibility="hidden"'
-        svg.append(f'<circle id="mark-{region}"{hidden} cx="{x}" cy="{y}" r="6" fill="white" '
+        # The two cutoffs can coincide. Leave the inner dot visible.
+        fill = "none" if sharing else "white"
+        svg.append(f'<circle id="mark-{region}"{hidden} cx="{x}" cy="{y}" r="6" fill="{fill}" '
                    f'stroke="{GREEN}" stroke-width="3"/></g>')
         if sites:
             for method, label, color, offset in zip(methods, fixed, (BLUE, GREEN), (0, 205)):
@@ -142,24 +155,32 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignme
                 svg.append(f'<text x="{left + offset}" y="483" fill="{color}" font-weight="600">'
                            f'{label_text}</text>')
     if sites:
-        threshold = (f"score ≥ {cutoffs['consensus']:g}" if "adaptive_support" in cutoffs
+        threshold = (f"score ≥ {cutoffs[methods[0]]:g}" if "adaptive_support" in cutoffs
                      else "fixed cutoffs")
         svg.append('<text x="500" y="519" text-anchor="middle">Morphology agreements / accepted pairs at '
                    f'{threshold} · Disjoint cell types from the same two brains</text>')
     return "\n".join([*svg, "</g></svg>"])
 
 
-def slider_rows(rows, *, sites=False):
+def slider_rows(rows, *, sites=False, keys=None):
     # One lookup per chosen cutoff. Include every candidate tied at the cutoff.
     n = 0
     result = {}
     scale = 1000 if sites else 10
-    keys = ("accepted", "correct") if sites else ("accepted", "correct", "accepted_missing")
+    if keys is None:
+        keys = ("accepted", "correct") if sites else ("accepted", "correct", "accepted_missing")
     for k in (range(1000, -1, -1) if sites else range(300, -201, -1)):
         while n < len(rows) and rows[n]["score"] >= k / scale:
             n += 1
         result[k] = [int(rows[n - 1][key]) if n else 0 for key in keys]
     return result
+
+
+def sharing_rows(root, group, method, rows):
+    """Align the two threshold tables even where only shared candidates enter."""
+    extra = read(root / "tables" / f"{group}-{method}-exclusive.csv")
+    exclusive = slider_rows(extra, sites=True, keys=("accepted", "correct", "wide_only"))
+    return {k: counts + exclusive[k] for k, counts in slider_rows(rows, sites=True).items()}
 
 
 PAGE = Template("""<!doctype html>
@@ -172,7 +193,7 @@ section,table{background:white;border-radius:12px;width:100%;margin:16px 0}
 section{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px;box-sizing:border-box}
 input[type=range]{flex:1;min-width:150px}input{accent-color:#007365}
 table{border-spacing:0;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}th{font-size:14px}td{border-top:1px solid #edf0f4}
+th:first-child,td:first-child{text-align:left;white-space:normal}th{font-size:14px}td{border-top:1px solid #edf0f4}
 tr.current,output{color:#007365;font-weight:650}div{overflow:auto}svg{min-width:680px;display:block}
 </style>
 <h1>REYA · $title</h1>
@@ -182,7 +203,7 @@ tr.current,output{color:#007365;font-weight:650}div{overflow:auto}svg{min-width:
 <button id="reset">Reset to $cutoff</button><label><input type="checkbox" id="full">Full axes</label></section>
 <div id="zoom">$zoom</div><div id="wide" hidden>$wide</div>
 <div><table><thead><tr><th>$group · selection</th><th>Precision</th><th>Recall</th><th>$hits</th>
-<th>$errors</th><th>$extra</th></tr></thead><tbody id="stats"></tbody></table></div>
+<th>$errors</th><th>$extra</th>$columns</tr></thead><tbody id="stats"></tbody></table></div>
 <p>$notes</p>
 <script>
 const data=$data, get=id=>document.getElementById(id), cut=get('cut'), full=get('full')
@@ -195,19 +216,22 @@ function show(){
  let html=''
  for(const [i,[name,group]] of Object.entries(data).entries()){
    const total=group.total
-   const rows=[['$previous',group.old],['$current',group.steps[k]]]
+   const rows=[['$previous',group.mean?group.mean[k]:group.old],['$current',group.steps[k]]]
+   if(group.mean)rows.splice(1,0,['scores only',group.rescored[k]])
    if(group.adaptive)rows.splice(1,0,['consensus + partners',group.consensus_support[k]],
       ['two-way density fit',group.density[k]],['scaled',group.adaptive[k]])
    if(group.short)rows.unshift(['short',group.short[k]])
    if(group.peak)rows.push(['peak',group.peak[k]])
    if(group.occupancy)rows.splice(1,0,['occupancy',group.occupancy[k]])
    if(group.protected)rows.push(['protected',group.protected[k]])
-   for(const [label,[a,t,m]] of rows){
+   for(const [label,[a,t,m,correct,subset]] of rows){
      const p=t/a,r=t/total
      const cells=[group.title+' · '+label,a?percent(p):'—',percent(r),number(t),number(a-t),number($field)]
+     if(group.mean)cells.push(number(correct)+' / '+number(m),number(subset)+' / '+number(group.wideOnly))
      html+=(label==='$current'?'<tr class="current">':'<tr>')+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
-     if(label!=='$current')continue
-     const mark=get('mark-'+name+'-'+Number(full.checked))
+     const previous=group.mean && label==='$previous'
+     if(label!=='$current' && !previous)continue
+     const mark=get((previous?'old-':'mark-')+name+'-'+Number(full.checked))
      if(!mark)continue
      mark.setAttribute('visibility',a?'visible':'hidden')
      mark.setAttribute('cx',64+495*i+405*(full.checked?r:$xzoom))
@@ -224,7 +248,11 @@ show()
 
 def page_options(cutoffs, *, expansion=False, assignment=False):
     if cutoffs is not None:
-        if "adaptive_support" in cutoffs:
+        if "sharing_support" in cutoffs:
+            previous, current = "mean", "sharing"
+            slider = "Site"
+            title = "Sharing candidates between searches"
+        elif "adaptive_support" in cutoffs:
             previous, current = "consensus", "scaled + partners"
             slider = "Site"
             title = "Position uncertainty and partner agreement"
@@ -294,11 +322,15 @@ def main(argv=None):
                       help="Compare the wide search and consensus from site_consensus.json")
     mode.add_argument("--site-density", action="store_true",
                       help="Compare spatial penalties and partner scores from site_density.json")
+    mode.add_argument("--site-sharing", action="store_true",
+                      help="Track wide-only candidates and compare rankings from site_sharing.json")
     args = parser.parse_args(argv)
     root = args.directory
     sites = any((args.sites, args.expansion, args.assignment, args.site_prior,
-                 args.site_consensus, args.site_density))
-    if args.site_density:
+                 args.site_consensus, args.site_density, args.site_sharing))
+    if args.site_sharing:
+        source, svg_path, html_path = "site_sharing.json", "site-sharing.svg", "site-sharing.html"
+    elif args.site_density:
         source, svg_path, html_path = "site_density.json", "site-density.svg", "site-density.html"
     elif args.site_consensus:
         source, svg_path, html_path = "site_consensus.json", "site-consensus.svg", "site-consensus.html"
@@ -314,7 +346,9 @@ def main(argv=None):
         source, svg_path, html_path = "precision_recall.json", "precision-recall.svg", "curve.html"
     report = json.loads((root / source).read_text())
     groups = report["groups"]
-    if args.site_density:
+    if args.site_sharing:
+        cutoffs = dict.fromkeys(("adaptive_support", "sharing_support"), report["cutoff"])
+    elif args.site_density:
         cutoffs = dict.fromkeys(("consensus", "adaptive_support"), report["cutoff"])
     elif args.site_consensus:
         cutoffs = dict.fromkeys(("short", "wide", "consensus"), report["cutoff"])
@@ -322,7 +356,7 @@ def main(argv=None):
         cutoffs = report["cutoffs"] if sites else None
     names = SITE_GROUPS if sites else GROUPS
     methods = curve_methods(cutoffs, assignment=args.assignment)
-    if args.assignment or args.site_prior or args.site_consensus or args.site_density:
+    if args.assignment or args.site_prior or args.site_consensus or args.site_density or args.site_sharing:
         extra = {"morphology_all": "All morphology", "lineage": "Hemilineage",
                  "lineage_other_sources": "Hemilineage, other sources"}
         names = {**names, **{key: title for key, title in extra.items() if key in groups}}
@@ -350,7 +384,32 @@ def main(argv=None):
             for method in ("consensus_support", "density", "adaptive"):
                 rows = read(root / "tables" / f"{group}-{method}.csv")
                 data[group][method] = slider_rows(rows, sites=True)
+        if args.site_sharing:
+            data[group]["wideOnly"] = groups[group]["wide_only"]
+            for method, key in zip((*methods, "scores_support"), ("mean", "steps", "rescored")):
+                rows = tables[group].get(method) or read(root / "tables" / f"{group}-{method}.csv")
+                data[group][key] = sharing_rows(root, group, method, rows)
     options = page_options(cutoffs, **mode_options)
+    options["columns"] = ""
+    if args.site_sharing:
+        sample = groups["morphology_all"]
+        options["group"] = "Proxy set"
+        options["columns"] = "<th>Wide-only</th><th>Recovered</th>"
+        options["intro"] = (
+            f"Of {sample['missing']} original misses, {sample['wide_only']} were found only by the "
+            f"wide search. Mean assignment matched {sample['adaptive_support']['assigned_wide_only']} "
+            f"of those pairs. Sharing matched {sample['sharing_support']['assigned_wide_only']}. "
+            + options["intro"]
+        )
+        options["notes"] = (
+            "The slider changes all three rankings. The fixed counts below the plots use the "
+            f"original {report['cutoff']:g} threshold. The scores-only comparison keeps the mean assignment. "
+            "All three rankings include partner agreement.</p>\n"
+            "<p>Wide-only shows agreements / accepted predictions absent from the short search "
+            "on labeled sources. Recovered shows agreements / eligible pairs "
+            "among original misses found only by the wide search. Recall includes unassigned "
+            "sources. Proxy groups overlap and both splits have informed development."
+        )
     if args.site_density:
         sample = groups["morphology_all"]
         options["group"] = "Proxy set"

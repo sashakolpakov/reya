@@ -65,6 +65,7 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "benchmarks/benchmark_site_prior.py", "docs/_data/site_prior.json",
                 "benchmarks/benchmark_site_consensus.py", "docs/_data/site_consensus.json",
                 "benchmarks/benchmark_site_density.py", "docs/_data/site_density.json",
+                "benchmarks/benchmark_site_sharing.py", "docs/_data/site_sharing.json",
                 "benchmarks/benchmark_point_density.py", "docs/_data/point_density.json",
                 "benchmarks/site_bootstrap.py", "docs/_static/site-consensus.svg", "docs/_static/site-density.svg",
                 "docs/_static/site-prior.svg",

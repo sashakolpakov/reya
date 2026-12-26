@@ -35,7 +35,11 @@ directions of spread. The two instruments sample different numbers
 of sites around each object. Starting with just one candidate per row,
 REYA aligns the site coordinates and uses them to expand both maps.
 The example counts true pairs before expansion, after expansion and
-after one-to-one assignment.
+after one-to-one assignment. It compares mean weights and evidence
+sharing on candidates found only by the wider search.
+Run `python examples/point_sites.py --resample` to pool ten seeds
+with 36 and 50 sites per point, then 12 and 17. Each trial uses
+300 known identities and independent observations on each side.
 
 ## Triangle meshes
 

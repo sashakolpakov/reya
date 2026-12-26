@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add optional `rank_site_consensus` and `point_site_weights(..., return_slack=True)`.
+  Use competition in both searches to score candidates seen in just one.
+  Track their assignments, acceptances and errors in the fly brain benchmark.
+
 - Allow site assignment to compare positions in both frames and scale
   errors by nearby residuals. Test these options and a separate outgoing
   partner score on fixed synapse candidates.

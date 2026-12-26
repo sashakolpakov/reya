@@ -718,6 +718,66 @@ rivals in the two searches can still win. An edge found by only one
 search receives half its weight. This can suppress a good match at
 a high cutoff.
 
+Sharing evidence for a missing candidate
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If the searches have very different widths, a missing edge can mean
+that a search has no good match for either endpoint. To distinguish
+this case from a strong vote for another match, retain the two slack
+vectors from each search.
+
+.. code-block:: python
+
+   from reya.pointcloud import rank_site_consensus
+
+   short = point_site_weights(
+       p, q, *incoming, mode="occupancy", prior_power=0.5,
+       return_slack=True, **options,
+   )
+   broad = point_site_weights(
+       *combined, *incoming, mode="occupancy", return_slack=True, **options,
+   )
+   pairs, scores = rank_site_consensus(short, broad)
+
+Each result contains the same balanced matrix in ``weights`` and
+the scaling factors in ``source_slack`` and ``target_slack``. The
+24 balancing steps can leave some sums above one. Subtracting a
+marginal from one can therefore give a negative estimate of slack.
+
+For an edge present in both searches, assignment uses the mean weight.
+Every such pair that still wins keeps its original occupancy score,
+including the original mean weights of its rivals. For an edge present
+in just one search, let :math:`w=A_{ij}a_i b_j` be its balanced
+weight. Define :math:`h=\sqrt{a_i b_j}` in that search and let
+:math:`g` be the corresponding geometric mean in the other search.
+
+* Assign the candidate weight :math:`t=w(1+g)/2`. When both endpoints
+  are free in the other search, :math:`g=1` and the pair competes at
+  full weight. Strong alternatives there reduce the extra vote.
+* For a winner, let :math:`r` be the largest competing assignment
+  weight at either endpoint, zero if none exists. Score the pair by
+
+  .. math::
+
+     \min\left(\frac{wg}{wg+h},\ \frac{t^2}{t^2+r^2}\right).
+
+The first term compares the evidence for matching with the slack for
+leaving the endpoints unmatched. Its odds are :math:`g\sqrt{A_{ij}w}`.
+Tiny slack can also arise when many candidates look equally good. The
+second term limits the score to about one half in a near tie. The square
+is a heuristic. Exact contested ties still abstain. Neither operation
+adds new candidate edges. Scores are uncalibrated.
+
+For a check with known identities, run
+``python examples/point_sites.py --resample`` in a source checkout.
+The example creates pairs of objects with the same center and
+different directions of spread. Ten seeds give 3,000 matches per
+sampling level. With 12 source and 17 target sites per object, mean
+weights accepted 2,859 true matches and six errors at 0.775.
+Sharing accepted 2,961 true matches and six errors. With 36 and 50
+sites, the counts rose from 2,976 to 2,991 true matches with no errors
+in either ranking. These are synthetic observations of the same objects.
+
 How the fit works
 -----------------
 
@@ -2073,6 +2133,109 @@ graph measurements and 23.38 µm for geometry. This alternative fit
 uses site features and an initial pose. It is reported separately
 as ``short_coupling`` and does not enter the site rankings.
 
+Sharing evidence between the short and wide searches
+------------------------------------------------------
+
+We kept the 6,321,090 candidates, two-way position penalty, local
+scales and 0.775 cutoff fixed. Every row below uses the same outgoing
+partner adjustment. The scores-only comparison applies the new
+confidence rule to the mean assignment. Full sharing also uses the
+slack factors before one-to-one selection.
+
+.. list-table:: Of the 372 originally missing morphology pairs
+   :header-rows: 1
+
+   * - Method
+     - Assigned of 64 found by short
+     - Assigned of 308 found only by wide
+     - Accepted of 308
+     - Accepted of 372
+   * - Mean
+     - 33
+     - 27
+     - 0
+     - 3
+   * - Scores only
+     - 33
+     - 27
+     - 2
+     - 5
+   * - Full sharing
+     - 29
+     - 32
+     - 2
+     - 5
+
+**What crossed the cutoff.** The two newly accepted agreements scored
+0.7960 and 0.7857. Both already won under mean assignment. The
+strongest agreement among the 308 previously scored 0.3779. Using
+the larger of the two balanced weights for every winner
+(``peak_support``) still accepted none of the 308. At 0.8 neither
+new agreement survived.
+
+**What still limits recovery.** Partner agreement can multiply the
+odds by at most :math:`\exp(0.5)`. A site score therefore needs odds
+of at least :math:`(0.775/0.225)\exp(-0.5)\approx 2.089`, or a score
+of at least 0.6763 after rounding. This requires both
+:math:`wg/h\geq 2.089` and a winning weight at least 1.445 times
+the strongest rival. Only two of the 308 cleared the required site
+score. The third highest was 0.5457. To check this, read the rows
+where ``wide_only`` increases in
+``tables/morphology_all-sharing-exclusive.csv`` before partner scoring.
+
+**What changed in assignment.** Sharing gained five agreements on
+the 308 and lost four on the other 64, a net gain of one among
+the original misses. Across the whole panel, eight new assignments
+agreed with the reference and six previous agreements were lost.
+
+.. list-table:: Agreement on all 2,135 morphology proxies
+   :header-rows: 1
+
+   * - Method
+     - Assigned
+     - Average precision
+     - At 90%
+     - At 95%
+     - At 0.775
+   * - Mean
+     - 1,221
+     - 48.70%
+     - 416
+     - 306
+     - 398 / 438
+   * - Scores only
+     - 1,221
+     - 48.80%
+     - 419
+     - 307
+     - 401 / 441
+   * - Full sharing
+     - 1,223
+     - 48.87%
+     - 419
+     - 307
+     - 401 / 441
+
+At 0.775 the full method retained every accepted pair and added three
+agreements. One had appeared in the original search before the extra
+coordinates changed the short list. Across the entire population,
+22 accepted pairs came from the wide search alone. Only three had
+a morphology proxy. At a fixed budget of 438 reviews, agreements rose
+from 398 to 399. The 90% and 95% columns count agreements at thresholds
+chosen from the full curves.
+
+The library returns site scores before the benchmark's partner adjustment.
+Without that adjustment, mean and full sharing accepted 381 of 418 and
+385 of 422 respectively, with zero and one agreements among the 308.
+
+Full sharing raised average precision from 46.29% to 46.56% on development
+types and from 51.34% to 51.39% on previously inspected reserved types.
+On the 125 hemilineage proxies it fell from 57.41% to 56.70%, with
+54 agreements in 59 acceptances in both rankings. The paired cell-type
+bootstrap gave a 95% interval of −0.11 to +0.43 percentage points for
+the pooled morphology change. Both splits informed development and
+share the same two brains. Independent validation is still needed.
+
 Reproduce with external tables
 -------------------------------
 
@@ -2268,3 +2431,18 @@ Compare with ``docs/_data/site_density.json``. Open
 ``data/propagate/site-density.html`` to compare score thresholds and
 check the overlap between the two curves. The original consensus
 point stays fixed at 0.775.
+
+To vary the cutoff on the mean, scores-only and full sharing rankings,
+use the same nine files.
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json
+   python benchmarks/plot_precision_recall.py data/sharing --site-sharing
+
+Compare with ``docs/_data/site_sharing.json``. Open
+``data/sharing/site-sharing.html`` to inspect accepted predictions
+from the wide search alone. The last column tracks agreements among
+the fixed subset of original misses still absent from the short search.
+The preceding column counts all wide-only decisions on labeled sources,
+including mistakes where the correct target was in the short list.
