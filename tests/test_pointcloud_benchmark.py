@@ -25,7 +25,17 @@ def test_smoke_report_has_normalized_errors_and_only_genuine_exact_matches(tmp_p
     path = tmp_path / "results" / "cloud.json"
     panel.main(["--output", str(path)])
     assert capsys.readouterr().out == path.read_text()
-    permuted, independent = json.loads(path.read_text())["records"]
+    report = json.loads(path.read_text())
+    permuted, independent = report["records"]
+    errors = report["density"]["median_error"]
+    assert 0 < errors["marked"] < errors["uniform"]
+    graph = report["graph"]
+    strict, relaxed = graph["thresholds"]
+    assert (strict["cutoff"], relaxed["cutoff"]) == (20, 18)
+    assert 0 < strict["correct"] <= relaxed["correct"] <= graph["shared"]
+    sites, = report["sites"]
+    assert sites["cutoff"] == .775 and sites["shared"] == 300
+    assert 0 < sites["wide_only_correct"] <= sites["correct"] <= sites["accepted"] <= 300
     for row in (permuted, independent):
         _, y, _, _ = panel._pair(row["profile"], row["seed"])
         radius = np.linalg.norm(y - y.mean(axis=0)) / np.sqrt(len(y))

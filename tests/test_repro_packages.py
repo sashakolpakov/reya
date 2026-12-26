@@ -26,7 +26,7 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
     }
     assert index["sha256"] == payload
     assert all(p.split("/")[0] in {
-        "reya", "benchmarks", "docs", "CITATION.cff", "LICENSE", "README.md",
+        "reya", "benchmarks", "docs", "examples", "CITATION.cff", "LICENSE", "README.md",
         "reproduce.py", "requirements.txt",
     } for p in payload)
     assert not any(Path(p).suffix in {".off", ".ply", ".npz", ".pyc", ".zip"} for p in payload)
@@ -46,6 +46,8 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
         elif suite == "pointcloud":
             assert {
                 "reya/pointcloud.py", "docs/point-clouds.rst",
+                "examples/__init__.py", "examples/point_clouds.py", "examples/point_density.py",
+                "examples/partial_points.py", "examples/point_sites.py",
                 "benchmarks/benchmark_flywire.py", "benchmarks/benchmark_hemibrain.py",
                 "benchmarks/benchmark_faust_registrations.py", "docs/_data/pointcloud.json",
                 "docs/_data/flywire.json", "docs/_data/hemibrain.json",
@@ -71,15 +73,27 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 for name in ("point_density", "site_sharing"):
                     script = root / "benchmarks" / f"benchmark_{name}.py"
                     subprocess.run([sys.executable, "-I", str(script), "--help"], cwd=tmp_path, check=True)
-            rows = json.loads((results / "pointcloud.json").read_text())["records"]
+            smoke = json.loads((results / "pointcloud.json").read_text())
+            rows = smoke["records"]
             assert [(r["profile"], r["seed"]) for r in rows] == [("permuted", 0), ("independent", 0)]
             assert all(set(r["methods"]) == {"global", "refined"} for r in rows)
+            assert [r["seeds"] for r in smoke["sites"]] == [[27]]
             subprocess.run([*runner, "--full"], cwd=tmp_path, check=True)
-            full = json.loads((root / "results/full/pointcloud.json").read_text())["records"]
+            report = json.loads((root / "results/full/pointcloud.json").read_text())
+            full = report["records"]
             assert len(full) == 16
             assert {(r["profile"], r["seed"]) for r in full} == {
                 (profile, seed) for profile in ("permuted", "independent") for seed in range(8)
             }
+            assert report["graph"] == smoke["graph"]
+            assert report["density"]["median_error"] == pytest.approx(smoke["density"]["median_error"])
+            assert [(row["source_sites"], row["target_sites"]) for row in report["sites"]] == [
+                (36, 50), (12, 17),
+            ]
+            for row in report["sites"]:
+                assert row["seeds"] == list(range(90, 100)) and row["shared"] == 3000
+                assert 0 < row["wide_only_correct"] <= row["wide_only_accepted"] <= row["accepted"]
+                assert row["correct"] <= row["assigned_correct"] <= row["shared"]
         else:
             summary = json.loads((results / "analytic.json").read_text())["summary"]
             assert set(summary) == {"twist", "bend"}

@@ -34,6 +34,11 @@ documentation, or manuscript.
    CFLAGS
       Conventional build variable for C compiler flags.
 
+   CHANGELOG
+      The file that lists changes between releases. REYA's
+      ``CHANGELOG.md`` includes migration instructions for experimental
+      interfaces that have changed or been removed.
+
    LFLAGS
       Conventional build variable for linker flags.
 

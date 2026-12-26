@@ -6,8 +6,8 @@ from scipy.sparse import csr_matrix
 from reya.pointcloud import match_point_features, rank_point_pairs, register_point_clouds
 
 
-def main():
-    rng = np.random.default_rng(11)
+def run(seed=11):
+    rng = np.random.default_rng(seed)
     n = 800
     xyz = rng.normal(size=(n, 3)) * [1.6, 0.9, 0.6]
     xyz[:, 1] += 0.3 * xyz[:, 0] ** 2
@@ -40,12 +40,22 @@ def main():
     assert len(np.unique(i)) == len(np.unique(j)) == len(ranked)
 
     # Only evaluation uses the original indices.
-    present = np.isin(src, dst)
+    shared = int(np.isin(src, dst).sum())
+    thresholds = []
     for cutoff in (20, 18):
         i, j = ranked[scores >= cutoff].T
-        correct = (src[i] == dst[j]).sum()
-        precision = f"{correct / len(i):.2%}" if len(i) else "undefined"
-        print(f"Score >= {cutoff} gives {precision} precision and {correct / present.sum():.2%} recall")
+        correct = int((src[i] == dst[j]).sum())
+        thresholds.append({"cutoff": cutoff, "accepted": len(i), "correct": correct})
+    return {"seed": seed, "shared": shared, "thresholds": thresholds}
+
+
+def main():
+    report = run()
+    for row in report["thresholds"]:
+        correct, accepted = row["correct"], row["accepted"]
+        precision = f"{correct / accepted:.2%}" if accepted else "undefined"
+        print(f"Score >= {row['cutoff']} gives {precision} precision "
+              f"and {correct / report['shared']:.2%} recall")
 
 
 if __name__ == "__main__":

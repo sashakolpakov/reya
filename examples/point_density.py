@@ -4,8 +4,8 @@ import numpy as np
 from reya.pointcloud import match_point_features, register_point_coupling
 
 
-def main():
-    rng = np.random.default_rng(921)
+def run(seed=921):
+    rng = np.random.default_rng(seed)
     n = 1200
     points = rng.normal(size=(n, 3)) * [1, .6, .45]
     rates = rng.gamma(1.5, 20, size=(n, 24))
@@ -34,19 +34,35 @@ def main():
     query = fit.refine_density(a, b, query_fraction=.5)
     sx, sy = fit.residual_scales(marked, scale=.2)
     lo, hi = np.percentile(np.r_[sx, sy], [5, 95])
-    print(f"The central 90% of position scale multipliers ranged from {lo:.2f} to {hi:.2f}")
     rho = fit.density(x, bandwidth=.2)
-    print(f"Median source density at sampled points was {np.median(rho):.4f} per unit volume")
 
     # Only the evaluation uses known correspondences.
     _, i, j = np.intersect1d(source, target, return_indices=True)
-    for name, aligned in [
-        ("Uniform mass", uniform.transform(x)), ("Reciprocal mass", fit.transform(x)),
-        ("Local density", smooth.aligned_source), ("With measurements", marked.aligned_source),
-        ("Using each query’s own candidates", query.aligned_source),
-    ]:
-        error = np.linalg.norm(aligned[i] - y[j], axis=1)
-        print(f"{name} gave median error {np.median(error):.4f} over {len(i)} shared points")
+
+    def median_error(aligned):
+        return float(np.median(np.linalg.norm(aligned[i] - y[j], axis=1)))
+
+    return {
+        "seed": seed, "shared": len(i), "scale_percentiles_5_95": [float(lo), float(hi)],
+        "median_source_density": float(np.median(rho)),
+        "median_error": {
+            "uniform": median_error(uniform.transform(x)),
+            "reciprocal": median_error(fit.transform(x)),
+            "local": median_error(smooth.aligned_source),
+            "marked": median_error(marked.aligned_source),
+            "query_conditioned": median_error(query.aligned_source),
+        },
+    }
+
+
+def main():
+    report = run()
+    lo, hi = report["scale_percentiles_5_95"]
+    print(f"The central 90% of position scale multipliers ranged from {lo:.2f} to {hi:.2f}")
+    print(f"Median source density at sampled points was {report['median_source_density']:.4f} per unit volume")
+    for name, error in report["median_error"].items():
+        print(f"{name.replace('_', ' ').capitalize()} gave median error {error:.4f} "
+              f"over {report['shared']} shared points")
 
 
 if __name__ == "__main__":

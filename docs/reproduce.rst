@@ -1,8 +1,9 @@
 Reproducing the benchmarks
 ==========================
 
-Start with the synthetic kits for a quick offline run. For results on real
-meshes, use :doc:`soft-benchmarks` or the dataset-specific sections below.
+Start with the synthetic kits for a quick offline run. Use
+:ref:`the fly brain instructions <fly-brain-inputs>` for external neuron
+tables and :doc:`soft-benchmarks` for registered meshes.
 The :doc:`results overview <results-overview>` explains what each study
 measures.
 
@@ -59,10 +60,20 @@ are missing. Skip it if the pinned packages are already installed.
    python reproduce.py --full
 
 The launcher checks hashes and writes to ``results/smoke`` or
-``results/full``. Compare the measurements with the files under
-``docs/_data/`` in the kit. The full soft run covers the 24 analytic
-pairs. See :doc:`soft-benchmarks` for preparing the external registered
-meshes. The commands below run from the source checkout.
+``results/full``. Verification checks the packaged files. Compare the
+new measurements separately with the files under ``docs/_data/`` in
+the kit. Floating-point results and timings can vary by platform.
+
+* **Core** measures scaling, noise sensitivity and controlled failures.
+* **Point cloud** writes ``pointcloud.json``. The full run includes
+  16 registration trials in ``records``, one density fit with known
+  correspondences in ``density``, a partial network in ``graph`` and
+  ten trials at each of two sampling levels in ``sites``.
+* **Soft** writes ``analytic.json`` with results for two shape families.
+  The full run covers 24 analytic pairs. The original protocol includes
+  additional registered meshes that require external data.
+
+The remaining commands run from a source checkout.
 
 Scaling and noise
 -----------------

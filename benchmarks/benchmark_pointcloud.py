@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Compare global and locally refined cloud registration on synthetic volumes.
+"""Test registration, density, graph and site matching on synthetic clouds.
 
 Both profiles draw from an asymmetric Gaussian mixture. The permutation
 profile has exact matches after a conformal map. The independent profile
 has known deformed coordinates for each query, even though those positions
-are absent from the target sample. All distances use the target root mean
-square radius about its centroid as the unit.
+are absent from the target sample. These two profiles normalize distances
+by the target root mean square radius. The density example uses the original
+position units. The graph and site examples report counts of known matches.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from scipy.spatial.transform import Rotation
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from examples import partial_points, point_density, point_sites
 from reya.pointcloud import register_point_clouds
 
 
@@ -83,17 +85,23 @@ def _evaluate(profile, seed):
 
 
 def run(full: bool) -> dict:
-    """Run both profiles on the first seed or all eight seeds."""
-    return {"records": [
-        _evaluate(profile, seed)
-        for profile in ("permuted", "independent")
-        for seed in range(8 if full else 1)
-    ]}
+    """Reuse the runnable examples so the kit exercises the same public calls."""
+    return {
+        "records": [
+            _evaluate(profile, seed)
+            for profile in ("permuted", "independent")
+            for seed in range(8 if full else 1)
+        ],
+        "density": point_density.run(),
+        "graph": partial_points.run(),
+        "sites": point_sites.run(full),
+    }
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--full", action="store_true", help="run eight seeds per profile")
+    parser.add_argument("--full", action="store_true",
+                        help="run eight seeds per geometry profile and ten per site sampling level")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     text = json.dumps(run(args.full), allow_nan=False, indent=2, sort_keys=True) + "\n"

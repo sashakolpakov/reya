@@ -13,6 +13,11 @@ python examples/soft_correspondence.py
 
 ## Point clouds
 
+All four examples also run in the extracted point cloud kit. Use
+`python -m examples.point_density`, for instance, to load the kit's own
+copy of REYA. The full offline benchmark records the density, network
+and resampled site results alongside its two geometry profiles.
+
 `point_clouds.py` bends and shuffles a cloud, then adds noise. It compares the
 global conformal map and local refinement on position matching and scalar
 transfer. Both stages see only coordinates. The known shuffle is used to

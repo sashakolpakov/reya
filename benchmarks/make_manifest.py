@@ -68,12 +68,14 @@ COMMANDS = {
         "python3 benchmarks/benchmark_soft_recovery.py --output data/soft-recovery-v1-rerun.json"
     ),
     "soft_correspondence_symmetry.json": (
+        "# Historical result. The recorded reya/soft.py is absent from Git history.\n"
+        "# Run the current symmetry comparison only.\n"
         "python3 benchmarks/benchmark_soft_correspondence.py "
-        "--output docs/_data/soft_correspondence_symmetry.json"
+        "--output data/soft-development.json"
     ),
     "soft_correspondence.json": (
-        "python3 benchmarks/benchmark_soft_correspondence.py "
-        "--output docs/_data/soft_correspondence.json"
+        "# Historical result before symmetry scoring. The recorded runner and "
+        "reya/soft.py are absent from Git history."
     ),
     "becos_available_f2f_reference.json": (
         "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
@@ -135,9 +137,15 @@ COMMANDS = {
         "--geodesic-mode reference-matrix "
         "--output docs/_data/becos_tosca_f2f_reference.json"
     ),
-    "core_scaling.json": "python benchmarks/benchmark_core.py",
+    "core_scaling.json": (
+        "python benchmarks/benchmark_core.py --sizes 1000 10000 100000 --repeats 7 "
+        "--output data/results/core_scaling.json"
+    ),
     "crane_same_machine.json": "python benchmarks/benchmark_crane.py --crane-bin <path>",
-    "failure_surface.json": "python benchmarks/benchmark_failure_surface.py",
+    "failure_surface.json": (
+        "python benchmarks/benchmark_failure_surface.py --profile full --methods flash cmcf "
+        "--centering-measures vertex-lumped triangle-3 --output data/results/failure_surface.json"
+    ),
     "faust_cycle005_fallback32_failure_modes.json": (
         "python benchmarks/analyze_faust_failures.py "
         "<faust-cycle005-fallback32-complete-9900.json> --output "
@@ -231,7 +239,11 @@ COMMANDS = {
         "<numbered cow OFF directory> <native executable> "
         "--reference-all --family cow"
     ),
-    "robustness.json": "python benchmarks/benchmark_robustness.py",
+    "robustness.json": (
+        "python benchmarks/benchmark_robustness.py --atoms 20000 "
+        "--sigma 0 0.0001 0.0003 0.001 0.003 0.01 0.03 "
+        "--trials 20 --output data/results/robustness.json"
+    ),
     "registered_smal_full_v7.json": (
         "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "
         "VECLIB_MAXIMUM_THREADS=1 PYTHONPATH=. python "
@@ -311,6 +323,11 @@ def build_manifest() -> dict:
         path = DATA / name
         payload = json.loads(path.read_text())
         record_count = len(payload.get("records", []))
+        if name == "pointcloud.json":
+            # One density result, one graph result and one pooled record per site sampling level.
+            record_count += 2 + len(payload["sites"])
+        if name == "failure_surface.json":
+            record_count = len(payload["parameterization_records"]) + len(payload["correspondence_records"])
         if name == "synapse_features.json":
             record_count = sum(key in payload for key in ("within", "across"))
         if name == "precision_recall.json":

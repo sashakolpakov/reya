@@ -92,6 +92,10 @@ location, pass ``--data`` with the directory containing
    $ python benchmarks/benchmark_soft_subsampling.py --output data/soft-subsampling-v3.json
 
 The first command exercises the current solver on the nine development
+pairs. The two unversioned reports ``soft_correspondence.json`` and
+``soft_correspondence_symmetry.json`` are historical. Their recorded
+solver hashes have no exact match in this repository's Git history.
+Use the first command to measure the current implementation on those
 pairs. The four versioned comparisons check the source and data hashes
 in ``benchmarks/manifests/soft_*.json``. Later comparisons read the checked
 earlier files and verify replay inputs. Preserve those files when moving

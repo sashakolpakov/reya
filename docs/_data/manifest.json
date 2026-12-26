@@ -84,7 +84,7 @@
       "bytes": 1702,
       "sha256": "f589acc12b00eb62a82bca3a7b5e50343755481ea14b767c0e51b466651cbb0c",
       "record_count": 3,
-      "generating_command": "python benchmarks/benchmark_core.py"
+      "generating_command": "python benchmarks/benchmark_core.py --sizes 1000 10000 100000 --repeats 7 --output data/results/core_scaling.json"
     },
     {
       "path": "docs/_data/crane_same_machine.json",
@@ -104,8 +104,8 @@
       "path": "docs/_data/failure_surface.json",
       "bytes": 214400,
       "sha256": "f09d4f177b3f8daf07b64195fca2486f511795b2860eec318f0862a334a64540",
-      "record_count": 0,
-      "generating_command": "python benchmarks/benchmark_failure_surface.py"
+      "record_count": 184,
+      "generating_command": "python benchmarks/benchmark_failure_surface.py --profile full --methods flash cmcf --centering-measures vertex-lumped triangle-3 --output data/results/failure_surface.json"
     },
     {
       "path": "docs/_data/faust_cycle005_fallback32_failure_modes.json",
@@ -277,9 +277,9 @@
     },
     {
       "path": "docs/_data/pointcloud.json",
-      "bytes": 7730,
-      "sha256": "2027e35e7484566c6ab3c64885601b5e40f4649a8d8e03f68073250ffd171abf",
-      "record_count": 16,
+      "bytes": 9215,
+      "sha256": "64605bbc683528e8cca022c51910e5c4ff466febeab708bba83512c4e6748c2c",
+      "record_count": 20,
       "generating_command": "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
     },
     {
@@ -301,7 +301,7 @@
       "bytes": 44985,
       "sha256": "cdebaa6a7278a78d4e9609698f74b69ce95041a442a6e4e0f6397ffae9263457",
       "record_count": 140,
-      "generating_command": "python benchmarks/benchmark_robustness.py"
+      "generating_command": "python benchmarks/benchmark_robustness.py --atoms 20000 --sigma 0 0.0001 0.0003 0.001 0.003 0.01 0.03 --trials 20 --output data/results/robustness.json"
     },
     {
       "path": "docs/_data/site_sharing.json",
@@ -315,14 +315,14 @@
       "bytes": 25768,
       "sha256": "32a56425b3d78a4996ed2635de2b4bbe8fa00a99f215ed6bb3a5462829969a8e",
       "record_count": 9,
-      "generating_command": "python3 benchmarks/benchmark_soft_correspondence.py --output docs/_data/soft_correspondence.json"
+      "generating_command": "# Historical result before symmetry scoring. The recorded runner and reya/soft.py are absent from Git history."
     },
     {
       "path": "docs/_data/soft_correspondence_symmetry.json",
       "bytes": 32745,
       "sha256": "0b25b209a1fe4674b09c8068bb59e9d4be696ec9d8c7ed41161356f154cb87c8",
       "record_count": 9,
-      "generating_command": "python3 benchmarks/benchmark_soft_correspondence.py --output docs/_data/soft_correspondence_symmetry.json"
+      "generating_command": "# Historical result. The recorded reya/soft.py is absent from Git history.\n# Run the current symmetry comparison only.\npython3 benchmarks/benchmark_soft_correspondence.py --output data/soft-development.json"
     },
     {
       "path": "docs/_data/soft_holdout_v1.json",

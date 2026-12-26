@@ -18,8 +18,8 @@ voxel grid or surface reconstruction. It can align samples throughout a volume.
    values_on_source = matches.forward @ target_values
    values_on_target = matches.backward @ source_values
 
-Run ``python examples/point_clouds.py`` from an installed checkout for a
-complete example. Convert anisotropic voxel coordinates to physical units
+Run ``python -m examples.point_clouds`` from a checkout or an extracted
+point cloud kit for a complete example. Convert anisotropic voxel coordinates to physical units
 before fitting. Each input must contain at least four finite positions.
 By default each row has equal mass. Supply positive ``source_weights``
 and ``target_weights`` to represent different sampling densities. Repeated
@@ -149,7 +149,7 @@ round. Separate feature columns can still contain measured counts.
 
 When a point has no counterpart, the forward map still assigns it
 weights. Use the reciprocal ranking below to select pairs when the
-clouds overlap only partly. Run ``python examples/partial_points.py``
+clouds overlap only partly. Run ``python -m examples.partial_points``
 for a complete example.
 
 Ranking pairs in both directions
@@ -228,7 +228,7 @@ available, or omit them from both searches.
    aligned = fit.transform(source)
    local = fit.refine_density(source_marks, target_marks)
 
-Run ``python examples/point_density.py`` to try the method on two
+Run ``python -m examples.point_density`` to try the method on two
 partial views of interleaved populations with different displacements.
 
 **Mass for the conformal fit.** Set :math:`W_{ij}=P_{ij}Q_{ji}`
@@ -250,9 +250,9 @@ Balance the two point measures as in the global fit below. With balanced
 lifts :math:`U,V`, compute the orthogonal matrix :math:`R` that maximizes
 :math:`\mathrm{tr}(R^\top U^\top W V)` subject to the requested orientation.
 This minimizes the weighted sum of squared chord distances between
-:math:`U_i R` and :math:`V_j`. It requires reciprocal support and enough
-independent directions to identify the rotation. If all matches are
-uniform, the cross moment vanishes and the fit raises an error. A
+:math:`U_i R` and :math:`V_j`. The cross moment :math:`U^\top W V/T`
+must have rank four for ``orientation="either"`` or at least three for
+known handedness. Uniform all-to-all matches give zero rank. A
 systematic error shared by both searches can still bias the fitted map.
 
 **Local displacement.** Give each point a vector of nonnegative measurements
@@ -278,8 +278,8 @@ for a zero row. Add the shift
 
 .. math::
 
-   \Delta_i = \frac{\sum_{l\ne i,j} K_{il} C_{lj} e_{lj}}
-                         {0.1+\sum_{l\ne i,j} K_{il} C_{lj}}.
+   \Delta_i = \frac{\sum_{l\ne i}\sum_j K_{il} C_{lj} e_{lj}}
+                         {0.1+\sum_{l\ne i}\sum_j K_{il} C_{lj}}.
 
 The constant shrinks poorly supported shifts toward zero. Excluding the
 point's own matches prevents it from directly copying its predicted
@@ -301,8 +301,8 @@ weighted mean of the query's own residual vectors, including a unit
 of weight at zero. Limit its length to the chosen fraction of the
 distance to the nearest other prediction in that cloud.
 
-At a fraction of one half, two predictions can move apart by at most
-their original separation. Coincident predictions stay fixed. This
+At a fraction of one half, the distance between two predictions can
+at most double. Coincident predictions stay fixed. This
 bound applies to the extra step alone. It permits points to move
 closer together and gives no guarantee of a one-to-one map.
 
@@ -378,8 +378,8 @@ groups of measured locations. Each channel supplies an integer vector
 of owner indices and an array of positions with three columns. Each
 owner indexes a row of the original cloud. Repeat the index for every
 site belonging to that point. The clouds can have different numbers
-of sites per owner, including zero. Run ``python examples/point_sites.py``
-in an installed checkout for a synthetic example with shared centers.
+of sites per owner, including zero. Run ``python -m examples.point_sites``
+for a synthetic example with shared centers.
 
 .. code-block:: python
 
@@ -417,9 +417,10 @@ measures overlap. Average it across channels to obtain :math:`H`.
 This keeps input and output sites separate and allows different
 sampling densities on the two sides.
 
-At half the grid spacing, fit the site transformation again and count
-each occupied corner once per owner. Call the resulting overlap
-:math:`B`. This gives dense clusters less influence. For a reciprocal
+At half the grid spacing, fit the site transformation again. Mark all
+eight corners of each occupied cell, even for sites on grid planes.
+Count each corner once per owner and normalize to unit length. Call
+the resulting overlap :math:`B`. For a reciprocal
 pair with forward and reverse weights :math:`u,v` and spacing
 :math:`h`, the affinity is
 
@@ -493,28 +494,36 @@ Adding site coordinates to a feature search
 To give each point a description of its attached sites, run
 ``point_site_features`` on the initial maps. Append the columns to the
 original features and search both full populations again. The maps
-provide anchors for alignment. The second search can replace any of
-the original candidates while keeping the same number per row.
+provide anchors for alignment. The fly benchmark uses the geometric
+fit for both candidate searches. The separate reciprocal fit supplies
+``positions`` for the final ranking.
 
 .. code-block:: python
 
    import numpy as np
-   from reya.pointcloud import point_site_features
+   from reya.pointcloud import match_point_features, point_site_features, register_point_clouds
 
+   geometry = register_point_clouds(source, target, orientation="either").refine()
+
+   def graph_maps(f, g, k=8):
+       p = match_point_features(
+           geometry.aligned_source, target, f, g, k=k,
+           source_graph=source_graph, target_graph=target_graph,
+       )
+       q = match_point_features(
+           geometry.aligned_target, source, g, f, k=k,
+           source_graph=target_graph, target_graph=source_graph,
+       )
+       return p, q
+
+   forward, backward = graph_maps(source_features, target_features)
    a, b = point_site_features(
-       forward, backward, source_sites, target_sites, spacing=10.0,
-       aligned_source=local.aligned_source, target=target,
+       forward, backward, source_sites, target_sites, spacing=spacing,
+       aligned_source=geometry.aligned_source, target=target,
    )
    f = np.column_stack((source_features, 2 * a))
    g = np.column_stack((target_features, 2 * b))
-   p = match_point_features(
-       local.aligned_source, target, f, g, k=8,
-       source_graph=source_graph, target_graph=target_graph,
-   )
-   q = match_point_features(
-       local.aligned_target, source, g, f, k=8,
-       source_graph=target_graph, target_graph=source_graph,
-   )
+   p, q = graph_maps(f, g)
 
 For each channel, project the aligned sites onto 13 directions along
 the axes, face diagonals and body diagonals of a cube. Sort each
@@ -545,7 +554,8 @@ retrieval, and incoming sites decide the ranking.
 
    wide = expand_point_candidates(
        forward, backward, source_sites, target_sites, k=256, spacing=spacing,
-       aligned_source=local.aligned_source, target=target,
+       aligned_source=geometry.aligned_source, target=target,
+       supplement=graph_maps(source_features, target_features, k=256),
    )
    pairs, scores = rank_point_sites(
        p, q, source_sites[1:], target_sites[1:], spacing=spacing,
@@ -574,18 +584,16 @@ distribution with one part of the original row. The two returned
 matrices have identical support after transposing one of them. A row
 can have more than ``k`` entries because other rows can nominate it.
 
+The optional ``supplement`` above repeats the original graph search
+with ``k=256`` in each direction. For each reciprocal proposal, add the
+geometric mean of the two weights wherever a direction is missing from
+the expanded maps, then normalize each row.
 
-For additional coverage, pass ``supplement=(extra_forward, extra_backward)``
-to ``expand_point_candidates``. For example, repeat the original graph
-search with ``k=256`` in each direction. For each reciprocal proposal,
-add the geometric mean of the two weights wherever a direction is
-missing from the expanded maps, then normalize each row.
-
-**Assignment.** When given both searches, ``rank_point_sites`` takes
-square roots of the short map weights and renormalizes each row after
-selecting alignment anchors. This lets the site evidence correct a
-confident first choice. It keeps the wide prior unchanged. Balance
-each search independently. For pairs in both searches, use the mean of
+**Assignment.** Each search fits its own site alignment at each scale.
+When given both searches, ``rank_point_sites`` takes square roots of
+the short map weights and renormalizes each row after selecting
+alignment anchors. It keeps the wide prior unchanged. Balance each
+search independently. For pairs in both searches, use the mean of
 the two balanced weights for assignment and the single-search score
 on the mean matrix, including the original mean weights of its rivals.
 For an edge present in just one search, let :math:`w=A_{ij}a_i b_j`
@@ -610,7 +618,7 @@ is a heuristic. Exact contested ties still abstain. Neither operation
 adds new candidate edges. Scores are uncalibrated.
 
 For a check with known identities, run
-``python examples/point_sites.py --resample`` in a source checkout.
+``python -m examples.point_sites --resample`` from a checkout or the kit.
 The example creates pairs of objects with the same center and
 different directions of spread. Ten seeds give 3,000 matches per
 sampling level. At a cutoff of 0.775, with 12 and 17 sites per object,
@@ -675,11 +683,17 @@ Synthetic checks
 
 Run the following command from the source root or the extracted
 ``reya-pointcloud-repro`` kit. The kit's ``python reproduce.py --full``
-runs the same 16 trials.
+runs the same synthetic checks and writes ``results/full/pointcloud.json``.
 
 .. code-block:: sh
 
    python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json
+
+Compare the output with ``docs/_data/pointcloud.json``. The
+``density`` and ``graph`` results use a partial overlap with known
+point identities. The ``sites`` results pool ten trials at each sampling
+level and count both overall and wide-only matches. The ``records``
+array contains 16 geometry trials.
 
 On eight shuffled 512-point clouds transformed by inversion, reflection
 and a similarity, both stages recovered all 4,096 indices. A second test
@@ -1270,10 +1284,10 @@ fell from 20.32 to 15.64 µm, or 15.72 µm with query exclusion.
 Top-eight agreement rose from 116 to 191. First choices rose
 from 24 to 26.
 
-**Ranking with position coordinates.** We also compared one-to-one
-graph assignments on identical reciprocal candidates, without site
-histograms. For 2,135 repeated-type morphology proxies the graph alone
-reached 32.36% average precision. Six position coordinates from robust
+**Ranking with position coordinates.** We kept the candidates from
+the two graph searches with ``spatial_weight=0`` fixed and varied the
+coordinates used for one-to-one assignment. On 2,135 morphology proxies
+the graph alone reached 32.36% average precision. Six coordinates from robust
 geometry raised this to 34.04%. Using the marked fit instead reached
 34.61%. At score 18 the graph alone retained 104 agreements in 115
 accepted pairs. With the marked coordinates it retained 80 in 83.
@@ -1284,7 +1298,8 @@ Compared with the six columns from robust geometry, the marked
 coordinates improved average precision from 30.60% to 32.13% on
 development types but slipped from 37.91% to 37.46% on the previously
 inspected reserved types. On the 125 hemilineage proxies, average
-precision rose from 34.79% to 38.59%. The small set of 19 glomerulus
+precision was 24.49% for graph ranking alone, 34.79% with robust geometry
+and 38.59% with the marked fit. The small set of 19 glomerulus
 proxies showed a loss in spatial accuracy. Median distance rose
 from 23.38 to 30.26 µm. The site comparison below uses
 additional synapse locations and much wider candidate lists.
@@ -1318,7 +1333,8 @@ SHA-256 and ``utf-8`` encoding. An even digest put the entire type
 in development (590 types). Odd digests put 595 types in reserve.
 We inspected both groups during development.
 
-* The original graph search proposed eight targets per row in each
+* The original graph search used the robust geometric fit and
+  ``spatial_weight=1``. It proposed eight targets per row in each
   direction. Its reciprocal candidates missed 372 of 2,135 morphology
   proxies.
 * For the short search, we appended 117 coordinates each for incoming
@@ -1452,8 +1468,9 @@ from 398 to 399. The 90% and 95% columns count agreements at thresholds
 chosen from the full curves.
 
 The library returns site scores before the benchmark's partner adjustment.
-Without that adjustment, mean and full sharing accepted 381 of 418 and
-385 of 422 respectively, with zero and one agreements among the 308.
+On those scores, mean and full sharing reached 48.63% and 48.77% average
+precision. At 0.775 they gave 381 agreements in 418 accepted pairs and
+385 in 422, respectively, with zero and one agreements among the 308.
 
 Full sharing raised average precision from 46.29% to 46.56% on development
 types and from 51.34% to 51.39% on previously inspected reserved types.
@@ -1462,6 +1479,8 @@ On the 125 hemilineage proxies it fell from 57.41% to 56.70%, with
 bootstrap gave a 95% interval of −0.11 to +0.43 percentage points for
 the pooled morphology change. Both splits informed development and
 share the same two brains. Independent validation is still needed.
+
+.. _fly-brain-inputs:
 
 Reproduce with external tables
 -------------------------------

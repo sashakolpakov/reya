@@ -1,4 +1,36 @@
 {
+  "density": {
+    "median_error": {
+      "local": 0.17772420946737122,
+      "marked": 0.07143909573267686,
+      "query_conditioned": 0.059544042492459294,
+      "reciprocal": 0.18191381226874964,
+      "uniform": 0.1853327514831494
+    },
+    "median_source_density": 0.07308884754623265,
+    "scale_percentiles_5_95": [
+      0.9608479216350561,
+      1.036522156394008
+    ],
+    "seed": 921,
+    "shared": 827
+  },
+  "graph": {
+    "seed": 11,
+    "shared": 549,
+    "thresholds": [
+      {
+        "accepted": 546,
+        "correct": 546,
+        "cutoff": 20
+      },
+      {
+        "accepted": 548,
+        "correct": 548,
+        "cutoff": 18
+      }
+    ]
+  },
   "records": [
     {
       "methods": {
@@ -287,6 +319,54 @@
       "source_count": 512,
       "target_count": 704,
       "target_rms_radius": 2.0971345668658765
+    }
+  ],
+  "sites": [
+    {
+      "accepted": 2991,
+      "assigned_correct": 2996,
+      "correct": 2991,
+      "cutoff": 0.775,
+      "seeds": [
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99
+      ],
+      "shared": 3000,
+      "source_sites": 36,
+      "target_sites": 50,
+      "wide_only_accepted": 15,
+      "wide_only_correct": 15
+    },
+    {
+      "accepted": 2967,
+      "assigned_correct": 2990,
+      "correct": 2961,
+      "cutoff": 0.775,
+      "seeds": [
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99
+      ],
+      "shared": 3000,
+      "source_sites": 12,
+      "target_sites": 17,
+      "wide_only_accepted": 102,
+      "wide_only_correct": 102
     }
   ]
 }

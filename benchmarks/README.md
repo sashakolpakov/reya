@@ -45,7 +45,7 @@ a minute per full synthetic kit on a laptop, with more time on busy systems.
 | Kit | Smoke | Full synthetic run |
 |---|---|---|
 | Core | 1,000 weighted sphere points, one timing repeat and one trial per noise level | Scaling through 100,000 points, seven timing repeats, 20 noise trials per level, 124 parameterizations and 60 correspondence cases |
-| Point cloud | One permuted and one independently sampled cloud pair | Eight seeds per profile, 16 pairs total |
+| Point cloud | Two geometry trials, density, a partial network and one site trial | 16 geometry trials, density, the partial network and 20 site trials |
 | Soft | One independent twist and one bend | All 24 analytic pairs from `soft_holdout_v1.json` |
 
 The soft output `analytic.json` includes the original alignment, the
@@ -55,11 +55,26 @@ historical v1 comparison predates that last method. Compare the twist and
 bend groups separately. Norms are divided by the square root of target area.
 Small score differences can occur across platforms.
 
-## Point clouds and external neuron tables
+## Point clouds
 
-The point cloud kit writes `pointcloud.json` with global and locally refined
-results. It reports median errors in units of the target root mean square
-radius. Only permuted samples have exact vertex identities.
+Compare `results/full/pointcloud.json` with `docs/_data/pointcloud.json`.
+Run the examples below from either a checkout or the extracted point cloud
+kit. They use generated data and the same public functions as the benchmark.
+
+| Report field | Example | What to check |
+|---|---|---|
+| `records` | `python -m examples.point_clouds` | The benchmark tests two geometry profiles. Median errors use the target root mean square radius. Only the permuted profile has exact point identities. |
+| `density` | `python -m examples.point_density` | Median error on 827 shared points, in the original position units. |
+| `graph` | `python -m examples.partial_points` | Correct and accepted pairs at cutoffs 20 and 18 among 549 shared points. |
+| `sites` | `python -m examples.point_sites --resample` | At 0.775 the reference run accepted 2,991 correct pairs out of 2,991 for dense sites and 2,961 out of 2,967 for sparse sites. |
+
+The first example illustrates alignment on a separate noisy volume.
+The other three replay the corresponding checks. The short site run uses
+seed 27. The full run pools seeds 90 through 99 at each sampling level.
+`wide_only_correct` counts accepted correct pairs absent from the short
+reciprocal search.
+
+### External neuron tables
 
 For the separate FlyWire and hemibrain experiments, see `docs/point-clouds.rst`
 in the kit for data sources, preparation, credits and evaluation limits. Supply
@@ -102,7 +117,7 @@ settings on the cross-specimen proxy task. See `docs/_data/synapse_features.json
 `docs/_data/partner_transfer.json` for aggregate counts and hashes.
 The kit omits raw data.
 
-### Precision and recall
+### Precision and recall on the neuron tables
 
 After preparing the tables above, run the six exact-identity trials.
 The second command makes a static plot and an offline interactive chart
@@ -169,6 +184,10 @@ python benchmarks/benchmark_soft_recovery.py --data /path/to/prepared --output r
 python benchmarks/benchmark_soft_intrinsic.py --data /path/to/prepared --output results/intrinsic.json
 python benchmarks/benchmark_soft_subsampling.py --data /path/to/prepared --output results/subsampling.json
 ```
+
+The two unversioned soft correspondence reports are historical results.
+Their exact solver revisions are unavailable. The first command runs the
+current solver on the development panel.
 
 The original holdout runner reports a nonzero exit when any row rejects.
 The reference run recorded nine FLASH initialization failures. Keep those

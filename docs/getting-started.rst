@@ -17,9 +17,40 @@ dependencies in a virtual environment. See :doc:`reproduce` for the commands.
 Match unordered points
 ----------------------
 
-Run ``python examples/point_clouds.py`` to compare a conformal alignment,
-a local fit and a match using extra measurements on a noisy volume.
-See :doc:`point-clouds` for the interface and fruit fly brain experiments.
+This example shuffles and moves a cloud. It uses the known order to
+check the result after fitting.
+
+.. code-block:: python
+
+   import numpy as np
+   from reya.pointcloud import register_point_clouds
+
+   rng = np.random.default_rng(42)
+   source = rng.normal(size=(256, 3)) * [1.5, 0.8, 0.4]
+   order = rng.permutation(len(source))
+   target = 2 * source[order] + [3, 1, -2]
+   fit = register_point_clouds(source, target)
+   matches = fit.correspondence
+   np.testing.assert_array_equal(order[matches.src_to_dst], np.arange(len(source)))
+
+   target_values = source[order, 0]
+   np.testing.assert_allclose(matches.forward @ target_values, source[:, 0])
+
+For noisy samples, try ``fit.refine()``. To explore the other point
+cloud workflows, run these examples from a clone or the extracted
+point cloud kit. They generate their own inputs.
+
+.. code-block:: sh
+
+   python -m examples.point_clouds
+   python -m examples.point_density
+   python -m examples.partial_points
+   python -m examples.point_sites --resample
+
+The examples cover extra measurements, density fitting without an
+initial pose, directed graphs with missing points and resampled sites
+around identical centers. See :doc:`point-clouds` for the corresponding
+interfaces and the fruit fly brain experiments.
 
 Match a bent surface
 --------------------

@@ -7,6 +7,8 @@ from reya.pointcloud import (
     expand_point_candidates, match_point_features, point_site_features, rank_point_sites,
 )
 
+CUTOFF = .775
+
 
 def trial(seed, source_count, target_count, *, verbose=False):
     rng = np.random.default_rng(seed)
@@ -62,28 +64,41 @@ def trial(seed, source_count, target_count, *, verbose=False):
 
     left, right = pairs.T
     correct = src[left] == dst[right]
-    keep = scores >= .775
+    keep = scores >= CUTOFF
     short = enriched.multiply(enriched_reverse.T).tocsr()
     exclusive = keep & (np.asarray(short[left, right]).ravel() == 0)
     return (correct.sum(), len(src), correct[keep].sum(), keep.sum(),
             correct[exclusive].sum(), exclusive.sum())
 
 
+def run(full=False, *, verbose=False):
+    seeds = list(range(90, 100)) if full else [27]
+    sizes = [(36, 50), (12, 17)] if full else [(36, 50)]
+    records = []
+    for n, m in sizes:
+        if verbose:
+            print(f"Sampling {n} source and {m} target sites per point over {len(seeds)} seed"
+                  + ("s" if full else ""))
+        trials = [trial(seed, n, m, verbose=verbose and not full) for seed in seeds]
+        totals = np.sum(trials, axis=0).tolist()
+        hits, total, correct, accepted, wide_hits, wide_accepted = totals
+        records.append({
+            "source_sites": n, "target_sites": m, "seeds": seeds, "cutoff": CUTOFF,
+            "shared": total, "assigned_correct": hits, "accepted": accepted, "correct": correct,
+            "wide_only_accepted": wide_accepted, "wide_only_correct": wide_hits,
+        })
+        if verbose:
+            print(f"Recovered {hits} of {total}")
+            print(f"At {CUTOFF}, accepted {accepted} ({correct} correct), "
+                  f"including {wide_accepted} wide-only matches ({wide_hits} correct)")
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resample", action="store_true",
                         help="Repeat ten seeds with both dense and sparse site observations")
-    repeat = parser.parse_args().resample
-    seeds = range(90, 100) if repeat else [27]
-    sizes = [(36, 50), (12, 17)] if repeat else [(36, 50)]
-    for n, m in sizes:
-        print(f"Sampling {n} source and {m} target sites per point over {len(seeds)} seed"
-              + ("s" if repeat else ""))
-        totals = np.sum([trial(seed, n, m, verbose=not repeat) for seed in seeds], axis=0)
-        hits, total, correct, accepted, wide_hits, wide_accepted = totals
-        print(f"Recovered {hits} of {total}")
-        print(f"At 0.775, accepted {accepted} ({correct} correct), "
-              f"including {wide_accepted} wide-only matches ({wide_hits} correct)")
+    run(full=parser.parse_args().resample, verbose=True)
 
 
 if __name__ == "__main__":

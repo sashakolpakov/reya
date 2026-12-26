@@ -36,6 +36,12 @@ REFERENCES = {
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
 
+KIT_RESULTS = {
+    "core": "Compare `core_scaling.json` and `robustness.json`. The full run also writes `failure_surface.json`.",
+    "pointcloud": "Compare `pointcloud.json` for geometry, density, partial networks and resampled sites.",
+    "soft": "Compare `analytic.json` with the analytic rows of `soft_holdout_v1.json`.",
+}
+
 
 def _read(path: str) -> bytes:
     source = ROOT / path
@@ -51,6 +57,9 @@ def build(suite: str, output: Path) -> Path:
     files.extend(f"benchmarks/benchmark_{name}.py" for name in RUNNERS[suite])
     references = [f"docs/_data/{name}.json" for name in REFERENCES[suite]]
     if suite == "pointcloud":
+        files.extend(f"examples/{name}.py" for name in (
+            "__init__", "point_clouds", "partial_points", "point_density", "point_sites",
+        ))
         files.extend(["reya/pointcloud.py", "reya/_point_features.py",
                       "reya/_point_sites.py", "benchmarks/flywire_sites.py",
                       "benchmarks/hemibrain_sites.py", "benchmarks/flywire_lineage.py",
@@ -65,7 +74,26 @@ def build(suite: str, output: Path) -> Path:
 
     contents = {path: _read(path) for path in files + references}
     contents["benchmarks/__init__.py"] = b""
-    contents["README.md"] = contents["benchmarks/README.md"]
+    contents["README.md"] = f"""# REYA {suite} reproduction kit
+
+Run from this directory with Python 3.14 on Linux or macOS. Verification
+uses the standard library. Skip installation if the pinned NumPy and SciPy
+versions are already installed.
+
+```sh
+python reproduce.py --verify-only
+python -m pip install -r requirements.txt
+python reproduce.py
+python reproduce.py --full
+```
+
+The launcher checks packaged files and runs synthetic experiments offline.
+Look in `results/smoke` or `results/full` and compare the measurements
+with `docs/_data`. {KIT_RESULTS[suite]}
+
+See the [benchmark guide](benchmarks/README.md) for the protocols and
+separate experiments that need external data.
+""".encode()
     contents["reproduce.py"] = _read("benchmarks/reproduce.py")
     pins = _read("requirements/repro.txt").splitlines()
     contents["requirements.txt"] = b"".join(

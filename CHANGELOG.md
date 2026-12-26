@@ -13,7 +13,8 @@
   `point_site_features` to enrich the short search and
   `expand_point_candidates` to build the wide search.
 - Consolidate the synapse benchmarks into `benchmark_site_sharing.py`.
-  The point cloud kit includes the runners and reference results.
+  The offline point cloud kit now exercises density fits, partial
+  networks and two site searches alongside the geometry trials.
 
 ### Migrating from earlier development snapshots
 

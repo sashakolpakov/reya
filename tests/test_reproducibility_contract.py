@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import shlex
 
 from benchmarks.make_manifest import MANIFEST, build_manifest
 from benchmarks.benchmark_native_rivin_registration import reference_pairs
@@ -23,6 +24,39 @@ def test_reference_pair_enumeration_is_deterministic(tmp_path: Path) -> None:
 
 def test_checked_result_manifest_is_current() -> None:
     assert json.loads(MANIFEST.read_text()) == build_manifest()
+
+
+def test_core_manifest_commands_match_checked_settings_and_counts() -> None:
+    records = {Path(r["path"]).name: r for r in build_manifest()["results"]}
+
+    def settings(name):
+        row = records[name]
+        command = shlex.split(row["generating_command"])
+        assert command[-2:] == ["--output", f"data/results/{name}"]
+        return command, json.loads((ROOT / row["path"]).read_text())
+
+    scaling, timings = settings("core_scaling.json")
+    repeats = scaling[scaling.index("--repeats") + 1]
+    assert timings["aggregation"] == f"median of {repeats} timed runs after one warm-up"
+    robustness, noise = settings("robustness.json")
+    assert int(robustness[robustness.index("--trials") + 1]) == noise["trials_per_sigma"]
+    surface, failures = settings("failure_surface.json")
+    measures = surface[surface.index("--centering-measures") + 1:surface.index("--output")]
+    assert measures == failures["settings"]["centering_measures"]
+    assert records["failure_surface.json"]["record_count"] == (
+        len(failures["parameterization_records"]) + len(failures["correspondence_records"])
+    )
+
+
+def test_historical_soft_receipts_distinguish_the_current_comparison() -> None:
+    commands = {Path(r["path"]).name: r["generating_command"] for r in build_manifest()["results"]}
+    original = commands["soft_correspondence.json"]
+    symmetry = commands["soft_correspondence_symmetry.json"]
+    assert "Historical" in original and "Historical" in symmetry
+    assert not shlex.split(original, comments=True)
+    assert shlex.split(symmetry, comments=True) == [
+        "python3", "benchmarks/benchmark_soft_correspondence.py", "--output", "data/soft-development.json",
+    ]
 
 
 def test_deleted_rivin_reconstruction_cannot_reenter_release_evidence() -> None:
@@ -61,7 +95,7 @@ def test_tosca_summary_keeps_measurements_and_ratios_separate() -> None:
 
 def test_documentation_short_forms_are_registered() -> None:
     registered = {
-        "ANUGA", "API", "AUC", "BLAS", "CC", "CFLAGS", "CMCF", "COO", "CPU",
+        "ANUGA", "API", "AUC", "BLAS", "CC", "CFLAGS", "CHANGELOG", "CMCF", "COO", "CPU",
         "CRC", "CRC32", "CSR", "CXX", "DPFM", "DT4D", "DV", "F090", "F095",
         "F097", "F098", "F2F", "FAU", "FAUST", "FFT", "FFTW", "FLASH", "GB",
         "GCC", "GNU", "HKS", "HTML", "HTTP", "ICP", "ID", "INDEX", "JRCFIB2018F", "JSON", "JSONL",

@@ -27,6 +27,10 @@ See :doc:`point-clouds` for data preparation and evaluation.
    ``rotation``. The matrix acts on balanced, lifted row vectors.
    Use ``transform`` to apply the complete map to original coordinates.
 
+   Both registration functions build the interpolation maps from spatial
+   neighbors after alignment. Only ``register_point_coupling`` retains
+   the input pair evidence for ``refine_density`` and ``residual_scales``.
+
    .. automethod:: reya.pointcloud.PointCloudRegistration.transform
 
    .. automethod:: reya.pointcloud.PointCloudRegistration.density

@@ -4,7 +4,7 @@
 It returns point indices and sparse weights for transferring measurements
 in either direction. The two inputs can have different point counts.
 
-[Examples](https://github.com/sashakolpakov/reya/tree/main/examples) · [Python API](https://github.com/sashakolpakov/reya/blob/main/docs/api.rst) · [Method](https://github.com/sashakolpakov/reya/blob/main/docs/method.rst) · [Benchmarks](https://github.com/sashakolpakov/reya/tree/main/benchmarks)
+[Getting started](https://github.com/sashakolpakov/reya/blob/main/docs/getting-started.rst) · [Examples](https://github.com/sashakolpakov/reya/tree/main/examples) · [Python API](https://github.com/sashakolpakov/reya/blob/main/docs/api.rst) · [Results](https://github.com/sashakolpakov/reya/blob/main/docs/results-overview.rst) · [Reproduction guide](https://github.com/sashakolpakov/reya/blob/main/benchmarks/README.md)
 
 ## Install
 
@@ -17,61 +17,39 @@ python -m pip install git+https://github.com/sashakolpakov/reya.git
 ## Match point clouds
 
 Pass two arrays with one 3D position per row. No faces or normals are needed.
+This example shuffles a cloud, moves it, and transfers a measurement back.
 
 ```python
+import numpy as np
 from reya.pointcloud import register_point_clouds
 
+rng = np.random.default_rng(42)
+source = rng.normal(size=(256, 3)) * [1.5, 0.8, 0.4]
+order = rng.permutation(len(source))
+target = 2 * source[order] + [3, 1, -2]
+target_values = source[order, 0]
+
 fit = register_point_clouds(source, target)
-aligned = fit.transform(source)
 matches = fit.correspondence
 values_on_source = matches.forward @ target_values
+print("Mean absolute error", np.mean(np.abs(values_on_source - source[:, 0])))
 ```
 
-Use `fit.refine().correspondence` for local deformations. On dense clouds
-this also tests an affine correction for stretch and shear. For opposite
-handedness, pass `orientation="reflected"`.
+Use `fit.transform(source)` for aligned positions and `fit.refine()` for
+local deformations. For opposite handedness, pass `orientation="reflected"`.
 
-If points carry other measurements, use them as matching coordinates.
-With a directed graph for each cloud, rank the pairs by agreement
-between neighbors in both directions.
+| Available data | How to match | Example |
+|---|---|---|
+| Positions and extra measurements | Add coordinates with `match_point_features`. | [Noisy volume](https://github.com/sashakolpakov/reya/blob/main/examples/point_clouds.py) |
+| Uncertain pose and partial overlap | Fit reciprocal matches with `register_point_coupling`, then call `refine_density`. | [Density](https://github.com/sashakolpakov/reya/blob/main/examples/point_density.py) |
+| Directed connections | Search independently in both directions and call `rank_point_pairs` for one-to-one matches. | [Partial networks](https://github.com/sashakolpakov/reya/blob/main/examples/partial_points.py) |
+| Locations attached to each point | Add `point_site_features`, then pass the maps from `expand_point_candidates` to `rank_point_sites` as `wide=`. | [Resampled sites](https://github.com/sashakolpakov/reya/blob/main/examples/point_sites.py) |
 
-```python
-from reya.pointcloud import match_point_features, rank_point_pairs
-
-local = fit.refine()
-forward = match_point_features(
-    local.aligned_source, target, source_features, target_features,
-    source_graph=source_graph, target_graph=target_graph,
-)
-backward = match_point_features(
-    local.aligned_target, source, target_features, source_features,
-    source_graph=target_graph, target_graph=source_graph,
-)
-pairs, scores = rank_point_pairs(forward, backward, source_graph, target_graph)
-```
-
-For unreliable edge counts, pass `graph_mode="partners"` in both searches.
-Higher scores indicate stronger agreement. Choose a cutoff on representative
-examples when some points have no counterpart.
-
-If the pose is unknown, match measurements first with `spatial_weight=0`
-in both directions. `fit = register_point_coupling(source, target, forward, backward)`
-fits a conformal map using the mass supported by both searches.
-Call `local = fit.refine_density(source_marks, target_marks)` to let nearby
-points with similar measurements guide local shifts.
-Use `fit.density(points, bandwidth=0.1)` for a smooth density per unit
-volume. The bandwidth is a chord length on the balanced sphere.
-
-If each point has its own set of locations, such as a neuron's synapses,
-`rank_point_sites` compares those locations at two spatial scales.
-Use `point_site_features` to add site coordinates to the feature search.
-To recover pairs missing from that search, pass the maps returned by
-`expand_point_candidates` to `rank_point_sites` as `wide=`.
-[Run the example](https://github.com/sashakolpakov/reya/blob/main/examples/point_sites.py)
-with `--resample` to test both searches on known matches.
-
-See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
-for the FlyWire and hemibrain experiments and their limitations.
+The [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
+explains how to choose cutoffs and reproduce the FlyWire and hemibrain
+comparisons. Those experiments measure agreement with proxy pairs across
+two brains. See the [migration notes](https://github.com/sashakolpakov/reya/blob/main/CHANGELOG.md)
+for older experimental interfaces.
 
 ## Match two surfaces
 
@@ -106,18 +84,33 @@ git clone https://github.com/sashakolpakov/reya.git
 cd reya
 python -m pip install -e ".[all]"
 python examples/point_clouds.py
+python examples/point_density.py
 python examples/partial_points.py
 python examples/point_sites.py
 python examples/soft_correspondence.py
 python -m pytest -q
 python build_docs.py
-python benchmarks/package_repro.py --output dist
+python benchmarks/make_manifest.py --check
 ```
 
-These examples run offline. Open `docs/_build/html/index.html` for the Sphinx
-report. The [benchmark guide](https://github.com/sashakolpakov/reya/tree/main/benchmarks)
-covers the three reproduction archives, external datasets, and the limits
-of the reported results. Use Linux or macOS for the benchmark tools.
+Open `docs/_build/html/index.html` for the Sphinx report.
+
+## Reproduce the benchmarks
+
+Build all three kits and run the point cloud checks offline from the clone
+with NumPy and SciPy installed.
+
+```sh
+python benchmarks/package_repro.py --output dist
+python -m zipfile -e dist/reya-pointcloud-repro.zip dist
+python dist/reya-pointcloud-repro/reproduce.py --verify-only
+python dist/reya-pointcloud-repro/reproduce.py --full
+```
+
+Compare `dist/reya-pointcloud-repro/results/full/pointcloud.json` with
+`docs/_data/pointcloud.json`. The [benchmark guide](https://github.com/sashakolpakov/reya/blob/main/benchmarks/README.md)
+covers the core and soft kits, pinned dependencies and separate external
+datasets. Use Linux or macOS for the benchmark tools.
 
 The [build workflow](https://github.com/sashakolpakov/reya/actions/workflows/checks.yml)
 packages the wheel, source distribution, all three benchmark kits, and HTML report.

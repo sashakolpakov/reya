@@ -1,19 +1,29 @@
 REYA
 ====
 
-Align :doc:`unordered point clouds <point-clouds>` by position and optionally
-use extra measurements and connections to rank the matches. REYA also
-matches deforming triangle meshes. The meshes can have different
-vertex counts, triangulations and poses. Each surface must be connected,
-closed, orientable and genus zero.
-
-Use **soft correspondence** to interpolate vertex data in either direction.
-For target face indices and barycentric coordinates, use **conformal
-registration**. The two methods can select different orientations.
+REYA aligns unordered 3D point clouds and deforming triangle meshes.
+Both interfaces return sparse maps for transferring measurements
+between inputs of different sizes.
 
 .. code-block:: console
 
    $ python -m pip install git+https://github.com/sashakolpakov/reya.git
+
+**Point clouds.** Start with one position per row. The
+:doc:`point cloud guide <point-clouds>` covers density fitting, directed
+networks and matching groups of sites such as synapses on a neuron.
+
+.. code-block:: python
+
+   from reya.pointcloud import register_point_clouds
+
+   fit = register_point_clouds(source, target)
+   aligned = fit.transform(source)
+   values_on_source = fit.correspondence.forward @ target_values
+
+**Meshes.** Supply connected, closed, orientable surfaces of genus zero.
+Use soft correspondence for interpolation or conformal registration
+for target faces and barycentric coordinates.
 
 .. code-block:: python
 
@@ -24,8 +34,8 @@ registration**. The two methods can select different orientations.
    target_indices = matches.src_to_dst
    values_on_source = matches.forward @ target_values
 
-:doc:`Get started with a runnable example <getting-started>`, browse the
-:doc:`api`, or :doc:`reproduce the benchmarks <reproduce>`.
+:doc:`Try the runnable examples <getting-started>`, browse the :doc:`api`,
+:doc:`read the results <results-overview>` or :doc:`run the offline kits <reproduce>`.
 
 .. toctree::
    :maxdepth: 1

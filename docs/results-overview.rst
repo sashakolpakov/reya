@@ -1,7 +1,30 @@
 Benchmark results at a glance
 =============================
 
-Different studies answer different questions. See :doc:`soft-benchmarks`
+Point clouds
+------------
+
+The :doc:`offline point cloud kit <reproduce>` tests known synthetic
+correspondences. On eight permuted clouds REYA recovered all 4,096
+indices. With independently sampled positions, local refinement reduced
+the median normalized position error from 0.1038 to 0.0748.
+
+The site example gives different objects identical centers. With 12
+source and 17 target sites per object, the two searches together
+accepted 2,967 of 3,000 pairs at 0.775. Of these, 2,961 were correct.
+All 102 accepted pairs found only by the wider search were correct.
+
+**Across fly brains**, the reference set comprises 2,135 morphology
+proxies. At 0.775, the site ranker agreed with 385 of 422 accepted
+pairs. The benchmark's outgoing-partner adjustment gave 401 agreements
+in 441 accepted pairs. These are development results from two brains.
+See :doc:`point-clouds` for the other proxy sets, including a drop in
+average precision on the hemilineage check.
+
+Triangle meshes
+---------------
+
+See :doc:`soft-benchmarks`
 for the independently sampled meshes, including the limits of the patch
 vote and the subsequent majority-area check. An earlier nine-pair
 development panel included known orientation failures on registered
