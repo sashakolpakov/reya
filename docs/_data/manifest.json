@@ -192,6 +192,13 @@
       "generating_command": "python benchmarks/benchmark_flywire.py --output data/flywire/result.json"
     },
     {
+      "path": "docs/_data/flywire_v2.json",
+      "bytes": 5421,
+      "sha256": "2cd6cf1454913ead048ca3f01358db72f82a6ec8e2fdf5c9f50365f715ce3491",
+      "record_count": 4,
+      "generating_command": "python benchmarks/benchmark_flywire.py --stability --output data/flywire/result-v2.json"
+    },
+    {
       "path": "docs/_data/full_reya_smoke_v1.json",
       "bytes": 118367,
       "sha256": "417e20eed55ed014c8aa659e11f3014942fbcc7eff16f374ba7aa61c163104af",
@@ -218,6 +225,13 @@
       "sha256": "30ce2679fde04ac9d711755ed47df3d582391d56a380cd3712e85aae68090f8f",
       "record_count": 0,
       "generating_command": "python benchmarks/benchmark_hemibrain.py --output data/secondbrain/result.json"
+    },
+    {
+      "path": "docs/_data/hemibrain_v2.json",
+      "bytes": 5771,
+      "sha256": "58a1b3a4ce278c34334a079b8e00a9474941a3e70b52da389164e48a538c5040",
+      "record_count": 4,
+      "generating_command": "python benchmarks/benchmark_hemibrain.py --stability --output data/secondbrain/result-v2.json"
     },
     {
       "path": "docs/_data/native_rivin_cows.json",

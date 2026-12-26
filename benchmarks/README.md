@@ -66,9 +66,15 @@ in the kit for data sources, preparation, credits and evaluation limits. Supply
 the two local annotation tables and run from the kit or source root.
 
 ```sh
-python benchmarks/benchmark_flywire.py /path/to/annotations.tsv --output results/flywire.json
-python benchmarks/benchmark_hemibrain.py --flywire /path/to/annotations.tsv --hemibrain /path/to/hemibrain.csv --output results/hemibrain.json
+python benchmarks/benchmark_flywire.py /path/to/annotations.tsv --stability --output results/flywire_v2.json
+python benchmarks/benchmark_hemibrain.py --flywire /path/to/annotations.tsv --hemibrain /path/to/hemibrain.csv --stability --output results/hemibrain_v2.json
 ```
+
+The v2 results include one reshuffle and three 80% subsamples. Omit
+`--stability` for just the original full clouds. The unversioned reports
+record the earlier local method at commit `f99c424`. The v2 runners
+use the automatic method on the full clouds and compare both methods
+on identical subsamples.
 
 Both runners use cell type labels as evaluation proxies. The synthetic
 smoke and full modes never read or download these tables.

@@ -66,7 +66,7 @@ def align_axes(x, y):
     return a @ best + y.mean(axis=0), best
 
 
-def benchmark(flywire: Path, hemibrain: Path) -> dict:
+def benchmark(flywire: Path, hemibrain: Path, *, check_stability=False) -> dict:
     src = fw.load(flywire, type_column="hemibrain_type", super_class="central")[1]
     dst = load(hemibrain)
     x, y = src.xyz, dst.xyz
@@ -93,6 +93,7 @@ def benchmark(flywire: Path, hemibrain: Path) -> dict:
         metrics.pop("same_cell_class")  # Class definitions differ between atlases.
         return metrics
 
+    records = fw.stability(x, y, i, j, "either") if check_stability else []
     return {
         "flywire": {"source": fw.SOURCE, "sha256": fw.SHA256, "voxel_um": fw.VOXEL_UM,
                     "right_central": len(x), "shuffle_seed": fw.SEED},
@@ -106,6 +107,8 @@ def benchmark(flywire: Path, hemibrain: Path) -> dict:
         "refined": evaluate(
             local.aligned_source, refined.src_to_dst, refined.forward[i, j] > 0
         ),
+        "refinement_method": local.method,
+        "records": records,
         "registration_seconds": seconds,
         "refinement_seconds": local_seconds,
         "peak_rss_bytes": _process_peak_rss_bytes(),
@@ -118,10 +121,12 @@ def main(argv=None):
     parser.add_argument("--flywire", type=Path, default=ROOT / "data/flywire/annotations.tsv")
     parser.add_argument("--hemibrain", type=Path, default=ROOT / "data/secondbrain/hemibrain.csv")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--stability", action="store_true", help="also reshuffle and subsample")
     args = parser.parse_args(argv)
     if args.output and args.output.resolve() in (args.flywire.resolve(), args.hemibrain.resolve()):
         parser.error("--output cannot overwrite either input")
-    print(_write_json(args.output, benchmark(args.flywire, args.hemibrain)), end="")
+    report = benchmark(args.flywire, args.hemibrain, check_stability=args.stability)
+    print(_write_json(args.output, report), end="")
 
 
 if __name__ == "__main__":

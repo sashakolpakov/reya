@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add robust affine and local fitting for dense point clouds. Select the
+  method by point spacing and keep the earlier fit available through
+  `fit.refine(method="local")`. Compare both methods under subsampling.
 - Register unordered 3D point clouds directly with a global conformal map
   and optional local refinement. Add the point cloud reproduction kit,
   including synthetic trials and runners for two fruit fly brain datasets.

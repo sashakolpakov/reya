@@ -17,6 +17,12 @@ COMMANDS = {
     "pointcloud.json": (
         "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
     ),
+    "flywire_v2.json": (
+        "python benchmarks/benchmark_flywire.py --stability --output data/flywire/result-v2.json"
+    ),
+    "hemibrain_v2.json": (
+        "python benchmarks/benchmark_hemibrain.py --stability --output data/secondbrain/result-v2.json"
+    ),
     "flywire.json": (
         "python benchmarks/benchmark_flywire.py --output data/flywire/result.json"
     ),

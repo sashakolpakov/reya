@@ -27,7 +27,8 @@ matches = fit.correspondence
 values_on_source = matches.forward @ target_values
 ```
 
-Use `fit.refine().correspondence` for local deformations. For opposite
+Use `fit.refine().correspondence` for local deformations. On dense clouds
+this also tests an affine correction for stretch and shear. For opposite
 handedness, pass `orientation="reflected"`. See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.
 

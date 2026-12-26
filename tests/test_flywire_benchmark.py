@@ -56,7 +56,7 @@ def test_proxy_metrics_use_full_unlabeled_inputs_and_sparse_support(
         forward = csr_matrix(weights)
         matches = SoftCorrespondence(forward, forward.T.tocsr(), "test", {})
         return SimpleNamespace(
-            refine=lambda: SimpleNamespace(aligned_source=mirror, correspondence=matches),
+            refine=lambda: SimpleNamespace(aligned_source=mirror, correspondence=matches, method="local"),
             transform=lambda xyz: mirror + [0, 3, 4],
             correspondence=matches,
         )
@@ -79,3 +79,42 @@ def test_proxy_metrics_use_full_unlabeled_inputs_and_sparse_support(
     assert scores["singleton_top8_fraction"] == 2 / 3
     assert scores["same_cell_type"] == {"labeled_source": 8, "fraction": 4 / 8}
     assert scores["same_cell_class"] == {"labeled_source": 2, "fraction": 1}
+
+
+def test_stability_preserves_proxy_identity_across_independent_subsamples(monkeypatch):
+    from scipy.spatial import cKDTree
+
+    def register(x, y, *, orientation, k, seed):
+        # Only exact partners can be found. Other targets are distractors.
+        assert k == 8 and orientation == "reflected"
+        distance, index = cKDTree(y).query(x)
+        same = distance == 0
+        forward = csr_matrix(
+            (np.ones(same.sum()), (np.flatnonzero(same), index[same])),
+            shape=(len(x), len(y)),
+        )
+        matches = SoftCorrespondence(forward, forward.T.tocsr(), "test", {})
+
+        def refine(method="auto"):
+            return SimpleNamespace(
+                method="robust" if method == "auto" else method,
+                aligned_source=x, correspondence=matches,
+            )
+
+        return SimpleNamespace(refine=refine)
+
+    monkeypatch.setattr(panel, "register_point_clouds", register)
+    x = np.random.default_rng(17).normal(size=(96, 3))
+    ids = np.arange(0, 96, 3)
+    rows = panel.stability(x, x[::-1], ids, 95 - ids, "reflected")
+    assert len(rows) == 4
+    assert rows[0]["proxy_pairs"] == len(ids)
+    for row in rows[1:]:
+        assert row["source_count"] == row["target_count"] == 76
+        assert 0 < row["proxy_pairs"] < len(ids)
+    for row in rows:
+        assert row["previous"]["method"] == "local"
+        assert row["auto"]["method"] == "robust"
+        for key in ("previous", "auto"):
+            assert row[key]["median_um"] == 0
+            assert row[key]["first"] == row[key]["in_eight"] == row["proxy_pairs"]

@@ -8,7 +8,7 @@ from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike
-from scipy.optimize import root
+from scipy.optimize import minimize, root
 from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
@@ -49,6 +49,7 @@ class PointCloudRefinement:
     aligned_source: np.ndarray
     aligned_target: np.ndarray
     correspondence: SoftCorrespondence
+    method: Literal["local", "robust"] = "local"
 
 
 @dataclass(frozen=True)
@@ -83,29 +84,44 @@ class PointCloudRegistration:
             return self._source.project(self._target.lift(points) @ self.rotation.T)
         return self._target.project(self._source.lift(points) @ self.rotation)
 
-    def refine(self) -> PointCloudRefinement:
-        """Estimate smooth local displacements after global alignment.
+    def refine(
+        self, *, method: Literal["auto", "local", "robust"] = "auto",
+    ) -> PointCloudRefinement:
+        """Estimate local displacements after global alignment.
 
-        At each scale, both directions of closest-point residuals are
-        averaged over overlapping neighborhoods of sampled control points.
-        Use for similar, densely sampled shapes with local deformation.
-        Missing regions and uneven coverage can pull points out of place.
-        The original global registration is unchanged.
+        Automatic mode uses robust fitting when both clouds have a typical
+        point spacing below the initial loss width. Otherwise it uses local
+        averaging. The result reports the chosen method.
+
+        Use "local" to average closest-point residuals over neighborhoods.
+        Use "robust" to fit an affine correction and smooth local shifts
+        while reducing the influence of distant matches. Missing regions
+        and exact symmetries can still cause errors. The original global
+        registration is unchanged.
         """
         x, y = self._points
         a, b = self._mass
         pairs = self._landmarks
-        forward = _deform(self.transform(x), y, a, b, pairs, self._seed)
-        reverse = _deform(
-            self.transform(y, inverse=True), x, b, a,
-            None if pairs is None else pairs[:, ::-1], self._seed,
-        )
+        reverse_pairs = None if pairs is None else pairs[:, ::-1]
+        if method == "auto":
+            method = "robust" if _dense(x, a) and _dense(y, b) else "local"
+        if method == "robust":
+            parity = np.sign(np.linalg.det(self.rotation))
+            forward = _robust_deform(x, self.transform(x), y, a, b, pairs, self._seed, parity)
+            reverse = _robust_deform(
+                y, self.transform(y, inverse=True), x, b, a, reverse_pairs, self._seed, parity,
+            )
+        elif method == "local":
+            forward = _deform(self.transform(x), y, a, b, pairs, self._seed)
+            reverse = _deform(self.transform(y, inverse=True), x, b, a, reverse_pairs, self._seed)
+        else:
+            raise ValueError("method must be 'auto', 'local' or 'robust'")
         coarse = self.correspondence
         maps = SoftCorrespondence(
             _soft_neighbors(forward, y, self._k), _soft_neighbors(reverse, x, self._k),
             coarse.selected_candidate, coarse.candidate_scores.copy(),
         )
-        return PointCloudRefinement(forward, reverse, maps)
+        return PointCloudRefinement(forward, reverse, maps, method)
 
 
 def _partition(points, count, rng):
@@ -149,6 +165,106 @@ def _deform(points, target, mass, other_mass, pairs, seed):
         if count >= limit:
             break
     return points
+
+
+# In units of the cloud's root mean square spread per coordinate.
+_ROBUST_WIDTH = 0.08
+
+
+def _scale(points, mass):
+    centered = points - mass @ points
+    return np.sqrt(mass @ np.sum(centered**2, axis=1) / 3)
+
+
+def _dense(points, mass):
+    """Require a typical neighbor inside the initial robust loss width."""
+    distinct = np.unique(points, axis=0)
+    distances = cKDTree(distinct).query(distinct, k=2)[0][:, 1]
+    return np.median(distances) <= _ROBUST_WIDTH * _scale(points, mass)
+
+
+def _robust_deform(source, aligned, target, a, b, pairs, seed, parity):
+    """Fit affine and local displacements with a symmetric Cauchy loss."""
+    rng = np.random.default_rng(seed)
+    origin, scale = b @ target, _scale(target, b)
+    x = (source - a @ source) / _scale(source, a)
+    z = (aligned - origin) / scale
+    y = (target - origin) / scale
+    tree = cKDTree(y)
+
+    def sample(mass, limit):
+        if len(mass) <= limit:
+            return np.arange(len(mass)), mass
+        ids = rng.choice(len(mass), limit, replace=False)
+        return ids, mass[ids] / mass[ids].sum()
+
+    def residuals(moved, width, queries):
+        # Only the queries are sampled. All points remain eligible neighbors.
+        (i, p), (j, q) = queries
+        f = tree.query(moved[i])[1]
+        g = cKDTree(moved).query(y[j])[1]
+        ids = np.concatenate((i, g))
+        residual = moved[ids] - y[np.concatenate((f, j))]
+        squared = np.sum(residual**2, axis=1)
+        weights = np.concatenate((p, q))
+        cost = 0.5 * (weights @ np.log1p(squared / width**2))
+        grad = residual * (weights / (width**2 + squared))[:, None]
+        # Supplied landmarks keep their full quadratic penalty at every scale.
+        if pairs is not None:
+            left, right = pairs.T
+            delta = moved[left] - y[right]
+            factor = 1 / (len(left) * width**2)
+            cost += factor * np.sum(delta**2)
+            ids = np.concatenate((ids, left))
+            grad = np.vstack((grad, 2 * factor * delta))
+        return cost, ids, grad
+
+    def displace(base, basis, width, penalty, iterations, queries):
+        def objective(params):
+            update = params.reshape(-1, 3)
+            cost, ids, grad = residuals(base + basis @ update, width, queries)
+            cost += 0.5 * penalty * np.sum(update**2)
+            return cost, (basis[ids].T @ grad + penalty * update).ravel()
+
+        result = minimize(
+            objective, np.zeros(3 * basis.shape[1]), jac=True, method="L-BFGS-B",
+            options={"maxiter": iterations, "ftol": 1e-7},
+        )
+        return result.x.reshape(-1, 3)
+
+    # Project the global map onto affine functions of the original points.
+    # A large displacement can be genuine shear, or it can just be a missing
+    # region. Check both directions on the complete clouds before switching.
+    width = _ROBUST_WIDTH
+    full = sample(a, len(a)), sample(b, len(b))
+    initial = residuals(z, width, full)[0]
+    if initial < 1e-18:
+        return aligned
+    basis = np.column_stack((x, np.ones(len(x))))
+    root_mass = np.sqrt(a[:, None])
+    matrix = np.linalg.lstsq(root_mass * basis, root_mass * z, rcond=None)[0]
+    queries = sample(a, 8192), sample(b, 8192)
+    matrix += displace(basis @ matrix, basis, width, 0.02, 30, queries)
+    singular = np.linalg.svd(matrix[:3], compute_uv=False)
+    if (np.linalg.det(matrix[:3]) * parity > 0 and singular[-1] >= 0.5 and singular[0] <= 2
+            and residuals(basis @ matrix, width, full)[0] < initial):
+        z = basis @ matrix
+
+    # Increase the query budget as neighborhoods shrink. Penalize the mean
+    # squared control displacement relative to the current loss width.
+    limit = min(len(x), max(16, len(x) // 32))
+    for count in (64, 256, 1024):
+        controls = min(limit, count)
+        basis = _partition(z, controls, rng)
+        budget = max(8192, 32 * controls)
+        if budget > 8192:
+            queries = sample(a, budget), sample(b, budget)
+        penalty = 0.02 / (controls * width**2)
+        z += basis @ displace(z, basis, width, penalty, 16, queries)
+        if count >= limit:
+            break
+        width *= 0.7
+    return z * scale + origin
 
 
 def _balance(points, weights):

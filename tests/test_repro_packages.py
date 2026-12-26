@@ -49,6 +49,7 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "benchmarks/benchmark_flywire.py", "benchmarks/benchmark_hemibrain.py",
                 "benchmarks/benchmark_faust_registrations.py", "docs/_data/pointcloud.json",
                 "docs/_data/flywire.json", "docs/_data/hemibrain.json",
+                "docs/_data/flywire_v2.json", "docs/_data/hemibrain_v2.json",
             } <= payload.keys()
             assert not any(Path(p).suffix in {".tsv", ".csv"} for p in payload)
             rows = json.loads((results / "pointcloud.json").read_text())["records"]

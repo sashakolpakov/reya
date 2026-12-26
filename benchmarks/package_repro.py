@@ -24,7 +24,7 @@ RUNNERS = {
 PROTOCOLS = ["soft_holdout_v1", "soft_recovery_v1", "soft_intrinsic_v2", "soft_subsampling_v3"]
 REFERENCES = {
     "core": ["core_scaling", "robustness", "failure_surface"],
-    "pointcloud": ["pointcloud", "flywire", "hemibrain"],
+    "pointcloud": ["pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2"],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
 

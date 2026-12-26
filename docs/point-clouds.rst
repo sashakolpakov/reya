@@ -36,9 +36,11 @@ Choosing an alignment
   known point indices. This adds a penalty for disagreement. Exact symmetries
   can remain ambiguous, especially with few samples or repeated eigenvalues.
 * Call ``fit.refine()`` for a local deformation after global alignment.
-  The two clouds should cover similar regions. Compare the global and local
-  results if coverage differs. A missing region can pull points into the
-  wrong neighborhood.
+  Inspect ``local.method`` to see which method ran. Select
+  ``fit.refine(method="local")`` for the original neighborhood averaging
+  or ``fit.refine(method="robust")`` for an affine correction followed by
+  robust local fitting. The two clouds should cover similar regions.
+  A missing region can pull points into the wrong neighborhood.
 
 .. code-block:: python
 
@@ -76,10 +78,34 @@ REYA refines the winner on all points. The ``seed`` controls sampling.
 
 Projecting back yields one ambient Möbius map. It is conformal away from its
 pole, where evaluation raises an error. The surface uniformization and
-mesh certification steps do not apply. Optional refinement averages
-bidirectional displacements over overlapping neighborhoods of sampled
-control points at up to three scales. This local step can bend the data
+mesh certification steps do not apply. Refinement can bend the data
 and has no conformality or injectivity guarantee.
+
+Refinement and spacing
+~~~~~~~~~~~~~~~~~~~~~~
+
+The default ``auto`` mode checks each input independently. It measures
+the median nearest-neighbor distance between distinct positions. When
+this spacing is at most 8% of the cloud's root mean square spread per
+coordinate on **both** sides, REYA uses robust fitting. This empirical
+threshold is also the initial width of the robust loss. With sparse
+samples, a genuine neighbor can be farther away than that width, so
+the default instead averages closest-point displacements locally.
+
+The robust fit starts with a weighted affine approximation to the
+global transform. It then adjusts translation, stretch, rotation and
+shear by minimizing a symmetric nearest-neighbor loss. A residual of
+length :math:`d` contributes :math:`\log(1 + (d/h)^2)` at width
+:math:`h`. Distant points have less influence than with squared
+distance. Explicit landmarks retain a quadratic penalty.
+
+REYA accepts the affine proposal only if it lowers the loss over both
+complete clouds, preserves the selected handedness and keeps the
+singular values between 0.5 and 2 in normalized coordinates. It then
+fits local translations over overlapping neighborhoods at up to three
+scales. A penalty on the control displacements limits local distortion.
+For large inputs the fit samples queries while keeping all points
+eligible as neighbors.
 
 Synthetic checks
 ----------------
@@ -151,6 +177,11 @@ in the support of up to eight neighbors.
      - 19.68
      - 33
      - 192
+   * - Within
+     - Robust
+     - 17.74
+     - 48
+     - 291
    * - Across
      - Signed axes
      - 31.85
@@ -166,12 +197,35 @@ in the support of up to eight neighbors.
      - 29.02
      - 8
      - 47
+   * - Across
+     - Robust
+     - 21.62
+     - 22
+     - 98
 
-Local refinement reduced median distances in both experiments. Fewer
-than 1% of proxy pairs were first choices. Across specimens, nearest-cell
-type agreement on 10,637 labeled source cells fell from 5.68% for the
-baseline to 4.71% globally and 4.41% after refinement. Positions alone
-provide weak evidence for identifying individual neurons.
+Automatic selection chose robust fitting for both comparisons. The local
+rows use the original averaging method. Across specimens, nearest-cell
+type agreement on 10,637 labeled source cells rose from 4.41% with local
+averaging to 6.77% with robust fitting. The signed-axis baseline scored
+5.68%. Even with robust fitting, fewer than 2% of the unique proxy pairs
+were first choices. Positions alone provide weak evidence for identifying
+individual neurons.
+
+Stability under subsampling
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We reran each comparison after reshuffling all rows (seed 1), then
+independently retained 80% of each cloud in three more trials (seeds
+2 through 4). Each trial also changed the registration seed. We scored
+only original proxy pairs whose two members survived. Both methods used
+the same global fit, clouds and evaluation pairs in each trial.
+
+In all eight reruns robust fitting reduced the median distance and
+increased the number of first and top-eight matches. Robust medians
+ranged from 17.30 to 17.88 µm within FlyWire and 21.70 to 22.14 µm
+across specimens. We developed the method on these two comparisons.
+Resampling tests sensitivity to the input and seed. Validation on new
+specimens is still open.
 
 Reproduce with external tables
 -------------------------------
@@ -188,8 +242,13 @@ each file's SHA-256 digest. Use Linux or macOS.
    base=https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files
    curl -fL "$base/Supplemental_file1_neuron_annotations.tsv" -o data/flywire/annotations.tsv
    curl -fL "$base/Supplemental_file5_hemibrain_meta.csv" -o data/secondbrain/hemibrain.csv
-   python benchmarks/benchmark_flywire.py --output data/flywire/result.json
-   python benchmarks/benchmark_hemibrain.py --output data/secondbrain/result.json
+   python benchmarks/benchmark_flywire.py --stability --output data/flywire/result-v2.json
+   python benchmarks/benchmark_hemibrain.py --stability --output data/secondbrain/result-v2.json
+
+Omit ``--stability`` to evaluate just the original clouds. Compare the
+full results to ``docs/_data/flywire_v2.json`` and
+``docs/_data/hemibrain_v2.json``. The unversioned reports retain the local
+results from commit ``f99c424``.
 
 The `FlyWire coordinate definitions <https://github.com/flyconnectome/flywire_annotations/blob/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/README.md>`_
 give voxel dimensions of 4 × 4 × 40 nm. Hemibrain voxels measure 8 nm per

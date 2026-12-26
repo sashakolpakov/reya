@@ -121,7 +121,49 @@ def environment(runner: Path) -> dict:
     }
 
 
-def benchmark(path: Path) -> dict:
+def stability(x, y, i, j, orientation):
+    """Compare both fits on a reshuffle and three independently thinned pairs.
+
+    Fix the proxy list before sampling. Removing a cell must never turn a
+    repeated type into a new proxy.
+    """
+    records = []
+    for seed, fraction in ((1, 1.0), (2, 0.8), (3, 0.8), (4, 0.8)):
+        rng = np.random.default_rng(seed)
+
+        def sample(points, ids):
+            keep = rng.permutation(len(points))[:int(fraction * len(points))]
+            inverse = np.full(len(points), -1, dtype=np.intp)
+            inverse[keep] = np.arange(len(keep))
+            return points[keep], inverse[ids]
+
+        u, left = sample(x, i)
+        v, right = sample(y, j)
+        both = (left >= 0) & (right >= 0)
+        src, dst = left[both], right[both]
+        if not len(src):
+            raise ValueError("no proxy pairs retained in the subsample")
+        fit = register_point_clouds(u, v, orientation=orientation, k=K, seed=seed)
+
+        def evaluate(local):
+            matches = local.correspondence
+            distances = np.linalg.norm(local.aligned_source[src] - v[dst], axis=1)
+            return {
+                "method": local.method,
+                "median_um": float(np.median(distances)),
+                "first": int(np.sum(matches.src_to_dst[src] == dst)),
+                "in_eight": int(np.sum(matches.forward[src, dst] > 0)),
+            }
+
+        records.append({
+            "seed": seed, "fraction": fraction, "source_count": len(u), "target_count": len(v),
+            "proxy_pairs": len(src), "previous": evaluate(fit.refine(method="local")),
+            "auto": evaluate(fit.refine()),
+        })
+    return records
+
+
+def benchmark(path: Path, *, check_stability=False) -> dict:
     left, right = load(path)
     x, y = left.xyz, right.xyz
     start = perf_counter()
@@ -139,6 +181,7 @@ def benchmark(path: Path) -> dict:
     neighbors = cKDTree(y).query(mirrored, k=K)[1]
     i, j = singleton_pairs(left, right)
 
+    records = stability(x, y, i, j, "reflected") if check_stability else []
     return {
         "source": SOURCE, "sha256": SHA256, "voxel_um": VOXEL_UM,
         "shuffle_seed": SEED, "orientation": "reflected", "k": K,
@@ -152,6 +195,8 @@ def benchmark(path: Path) -> dict:
         "refined": score(
             left, right, i, j, local.aligned_source, refined.src_to_dst, refined.forward[i, j] > 0
         ),
+        "refinement_method": local.method,
+        "records": records,
         "registration_seconds": seconds,
         "refinement_seconds": local_seconds,
         "peak_rss_bytes": _process_peak_rss_bytes(),
@@ -169,10 +214,12 @@ def main(argv=None):
         help="local TSV file (default data/flywire/annotations.tsv)",
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--stability", action="store_true", help="also reshuffle and subsample")
     args = parser.parse_args(argv)
     if args.output and args.output.resolve() == args.annotations.resolve():
         parser.error("--output cannot overwrite the annotations")
-    print(_write_json(args.output, benchmark(args.annotations)), end="")
+    report = benchmark(args.annotations, check_stability=args.stability)
+    print(_write_json(args.output, report), end="")
 
 
 if __name__ == "__main__":
