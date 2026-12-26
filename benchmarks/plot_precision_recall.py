@@ -38,7 +38,7 @@ def line(rows, project, left):
     return " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
 
 
-def chart(groups, tables, *, wide=False, cutoffs=None):
+def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False):
     sites = cutoffs is not None
     methods = SITE_METHODS if sites else METHODS
     names = SITE_GROUPS if sites else GROUPS
@@ -47,8 +47,14 @@ def chart(groups, tables, *, wide=False, cutoffs=None):
     xticks = range(lo, hi + 1, 20 if wide else 5)
     yticks = range(bottom, 101, 20 if wide else (5 if sites else 1))
     subject = "morphology agreement" if sites else "exact identity on partial observations"
-    labels = (("Graph ranking", "Site ranking", "Graph cutoff", "Site cutoff") if sites else
-              ("One-way ranking", "Reciprocal ranking", "Previous filter", "Reciprocal cutoff"))
+    if expansion:
+        labels = ("Original sites", "Expanded sites", "Original cutoff", "Expanded cutoff")
+        fixed = ("Original", "Expanded")
+    elif sites:
+        labels = ("Graph ranking", "Site ranking", "Graph cutoff", "Site cutoff")
+        fixed = ("Graph", "Sites")
+    else:
+        labels = ("One-way ranking", "Reciprocal ranking", "Previous filter", "Reciprocal cutoff")
     height = 540 if sites else 470
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 {height}" role="img">',
            f'<title>Precision versus recall for {subject}</title>',
@@ -99,7 +105,7 @@ def chart(groups, tables, *, wide=False, cutoffs=None):
         svg.append(f'<circle id="mark-{region}"{hidden} cx="{x}" cy="{y}" r="6" fill="white" '
                    f'stroke="{GREEN}" stroke-width="3"/></g>')
         if sites:
-            for method, label, color, offset in (("previous", "Graph", BLUE, 0), ("sites", "Sites", GREEN, 205)):
+            for method, label, color, offset in zip(methods, fixed, (BLUE, GREEN), (0, 205)):
                 row = groups[name][method]
                 svg.append(f'<text x="{left + offset}" y="483" fill="{color}" font-weight="600">'
                            f'{label} ≥ {cutoffs[method]:g} · {row["correct"]:,} / {row["accepted"]:,}</text>')
@@ -174,19 +180,21 @@ show()
 </script></html>""")
 
 
-def page_options(cutoffs):
+def page_options(cutoffs, *, expansion=False):
     if cutoffs is not None:
+        previous, current = ("original", "expanded") if expansion else ("graph", "sites")
+        slider = "Expanded site" if expansion else "Site"
         return dict(
-            title="Agreement with morphology proxies",
+            title="Candidate expansion and morphology agreement" if expansion else "Agreement with morphology proxies",
             intro="Development and reserved groups contain disjoint cell types from the same two brains. "
                   "A hit agrees with a reciprocal NBLAST morphology proxy. "
                   "This comparison cannot confirm individual neuron identity across flies.",
-            slider="Site", minimum=0, maximum=1, step="0.001", cutoff=f'{cutoffs["sites"]:g}',
+            slider=slider, minimum=0, maximum=1, step="0.001", cutoff=f'{cutoffs["sites"]:g}',
             scale=1000, digits=3, group="Types", hits="Agreements", errors="Disagreements",
-            extra="Accepted", field="a", previous="graph", current="sites",
+            extra="Accepted", field="a", previous=previous, current=current,
             xzoom="100*r/60", yzoom="100/50",
-            notes="The orange point marks the fixed graph cutoff. The green ring and the table follow "
-                  "the site slider. Counts below the plots stay at the two fixed cutoffs. "
+            notes=f"The orange point marks the fixed {previous} cutoff. The green ring and the table follow "
+                  f"the {slider.lower()} slider. Counts below the plots stay at the two fixed cutoffs. "
                   "Select full axes to see the entire curves.</p>\n"
                   "<p>Precision measures agreement among accepted pairs. Recall includes all eligible "
                   "proxies, including those with no proposed match. Scores are uncalibrated.",
@@ -210,17 +218,23 @@ def page_options(cutoffs):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Directory with the benchmark JSON and tables/")
-    parser.add_argument("--sites", action="store_true", help="Plot site_transfer.json morphology results")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sites", action="store_true", help="Plot site_transfer.json morphology results")
+    mode.add_argument("--expansion", action="store_true", help="Compare original and expanded sites from expansion.json")
     args = parser.parse_args(argv)
-    root, sites = args.directory, args.sites
-    source = "site_transfer.json" if sites else "precision_recall.json"
+    root, sites = args.directory, args.sites or args.expansion
+    if args.expansion:
+        source, svg_path, html_path = "expansion.json", "expansion.svg", "expansion.html"
+    elif sites:
+        source, svg_path, html_path = "site_transfer.json", "site-transfer.svg", "sites.html"
+    else:
+        source, svg_path, html_path = "precision_recall.json", "precision-recall.svg", "curve.html"
     report = json.loads((root / source).read_text())
     groups = report["groups"]
     cutoffs = report["cutoffs"] if sites else None
     names, methods = (SITE_GROUPS, SITE_METHODS) if sites else (GROUPS, METHODS)
     tables = {g: {m: read(root / "tables" / f"{g}-{m}.csv") for m in methods} for g in names}
-    zoom, wide = (chart(groups, tables, wide=w, cutoffs=cutoffs) for w in (False, True))
-    svg_path = "site-transfer.svg" if sites else "precision-recall.svg"
+    zoom, wide = (chart(groups, tables, wide=w, cutoffs=cutoffs, expansion=args.expansion) for w in (False, True))
     (root / svg_path).write_text(zoom + "\n", encoding="utf-8")
     data = {}
     for group, title in names.items():
@@ -228,8 +242,18 @@ def main(argv=None):
         data[group] = {"title": title, "total": groups[group]["eligible"] if sites else old["present"],
                        "old": [old["accepted"], old["correct"], old.get("accepted_missing", 0)],
                        "steps": slider_rows(tables[group][methods[1]], sites=sites)}
-    html = PAGE.substitute(data=json.dumps(data), wide=wide, zoom=zoom, **page_options(cutoffs))
-    html_path = "sites.html" if sites else "curve.html"
+    options = page_options(cutoffs, expansion=args.expansion)
+    if args.expansion and "morphology_all" in groups:
+        sample = groups["morphology_all"]
+        added = sample["added"]
+        missing = sample["eligible"] - sample["original"]["reciprocal"]
+        options["intro"] = (
+            f"Across both groups the search recovered {added:,} of {missing:,} missing candidates. "
+            f"Of those, {sample['added_ranked']:,} won a one-to-one match and "
+            f"{sample['added_accepted']:,} passed the fixed {cutoffs['sites']:g} cutoff. "
+            "These comparisons are exploratory. " + options["intro"]
+        )
+    html = PAGE.substitute(data=json.dumps(data), wide=wide, zoom=zoom, **options)
     (root / html_path).write_text(html, encoding="utf-8")
 
 

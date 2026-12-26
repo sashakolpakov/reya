@@ -27,8 +27,10 @@ compares precision and recall at two cutoffs on the reciprocal scores.
 
 `point_sites.py` gives pairs of objects identical centers but different
 directions of spread. The two instruments sample different numbers
-of sites around each object. REYA aligns the site coordinates, then
-uses the distribution of those samples to resolve the paired objects.
+of sites around each object. Starting with just one candidate per row,
+REYA aligns the site coordinates and uses them to expand both maps.
+The example counts true pairs before expansion, after expansion and
+after one-to-one assignment.
 
 ## Triangle meshes
 

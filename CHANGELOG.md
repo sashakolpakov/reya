@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `expand_point_candidates` and `supplement_point_candidates` to
+  retrieve matches outside both original maps. Track recovery through
+  one-to-one ranking and filtering on the cross-specimen benchmark.
+
 - Add `rank_point_sites` for observations with attached point clouds.
   Compare the spatial distributions of synapse locations across
   specimens and report results separately for reserved cell types.

@@ -15,7 +15,9 @@ from scipy.spatial import cKDTree
 from ._point_features import match_point_features as match_point_features
 from ._point_features import rank_point_pairs as rank_point_pairs
 from ._point_features import supported_point_pairs as supported_point_pairs
+from ._point_sites import expand_point_candidates as expand_point_candidates
 from ._point_sites import rank_point_sites as rank_point_sites
+from ._point_sites import supplement_point_candidates as supplement_point_candidates
 from ._validation import as_points
 from .mobius import _weights
 from .registration import _neighbor_count, _soft_neighbors

@@ -7,9 +7,11 @@ from typing import Sequence
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy.ndimage import gaussian_filter, map_coordinates
-from scipy.sparse import csr_matrix
+from scipy.sparse import csr_matrix, hstack, vstack
+from scipy.spatial.distance import cdist
 
 from ._point_features import _greedy_pairs, _rows, _stochastic, _unit
+from .registration import _neighbor_count
 
 
 def _sites(channels, n):
@@ -109,8 +111,8 @@ def _histogram(owner, coords, n, dims, occupied):
     return _unit(total.sqrt())
 
 
-def _similarity(left, right, i, j, shape, transform, spacing):
-    scores = np.zeros(len(i))
+def _histograms(left, right, shape, transform, spacing):
+    """Yield one pair of sparse histograms per channel with data on both sides."""
     for (r, x), (s, y) in zip(left, right):
         if not len(r) or not len(s):
             continue
@@ -128,8 +130,13 @@ def _similarity(left, right, i, j, shape, transform, spacing):
             occupied = np.unique(np.concatenate([
                 ids for cloud in (x, y) for ids, _ in _corners(cloud, dims)
             ]))
-        a = _histogram(r, x, shape[0], dims, occupied)
-        b = _histogram(s, y, shape[1], dims, occupied)
+        yield (_histogram(r, x, shape[0], dims, occupied),
+               _histogram(s, y, shape[1], dims, occupied))
+
+
+def _similarity(left, right, i, j, shape, transform, spacing):
+    scores = np.zeros(len(i))
+    for a, b in _histograms(left, right, shape, transform, spacing):
         for start in range(0, len(i), 1024):
             batch = slice(start, start + 1024)
             scores[batch] += a[i[batch]].multiply(b[j[batch]]).sum(axis=1).A1
@@ -143,6 +150,127 @@ def _balance(i, j, affinity, shape):
     for _ in range(24):
         a, b = np.sqrt(a / (1 + matrix @ b)), np.sqrt(b / (1 + matrix.T @ a))
     return affinity * a[i] * b[j]
+
+
+def _inputs(forward, backward, source_sites, target_sites, spacing, aligned_source, target, align):
+    if not np.isfinite(spacing) or spacing <= 0:
+        raise ValueError("spacing must be positive and finite")
+    if not isinstance(align, (bool, np.bool_)):
+        raise ValueError("align must be a boolean")
+    p, q = _stochastic(forward, "forward"), _stochastic(backward, "backward")
+    n, m = p.shape
+    if q.shape != (m, n):
+        raise ValueError(f"backward must have shape ({m}, {n})")
+    left, right = _sites(source_sites, n), _sites(target_sites, m)
+    if not left or len(left) != len(right):
+        raise ValueError("supply equal nonzero numbers of site channels")
+    if (aligned_source is None) != (target is None):
+        raise ValueError("supply both aligned_source and target")
+    x = y = None
+    if aligned_source is not None:
+        x = _rows(aligned_source, "aligned_source", n=n, d=3)
+        y = _rows(target, "target", n=m, d=3)
+    return p, q, left, right, x, y
+
+
+def _overlap_blocks(a, b):
+    # Bound the dense workspace independently of the number of sources.
+    step = max(1, 2**21 // b.shape[0])
+    transpose = b.T.tocsr()
+    for start in range(0, a.shape[0], step):
+        rows = slice(start, start + step)
+        yield rows, (a[rows] @ transpose).toarray()
+
+
+def _proposals(a, b, original, peak, k, x, y, spacing):
+    """Search all destinations. Preserve original edges even at zero overlap."""
+    blocks = []
+    for rows, overlap in _overlap_blocks(a, b):
+        score = overlap - 0.5 * peak
+        score[overlap == 0] = -np.inf
+        if x is not None:
+            missing = overlap.max(axis=1) == 0
+            if missing.any():
+                d2 = cdist(x[rows][missing], y, metric="sqeuclidean")
+                proximity = 1 / (1 + d2 / (2 * spacing)**2)
+                score[missing] = proximity
+                overlap[missing] = 0.25 * proximity
+        # Strictly beat the first excluded score. An exact tie straddling
+        # the boundary must not select an arbitrary subset by row index.
+        if k < score.shape[1]:
+            boundary = score.shape[1] - k - 1
+            cutoff = np.partition(score, boundary, axis=1)[:, boundary]
+            keep = score > cutoff[:, None]
+        else:
+            keep = np.isfinite(score)
+        keep[original[rows].nonzero()] = True
+        i, j = np.nonzero(keep)
+        weights = np.exp(32 * (overlap[i, j] - 1))
+        blocks.append(csr_matrix((weights, (i, j)), shape=score.shape))
+    return vstack(blocks, format="csr")
+
+
+def _blend(original, proposals):
+    scaled = proposals.multiply(0.75 / proposals.sum(axis=1).A)
+    return 0.25 * original + scaled
+
+
+def expand_point_candidates(
+    forward: csr_matrix,
+    backward: csr_matrix,
+    source_sites: Sequence[tuple[ArrayLike, ArrayLike]],
+    target_sites: Sequence[tuple[ArrayLike, ArrayLike]],
+    *,
+    k: int,
+    spacing: float,
+    aligned_source: ArrayLike | None = None,
+    target: ArrayLike | None = None,
+    align: bool = True,
+) -> tuple[csr_matrix, csr_matrix]:
+    """Expand both soft maps with neighbors found by comparing site distributions.
+
+    Inputs follow ``rank_point_sites``. Each direction proposes up to ``k``
+    positive-overlap neighbors per row. The search discounts destinations
+    that have better matches elsewhere and omits ties across the boundary.
+    Supply both aligned primary position arrays to search by distance for
+    rows with no overlap. Automatic alignment uses the original maps.
+
+    Return two row-stochastic CSR matrices. Both contain the union of
+    the old and new edges in either direction, so a row may have more
+    than ``k`` entries. Each map mixes its original weights with a softmax
+    of the site overlaps. Pass the resulting maps to ``rank_point_sites``
+    for one-to-one selection. Expansion scores every pair in blocks.
+    """
+    p, q, left, right, x, y = _inputs(
+        forward, backward, source_sites, target_sites, spacing, aligned_source, target, align,
+    )
+    n, m = p.shape
+    k = _neighbor_count(k, max(n, m))
+    transform = np.asarray
+    if align:
+        i, j = p.multiply(q.T).nonzero()
+        if not len(i):
+            raise ValueError("need at least four well-supported site anchors")
+        keep = (np.asarray(p[i, j]).ravel() >= 0.5) & (np.asarray(q[j, i]).ravel() >= 0.5)
+        transform = _fit_sites(left, right, (i[keep], j[keep]), p.shape, spacing)
+    channels = list(_histograms(left, right, p.shape, transform, spacing))
+    if channels:
+        a, b = (hstack(parts, format="csr") for parts in zip(*channels))
+        a.data /= len(left)
+    else:
+        a, b = csr_matrix((n, 1)), csr_matrix((m, 1))
+    del channels, left, right
+    # A destination's strongest overlap discounts its score in the other
+    # direction. Compute both maxima without keeping the Cartesian product.
+    first, second = np.empty(n), np.zeros(m)
+    for rows, overlap in _overlap_blocks(a, b):
+        first[rows] = overlap.max(axis=1)
+        np.maximum(second, overlap.max(axis=0), out=second)
+    proposals = _proposals(a, b, p, second, k, x, y, spacing)
+    reverse = _proposals(b, a, q, first, k, y, x, spacing)
+    joint = proposals.maximum(reverse.T).tocsr()
+    del a, b, proposals, reverse
+    return _blend(p, joint), _blend(q, joint.T.tocsr())
 
 
 def rank_point_sites(
@@ -175,22 +303,9 @@ def rank_point_sites(
     scores. A missing channel contributes zero overlap for that pair.
     Scores reflect competition in both directions and are uncalibrated.
     """
-    if not np.isfinite(spacing) or spacing <= 0:
-        raise ValueError("spacing must be positive and finite")
-    if not isinstance(align, (bool, np.bool_)):
-        raise ValueError("align must be a boolean")
-    p, q = _stochastic(forward, "forward"), _stochastic(backward, "backward")
-    n, m = p.shape
-    if q.shape != (m, n):
-        raise ValueError(f"backward must have shape ({m}, {n})")
-    left, right = _sites(source_sites, n), _sites(target_sites, m)
-    if not left or len(left) != len(right):
-        raise ValueError("supply equal nonzero numbers of site channels")
-    if (aligned_source is None) != (target is None):
-        raise ValueError("supply both aligned_source and target")
-    if aligned_source is not None:
-        x = _rows(aligned_source, "aligned_source", n=n, d=3)
-        y = _rows(target, "target", n=m, d=3)
+    p, q, left, right, x, y = _inputs(
+        forward, backward, source_sites, target_sites, spacing, aligned_source, target, align,
+    )
     i, j = p.sqrt().multiply(q.T.sqrt()).nonzero()
     if not len(i):
         return np.empty((0, 2), dtype=np.intp), np.empty(0)
@@ -207,3 +322,34 @@ def rank_point_sites(
     scores = _balance(i, j, affinity, p.shape)
     keep = _greedy_pairs(i, j, scores, p.shape)
     return np.column_stack((i[keep], j[keep])).astype(np.intp), scores[keep]
+
+
+def supplement_point_candidates(
+    forward: csr_matrix,
+    backward: csr_matrix,
+    extra_forward: csr_matrix,
+    extra_backward: csr_matrix,
+) -> tuple[csr_matrix, csr_matrix]:
+    """Add missing edges supported in both of two supplemental maps.
+
+    All four maps must be row-stochastic and refer to the same two
+    populations in the same order. For each reciprocal supplemental edge
+    use the geometric mean of its two weights. Add this weight only where
+    the original direction is missing, then normalize each row. This
+    preserves the relative weights of pre-existing alternatives.
+    """
+    p, q = _stochastic(forward, "forward"), _stochastic(backward, "backward")
+    a = _stochastic(extra_forward, "extra_forward")
+    b = _stochastic(extra_backward, "extra_backward")
+    if p.shape != a.shape or q.shape != b.shape or q.shape != p.T.shape:
+        raise ValueError("both map pairs must use the same source and target shapes")
+    extra = a.sqrt().multiply(b.T.sqrt())
+
+    def add(original, weights):
+        novel = weights - weights.multiply(original.astype(bool))
+        combined = original + novel
+        scale = 1 / combined.sum(axis=1).A1
+        combined.data *= np.repeat(scale, np.diff(combined.indptr))
+        return combined
+
+    return add(p, extra), add(q, extra.T.tocsr())

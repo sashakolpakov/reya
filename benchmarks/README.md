@@ -132,6 +132,23 @@ python benchmarks/plot_precision_recall.py data/transfer --sites
 Open `data/transfer/sites.html` locally. The reference counts and file
 digests are in `docs/_data/site_transfer.json`.
 
+With those same nine files, trace the pairs that were missing from
+the original candidate lists through retrieval, one-to-one assignment
+and the cutoff. The wider graph search provides a coverage control.
+
+```sh
+python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables --output data/expand/expansion.json
+python benchmarks/plot_precision_recall.py data/expand --expansion
+python benchmarks/benchmark_candidate_expansion.py --supplement --curves data/expand/combined/tables --output data/expand/combined/expansion.json
+python benchmarks/plot_precision_recall.py data/expand/combined --expansion
+```
+
+The exploratory `--supplement` run also includes reciprocal candidates
+from the wider graph. Open `expansion.html` in each output directory and
+compare the counts with `docs/_data/expansion.json` and
+`docs/_data/expansion_supplement.json`. The type and hemilineage check
+uses annotations from the same two specimens.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a

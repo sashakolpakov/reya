@@ -101,6 +101,20 @@
       "generating_command": "python benchmarks/benchmark_cross_precision.py --output data/pr/cross.json"
     },
     {
+      "path": "docs/_data/expansion.json",
+      "bytes": 41697,
+      "sha256": "a681571a323f90a146a7bd6c2e1e403eb11e76eadee0aeb0d2ff694e66b2a5a7",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables --output data/expand/expansion.json"
+    },
+    {
+      "path": "docs/_data/expansion_supplement.json",
+      "bytes": 41643,
+      "sha256": "72589ec416075c7ff614ad6e46d1b9157e43e0821056518f725cbf3d1d931232",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_candidate_expansion.py --supplement --curves data/expand/combined/tables --output data/expand/combined/expansion.json"
+    },
+    {
       "path": "docs/_data/failure_surface.json",
       "bytes": 214400,
       "sha256": "f09d4f177b3f8daf07b64195fca2486f511795b2860eec318f0862a334a64540",

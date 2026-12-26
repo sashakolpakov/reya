@@ -298,6 +298,86 @@ Site scores are uncalibrated and use a different scale from
 ``rank_point_pairs``. Neither method can recover a candidate missing
 from either input map.
 
+Finding candidates beyond the original maps
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use ``expand_point_candidates`` before one-to-one selection if a
+plausible pair can be missing from either map. Each direction searches
+the complete opposite cloud using the attached sites. A pair can enter
+both maps even when neither original map included it.
+
+.. code-block:: python
+
+   from reya.pointcloud import expand_point_candidates
+
+   options = dict(spacing=10.0, aligned_source=local.aligned_source, target=target)
+   expanded, reverse = expand_point_candidates(
+       forward, backward, source_sites, target_sites, k=256, **options,
+   )
+   pairs, scores = rank_point_sites(
+       expanded, reverse, source_sites[1:], target_sites[1:], **options,
+   )
+
+Here the first channel contains outgoing sites and the second contains
+incoming sites. The search uses both. The ranking uses incoming sites
+and fits its alignment again with anchors from the expanded maps.
+With just one channel, pass the complete lists to both calls.
+
+**Retrieval.** Fit the site transformation with the original anchors.
+Calculate the mean channel overlap :math:`H` for every pair in blocks.
+In the forward search, subtract half the target's maximum overlap from
+each overlap. This discounts targets with stronger matches elsewhere.
+The reverse search uses the source maximum. Each row proposes up to
+``k`` pairs with positive raw overlap in descending order of the
+adjusted score. If a tie crosses the boundary, omit the tied group.
+
+When a row has no positive overlap and both primary position arrays
+are available, propose up to ``k`` nearest primary points. For these
+pairs use :math:`0.25/(1+(d/(2h))^2)` in place of the zero overlap.
+This also covers owners with no sites. The usual anchor requirements
+apply when ``align=True``.
+
+**Weights.** Keep the union of these proposals and every pair from
+either original map. Use the larger of the two overlap estimates
+where they differ. Each direction applies a row-wise softmax to 32
+times the unadjusted overlap on the union. Mix three parts of that
+distribution with one part of the original row. The two returned
+matrices have identical support after transposing one of them. A row
+can have more than ``k`` entries because other rows can nominate it.
+
+This step trades more computation and storage for higher coverage.
+With :math:`n` and :math:`m` observations, it compares all
+:math:`nm` pairs and adds at most :math:`k(n+m)` distinct edges to
+the original union. A recovered candidate still has to win the
+assignment and pass any score cutoff.
+
+**Combining searches.** An additional search can recover candidates with
+little site overlap. For the cross-specimen experiment, use the same
+features and weighted graphs as the initial search and request more
+neighbors in both directions.
+
+.. code-block:: python
+
+   from reya.pointcloud import supplement_point_candidates
+
+   wide = match_point_features(
+       local.aligned_source, target, source_features, target_features,
+       source_graph=source_graph, target_graph=target_graph, k=256,
+   )
+   wide_reverse = match_point_features(
+       local.aligned_target, source, target_features, source_features,
+       source_graph=target_graph, target_graph=source_graph, k=256,
+   )
+   combined = supplement_point_candidates(expanded, reverse, wide, wide_reverse)
+   pairs, scores = rank_point_sites(
+       *combined, source_sites[1:], target_sites[1:], **options,
+   )
+
+Each new edge must have positive weights in both supplemental maps.
+Its weight is their geometric mean. Add it only in directions where
+the pair was missing, then normalize each row. This preserves the odds
+between previous entries in a row.
+
 How the fit works
 -----------------
 
@@ -969,6 +1049,134 @@ Synapse locations reflect neuronal shape, so agreement with morphology
 is only a proxy for correspondence. Validation on additional specimens
 with independent references remains open.
 
+Recovering missing candidates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Of the 2,135 cross-specimen morphology proxies, 81 appeared in just
+one direction of the original graph search and 291 in neither.
+We used the same maps with eight candidates per row to align the
+incoming and outgoing site distributions. Each row could propose
+up to 256 neighbors by site overlap, with the primary position
+fallback described above. We retained every pair proposed in
+either direction. The separate wider graph control requested 256
+neighbors from the original feature matcher in each direction.
+
+The table counts distinct pairs supported in both directions before
+one-to-one selection. Population edges include all cells, including
+those with no reference. The two searches have the same per-direction
+budget but different total edge counts because site expansion takes
+the union and the graph control requires reciprocity.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Candidate search
+     - Population edges
+     - Available proxies
+     - Missing proxies
+   * - Original graph, 8 neighbors
+     - 54,823
+     - 1,763
+     - 372
+   * - Wider graph, 256 neighbors
+     - 2,012,706
+     - 2,002
+     - 133
+   * - Site expansion
+     - 5,396,505
+     - 2,134
+     - 1
+   * - Combined
+     - 6,321,080
+     - 2,135
+     - 0
+
+The site search recovered **371 of 372**. The remaining pair appeared
+in both directions of the wider graph search. After inspecting this
+result, we combined the two searches. The combined search retained
+2.75% of all possible pairs, including every reference pair.
+This last comparison is exploratory. The reserved types informed
+the decision to combine searches.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Ranking
+     - Cutoff
+     - Agreements / accepted
+     - Precision
+     - Recall
+     - Average precision
+   * - Original
+     - 0.85
+     - 244 / 266
+     - 91.73%
+     - 11.43%
+     - 43.29%
+   * - Original
+     - 0.775
+     - 373 / 427
+     - 87.35%
+     - 17.47%
+     - 43.29%
+   * - Site expansion
+     - 0.85
+     - 184 / 190
+     - 96.84%
+     - 8.62%
+     - 46.13%
+   * - Site expansion
+     - 0.775
+     - 284 / 303
+     - 93.73%
+     - 13.30%
+     - 46.13%
+   * - Combined
+     - 0.85
+     - 181 / 187
+     - 96.79%
+     - 8.48%
+     - 45.98%
+   * - Combined
+     - 0.775
+     - 277 / 298
+     - 92.95%
+     - 12.97%
+     - 45.98%
+
+**From retrieval to acceptance.** Of the 371 recovered by site expansion,
+61 won an assignment and four passed the 0.775 cutoff. Of the 372
+recovered by the combined search, 58 won and four passed. The cutoff
+also changes how many previously available pairs pass. Counting all
+2,135 sources before thresholding, the original ranking agreed with 1,117,
+site expansion with 1,166 and the combined search with 1,162.
+
+.. image:: _static/expansion.svg
+   :alt: Precision versus recall for the original and site-expanded candidate lists.
+
+**Which search to use.** Site expansion alone gave the highest average
+precision on these proxies. The combined search maximized coverage.
+The numerical score scale changed when we mixed the candidate weights.
+We chose 0.775 using development results and kept the original 0.85
+for comparison. On reserved types, the site search at 0.775 gave
+140 agreements in 149 proposals. The combined search gave 138 in 148.
+At a 90% precision floor, pooled recall reached 13.16% originally,
+20.28% after site expansion and 20.05% with both searches. These
+three thresholds were selected after scoring.
+
+**Checks with other annotations.** From the two pinned annotation
+tables we selected repeated types for which a type and an
+``ito_lee_hemilineage`` value together identify a unique cell on each
+side. We excluded blank and ``putative_primary`` values. This gave
+125 pairs across 40 types. We also checked the 74 whose source
+cells were absent from the morphology set. Average precision on
+these 74 fell from 48.75% to 41.22% with site expansion and 40.97%
+with both searches. On all 125 it fell from 59.37% to 51.87% and
+50.90%, respectively. On 19 glomerulus proxies it fell from 76.21%
+to 71.32% and 70.85%. These checks share the same two brains.
+The morphology gains do not establish improved individual identity
+or transfer to a new specimen.
+
 Reproduce with external tables
 -------------------------------
 
@@ -1084,3 +1292,18 @@ Open ``data/transfer/sites.html`` for the interactive curves. The
 reference results in ``docs/_data/site_transfer.json`` include site
 coverage and SHA-256 digests. The two additional tables together
 require about 2.16 GB of storage. The kit contains no raw coordinates.
+
+To reproduce candidate expansion, reuse the same nine inputs.
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables --output data/expand/expansion.json
+   python benchmarks/plot_precision_recall.py data/expand --expansion
+   python benchmarks/benchmark_candidate_expansion.py --supplement --curves data/expand/combined/tables --output data/expand/combined/expansion.json
+   python benchmarks/plot_precision_recall.py data/expand/combined --expansion
+
+Compare the recovered counts and input digests with
+``docs/_data/expansion.json`` and ``docs/_data/expansion_supplement.json``.
+Open ``expansion.html`` in each output directory to vary the cutoff.
+The threshold tables include whole ties and the same recall
+denominators as the site comparison.
