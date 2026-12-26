@@ -1,0 +1,1533 @@
+{
+  "purpose": "Cross-specimen ranking against separate proxy sets on the same two graphs.",
+  "files": {
+    "flywire/annotations.tsv": {
+      "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
+      "sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd"
+    },
+    "secondbrain/hemibrain.csv": {
+      "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file5_hemibrain_meta.csv",
+      "sha256": "c9ca8421a5b6a5382348e06a7f62ef452bc78562983deff9ff479e30be2bd2a2"
+    },
+    "connectivity/neuropil_synapse_table.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/neuropil_synapse_table.csv.gz?generation=1733428447136436",
+      "sha256": "e525bdea7bc2fe585cf8ab8f9fc76bea5e29f2c3e5240588b6add518bcda5ab1"
+    },
+    "connectivity/connections.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/connections.csv.gz?generation=1733428416885848",
+      "sha256": "d49dd692e59e153aa3c83f5257bfc0eff51247b86d7bb183386c6d1622c70fc9"
+    },
+    "connectivity/hemibrain-v1.2-all-traced-adjacencies.tar.gz": {
+      "url": "https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-all-traced-adjacencies.tar.gz?generation=1698291414127264",
+      "sha256": "c635fb52e5d0e30aabe7a8e201348ea9b203bfce45a265115b9768d594626861"
+    },
+    "cross_anatomy/labels.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/labels.csv.gz?generation=1750685673369295",
+      "sha256": "bdd4eafab2bfe30540256c84ea1513e4b1877c0c4cf03f919204b4eafae5868e"
+    },
+    "cross/mirrored.feather": {
+      "url": "https://zenodo.org/api/records/10877326/files/nblast_flywire_mirrored_hemibrain_min_comp.feather/content",
+      "sha256": "a1b8ba634bfd66544a6a35655df1f3f0f68b2a165ed6490218886d01b075909d"
+    },
+    "transfer/synapse_coordinates.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/synapse_coordinates.csv.gz?generation=1733428450553759",
+      "sha256": "dfcb423d9f685d56c81160e50ca158c9ab589871cb01922af2a5b8c4442216b1"
+    },
+    "transfer/hemibrain-sites.feather": {
+      "url": "https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-synapse-points-with-body-roi-type-status.feather?generation=1695349336013692",
+      "sha256": "64cc53c5b9b1eff8b20609fed30e5b457bbbb926e9904950ec5cefa2312174e8"
+    }
+  },
+  "source_count": 16159,
+  "target_count": 14217,
+  "site_coverage": {
+    "source": {
+      "outgoing": {
+        "sites": 7409997,
+        "cells": 15979
+      },
+      "incoming": {
+        "sites": 7996431,
+        "cells": 16009
+      },
+      "both": 15870,
+      "either": 16118
+    },
+    "target": {
+      "outgoing": {
+        "sites": 4055667,
+        "cells": 14188
+      },
+      "incoming": {
+        "sites": 13638344,
+        "cells": 14216
+      },
+      "both": 14188,
+      "either": 14216
+    }
+  },
+  "k": 8,
+  "graph_mode": "weighted",
+  "spacing_um": 10.0,
+  "cutoffs": {
+    "previous": 18.0,
+    "sites": 0.85
+  },
+  "site_channels": {
+    "sites": [
+      "incoming"
+    ],
+    "outgoing": [
+      "outgoing"
+    ],
+    "both": [
+      "outgoing",
+      "incoming"
+    ]
+  },
+  "development_split": "SHA-256 of UTF-8 reya-cross-v1/<cell_type> is even",
+  "groups": {
+    "morphology_development": {
+      "eligible": 1125,
+      "curves": {
+        "previous": {
+          "average_precision": 0.3150123643551811,
+          "all": {
+            "score": -6.750714003975489,
+            "accepted": 891,
+            "correct": 480,
+            "precision": 0.5387205387205387,
+            "recall": 0.4266666666666667
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 16.08314058243192,
+              "accepted": 126,
+              "correct": 101,
+              "precision": 0.8015873015873016,
+              "recall": 0.08977777777777778
+            },
+            "0.85": {
+              "score": 17.05919692099587,
+              "accepted": 88,
+              "correct": 75,
+              "precision": 0.8522727272727273,
+              "recall": 0.06666666666666667
+            },
+            "0.9": {
+              "score": 18.56764506228812,
+              "accepted": 57,
+              "correct": 52,
+              "precision": 0.9122807017543859,
+              "recall": 0.04622222222222222
+            },
+            "0.91": {
+              "score": 18.56764506228812,
+              "accepted": 57,
+              "correct": 52,
+              "precision": 0.9122807017543859,
+              "recall": 0.04622222222222222
+            },
+            "0.95": {
+              "score": 18.89955476996877,
+              "accepted": 53,
+              "correct": 51,
+              "precision": 0.9622641509433962,
+              "recall": 0.04533333333333334
+            }
+          },
+          "at_previous_precision": {
+            "score": 17.578336555368434,
+            "accepted": 72,
+            "correct": 64,
+            "precision": 0.8888888888888888,
+            "recall": 0.05688888888888889
+          },
+          "at_previous_recall": {
+            "score": 17.578336555368434,
+            "accepted": 72,
+            "correct": 64,
+            "precision": 0.8888888888888888,
+            "recall": 0.05688888888888889
+          }
+        },
+        "sites": {
+          "average_precision": 0.3977055066726516,
+          "all": {
+            "score": 2.1219833514235264e-05,
+            "accepted": 899,
+            "correct": 538,
+            "precision": 0.5984427141268076,
+            "recall": 0.4782222222222222
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6137166298935247,
+              "accepted": 406,
+              "correct": 325,
+              "precision": 0.8004926108374384,
+              "recall": 0.28888888888888886
+            },
+            "0.85": {
+              "score": 0.73615805657043,
+              "accepted": 263,
+              "correct": 224,
+              "precision": 0.8517110266159695,
+              "recall": 0.1991111111111111
+            },
+            "0.9": {
+              "score": 0.8038073276183404,
+              "accepted": 175,
+              "correct": 158,
+              "precision": 0.9028571428571428,
+              "recall": 0.14044444444444446
+            },
+            "0.91": {
+              "score": 0.820017838757038,
+              "accepted": 161,
+              "correct": 147,
+              "precision": 0.9130434782608695,
+              "recall": 0.13066666666666665
+            },
+            "0.95": {
+              "score": 0.8648940947851718,
+              "accepted": 122,
+              "correct": 116,
+              "precision": 0.9508196721311475,
+              "recall": 0.10311111111111111
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.7675067900829388,
+            "accepted": 222,
+            "correct": 196,
+            "precision": 0.8828828828828829,
+            "recall": 0.17422222222222222
+          },
+          "at_previous_recall": {
+            "score": 0.9270518819107817,
+            "accepted": 74,
+            "correct": 73,
+            "precision": 0.9864864864864865,
+            "recall": 0.06488888888888888
+          }
+        },
+        "outgoing": {
+          "average_precision": 0.35301621656809357,
+          "all": {
+            "score": 4.7586685116703614e-08,
+            "accepted": 898,
+            "correct": 501,
+            "precision": 0.5579064587973274,
+            "recall": 0.44533333333333336
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.702637514304131,
+              "accepted": 278,
+              "correct": 223,
+              "precision": 0.802158273381295,
+              "recall": 0.19822222222222222
+            },
+            "0.85": {
+              "score": 0.7640699383439142,
+              "accepted": 197,
+              "correct": 168,
+              "precision": 0.8527918781725888,
+              "recall": 0.14933333333333335
+            },
+            "0.9": {
+              "score": 0.8170977055325165,
+              "accepted": 145,
+              "correct": 131,
+              "precision": 0.903448275862069,
+              "recall": 0.11644444444444445
+            },
+            "0.91": {
+              "score": 0.8223936016044966,
+              "accepted": 138,
+              "correct": 126,
+              "precision": 0.9130434782608695,
+              "recall": 0.112
+            },
+            "0.95": {
+              "score": 0.8859338660529247,
+              "accepted": 89,
+              "correct": 85,
+              "precision": 0.9550561797752809,
+              "recall": 0.07555555555555556
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.804396581109715,
+            "accepted": 157,
+            "correct": 139,
+            "precision": 0.8853503184713376,
+            "recall": 0.12355555555555556
+          },
+          "at_previous_recall": {
+            "score": 0.9260478193760258,
+            "accepted": 59,
+            "correct": 59,
+            "precision": 1.0,
+            "recall": 0.052444444444444446
+          }
+        },
+        "both": {
+          "average_precision": 0.38839099004453315,
+          "all": {
+            "score": 6.116369754335723e-05,
+            "accepted": 901,
+            "correct": 532,
+            "precision": 0.5904550499445061,
+            "recall": 0.4728888888888889
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6456746739542478,
+              "accepted": 360,
+              "correct": 288,
+              "precision": 0.8,
+              "recall": 0.256
+            },
+            "0.85": {
+              "score": 0.7379837235504099,
+              "accepted": 249,
+              "correct": 212,
+              "precision": 0.8514056224899599,
+              "recall": 0.18844444444444444
+            },
+            "0.9": {
+              "score": 0.800531745653945,
+              "accepted": 173,
+              "correct": 156,
+              "precision": 0.9017341040462428,
+              "recall": 0.13866666666666666
+            },
+            "0.91": {
+              "score": 0.8407071586716514,
+              "accepted": 142,
+              "correct": 130,
+              "precision": 0.9154929577464789,
+              "recall": 0.11555555555555555
+            },
+            "0.95": {
+              "score": 0.8801433835090917,
+              "accepted": 103,
+              "correct": 98,
+              "precision": 0.9514563106796117,
+              "recall": 0.08711111111111111
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.7838465408422038,
+            "accepted": 197,
+            "correct": 174,
+            "precision": 0.883248730964467,
+            "recall": 0.15466666666666667
+          },
+          "at_previous_recall": {
+            "score": 0.9326393612129845,
+            "accepted": 59,
+            "correct": 59,
+            "precision": 1.0,
+            "recall": 0.052444444444444446
+          }
+        }
+      },
+      "previous": {
+        "accepted": 67,
+        "correct": 59,
+        "precision": 0.8805970149253731,
+        "recall": 0.052444444444444446
+      },
+      "sites": {
+        "accepted": 132,
+        "correct": 123,
+        "precision": 0.9318181818181818,
+        "recall": 0.10933333333333334
+      },
+      "outgoing": {
+        "accepted": 117,
+        "correct": 109,
+        "precision": 0.9316239316239316,
+        "recall": 0.09688888888888889
+      },
+      "both": {
+        "accepted": 128,
+        "correct": 117,
+        "precision": 0.9140625,
+        "recall": 0.104
+      },
+      "candidate_coverage": {
+        "forward": 880,
+        "backward": 869,
+        "either": 900,
+        "reciprocal": 849
+      },
+      "type_count": 590
+    },
+    "morphology_reserved": {
+      "eligible": 1010,
+      "curves": {
+        "previous": {
+          "average_precision": 0.39255110421170225,
+          "all": {
+            "score": -10.287584739367087,
+            "accepted": 913,
+            "correct": 536,
+            "precision": 0.5870755750273823,
+            "recall": 0.5306930693069307
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 16.56981402691569,
+              "accepted": 117,
+              "correct": 94,
+              "precision": 0.8034188034188035,
+              "recall": 0.09306930693069307
+            },
+            "0.85": {
+              "score": 17.022297525701248,
+              "accepted": 96,
+              "correct": 82,
+              "precision": 0.8541666666666666,
+              "recall": 0.08118811881188119
+            },
+            "0.9": {
+              "score": 17.69943462254293,
+              "accepted": 76,
+              "correct": 69,
+              "precision": 0.9078947368421053,
+              "recall": 0.06831683168316832
+            },
+            "0.91": {
+              "score": 17.79570176805543,
+              "accepted": 73,
+              "correct": 67,
+              "precision": 0.9178082191780822,
+              "recall": 0.06633663366336634
+            },
+            "0.95": {
+              "score": 20.111112745576847,
+              "accepted": 34,
+              "correct": 33,
+              "precision": 0.9705882352941176,
+              "recall": 0.032673267326732675
+            }
+          },
+          "at_previous_precision": {
+            "score": 17.79570176805543,
+            "accepted": 73,
+            "correct": 67,
+            "precision": 0.9178082191780822,
+            "recall": 0.06633663366336634
+          },
+          "at_previous_recall": {
+            "score": 17.79570176805543,
+            "accepted": 73,
+            "correct": 67,
+            "precision": 0.9178082191780822,
+            "recall": 0.06633663366336634
+          }
+        },
+        "sites": {
+          "average_precision": 0.4723583354844761,
+          "all": {
+            "score": 3.0441836966813935e-05,
+            "accepted": 908,
+            "correct": 579,
+            "precision": 0.6376651982378855,
+            "recall": 0.5732673267326732
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6171217244204111,
+              "accepted": 395,
+              "correct": 316,
+              "precision": 0.8,
+              "recall": 0.31287128712871287
+            },
+            "0.85": {
+              "score": 0.6934563861729295,
+              "accepted": 290,
+              "correct": 247,
+              "precision": 0.8517241379310345,
+              "recall": 0.24455445544554455
+            },
+            "0.9": {
+              "score": 0.8342751406978557,
+              "accepted": 152,
+              "correct": 137,
+              "precision": 0.9013157894736842,
+              "recall": 0.13564356435643565
+            },
+            "0.91": {
+              "score": 0.8650982761959431,
+              "accepted": 118,
+              "correct": 108,
+              "precision": 0.9152542372881356,
+              "recall": 0.10693069306930693
+            },
+            "0.95": {
+              "score": 0.9054574966933381,
+              "accepted": 87,
+              "correct": 83,
+              "precision": 0.9540229885057471,
+              "recall": 0.08217821782178218
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8650982761959431,
+            "accepted": 118,
+            "correct": 108,
+            "precision": 0.9152542372881356,
+            "recall": 0.10693069306930693
+          },
+          "at_previous_recall": {
+            "score": 0.9345128813145896,
+            "accepted": 67,
+            "correct": 66,
+            "precision": 0.9850746268656716,
+            "recall": 0.06534653465346535
+          }
+        },
+        "outgoing": {
+          "average_precision": 0.45304053981935277,
+          "all": {
+            "score": 2.5801244244182397e-05,
+            "accepted": 912,
+            "correct": 568,
+            "precision": 0.6228070175438597,
+            "recall": 0.5623762376237624
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6102118664530991,
+              "accepted": 370,
+              "correct": 296,
+              "precision": 0.8,
+              "recall": 0.29306930693069305
+            },
+            "0.85": {
+              "score": 0.7059666507925453,
+              "accepted": 255,
+              "correct": 217,
+              "precision": 0.8509803921568627,
+              "recall": 0.21485148514851485
+            },
+            "0.9": {
+              "score": 0.8731617418147434,
+              "accepted": 104,
+              "correct": 94,
+              "precision": 0.9038461538461539,
+              "recall": 0.09306930693069307
+            },
+            "0.91": {
+              "score": 0.8836157166819938,
+              "accepted": 94,
+              "correct": 86,
+              "precision": 0.9148936170212766,
+              "recall": 0.08514851485148515
+            },
+            "0.95": {
+              "score": 0.9290113797276035,
+              "accepted": 60,
+              "correct": 57,
+              "precision": 0.95,
+              "recall": 0.05643564356435644
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8836157166819938,
+            "accepted": 94,
+            "correct": 86,
+            "precision": 0.9148936170212766,
+            "recall": 0.08514851485148515
+          },
+          "at_previous_recall": {
+            "score": 0.9115218015415302,
+            "accepted": 76,
+            "correct": 71,
+            "precision": 0.9342105263157895,
+            "recall": 0.0702970297029703
+          }
+        },
+        "both": {
+          "average_precision": 0.4795838600455486,
+          "all": {
+            "score": 2.6745686387735602e-05,
+            "accepted": 914,
+            "correct": 587,
+            "precision": 0.6422319474835886,
+            "recall": 0.5811881188118811
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.5715061665338339,
+              "accepted": 446,
+              "correct": 357,
+              "precision": 0.8004484304932735,
+              "recall": 0.35346534653465345
+            },
+            "0.85": {
+              "score": 0.6682959544782899,
+              "accepted": 308,
+              "correct": 262,
+              "precision": 0.8506493506493507,
+              "recall": 0.2594059405940594
+            },
+            "0.9": {
+              "score": 0.8248999421501528,
+              "accepted": 150,
+              "correct": 135,
+              "precision": 0.9,
+              "recall": 0.13366336633663367
+            },
+            "0.91": {
+              "score": 0.8515332494623431,
+              "accepted": 134,
+              "correct": 122,
+              "precision": 0.9104477611940298,
+              "recall": 0.12079207920792079
+            },
+            "0.95": {
+              "score": 0.9245804105185882,
+              "accepted": 67,
+              "correct": 64,
+              "precision": 0.9552238805970149,
+              "recall": 0.06336633663366337
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.862516693903436,
+            "accepted": 118,
+            "correct": 108,
+            "precision": 0.9152542372881356,
+            "recall": 0.10693069306930693
+          },
+          "at_previous_recall": {
+            "score": 0.9245804105185882,
+            "accepted": 67,
+            "correct": 64,
+            "precision": 0.9552238805970149,
+            "recall": 0.06336633663366337
+          }
+        }
+      },
+      "previous": {
+        "accepted": 69,
+        "correct": 63,
+        "precision": 0.9130434782608695,
+        "recall": 0.062376237623762376
+      },
+      "sites": {
+        "accepted": 134,
+        "correct": 121,
+        "precision": 0.9029850746268657,
+        "recall": 0.1198019801980198
+      },
+      "outgoing": {
+        "accepted": 117,
+        "correct": 105,
+        "precision": 0.8974358974358975,
+        "recall": 0.10396039603960396
+      },
+      "both": {
+        "accepted": 135,
+        "correct": 122,
+        "precision": 0.9037037037037037,
+        "recall": 0.12079207920792079
+      },
+      "candidate_coverage": {
+        "forward": 932,
+        "backward": 926,
+        "either": 944,
+        "reciprocal": 914
+      },
+      "type_count": 595
+    },
+    "morphology_all": {
+      "eligible": 2135,
+      "curves": {
+        "previous": {
+          "average_precision": 0.3517319358685033,
+          "all": {
+            "score": -10.287584739367087,
+            "accepted": 1804,
+            "correct": 1016,
+            "precision": 0.5631929046563193,
+            "recall": 0.47587822014051523
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 16.419946520779593,
+              "accepted": 231,
+              "correct": 185,
+              "precision": 0.8008658008658008,
+              "recall": 0.08665105386416862
+            },
+            "0.85": {
+              "score": 17.022297525701248,
+              "accepted": 184,
+              "correct": 157,
+              "precision": 0.8532608695652174,
+              "recall": 0.07353629976580796
+            },
+            "0.9": {
+              "score": 17.791357346284627,
+              "accepted": 143,
+              "correct": 129,
+              "precision": 0.9020979020979021,
+              "recall": 0.060421545667447306
+            },
+            "0.91": {
+              "score": 18.466411712177052,
+              "accepted": 118,
+              "correct": 108,
+              "precision": 0.9152542372881356,
+              "recall": 0.05058548009367682
+            },
+            "0.95": {
+              "score": 18.857311432170746,
+              "accepted": 108,
+              "correct": 103,
+              "precision": 0.9537037037037037,
+              "recall": 0.048243559718969556
+            }
+          },
+          "at_previous_precision": {
+            "score": 17.694467551213275,
+            "accepted": 147,
+            "correct": 132,
+            "precision": 0.8979591836734694,
+            "recall": 0.061826697892271666
+          },
+          "at_previous_recall": {
+            "score": 17.791357346284627,
+            "accepted": 143,
+            "correct": 129,
+            "precision": 0.9020979020979021,
+            "recall": 0.060421545667447306
+          }
+        },
+        "sites": {
+          "average_precision": 0.43289660163400007,
+          "all": {
+            "score": 2.1219833514235264e-05,
+            "accepted": 1807,
+            "correct": 1117,
+            "precision": 0.6181516325401217,
+            "recall": 0.5231850117096019
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6176498248005821,
+              "accepted": 796,
+              "correct": 637,
+              "precision": 0.800251256281407,
+              "recall": 0.2983606557377049
+            },
+            "0.85": {
+              "score": 0.7143371031388777,
+              "accepted": 560,
+              "correct": 476,
+              "precision": 0.85,
+              "recall": 0.22295081967213115
+            },
+            "0.9": {
+              "score": 0.8280297114044828,
+              "accepted": 312,
+              "correct": 281,
+              "precision": 0.9006410256410257,
+              "recall": 0.13161592505854802
+            },
+            "0.91": {
+              "score": 0.8399395334918511,
+              "accepted": 291,
+              "correct": 265,
+              "precision": 0.9106529209621993,
+              "recall": 0.12412177985948478
+            },
+            "0.95": {
+              "score": 0.8830044579334281,
+              "accepted": 207,
+              "correct": 197,
+              "precision": 0.9516908212560387,
+              "recall": 0.09227166276346604
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8244395535560227,
+            "accepted": 322,
+            "correct": 289,
+            "precision": 0.8975155279503105,
+            "recall": 0.13536299765807963
+          },
+          "at_previous_recall": {
+            "score": 0.9337451935016237,
+            "accepted": 135,
+            "correct": 133,
+            "precision": 0.9851851851851852,
+            "recall": 0.06229508196721312
+          }
+        },
+        "outgoing": {
+          "average_precision": 0.39925977257899486,
+          "all": {
+            "score": 4.7586685116703614e-08,
+            "accepted": 1810,
+            "correct": 1069,
+            "precision": 0.5906077348066299,
+            "recall": 0.5007025761124122
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6480006036393215,
+              "accepted": 651,
+              "correct": 521,
+              "precision": 0.8003072196620584,
+              "recall": 0.24402810304449649
+            },
+            "0.85": {
+              "score": 0.7521732213282044,
+              "accepted": 412,
+              "correct": 351,
+              "precision": 0.8519417475728155,
+              "recall": 0.16440281030444964
+            },
+            "0.9": {
+              "score": 0.8173836637568653,
+              "accepted": 282,
+              "correct": 254,
+              "precision": 0.900709219858156,
+              "recall": 0.11896955503512881
+            },
+            "0.91": {
+              "score": 0.8471321098657403,
+              "accepted": 238,
+              "correct": 217,
+              "precision": 0.9117647058823529,
+              "recall": 0.10163934426229508
+            },
+            "0.95": {
+              "score": 0.9111627042207818,
+              "accepted": 146,
+              "correct": 139,
+              "precision": 0.952054794520548,
+              "recall": 0.06510538641686182
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8170977055325165,
+            "accepted": 283,
+            "correct": 254,
+            "precision": 0.8975265017667845,
+            "recall": 0.11896955503512881
+          },
+          "at_previous_recall": {
+            "score": 0.9137688565478053,
+            "accepted": 141,
+            "correct": 136,
+            "precision": 0.9645390070921985,
+            "recall": 0.06370023419203748
+          }
+        },
+        "both": {
+          "average_precision": 0.43092686641531913,
+          "all": {
+            "score": 2.6745686387735602e-05,
+            "accepted": 1815,
+            "correct": 1119,
+            "precision": 0.6165289256198347,
+            "recall": 0.5241217798594848
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.6117428123672497,
+              "accepted": 776,
+              "correct": 621,
+              "precision": 0.8002577319587629,
+              "recall": 0.2908665105386417
+            },
+            "0.85": {
+              "score": 0.7176243974010781,
+              "accepted": 547,
+              "correct": 465,
+              "precision": 0.850091407678245,
+              "recall": 0.21779859484777517
+            },
+            "0.9": {
+              "score": 0.8207165221537488,
+              "accepted": 307,
+              "correct": 277,
+              "precision": 0.9022801302931596,
+              "recall": 0.1297423887587822
+            },
+            "0.91": {
+              "score": 0.8503822845223312,
+              "accepted": 262,
+              "correct": 239,
+              "precision": 0.9122137404580153,
+              "recall": 0.11194379391100702
+            },
+            "0.95": {
+              "score": 0.8950317852637616,
+              "accepted": 181,
+              "correct": 172,
+              "precision": 0.9502762430939227,
+              "recall": 0.08056206088992975
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8192973372404888,
+            "accepted": 308,
+            "correct": 277,
+            "precision": 0.8993506493506493,
+            "recall": 0.1297423887587822
+          },
+          "at_previous_recall": {
+            "score": 0.9245804105185882,
+            "accepted": 133,
+            "correct": 130,
+            "precision": 0.9774436090225563,
+            "recall": 0.06088992974238876
+          }
+        }
+      },
+      "previous": {
+        "accepted": 136,
+        "correct": 122,
+        "precision": 0.8970588235294118,
+        "recall": 0.05714285714285714
+      },
+      "sites": {
+        "accepted": 266,
+        "correct": 244,
+        "precision": 0.9172932330827067,
+        "recall": 0.11428571428571428
+      },
+      "outgoing": {
+        "accepted": 234,
+        "correct": 214,
+        "precision": 0.9145299145299145,
+        "recall": 0.10023419203747072
+      },
+      "both": {
+        "accepted": 263,
+        "correct": 239,
+        "precision": 0.908745247148289,
+        "recall": 0.11194379391100702
+      },
+      "candidate_coverage": {
+        "forward": 1812,
+        "backward": 1795,
+        "either": 1844,
+        "reciprocal": 1763
+      },
+      "type_count": 1185
+    },
+    "singleton": {
+      "eligible": 1440,
+      "curves": {
+        "previous": {
+          "average_precision": 0.9567784495441347,
+          "all": {
+            "score": -5.266620086043192,
+            "accepted": 1405,
+            "correct": 1379,
+            "precision": 0.9814946619217082,
+            "recall": 0.9576388888888889
+          },
+          "at_precision": {
+            "0.8": {
+              "score": -5.266620086043192,
+              "accepted": 1405,
+              "correct": 1379,
+              "precision": 0.9814946619217082,
+              "recall": 0.9576388888888889
+            },
+            "0.85": {
+              "score": -5.266620086043192,
+              "accepted": 1405,
+              "correct": 1379,
+              "precision": 0.9814946619217082,
+              "recall": 0.9576388888888889
+            },
+            "0.9": {
+              "score": -5.266620086043192,
+              "accepted": 1405,
+              "correct": 1379,
+              "precision": 0.9814946619217082,
+              "recall": 0.9576388888888889
+            },
+            "0.91": {
+              "score": -5.266620086043192,
+              "accepted": 1405,
+              "correct": 1379,
+              "precision": 0.9814946619217082,
+              "recall": 0.9576388888888889
+            },
+            "0.95": {
+              "score": -5.266620086043192,
+              "accepted": 1405,
+              "correct": 1379,
+              "precision": 0.9814946619217082,
+              "recall": 0.9576388888888889
+            }
+          },
+          "at_previous_precision": {
+            "score": 17.093611071802567,
+            "accepted": 1120,
+            "correct": 1119,
+            "precision": 0.9991071428571429,
+            "recall": 0.7770833333333333
+          },
+          "at_previous_recall": {
+            "score": 17.093611071802567,
+            "accepted": 1120,
+            "correct": 1119,
+            "precision": 0.9991071428571429,
+            "recall": 0.7770833333333333
+          }
+        },
+        "sites": {
+          "average_precision": 0.9568659654928802,
+          "all": {
+            "score": 0.0009393314922412512,
+            "accepted": 1408,
+            "correct": 1379,
+            "precision": 0.9794034090909091,
+            "recall": 0.9576388888888889
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.0009393314922412512,
+              "accepted": 1408,
+              "correct": 1379,
+              "precision": 0.9794034090909091,
+              "recall": 0.9576388888888889
+            },
+            "0.85": {
+              "score": 0.0009393314922412512,
+              "accepted": 1408,
+              "correct": 1379,
+              "precision": 0.9794034090909091,
+              "recall": 0.9576388888888889
+            },
+            "0.9": {
+              "score": 0.0009393314922412512,
+              "accepted": 1408,
+              "correct": 1379,
+              "precision": 0.9794034090909091,
+              "recall": 0.9576388888888889
+            },
+            "0.91": {
+              "score": 0.0009393314922412512,
+              "accepted": 1408,
+              "correct": 1379,
+              "precision": 0.9794034090909091,
+              "recall": 0.9576388888888889
+            },
+            "0.95": {
+              "score": 0.0009393314922412512,
+              "accepted": 1408,
+              "correct": 1379,
+              "precision": 0.9794034090909091,
+              "recall": 0.9576388888888889
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8339891030321768,
+            "accepted": 1238,
+            "correct": 1237,
+            "precision": 0.9991922455573505,
+            "recall": 0.8590277777777777
+          },
+          "at_previous_recall": {
+            "score": 0.8339891030321768,
+            "accepted": 1238,
+            "correct": 1237,
+            "precision": 0.9991922455573505,
+            "recall": 0.8590277777777777
+          }
+        },
+        "outgoing": {
+          "average_precision": 0.9508465405191376,
+          "all": {
+            "score": 1.8508270820670644e-05,
+            "accepted": 1406,
+            "correct": 1372,
+            "precision": 0.9758179231863442,
+            "recall": 0.9527777777777777
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 1.8508270820670644e-05,
+              "accepted": 1406,
+              "correct": 1372,
+              "precision": 0.9758179231863442,
+              "recall": 0.9527777777777777
+            },
+            "0.85": {
+              "score": 1.8508270820670644e-05,
+              "accepted": 1406,
+              "correct": 1372,
+              "precision": 0.9758179231863442,
+              "recall": 0.9527777777777777
+            },
+            "0.9": {
+              "score": 1.8508270820670644e-05,
+              "accepted": 1406,
+              "correct": 1372,
+              "precision": 0.9758179231863442,
+              "recall": 0.9527777777777777
+            },
+            "0.91": {
+              "score": 1.8508270820670644e-05,
+              "accepted": 1406,
+              "correct": 1372,
+              "precision": 0.9758179231863442,
+              "recall": 0.9527777777777777
+            },
+            "0.95": {
+              "score": 1.8508270820670644e-05,
+              "accepted": 1406,
+              "correct": 1372,
+              "precision": 0.9758179231863442,
+              "recall": 0.9527777777777777
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.9124628298795416,
+            "accepted": 867,
+            "correct": 867,
+            "precision": 1.0,
+            "recall": 0.6020833333333333
+          },
+          "at_previous_recall": {
+            "score": 0.7067991691807068,
+            "accepted": 1157,
+            "correct": 1155,
+            "precision": 0.9982713915298185,
+            "recall": 0.8020833333333334
+          }
+        },
+        "both": {
+          "average_precision": 0.9580048252576434,
+          "all": {
+            "score": 0.00015894093223134772,
+            "accepted": 1409,
+            "correct": 1381,
+            "precision": 0.9801277501774308,
+            "recall": 0.9590277777777778
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.00015894093223134772,
+              "accepted": 1409,
+              "correct": 1381,
+              "precision": 0.9801277501774308,
+              "recall": 0.9590277777777778
+            },
+            "0.85": {
+              "score": 0.00015894093223134772,
+              "accepted": 1409,
+              "correct": 1381,
+              "precision": 0.9801277501774308,
+              "recall": 0.9590277777777778
+            },
+            "0.9": {
+              "score": 0.00015894093223134772,
+              "accepted": 1409,
+              "correct": 1381,
+              "precision": 0.9801277501774308,
+              "recall": 0.9590277777777778
+            },
+            "0.91": {
+              "score": 0.00015894093223134772,
+              "accepted": 1409,
+              "correct": 1381,
+              "precision": 0.9801277501774308,
+              "recall": 0.9590277777777778
+            },
+            "0.95": {
+              "score": 0.00015894093223134772,
+              "accepted": 1409,
+              "correct": 1381,
+              "precision": 0.9801277501774308,
+              "recall": 0.9590277777777778
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8592341842652059,
+            "accepted": 1129,
+            "correct": 1128,
+            "precision": 0.9991142604074402,
+            "recall": 0.7833333333333333
+          },
+          "at_previous_recall": {
+            "score": 0.8592341842652059,
+            "accepted": 1129,
+            "correct": 1128,
+            "precision": 0.9991142604074402,
+            "recall": 0.7833333333333333
+          }
+        }
+      },
+      "previous": {
+        "accepted": 1076,
+        "correct": 1075,
+        "precision": 0.9990706319702602,
+        "recall": 0.7465277777777778
+      },
+      "sites": {
+        "accepted": 1218,
+        "correct": 1217,
+        "precision": 0.9991789819376026,
+        "recall": 0.8451388888888889
+      },
+      "outgoing": {
+        "accepted": 1015,
+        "correct": 1013,
+        "precision": 0.9980295566502463,
+        "recall": 0.7034722222222223
+      },
+      "both": {
+        "accepted": 1136,
+        "correct": 1134,
+        "precision": 0.9982394366197183,
+        "recall": 0.7875
+      },
+      "candidate_coverage": {
+        "forward": 1428,
+        "backward": 1413,
+        "either": 1430,
+        "reciprocal": 1411
+      }
+    },
+    "columns": {
+      "eligible": 19,
+      "curves": {
+        "previous": {
+          "average_precision": 0.8045641063442921,
+          "all": {
+            "score": 4.172462498341915,
+            "accepted": 18,
+            "correct": 16,
+            "precision": 0.8888888888888888,
+            "recall": 0.8421052631578947
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 4.172462498341915,
+              "accepted": 18,
+              "correct": 16,
+              "precision": 0.8888888888888888,
+              "recall": 0.8421052631578947
+            },
+            "0.85": {
+              "score": 4.172462498341915,
+              "accepted": 18,
+              "correct": 16,
+              "precision": 0.8888888888888888,
+              "recall": 0.8421052631578947
+            },
+            "0.9": {
+              "score": 13.048366480614078,
+              "accepted": 12,
+              "correct": 11,
+              "precision": 0.9166666666666666,
+              "recall": 0.5789473684210527
+            },
+            "0.91": {
+              "score": 13.048366480614078,
+              "accepted": 12,
+              "correct": 11,
+              "precision": 0.9166666666666666,
+              "recall": 0.5789473684210527
+            },
+            "0.95": {
+              "score": 13.194152329118388,
+              "accepted": 10,
+              "correct": 10,
+              "precision": 1.0,
+              "recall": 0.5263157894736842
+            }
+          },
+          "at_previous_precision": {
+            "score": 13.194152329118388,
+            "accepted": 10,
+            "correct": 10,
+            "precision": 1.0,
+            "recall": 0.5263157894736842
+          },
+          "at_previous_recall": {
+            "score": 19.43098681184243,
+            "accepted": 1,
+            "correct": 1,
+            "precision": 1.0,
+            "recall": 0.05263157894736842
+          }
+        },
+        "sites": {
+          "average_precision": 0.7620874309728799,
+          "all": {
+            "score": 0.013982736063647114,
+            "accepted": 18,
+            "correct": 16,
+            "precision": 0.8888888888888888,
+            "recall": 0.8421052631578947
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.013982736063647114,
+              "accepted": 18,
+              "correct": 16,
+              "precision": 0.8888888888888888,
+              "recall": 0.8421052631578947
+            },
+            "0.85": {
+              "score": 0.013982736063647114,
+              "accepted": 18,
+              "correct": 16,
+              "precision": 0.8888888888888888,
+              "recall": 0.8421052631578947
+            },
+            "0.9": {
+              "score": 0.6430545200716409,
+              "accepted": 11,
+              "correct": 10,
+              "precision": 0.9090909090909091,
+              "recall": 0.5263157894736842
+            },
+            "0.91": {
+              "score": 0.8763704338242388,
+              "accepted": 4,
+              "correct": 4,
+              "precision": 1.0,
+              "recall": 0.21052631578947367
+            },
+            "0.95": {
+              "score": 0.8763704338242388,
+              "accepted": 4,
+              "correct": 4,
+              "precision": 1.0,
+              "recall": 0.21052631578947367
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.8763704338242388,
+            "accepted": 4,
+            "correct": 4,
+            "precision": 1.0,
+            "recall": 0.21052631578947367
+          },
+          "at_previous_recall": {
+            "score": 0.9810961856393184,
+            "accepted": 1,
+            "correct": 1,
+            "precision": 1.0,
+            "recall": 0.05263157894736842
+          }
+        },
+        "outgoing": {
+          "average_precision": 1.0,
+          "all": {
+            "score": 0.01406906647384735,
+            "accepted": 19,
+            "correct": 19,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.01406906647384735,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.85": {
+              "score": 0.01406906647384735,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.9": {
+              "score": 0.01406906647384735,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.91": {
+              "score": 0.01406906647384735,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.95": {
+              "score": 0.01406906647384735,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.01406906647384735,
+            "accepted": 19,
+            "correct": 19,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "at_previous_recall": {
+            "score": 0.9629500670534379,
+            "accepted": 1,
+            "correct": 1,
+            "precision": 1.0,
+            "recall": 0.05263157894736842
+          }
+        },
+        "both": {
+          "average_precision": 1.0,
+          "all": {
+            "score": 0.15730465394869356,
+            "accepted": 19,
+            "correct": 19,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "at_precision": {
+            "0.8": {
+              "score": 0.15730465394869356,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.85": {
+              "score": 0.15730465394869356,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.9": {
+              "score": 0.15730465394869356,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.91": {
+              "score": 0.15730465394869356,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            },
+            "0.95": {
+              "score": 0.15730465394869356,
+              "accepted": 19,
+              "correct": 19,
+              "precision": 1.0,
+              "recall": 1.0
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.15730465394869356,
+            "accepted": 19,
+            "correct": 19,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "at_previous_recall": {
+            "score": 0.969117891117717,
+            "accepted": 1,
+            "correct": 1,
+            "precision": 1.0,
+            "recall": 0.05263157894736842
+          }
+        }
+      },
+      "previous": {
+        "accepted": 1,
+        "correct": 1,
+        "precision": 1.0,
+        "recall": 0.05263157894736842
+      },
+      "sites": {
+        "accepted": 5,
+        "correct": 4,
+        "precision": 0.8,
+        "recall": 0.21052631578947367
+      },
+      "outgoing": {
+        "accepted": 7,
+        "correct": 7,
+        "precision": 1.0,
+        "recall": 0.3684210526315789
+      },
+      "both": {
+        "accepted": 6,
+        "correct": 6,
+        "precision": 1.0,
+        "recall": 0.3157894736842105
+      },
+      "candidate_coverage": {
+        "forward": 19,
+        "backward": 19,
+        "either": 19,
+        "reciprocal": 19
+      }
+    }
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "aed2b17fee97e4e82303a79d968215a9824e3598de0f10b070d48ef6693ac304",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_point_features.py": "d4a2050fde9a89ed621b94156950a3e2aaff259758110998d97830bc2e64cc03",
+      "_point_sites.py": "30cf5b5a03a67f0fdcb2fe3e1bb3bc99542639933046b71a0d0e3fd310cc883c",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "38ec651d6e94d4c8e1600fb1490903686e17b59f09b646206cce5cbf46fac189",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    },
+    "pyarrow": "24.0.0"
+  },
+  "helpers_sha256": {
+    "benchmark_flywire.py": "5c56de506d7cfca6469b4545d1708ba81baa71d0df193eb8d3574b7ab5e57ff3",
+    "benchmark_hemibrain.py": "636ff9a36bb5548c1815db1cb4401b432427fd14388dd5db3ec69767eae97425",
+    "synapse_features.py": "8cecc5a65e8e13cb6a8254caa7484f61ea7287de922118027488571343fea879",
+    "benchmark_synapse_features.py": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
+    "flywire_columns.py": "2da0a6faaba23f97f6b3f3a28255fe0ad892d867fde6eada794fb6f63cc4b4fd",
+    "morphology_proxies.py": "cd2032e678a612f7e8375b11ee499b84eef3cca4b96c6b1e348856c196fd5ba3",
+    "benchmark_cross_precision.py": "106d404fba74bcdfffd6900464dd4e65dbf92763ff3e817dd07abb322f5d8bad",
+    "benchmark_precision_recall.py": "8d3430d9fb95a13fc85f04292833b1f6b931a6b313b96d58a585da5932253291",
+    "flywire_sites.py": "310caaab5fac7995de31ddfa1b6f452d74b95379bd1103cfacf4ebb59ffe3d5a",
+    "hemibrain_sites.py": "6b21a6d1ad1df310446b23f7f7dc7a0d447f88d4ff6cbaaa90acb57fe738dc0f"
+  }
+}

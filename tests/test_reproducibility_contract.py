@@ -64,7 +64,7 @@ def test_documentation_short_forms_are_registered() -> None:
         "ANUGA", "API", "AUC", "BLAS", "CC", "CFLAGS", "CMCF", "COO", "CPU",
         "CRC", "CRC32", "CSR", "CXX", "DPFM", "DT4D", "DV", "F090", "F095",
         "F097", "F098", "F2F", "FAU", "FAUST", "FFT", "FFTW", "FLASH", "GB",
-        "GCC", "GNU", "HKS", "HTML", "HTTP", "ICP", "ID", "INDEX", "JSON", "JSONL",
+        "GCC", "GNU", "HKS", "HTML", "HTTP", "ICP", "ID", "INDEX", "JRCFIB2018F", "JSON", "JSONL",
         "KD", "KIDS", "KIDS7", "KIDS9", "KKT", "LFLAGS", "LRU", "MB", "MIT", "MPI",
         "MPI-FAUST", "MR", "NN", "NPZ", "OFF", "PCK", "PDF", "PLY", "PWD",
         "README", "REYA", "ROC", "RSS", "SCAPE", "SCAPE065", "SCAPE066",

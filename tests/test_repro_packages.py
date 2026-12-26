@@ -57,6 +57,9 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "benchmarks/benchmark_partner_transfer.py", "docs/_data/partner_transfer.json",
                 "benchmarks/benchmark_precision_recall.py", "docs/_data/precision_recall.json",
                 "benchmarks/benchmark_cross_precision.py", "docs/_data/cross_precision.json",
+                "benchmarks/benchmark_site_transfer.py", "docs/_data/site_transfer.json",
+                "reya/_point_sites.py", "benchmarks/flywire_sites.py",
+                "benchmarks/hemibrain_sites.py", "docs/_static/site-transfer.svg",
                 "benchmarks/flywire_columns.py", "benchmarks/morphology_proxies.py",
                 "benchmarks/plot_precision_recall.py", "docs/_static/precision-recall.svg",
             } <= payload.keys()

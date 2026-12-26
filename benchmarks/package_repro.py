@@ -18,7 +18,7 @@ RUNNERS = {
     "pointcloud": [
         "pointcloud", "flywire", "hemibrain", "faust_registrations",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
-        "precision_recall", "cross_precision",
+        "precision_recall", "cross_precision", "site_transfer",
     ],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
@@ -31,7 +31,7 @@ REFERENCES = {
     "pointcloud": [
         "pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
-        "precision_recall", "cross_precision",
+        "precision_recall", "cross_precision", "site_transfer",
     ],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
@@ -52,6 +52,8 @@ def build(suite: str, output: Path) -> Path:
     references = [f"docs/_data/{name}.json" for name in REFERENCES[suite]]
     if suite == "pointcloud":
         files.extend(["reya/pointcloud.py", "reya/_point_features.py",
+                      "reya/_point_sites.py", "benchmarks/flywire_sites.py",
+                      "benchmarks/hemibrain_sites.py", "docs/_static/site-transfer.svg",
                       "benchmarks/synapse_features.py", "benchmarks/flywire_columns.py",
                       "benchmarks/morphology_proxies.py", "docs/point-clouds.rst",
                       "docs/_static/precision-recall.svg", "benchmarks/plot_precision_recall.py"])

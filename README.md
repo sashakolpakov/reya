@@ -49,6 +49,8 @@ returns the subset with strong support from both graphs.
 For a ranked one-to-one subset, compute the reverse map too and use
 `pairs, scores = rank_point_pairs(forward, backward, source_graph, target_graph)`
 from `reya.pointcloud`. Higher scores indicate stronger agreement.
+If each point has its own set of measured locations, such as a neuron's
+synapses, `rank_point_sites` compares their spatial distributions.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.

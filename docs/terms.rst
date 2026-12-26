@@ -108,6 +108,10 @@ documentation, or manuscript.
    INDEX
       Shell-command placeholder for a deterministic shard index.
 
+   JRCFIB2018F
+      The female fruit fly hemibrain reference volume. Its voxels measure
+      eight nanometers along each axis.
+
    JSON
       JavaScript Object Notation.
 

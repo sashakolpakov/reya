@@ -120,6 +120,18 @@ tables and PyArrow. See `docs/point-clouds.rst` for download instructions
 and `docs/_data/precision_recall.json` and `docs/_data/cross_precision.json`
 for the reference results.
 
+The site comparison also needs the two location tables listed in
+`docs/point-clouds.rst`. It scores repeated types against morphology
+proxies and keeps all cells of each type on the same side of the split.
+
+```sh
+python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables --output data/transfer/site_transfer.json
+python benchmarks/plot_precision_recall.py data/transfer --sites
+```
+
+Open `data/transfer/sites.html` locally. The reference counts and file
+digests are in `docs/_data/site_transfer.json`.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a

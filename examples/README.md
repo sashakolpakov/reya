@@ -6,6 +6,7 @@ From the repository root, install the package and run the offline examples.
 python -m pip install .
 python examples/point_clouds.py
 python examples/partial_points.py
+python examples/point_sites.py
 python examples/soft_correspondence.py
 ```
 
@@ -23,6 +24,11 @@ missing points, missing edges and noisy measurements. It uses directed
 partners to distinguish similar points and reports how many proposed
 matches survive the support filter. It also computes a reverse map and
 compares precision and recall at two cutoffs on the reciprocal scores.
+
+`point_sites.py` gives pairs of objects identical centers but different
+directions of spread. The two instruments sample different numbers
+of sites around each object. REYA aligns the site coordinates, then
+uses the distribution of those samples to resolve the paired objects.
 
 ## Triangle meshes
 

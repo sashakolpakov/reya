@@ -14,6 +14,10 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "site_transfer.json": (
+        "python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables "
+        "--output data/transfer/site_transfer.json"
+    ),
     "precision_recall.json": (
         "python benchmarks/benchmark_precision_recall.py --curves data/pr/tables "
         "--output data/pr/precision_recall.json"
@@ -310,6 +314,8 @@ def build_manifest() -> dict:
             record_count = sum(len(group["records"]) for group in payload["groups"].values())
         if name == "cross_precision.json":
             record_count = len(payload["scores"])
+        if name == "site_transfer.json":
+            record_count = len(payload["groups"])
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(
                 len(payload[group]["records"]) for group in ("replay", "fresh_resampling")

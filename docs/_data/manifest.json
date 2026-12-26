@@ -297,6 +297,13 @@
       "generating_command": "python benchmarks/benchmark_robustness.py"
     },
     {
+      "path": "docs/_data/site_transfer.json",
+      "bytes": 49356,
+      "sha256": "b9b115c445fca4571b9de120b78daa2f424af155bbbc4d3219ad440aef24d338",
+      "record_count": 5,
+      "generating_command": "python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables --output data/transfer/site_transfer.json"
+    },
+    {
       "path": "docs/_data/soft_correspondence.json",
       "bytes": 25768,
       "sha256": "32a56425b3d78a4996ed2635de2b4bbe8fa00a99f215ed6bb3a5462829969a8e",

@@ -49,6 +49,7 @@ jobs:
           python -m pip install --force-reinstall --no-deps dist/*.whl
           python -I examples/point_clouds.py
           python -I examples/partial_points.py
+          python -I examples/point_sites.py
           python -I examples/soft_correspondence.py
       - name: Build the report and kits from the source distribution
         run: |

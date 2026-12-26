@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `rank_point_sites` for observations with attached point clouds.
+  Compare the spatial distributions of synapse locations across
+  specimens and report results separately for reserved cell types.
+
 - Rank one-to-one point matches using independent forward and reverse
   maps with `rank_point_pairs`. Compare precision and recall on six
   simulated trials and check agreement with cross-specimen proxies.

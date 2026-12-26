@@ -230,6 +230,74 @@ skipping used endpoints. An exact tie for the same available endpoint
 leaves all endpoints in that conflict unassigned. This greedy procedure
 can leave points unmatched even with no cutoff.
 
+Point clouds attached to observations
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two neurons can have similar cell body positions and different
+distributions of synapses. Use ``rank_point_sites`` to compare
+groups of measured locations. Each channel supplies an integer vector
+of owner indices and an array of positions with three columns. Each
+owner indexes a row of the original cloud. Repeat the index for every
+site belonging to that point. The clouds can have different numbers
+of sites per owner, including zero. Run ``python examples/point_sites.py``
+in an installed checkout for a synthetic example with shared centers.
+
+.. code-block:: python
+
+   from reya.pointcloud import rank_point_sites
+
+   source_sites = [(src_senders, src_outputs), (src_receivers, src_inputs)]
+   target_sites = [(dst_senders, dst_outputs), (dst_receivers, dst_inputs)]
+   pairs, scores = rank_point_sites(
+       forward, backward, source_sites, target_sites, spacing=10.0,
+       aligned_source=local.aligned_source, target=target,
+   )
+
+Use independent forward and reverse maps as above. To use incoming
+sites alone, pass ``source_sites[1:]`` and ``target_sites[1:]``.
+The cross-specimen comparison below uses these slices and computes
+both maps with the default weighted graph settings and ``k=8``.
+Keep each side's site positions in one physical frame.
+Choose ``spacing`` in target units to reflect the scale of the spatial
+patterns you want to distinguish. The fly experiment uses micrometers.
+
+**Aligning the sites.** For each channel, take centroid pairs whose
+owners have at least eight sites each and whose forward and reverse
+weights are both at least 0.5. At least four noncoplanar pairs are
+needed. REYA fits one affine map across channels, iteratively
+downweighting large residuals. It smooths the remaining displacements
+at three scales and interpolates them at each source site. This
+additional map can reflect and locally deform the site cloud. Use
+``align=False`` for site coordinates already in the same frame.
+
+**Scoring the sites.** Distribute each site over the eight nearest
+corners of its grid cell by trilinear interpolation. For each owner,
+normalize the square roots of the accumulated counts to unit length.
+An empty distribution contributes a zero vector. The inner product
+measures overlap. Average it across channels to obtain :math:`H`.
+This keeps input and output sites separate and allows different
+sampling densities on the two sides.
+
+For a reciprocal candidate with forward and reverse weights
+:math:`u,v`, use affinity
+:math:`\sqrt{uv}\exp(16(H-0.25))/(1+(d/(2h))^2)`. Here :math:`h`
+is the grid spacing and :math:`d` is the distance between aligned
+primary points. Omitting both primary position arrays sets :math:`d=0`.
+To reduce competition, start with row and column factors of one. For
+24 rounds, simultaneously update the two factors for affinity matrix
+:math:`A` by
+
+.. math::
+
+   a \leftarrow \sqrt{a/(1 + A b)}, \qquad
+   b \leftarrow \sqrt{b/(1 + A^\top a)}.
+
+The added one leaves room for unmatched observations. Apply the same
+greedy one-to-one selection as above to :math:`a_i A_{ij} b_j`.
+Site scores are uncalibrated and use a different scale from
+``rank_point_pairs``. Neither method can recover a candidate missing
+from either input map.
+
 How the fit works
 -----------------
 
@@ -804,6 +872,103 @@ use connectivity and morphology, and the reference sets favor
 distinctive cells. They cannot establish individual identity across
 brains. Do not pool their counts.
 
+Synapse locations across specimens
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Adding incoming synapse locations doubled agreements with the 2,135
+morphology proxies at the selected cutoffs. Precision rose by 2.02
+percentage points overall and fell by about one point on reserved types.
+
+We split the proxies by type before developing the site ranking.
+We hashed each type name prefixed with ``reya-cross-v1/`` using
+SHA-256 and ``utf-8`` encoding. An even digest put the entire type
+in development (590 types). Odd digests put 595 types in reserve.
+We used development results to choose incoming sites, 10 µm grid
+spacing and the 0.85 cutoff. Both rankings used the same two
+population-wide maps. All cells competed before evaluation.
+Average precision uses the full ranking and counts unproposed
+references as misses.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Proxy set
+     - Selection
+     - Agreements / accepted
+     - Precision
+     - Recall
+     - Average precision
+   * - Development (1,125)
+     - Graph ≥ 18
+     - 59 / 67
+     - 88.06%
+     - 5.24%
+     - 31.50%
+   * - Development (1,125)
+     - Incoming ≥ 0.85
+     - 123 / 132
+     - 93.18%
+     - 10.93%
+     - 39.77%
+   * - Reserved (1,010)
+     - Graph ≥ 18
+     - 63 / 69
+     - 91.30%
+     - 6.24%
+     - 39.26%
+   * - Reserved (1,010)
+     - Incoming ≥ 0.85
+     - 121 / 134
+     - 90.30%
+     - 11.98%
+     - 47.24%
+   * - All (2,135)
+     - Graph ≥ 18
+     - 122 / 136
+     - 89.71%
+     - 5.71%
+     - 35.17%
+   * - All (2,135)
+     - Incoming ≥ 0.85
+     - 244 / 266
+     - 91.73%
+     - 11.43%
+     - 43.29%
+
+.. image:: _static/site-transfer.svg
+   :alt: Graph and incoming site precision versus recall on development and reserved types.
+
+**At a common precision floor.** At 90% precision or better, pooled
+recall reached 6.04% for the graph (129 agreements) and 13.16% for
+incoming sites (281). On reserved types the corresponding recalls
+were 6.83% and 13.56%. These thresholds were selected after scoring.
+The fixed cutoffs in the table show what transferred from development.
+
+For a stricter setting, a score of at least 0.90 gave 174 agreements
+in 182 proposals (95.60% precision, 8.15% recall). On reserved types
+it gave 85 in 90 (94.44% precision, 8.42% recall). This additional
+comparison is descriptive. A score of 0.90 is not a probability.
+
+**Where matches are lost.** Only 1,763 of the 2,135 proxy pairs
+appeared among the eight candidates in both directions. This caps
+recall at 82.58% before ranking. With incoming sites, one-to-one
+selection retained 1,117 agreements before thresholding. Of these,
+244 passed the cutoff.
+
+**Which locations help.** For development types, average precision
+was 35.30% for outgoing sites, 38.84% for both channels and 39.77%
+for incoming sites. On reserved types the same choices gave 45.30%,
+47.96% and 47.24%. On the separate singleton check, incoming sites
+gave 1,217 agreements in 1,218 proposals. On the 19 glomerulus
+proxies they gave 4 in 5, and average precision fell from 80.46%
+to 76.21%.
+
+The split tests transfer across types within the same two brains.
+The earlier graph benchmark already reported their pooled results.
+Synapse locations reflect neuronal shape, so agreement with morphology
+is only a proxy for correspondence. Validation on additional specimens
+with independent references remains open.
+
 Reproduce with external tables
 -------------------------------
 
@@ -882,8 +1047,8 @@ For the cross-specimen check, prepare the five inputs for the feature
 comparison above. The two extra files are for evaluation only. Follow the
 FlyWire terms for the community labels. The
 `morphology release by Schlegel and Jefferis <https://doi.org/10.5281/zenodo.10877326>`_
-uses the Creative Commons Attribution 4.0 license. Only this runner
-requires PyArrow. The reference run used version 24.0.0.
+uses the Creative Commons Attribution 4.0 license. Both cross-specimen
+comparisons below require PyArrow. The reference runs used version 24.0.0.
 
 .. code-block:: sh
 
@@ -895,3 +1060,27 @@ requires PyArrow. The reference run used version 24.0.0.
 
 Compare with ``docs/_data/cross_precision.json``. The runner verifies
 the SHA-256 digests of all seven inputs.
+
+The site comparison uses those same seven inputs and two additional
+tables. The FlyWire file gives a single location per contact in
+nanometers. The loader assigns that position to the sender's output
+channel and the receiver's input channel whenever the respective cell
+is present. Hemibrain supplies separate presynaptic and postsynaptic
+positions in the
+`8 nm voxel frame <https://natverse.org/nat.flybrains/reference/JRCFIB2018F.html>`_.
+We keep both kinds of location. Each channel includes contacts with
+partners outside the selected population.
+These releases differ in sampling and spatial coverage.
+
+.. code-block:: sh
+
+   mkdir -p data/transfer
+   curl -fL 'https://storage.googleapis.com/flywire-data/codex/data/fafb/783/synapse_coordinates.csv.gz?generation=1733428450553759' -o data/transfer/synapse_coordinates.csv.gz
+   curl -fL 'https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-synapse-points-with-body-roi-type-status.feather?generation=1695349336013692' -o data/transfer/hemibrain-sites.feather
+   python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables --output data/transfer/site_transfer.json
+   python benchmarks/plot_precision_recall.py data/transfer --sites
+
+Open ``data/transfer/sites.html`` for the interactive curves. The
+reference results in ``docs/_data/site_transfer.json`` include site
+coverage and SHA-256 digests. The two additional tables together
+require about 2.16 GB of storage. The kit contains no raw coordinates.
