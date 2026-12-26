@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "reya"
 version = "0.1.0"
-description = "Non-rigid correspondence and field transfer between genus-zero triangle meshes"
+description = "Correspondence and field transfer for 3D point clouds and genus-zero triangle meshes"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Alexander Kolpakov"}]
-keywords = ["mesh", "surface-correspondence", "registration", "conformal", "geometry"]
+keywords = ["point-cloud", "mesh", "surface-correspondence", "registration", "conformal", "geometry"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

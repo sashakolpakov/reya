@@ -14,6 +14,15 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "pointcloud.json": (
+        "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
+    ),
+    "flywire.json": (
+        "python benchmarks/benchmark_flywire.py --output data/flywire/result.json"
+    ),
+    "hemibrain.json": (
+        "python benchmarks/benchmark_hemibrain.py --output data/secondbrain/result.json"
+    ),
     "soft_subsampling_v3.json": (
         "python3 benchmarks/benchmark_soft_subsampling.py --output data/soft-subsampling-v3-rerun.json"
     ),

@@ -69,8 +69,8 @@ pre-centering face certificate.
      - Reject by default
      - Four sign candidates no longer cover axis permutations reliably
    * - Point cloud without connectivity
-     - Not accepted yet
-     - A topology-preserving spherical map must first be constructed
+     - Use :doc:`point-clouds`
+     - Ambient alignment needs no surface. It provides no surface topology certificate.
 
 The default FLASH backend first uses the standard cotangent initializer and
 retries well-shaped anchor faces deterministically. It searches registered

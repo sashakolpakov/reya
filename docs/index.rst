@@ -1,7 +1,8 @@
 REYA
 ====
 
-Match points on two deforming triangle meshes. The meshes can have different
+Register two :doc:`unordered point clouds <point-clouds>` using coordinates
+alone, or match two deforming triangle meshes. The meshes can have different
 vertex counts, triangulations and poses. Each surface must be connected,
 closed, orientable and genus zero.
 
@@ -30,6 +31,7 @@ registration**. The two methods can select different orientations.
    :caption: Using REYA
 
    getting-started
+   point-clouds
    api
    reproduce
    soft-benchmarks

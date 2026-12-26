@@ -31,6 +31,15 @@ def core(output: Path, full: bool) -> None:
         run("robustness", "robustness.json", "--atoms", "1000", "--trials", "1")
 
 
+def pointcloud(output: Path, full: bool) -> None:
+    from benchmarks import benchmark_pointcloud
+
+    report = benchmark_pointcloud.run(full)
+    (output / "pointcloud.json").write_text(
+        json.dumps(report, allow_nan=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+
 def soft(output: Path, full: bool) -> None:
     from benchmarks import benchmark_soft_holdout as panel
     from reya.correspondence import register_soft
@@ -73,7 +82,7 @@ def main() -> None:
     if not args.verify_only:
         output = ROOT / "results" / ("full" if args.full else "smoke")
         output.mkdir(parents=True, exist_ok=True)
-        {"core": core, "soft": soft}[suite](output, args.full)
+        {"core": core, "pointcloud": pointcloud, "soft": soft}[suite](output, args.full)
         print(f"Results written to {output}")
 
 

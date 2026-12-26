@@ -35,17 +35,19 @@ and install the pinned dependencies in a fresh virtual environment.
 Build and run the offline kits
 ------------------------------
 
-Build both archives from the repository root and extract them into
-``dist/``. The core kit exercises spherical alignment and the soft kit
-tests independently sampled surfaces.
+Build the three archives and extract them into ``dist/``. The core kit
+exercises spherical alignment, the point cloud kit tests unordered
+3D samples and the soft kit tests independently sampled surfaces.
+See :doc:`point-clouds` for external annotation tables.
 
 .. code-block:: sh
 
    python benchmarks/package_repro.py --output dist
    python -m zipfile -e dist/reya-core-repro.zip dist
+   python -m zipfile -e dist/reya-pointcloud-repro.zip dist
    python -m zipfile -e dist/reya-soft-repro.zip dist
 
-From either extracted kit directory, run the following commands.
+From any extracted kit directory, run the following commands.
 Only the installation step needs network access if the dependencies
 are missing. Skip it if the pinned packages are already installed.
 

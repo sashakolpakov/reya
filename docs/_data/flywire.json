@@ -1,0 +1,86 @@
+{
+  "source": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
+  "sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd",
+  "voxel_um": [
+    0.004,
+    0.004,
+    0.04
+  ],
+  "shuffle_seed": 783,
+  "orientation": "reflected",
+  "k": 8,
+  "left": 57867,
+  "right": 58648,
+  "singleton_proxy_pairs": 3573,
+  "mirror_x_centroid": {
+    "singleton_median_distance_um": 27.419957323034623,
+    "singleton_top1_fraction": 0.00559753708368318,
+    "singleton_top8_fraction": 0.04114189756507137,
+    "same_cell_type": {
+      "labeled_source": 57293,
+      "fraction": 0.06875185450229522
+    },
+    "same_cell_class": {
+      "labeled_source": 42724,
+      "fraction": 0.3911852822769404
+    }
+  },
+  "reya": {
+    "singleton_median_distance_um": 27.419977292652526,
+    "singleton_top1_fraction": 0.00559753708368318,
+    "singleton_top8_fraction": 0.030226700251889168,
+    "same_cell_type": {
+      "labeled_source": 57293,
+      "fraction": 0.07868325973504617
+    },
+    "same_cell_class": {
+      "labeled_source": 42724,
+      "fraction": 0.42362606497518956
+    }
+  },
+  "refined": {
+    "singleton_median_distance_um": 19.681324989948003,
+    "singleton_top1_fraction": 0.009235936188077247,
+    "singleton_top8_fraction": 0.05373635600335852,
+    "same_cell_type": {
+      "labeled_source": 57293,
+      "fraction": 0.09413017297051995
+    },
+    "same_cell_class": {
+      "labeled_source": 42724,
+      "fraction": 0.46102892987547983
+    }
+  },
+  "registration_seconds": 3.144669375004014,
+  "refinement_seconds": 7.230602249997901,
+  "peak_rss_bytes": 232095744,
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "477d2cdb9ea5df1196ca49f38f5abdcee471a9b2eff09a9e6bce8dd5596b6f6e",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "f4e52a96faa7d6c99c567d99517591c817baf7d79bc01d3b47dd4e2c7c941265",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    }
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "records": [
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 2.2473389580868693e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.2230206773262814e-15
+        }
+      },
+      "profile": "permuted",
+      "seed": 0,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.20298382515285754
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.2052063452194526e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.0779693259299098e-15
+        }
+      },
+      "profile": "permuted",
+      "seed": 1,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.20598415890311592
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.1214213023964424e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.0879384660231188e-15
+        }
+      },
+      "profile": "permuted",
+      "seed": 2,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.20409665790814388
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 4.0994308878968936e-16
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 3.416192406580745e-16
+        }
+      },
+      "profile": "permuted",
+      "seed": 3,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.20311777201250628
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 3.078592987280439e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.692376022645942e-15
+        }
+      },
+      "profile": "permuted",
+      "seed": 4,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.20578647326689226
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.1053926479385236e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 5.526963239692618e-16
+        }
+      },
+      "profile": "permuted",
+      "seed": 5,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.2008739657705597
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.0263482612187072e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.0204098414924583e-15
+        }
+      },
+      "profile": "permuted",
+      "seed": 6,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.21802794725825156
+    },
+    {
+      "methods": {
+        "global": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.0872707955264456e-15
+        },
+        "refined": {
+          "exact_fraction": 1.0,
+          "interpolated_median": 0.0,
+          "transformed_median": 1.0872707955264456e-15
+        }
+      },
+      "profile": "permuted",
+      "seed": 7,
+      "source_count": 512,
+      "target_count": 512,
+      "target_rms_radius": 0.2042219894423997
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.119134009582558,
+          "transformed_median": 0.11665412807015832
+        },
+        "refined": {
+          "interpolated_median": 0.09813256648757966,
+          "transformed_median": 0.07491133707838567
+        }
+      },
+      "profile": "independent",
+      "seed": 0,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.036213086225887
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.0862513096249363,
+          "transformed_median": 0.07099968554508021
+        },
+        "refined": {
+          "interpolated_median": 0.08494822685414241,
+          "transformed_median": 0.06457174284253885
+        }
+      },
+      "profile": "independent",
+      "seed": 1,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.0730119639180944
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.10803689411669626,
+          "transformed_median": 0.10847352510711944
+        },
+        "refined": {
+          "interpolated_median": 0.10878335232130724,
+          "transformed_median": 0.10719053902716309
+        }
+      },
+      "profile": "independent",
+      "seed": 2,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.080866762254804
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.0999369586885533,
+          "transformed_median": 0.09910668427311584
+        },
+        "refined": {
+          "interpolated_median": 0.06774094096171729,
+          "transformed_median": 0.05458999495175183
+        }
+      },
+      "profile": "independent",
+      "seed": 3,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.0998627817721025
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.08799884056353395,
+          "transformed_median": 0.07608674723291181
+        },
+        "refined": {
+          "interpolated_median": 0.09095270069053096,
+          "transformed_median": 0.0747432119396635
+        }
+      },
+      "profile": "independent",
+      "seed": 4,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.0105360712844154
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.0758049173878668,
+          "transformed_median": 0.056685213527925105
+        },
+        "refined": {
+          "interpolated_median": 0.08154023284765585,
+          "transformed_median": 0.0694836424719839
+        }
+      },
+      "profile": "independent",
+      "seed": 5,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.064455138696169
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.1339542434284287,
+          "transformed_median": 0.1345112436575649
+        },
+        "refined": {
+          "interpolated_median": 0.10547789160347434,
+          "transformed_median": 0.09704889697921658
+        }
+      },
+      "profile": "independent",
+      "seed": 6,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.080004379120608
+    },
+    {
+      "methods": {
+        "global": {
+          "interpolated_median": 0.11448816216995221,
+          "transformed_median": 0.10891058539449171
+        },
+        "refined": {
+          "interpolated_median": 0.087320255702076,
+          "transformed_median": 0.07585879333502085
+        }
+      },
+      "profile": "independent",
+      "seed": 7,
+      "source_count": 512,
+      "target_count": 704,
+      "target_rms_radius": 2.0971345668658765
+    }
+  ]
+}

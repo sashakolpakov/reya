@@ -15,6 +15,7 @@ parameterization registration robust sign_sync soft subsampling topology_repair 
 """.split()
 RUNNERS = {
     "core": ["core", "robustness", "failure_surface"],
+    "pointcloud": ["pointcloud", "flywire", "hemibrain", "faust_registrations"],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
         "soft_subsampling", "faust_registrations", "tosca_wolf",
@@ -23,6 +24,7 @@ RUNNERS = {
 PROTOCOLS = ["soft_holdout_v1", "soft_recovery_v1", "soft_intrinsic_v2", "soft_subsampling_v3"]
 REFERENCES = {
     "core": ["core_scaling", "robustness", "failure_surface"],
+    "pointcloud": ["pointcloud", "flywire", "hemibrain"],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
 
@@ -40,6 +42,8 @@ def build(suite: str, output: Path) -> Path:
     files.extend(f"reya/{name}.py" for name in MODULES)
     files.extend(f"benchmarks/benchmark_{name}.py" for name in RUNNERS[suite])
     references = [f"docs/_data/{name}.json" for name in REFERENCES[suite]]
+    if suite == "pointcloud":
+        files.extend(["reya/pointcloud.py", "docs/point-clouds.rst"])
     if suite == "soft":
         files.extend(["benchmarks/soft_resampling.py", "benchmarks/prepare_becos_smal_cows.py",
                       "docs/soft-benchmarks.rst"])
@@ -86,7 +90,7 @@ def build(suite: str, output: Path) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist", help="output directory")
-    parser.add_argument("--suite", choices=RUNNERS, help="default: both kits")
+    parser.add_argument("--suite", choices=RUNNERS, help="default: all kits")
     args = parser.parse_args()
     for suite in ([args.suite] if args.suite else RUNNERS):
         archive = build(suite, args.output)

@@ -1,13 +1,23 @@
 # Examples
 
-From the repository root, install the package and run the offline example.
+From the repository root, install the package and run the offline examples.
 
 ```sh
 python -m pip install .
+python examples/point_clouds.py
 python examples/soft_correspondence.py
 ```
 
-The example independently samples 384 and 640 points on a surface with an
+## Point clouds
+
+`point_clouds.py` bends and shuffles a volume of points. It compares the
+global conformal map and local refinement on position matching and scalar
+transfer. Both stages see only coordinates. The known shuffle is used to
+attach the test field and evaluate the matches.
+
+## Triangle meshes
+
+`soft_correspondence.py` independently samples 384 and 640 points on a surface with an
 asymmetric bump. It bends and rotates the target, then transfers a scalar
 field to the source. The field is the original horizontal coordinate. Only
 the final error calculation uses this known relationship.

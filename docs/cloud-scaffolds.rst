@@ -1,7 +1,11 @@
 Adaptive scaffolds for clouds
 =============================
 
-REYA matches continuous surface charge.  It does not require the source and
+For direct matching of 3D positions, use :doc:`point-clouds`. This page
+describes a separate proposed route for reconstructing a surface when
+a topology certificate is required.
+
+The surface method matches continuous surface charge.  It does not require the source and
 target meshes to share vertices, faces, or resolution.  A raw point cloud,
 however, supplies samples rather than a surface measure: it does not by itself
 specify triangle interiors, topology, boundary, or quadrature weights.  Those

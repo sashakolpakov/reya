@@ -14,6 +14,13 @@ from the repository with Git available, run
 For development, clone the repository and install the test and documentation
 dependencies in a virtual environment. See :doc:`reproduce` for the commands.
 
+Match unordered points
+----------------------
+
+Run ``python examples/point_clouds.py`` to compare a conformal alignment
+and a local fit on a deformed volume. See :doc:`point-clouds` for the
+two-array interface and the experiments on fruit fly brain data.
+
 Match a bent surface
 --------------------
 
@@ -49,7 +56,7 @@ downloads. The known permutation lets us evaluate the result.
 With your own data, supply floating-point vertex arrays with three
 coordinates per row and integer triangle arrays with three zero-based
 indices per row. Each face array must refer to its own vertex order.
-Raw point clouds and partial scans need separate surface preparation.
+Use the point cloud interface directly when only positions are available.
 
 Transfer measurements
 ---------------------

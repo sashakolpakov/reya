@@ -21,7 +21,7 @@ source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 exclude_patterns = ["_build"]
 html_theme = "furo"
 html_static_path = ["_static"]
-html_title = "REYA · Surface correspondence"
+html_title = "REYA · Point cloud and surface correspondence"
 html_theme_options = {
     "source_repository": "https://github.com/sashakolpakov/reya/",
     "source_branch": "main",

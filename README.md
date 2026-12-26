@@ -1,9 +1,8 @@
 # REYA
 
-**REYA matches points between two deformed triangle meshes.** It returns target
-vertex indices and sparse weights for transferring scalar fields, colors, or
-other vertex data in either direction. The meshes can have different vertex
-counts and triangulations.
+**REYA matches unordered 3D point clouds and deformed triangle meshes.**
+It returns point indices and sparse weights for transferring measurements
+in either direction. The two inputs can have different point counts.
 
 [Examples](https://github.com/sashakolpakov/reya/tree/main/examples) · [Python API](https://github.com/sashakolpakov/reya/blob/main/docs/api.rst) · [Method](https://github.com/sashakolpakov/reya/blob/main/docs/method.rst) · [Benchmarks](https://github.com/sashakolpakov/reya/tree/main/benchmarks)
 
@@ -14,6 +13,23 @@ Python 3.10 or later is required. Installation pulls in NumPy and SciPy.
 ```sh
 python -m pip install git+https://github.com/sashakolpakov/reya.git
 ```
+
+## Match point clouds
+
+Pass two arrays with one 3D position per row. No faces or normals are needed.
+
+```python
+from reya.pointcloud import register_point_clouds
+
+fit = register_point_clouds(source, target)
+aligned = fit.transform(source)
+matches = fit.correspondence
+values_on_source = matches.forward @ target_values
+```
+
+Use `fit.refine().correspondence` for local deformations. For opposite
+handedness, pass `orientation="reflected"`. See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
+for the FlyWire and hemibrain experiments and their limitations.
 
 ## Match two surfaces
 
@@ -47,18 +63,19 @@ For a spherical chart and barycentric positions on target faces, use
 git clone https://github.com/sashakolpakov/reya.git
 cd reya
 python -m pip install -e ".[all]"
+python examples/point_clouds.py
 python examples/soft_correspondence.py
 python -m pytest -q
 python build_docs.py
 python benchmarks/package_repro.py --output dist
 ```
 
-The example runs offline. Open `docs/_build/html/index.html` for the Sphinx
+Both examples run offline. Open `docs/_build/html/index.html` for the Sphinx
 report. The [benchmark guide](https://github.com/sashakolpakov/reya/tree/main/benchmarks)
-covers the two reproduction archives, external datasets, and the limits
+covers the three reproduction archives, external datasets, and the limits
 of the reported results. Use Linux or macOS for the benchmark tools.
 
 The [build workflow](https://github.com/sashakolpakov/reya/actions/workflows/checks.yml)
-packages the wheel, source distribution, both benchmark kits, and HTML report.
+packages the wheel, source distribution, all three benchmark kits, and HTML report.
 
 [Manuscript](https://github.com/sashakolpakov/reya/blob/main/paper/reya.pdf) · MIT license · Alexander Kolpakov

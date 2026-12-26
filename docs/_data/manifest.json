@@ -185,6 +185,13 @@
       "generating_command": "python benchmarks/materialize_faust_symmetric_cycle_retry.py <faust-cycle005-fallback32-complete-9900.json> <faust-one-third-426-branch-audit.json> --output <faust-symmetric-cycle-complete-9900.json>; python benchmarks/summarize_faust_results.py <faust-symmetric-cycle-complete-9900.json> --output docs/_data/faust_symmetric_cycle_guarded_summary.json"
     },
     {
+      "path": "docs/_data/flywire.json",
+      "bytes": 3702,
+      "sha256": "e815ccdf7a87d1414bd5bc23b6a407be2bbc46daa1942d2b988e82524da25884",
+      "record_count": 0,
+      "generating_command": "python benchmarks/benchmark_flywire.py --output data/flywire/result.json"
+    },
+    {
       "path": "docs/_data/full_reya_smoke_v1.json",
       "bytes": 118367,
       "sha256": "417e20eed55ed014c8aa659e11f3014942fbcc7eff16f374ba7aa61c163104af",
@@ -206,11 +213,25 @@
       "generating_command": "python benchmarks/benchmark_full_reya.py <CorrsBenchmark> --manifest benchmarks/manifests/full_reya_smoke_v2.json --output docs/_data/full_reya_smoke_v3.json"
     },
     {
+      "path": "docs/_data/hemibrain.json",
+      "bytes": 4063,
+      "sha256": "30ce2679fde04ac9d711755ed47df3d582391d56a380cd3712e85aae68090f8f",
+      "record_count": 0,
+      "generating_command": "python benchmarks/benchmark_hemibrain.py --output data/secondbrain/result.json"
+    },
+    {
       "path": "docs/_data/native_rivin_cows.json",
       "bytes": 7324,
       "sha256": "0e2f75b4a0550c63e7ff016a024a7c9b67572962256583544e13e0d497aa3a97",
       "record_count": 7,
       "generating_command": "python benchmarks/benchmark_native_rivin_registration.py <numbered cow OFF directory> <native executable> --reference-all --family cow"
+    },
+    {
+      "path": "docs/_data/pointcloud.json",
+      "bytes": 7730,
+      "sha256": "2027e35e7484566c6ab3c64885601b5e40f4649a8d8e03f68073250ffd171abf",
+      "record_count": 16,
+      "generating_command": "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
     },
     {
       "path": "docs/_data/registered_smal_full_v7.json",

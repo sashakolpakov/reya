@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Register unordered 3D point clouds directly with a global conformal map
+  and optional local refinement. Add the point cloud reproduction kit,
+  including synthetic trials and runners for two fruit fly brain datasets.
+
 - Add bidirectional soft maps and an end-to-end `register_soft` entry point.
 - Use intrinsic recovery if both spherical initializers fail. Expose the
   original route, orientation proposals, and patch votes.

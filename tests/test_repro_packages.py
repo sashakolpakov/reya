@@ -10,7 +10,7 @@ import pytest
 from benchmarks import package_repro
 
 
-@pytest.mark.parametrize("suite", ["core", "soft"])
+@pytest.mark.parametrize("suite", ["core", "pointcloud", "soft"])
 def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
     archive = package_repro.build(suite, tmp_path)
     assert archive.read_bytes() == package_repro.build(suite, tmp_path / "again").read_bytes()
@@ -37,12 +37,29 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
     runner = [sys.executable, str(root / "reproduce.py")]
     subprocess.run([sys.executable, "-S", runner[1], "--verify-only"], cwd=tmp_path, check=True)
     assert not (root / "results").exists()
-    if suite == "core" or sys.platform != "win32":
+    if suite != "soft" or sys.platform != "win32":
         subprocess.run(runner, cwd=tmp_path, check=True)
         results = root / "results/smoke"
         if suite == "core":
             assert json.loads((results / "core_scaling.json").read_text())["records"][0]["atoms"] == 1000
             assert len(json.loads((results / "robustness.json").read_text())["records"]) == 7
+        elif suite == "pointcloud":
+            assert {
+                "reya/pointcloud.py", "docs/point-clouds.rst",
+                "benchmarks/benchmark_flywire.py", "benchmarks/benchmark_hemibrain.py",
+                "benchmarks/benchmark_faust_registrations.py", "docs/_data/pointcloud.json",
+                "docs/_data/flywire.json", "docs/_data/hemibrain.json",
+            } <= payload.keys()
+            assert not any(Path(p).suffix in {".tsv", ".csv"} for p in payload)
+            rows = json.loads((results / "pointcloud.json").read_text())["records"]
+            assert [(r["profile"], r["seed"]) for r in rows] == [("permuted", 0), ("independent", 0)]
+            assert all(set(r["methods"]) == {"global", "refined"} for r in rows)
+            subprocess.run([*runner, "--full"], cwd=tmp_path, check=True)
+            full = json.loads((root / "results/full/pointcloud.json").read_text())["records"]
+            assert len(full) == 16
+            assert {(r["profile"], r["seed"]) for r in full} == {
+                (profile, seed) for profile in ("permuted", "independent") for seed in range(8)
+            }
         else:
             summary = json.loads((results / "analytic.json").read_text())["summary"]
             assert set(summary) == {"twist", "bend"}

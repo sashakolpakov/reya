@@ -1,27 +1,29 @@
 # Reproducing REYA benchmarks
 
-The **core** and **soft** kits run synthetic experiments offline. Each ZIP
+The **core**, **pointcloud** and **soft** kits run synthetic experiments offline. Each ZIP
 contains the Python sources, benchmark scripts, reference results, dependency
 pins, a SHA-256 manifest and a launcher. Install NumPy and SciPy separately.
-Registered meshes and third-party binaries are excluded.
+Registered meshes, neuron tables and third-party binaries are excluded.
 
 ## From a source checkout
 
 ```sh
 python benchmarks/package_repro.py --output dist
 python -m zipfile -e dist/reya-core-repro.zip dist
+python -m zipfile -e dist/reya-pointcloud-repro.zip dist
 python -m zipfile -e dist/reya-soft-repro.zip dist
 ```
 
-Add `--suite core` or `--suite soft` to build one archive. The command prints
+Add `--suite core`, `--suite pointcloud` or `--suite soft` to build one archive. The command prints
 the digest and path of each ZIP. It also checks the archived measurements
 against the result manifest and the soft inputs against their frozen protocols.
 
 ## From an extracted kit
 
-Enter the extracted `reya-core-repro` or `reya-soft-repro` directory.
-Use Python 3.14 to match the reference environment. The soft runners require
-a POSIX system such as Linux or macOS.
+Enter the extracted `reya-core-repro`, `reya-pointcloud-repro` or
+`reya-soft-repro` directory. Use Python 3.14 to match the reference environment.
+The soft kit and the external neuron table runners require a POSIX system
+such as Linux or macOS.
 
 ```sh
 python reproduce.py --verify-only
@@ -43,6 +45,7 @@ a minute per full synthetic kit on a laptop, with more time on busy systems.
 | Kit | Smoke | Full synthetic run |
 |---|---|---|
 | Core | 1,000 weighted sphere points, one timing repeat and one trial per noise level | Scaling through 100,000 points, seven timing repeats, 20 noise trials per level, 124 parameterizations and 60 correspondence cases |
+| Point cloud | One permuted and one independently sampled cloud pair | Eight seeds per profile, 16 pairs total |
 | Soft | One independent twist and one bend | All 24 analytic pairs from `soft_holdout_v1.json` |
 
 The soft output `analytic.json` includes the original alignment, the
@@ -51,6 +54,24 @@ It adds the current `register_soft` vertex result for each pair. The
 historical v1 comparison predates that last method. Compare the twist and
 bend groups separately. Norms are divided by the square root of target area.
 Small score differences can occur across platforms.
+
+## Point clouds and external neuron tables
+
+The point cloud kit writes `pointcloud.json` with global and locally refined
+results. It reports median errors in units of the target root mean square
+radius. Only permuted samples have exact vertex identities.
+
+For the separate FlyWire and hemibrain experiments, see `docs/point-clouds.rst`
+in the kit for data sources, preparation, credits and evaluation limits. Supply
+the two local annotation tables and run from the kit or source root.
+
+```sh
+python benchmarks/benchmark_flywire.py /path/to/annotations.tsv --output results/flywire.json
+python benchmarks/benchmark_hemibrain.py --flywire /path/to/annotations.tsv --hemibrain /path/to/hemibrain.csv --output results/hemibrain.json
+```
+
+Both runners use cell type labels as evaluation proxies. The synthetic
+smoke and full modes never read or download these tables.
 
 ## Registered meshes in the soft kit
 

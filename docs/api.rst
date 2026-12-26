@@ -1,8 +1,29 @@
 Python API
 ==========
 
-High-level registration
------------------------
+Point clouds
+------------
+
+See :doc:`point-clouds` for data preparation and evaluation.
+
+.. autofunction:: reya.pointcloud.register_point_clouds
+
+.. py:class:: reya.pointcloud.PointCloudRegistration
+
+   The registration returns a :class:`reya.soft.SoftCorrespondence` in
+   ``correspondence`` and a four-dimensional orthogonal matrix in
+   ``rotation``. The matrix acts on balanced, lifted row vectors.
+   Use ``transform`` to apply the complete map to original coordinates.
+
+   .. automethod:: reya.pointcloud.PointCloudRegistration.transform
+
+   .. automethod:: reya.pointcloud.PointCloudRegistration.refine
+
+.. autoclass:: reya.pointcloud.PointCloudRefinement
+   :members:
+
+Surface registration
+--------------------
 
 .. autofunction:: reya.register_nonrigid
 
