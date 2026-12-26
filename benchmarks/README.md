@@ -144,6 +144,20 @@ neurons. The within-FlyWire comparison therefore has a smaller population
 than the original whole-hemisphere benchmark. The two augmented searches
 use the same initial maps to align the site clouds.
 
+To test how reciprocal match density affects spatial alignment, reuse
+the seven files for `benchmark_cross_precision.py` and run
+
+```sh
+python benchmarks/benchmark_point_density.py --output data/density/point_density.json
+```
+
+Compare with `docs/_data/point_density.json`. Each cloud includes central
+neurons with or without labels. The runner withholds each fifth of the
+source rows from the reciprocal weights in turn. The graphs and
+measurements remain available. The ranking comparison fixes the
+candidate lists and tests six position coordinates before assignment.
+One additional comparison appends log densities at three bandwidths.
+
 To compare assignments on the same short lists after adding all 234
 coordinates, run
 

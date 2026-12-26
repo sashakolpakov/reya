@@ -352,6 +352,9 @@ def rank_point_pairs(
     backward: csr_matrix,
     source_graph: csr_matrix,
     target_graph: csr_matrix,
+    *,
+    source_features: ArrayLike | None = None,
+    target_features: ArrayLike | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Rank one-to-one matches by reciprocal weights and partner agreement.
 
@@ -359,6 +362,11 @@ def rank_point_pairs(
     shapes must be (n, m) and (m, n), with nonnegative rows summing to one.
     Each graph is square with senders in rows. Only candidates with positive
     weight in both maps compete. Self-loops and edge magnitudes are ignored.
+
+    Optionally supply extra feature rows in comparable units. At squared
+    feature distance ``d2``, subtract ``2 * log1p(d2)`` from the score before
+    assignment. Divide each column by its expected variation first. These
+    coordinates affect only the ranking of existing reciprocal candidates.
 
     Return an integer (k, 2) array of source and target indices and a length
     k array of descending scores. Take a prefix or filter with
@@ -372,6 +380,16 @@ def rank_point_pairs(
     if q.shape != (m, n):
         raise ValueError(f"backward must have shape ({m}, {n})")
     i, j, scores = _pair_scores(p, q, source_graph, target_graph)
+    if (source_features is None) != (target_features is None):
+        raise ValueError("supply both source_features and target_features")
+    if source_features is not None:
+        a = _rows(source_features, "source_features", n=n)
+        b = _rows(target_features, "target_features", n=m, d=a.shape[1])
+        block = max(1, 2**20 // a.shape[1])
+        for start in range(0, len(i), block):
+            rows = slice(start, start + block)
+            delta = a[i[rows]] - b[j[rows]]
+            scores[rows] -= 2 * np.log1p(np.einsum("ij,ij->i", delta, delta))
     keep = _greedy_pairs(i, j, scores, p.shape)
     return np.column_stack((i[keep], j[keep])).astype(np.intp), scores[keep]
 

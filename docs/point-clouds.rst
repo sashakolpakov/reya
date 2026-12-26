@@ -230,8 +230,155 @@ skipping used endpoints. An exact tie for the same available endpoint
 leaves all endpoints in that conflict unassigned. This greedy procedure
 can leave points unmatched even with no cutoff.
 
+Fitting a point measure from reciprocal matches
+-----------------------------------------------
+
+When the orientation is uncertain, measurements can tell us which
+parts of the two populations likely overlap. Start with two independent
+searches. Setting ``spatial_weight=0`` excludes positions from their
+costs, so neither search needs an initial pose. Supply the graphs if
+available, or omit them from both searches.
+
+.. code-block:: python
+
+   from reya.pointcloud import match_point_features, register_point_coupling
+
+   p = match_point_features(
+       source, target, f, g, spatial_weight=0, k=8,
+       source_graph=source_graph, target_graph=target_graph,
+   )
+   q = match_point_features(
+       target, source, g, f, spatial_weight=0, k=8,
+       source_graph=target_graph, target_graph=source_graph,
+   )
+   fit = register_point_coupling(source, target, p, q, orientation="either")
+   aligned = fit.transform(source)
+   local = fit.refine_density(source_marks, target_marks)
+
+Run ``python examples/point_density.py`` to try the method on two
+partial views of interleaved populations with different displacements.
+
+**Mass for the conformal fit.** Set :math:`W_{ij}=P_{ij}Q_{ji}`
+and :math:`T=\sum_{ij}W_{ij}`. For a uniform background fraction
+:math:`\epsilon`, use the point masses
+
+.. math::
+
+   a_i = \frac{\epsilon}{n}+(1-\epsilon)\frac{\sum_j W_{ij}}{T},
+   \qquad
+   b_j = \frac{\epsilon}{m}+(1-\epsilon)\frac{\sum_i W_{ij}}{T}.
+
+The default ``background=0.05`` keeps positive mass even on observations
+with no reciprocal evidence. Each side sums to one. Setting it to one
+gives uniform marginals while retaining the same pair evidence for the
+rotation. This provides a control for the effect of the mass distribution.
+
+Balance the two point measures as in the global fit below. With balanced
+lifts :math:`U,V`, compute the orthogonal matrix :math:`R` that maximizes
+:math:`\mathrm{tr}(R^\top U^\top W V)` subject to the requested orientation.
+This minimizes the weighted sum of squared chord distances between
+:math:`U_i R` and :math:`V_j`. It requires reciprocal support and enough
+independent directions to identify the rotation. If all matches are
+uniform, the cross moment vanishes and the fit raises an error. A
+systematic error shared by both searches can still bias the fitted map.
+
+**Local displacement.** Give each point a vector of nonnegative measurements
+called its marks. For example, take the square roots of regional frequencies
+of incoming and outgoing contacts. Cosine similarity between two such rows
+weights the extent to which nearby cells should move together. To compare
+with spatial smoothing alone, call ``fit.refine_density()`` without marks.
+
+Let :math:`F` be the fitted map and :math:`e_{lj}=y_j-F(x_l)`.
+Discount a pair's contribution to the local fit using
+
+.. math::
+
+   C_{lj}=\frac{W_{lj}}{1+\lVert e_{lj}\rVert^2/(1.5L)^2},
+
+where :math:`L` is the weighted median residual length under :math:`W`.
+If it is zero, keep the global positions. Within the source cloud take
+the nearest 128 other cells by default. Weight neighbor :math:`l` by
+:math:`K_{il}=(1-d_{il}/r_i)^2`, where :math:`r_i` is the outer
+neighbor distance. Give equal spatial weights when all distances tie.
+If marks are supplied, multiply by their cosine similarity, using zero
+for a zero row. Add the shift
+
+.. math::
+
+   \Delta_i = \frac{\sum_{l\ne i,j} K_{il} C_{lj} e_{lj}}
+                         {0.1+\sum_{l\ne i,j} K_{il} C_{lj}}.
+
+The constant shrinks poorly supported shifts toward zero. Excluding the
+point's own matches prevents it from directly copying its predicted
+target. Its evidence still enters the global pose and the residual
+scale. Repeat in reverse for the target cloud. Only the global map
+has the conformal guarantee.
+
+Evaluating a continuous density
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The fit uses discrete masses. For queries between observations,
+``fit.density`` smooths those same masses on the unit three-sphere.
+
+.. code-block:: python
+
+   rho_x = fit.density(source, bandwidth=0.1)
+   rho_y = fit.density(target, bandwidth=0.1, side="target")
+   spherical = fit.density(source, bandwidth=0.1, spherical=True)
+
+Query each side in its native frame. With lift :math:`u`, frame center
+:math:`c` and scale :math:`s`, the source density is
+
+.. math::
+
+   p_h(u) &= \frac{1}{Z_h}\sum_i a_i
+            \exp\!\left(-\frac{\lVert u-U_i\rVert^2}{2h^2}\right), \\
+   \rho_h(x) &= p_h(u(x))\left(\frac{2s}{s^2+\lVert x-c\rVert^2}\right)^3.
+
+The bandwidth :math:`h` is a chord length on the unit sphere. The
+normalizer is :math:`Z_h=4\pi^2 e^{-\kappa}I_1(\kappa)/\kappa` with
+:math:`\kappa=h^{-2}` and the modified Bessel function :math:`I_1`.
+The cubed length factor converts spherical surface measure to physical
+volume. Each density integrates to one in its own frame. Multiplying
+an observation's mass by the density again would count local sampling
+concentration twice.
+
+For exactly corresponding weighted clouds related by a Möbius map
+:math:`F`, the lifted distributions agree up to rotation or reflection.
+Let :math:`\lambda(x)` denote the local length scale of :math:`F`.
+Then :math:`\rho_X(x)=\rho_Y(F(x))\,\lambda(x)^3` away from the pole.
+Real brains can have different coverage and cell populations.
+``spherical=True`` returns :math:`p_h`, which removes the frame's volume
+factor for comparisons. At an observed point its own mass contributes
+to either estimate. A density value gives no probability of identity.
+
+Six position coordinates for ranking
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When both frames use micrometers, encode forward and reverse error with
+six columns. The example uses a 20 µm scale for both directions.
+
+.. code-block:: python
+
+   import numpy as np
+   from reya.pointcloud import rank_point_pairs
+
+   scale = np.sqrt(2) * 20
+   a = np.column_stack((local.aligned_source, source)) / scale
+   b = np.column_stack((target, local.aligned_target)) / scale
+   pairs, scores = rank_point_pairs(
+       p, q, source_graph, target_graph, source_features=a, target_features=b,
+   )
+
+The squared distance :math:`D` between rows is the mean of the two
+squared physical errors divided by :math:`20^2`. If the units differ,
+convert each block separately. The ranking subtracts
+:math:`2\log(1+D)` from the graph score before choosing pairs.
+The logarithm limits the influence of large displacements. The
+candidate lists stay fixed. Recheck score cutoffs after adding columns.
+
 Point clouds attached to observations
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-------------------------------------
 
 Two neurons can have similar cell body positions and different
 distributions of synapses. Use ``rank_point_sites`` to compare
@@ -523,7 +670,8 @@ that make the weighted mean of the lifted samples zero.
    q = (p-c)/s, \qquad
    u(q) = \frac{(2q,\ \lVert q\rVert^2 - 1)}{1+\lVert q\rVert^2}.
 
-The lift retains radial information. REYA aligns the balanced measures by
+The lift retains radial information. ``register_point_clouds`` aligns
+the balanced measures by
 testing principal axes, signs and plausible axis permutations in three and
 four dimensions. The initial score averages squared nearest-neighbor chord
 distances in both directions and adds any landmark penalty. Above 2,048
@@ -1639,6 +1787,103 @@ average precision, between wide (49.08%) and short (62.40%). The
 resampling holds assignments fixed. These exploratory comparisons
 cannot establish performance on another brain.
 
+Reciprocal mass and soma alignment
+-----------------------------------
+
+We used the central populations from the coordinate experiment. The
+left–right comparison here covers 16,130 and 16,159 FlyWire cells,
+with 3,315 singleton proxies. Across specimens the comparison covers
+16,159 and 14,217 cells with 1,440 singleton proxies.
+
+First, match regional measurements and graph profiles in both
+directions with position weight zero and eight candidates per row.
+Use these two maps to orient the lifted points. The second and third
+rows use the same pair evidence for orientation. Only the point
+masses change. The next two rows apply local shifts to the reciprocal
+fit. The marks are square roots of separately normalized regional
+distributions of incoming synapses, incoming partners, outgoing
+synapses and outgoing partners.
+
+.. list-table:: Median distance to a singleton type proxy in µm
+   :header-rows: 1
+
+   * - Fit
+     - Across specimens
+     - Left–right
+   * - Global, positions alone
+     - 31.83
+     - 19.54
+   * - Global, uniform mass with pair evidence
+     - 28.55
+     - 20.06
+   * - Global, reciprocal mass
+     - 23.76
+     - 19.46
+   * - Local, spatial neighbors
+     - 18.80
+     - 15.41
+   * - Local, neighbors weighted by marks
+     - **18.48**
+     - **14.75**
+   * - Local, query rows excluded from pair evidence
+     - 18.55
+     - 14.79
+   * - Earlier robust fit using positions alone
+     - 21.62
+     - 17.07
+
+Across specimens, 51,912 reciprocal pairs contributed to the fit.
+The effective sample size :math:`1/\sum_i a_i^2` was about 7,587
+on the source side and 7,320 on the target side. Strong reciprocal
+evidence concentrates the mass on fewer cells.
+
+**Query exclusion.** We divided shuffled source indices into five
+groups by their remainder modulo five. For each group we zeroed its
+rows of :math:`W` before computing both marginals, orientation and
+local shifts. We reported each source only when its rows were absent.
+The complete graphs, regional measurements, uniform background and
+point locations remain available. This checks sensitivity to each
+query's own proposed matches. Both populations had already been
+inspected during development.
+
+**Proximity and identification.** Among 1,440 cross-specimen proxies,
+the marked fit placed 129 proxies among the nearest eight cells,
+up from 98 for robust geometry. The number ranked first stayed at
+22. Within the central FlyWire populations, top-eight agreement
+rose from 296 to 380 and first choices stayed at 60.
+On the 2,135 repeated-type morphology proxies, median distance
+fell from 20.32 to 15.64 µm, or 15.72 µm with query exclusion.
+Top-eight agreement rose from 116 to 191. First choices rose
+from 24 to 26.
+
+**Ranking with position coordinates.** We also compared one-to-one
+graph assignments on identical reciprocal candidates, without site
+histograms. For 2,135 repeated-type morphology proxies the graph alone
+reached 32.36% average precision. Six position coordinates from robust
+geometry raised this to 34.04%. Using the marked fit instead reached
+34.61%. At score 18 the graph alone retained 104 agreements in 115
+accepted pairs. With the marked coordinates it retained 80 in 83.
+The cutoff selects fewer pairs because the distance term only
+subtracts from the score.
+
+Compared with the six columns from robust geometry, the marked
+coordinates improved average precision from 30.60% to 32.13% on
+development types but slipped from 37.91% to 37.46% on the previously
+inspected reserved types. On the 125 hemilineage proxies, average
+precision rose from 34.79% to 38.59%. The small set of 19 glomerulus
+proxies showed a loss in spatial accuracy. Median distance rose
+from 23.38 to 30.26 µm. The site consensus comparison above uses
+additional synapse locations and much wider candidate lists.
+
+**Should density itself be a matching coordinate?** We appended three
+columns to the six position coordinates. Each was the log of the
+spherical density at the observed point, divided by :math:`\sqrt{3}`,
+at chord bandwidths 0.05, 0.10 and 0.20. Average precision fell from
+34.61% to 34.23% on the morphology proxies. It also fell separately
+on development and reserved types. For these data we use reciprocal
+mass to guide alignment and keep the six position coordinates for
+ranking. The extra log-density columns remain a benchmark comparison.
+
 Reproduce with external tables
 -------------------------------
 
@@ -1730,6 +1975,17 @@ comparisons below require PyArrow. The reference runs used version 24.0.0.
 
 Compare with ``docs/_data/cross_precision.json``. The runner verifies
 the SHA-256 digests of all seven inputs.
+
+To reproduce the density and six-coordinate comparisons with the same
+seven files, run
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_point_density.py --output data/density/point_density.json
+
+Compare with ``docs/_data/point_density.json``. The ``positions`` results
+use physical nearest neighbors. The ``rankings`` results use one-to-one
+assignments on the reciprocal graph candidates.
 
 The site comparison uses those same seven inputs and two additional
 tables. The FlyWire file gives a single location per contact in

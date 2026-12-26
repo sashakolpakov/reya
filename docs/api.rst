@@ -8,6 +8,8 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.register_point_clouds
 
+.. autofunction:: reya.pointcloud.register_point_coupling
+
 .. autofunction:: reya.pointcloud.match_point_features
 
 .. autofunction:: reya.pointcloud.supported_point_pairs
@@ -35,7 +37,11 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
    .. automethod:: reya.pointcloud.PointCloudRegistration.transform
 
+   .. automethod:: reya.pointcloud.PointCloudRegistration.density
+
    .. automethod:: reya.pointcloud.PointCloudRegistration.refine
+
+   .. automethod:: reya.pointcloud.PointCloudRegistration.refine_density
 
 .. autoclass:: reya.pointcloud.PointCloudRefinement
    :members:

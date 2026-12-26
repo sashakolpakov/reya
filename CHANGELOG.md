@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `register_point_coupling` for conformal alignment with reciprocal
+  feature matches. Add `refine_density` for local motion estimated from
+  neighboring matches. Allow extra coordinates in `rank_point_pairs`
+  and test both changes on central fly brain populations.
+
+- Evaluate a fitted point measure as a smooth density on the balanced
+  three-sphere or in the original physical coordinates with `fit.density`.
+
 - Add `point_site_weights` and `rank_site_weights` to combine searches
   before one-to-one assignment. Compare short, wide and averaged
   rankings on the fly brain proxies with paired resampling of cell types.

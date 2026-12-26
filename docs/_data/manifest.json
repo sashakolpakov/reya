@@ -290,6 +290,13 @@
       "generating_command": "python benchmarks/benchmark_partner_transfer.py --output data/repeat/transfer.json"
     },
     {
+      "path": "docs/_data/point_density.json",
+      "bytes": 62382,
+      "sha256": "1a18013ba3d8b6fbdece57046b52717f0fcedd5f9014b785fda7cb2f0cb5716a",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_point_density.py --output data/density/point_density.json"
+    },
+    {
       "path": "docs/_data/pointcloud.json",
       "bytes": 7730,
       "sha256": "2027e35e7484566c6ab3c64885601b5e40f4649a8d8e03f68073250ffd171abf",

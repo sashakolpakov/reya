@@ -19,7 +19,7 @@ RUNNERS = {
         "pointcloud", "flywire", "hemibrain", "faust_registrations",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
         "precision_recall", "cross_precision", "site_transfer", "candidate_expansion", "assignment",
-        "site_coordinates", "site_prior", "site_consensus",
+        "site_coordinates", "site_prior", "site_consensus", "point_density",
     ],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
@@ -33,7 +33,7 @@ REFERENCES = {
         "pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
         "precision_recall", "cross_precision", "site_transfer", "expansion", "expansion_supplement",
-        "assignment", "site_coordinates", "site_prior", "site_consensus",
+        "assignment", "site_coordinates", "site_prior", "site_consensus", "point_density",
     ],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }

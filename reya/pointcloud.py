@@ -11,7 +11,10 @@ from numpy.typing import ArrayLike
 from scipy.optimize import minimize, root
 from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
+from scipy.spatial.distance import cdist
+from scipy.special import i1e
 
+from ._point_features import _rows, _stochastic
 from ._point_features import match_point_features as match_point_features
 from ._point_features import rank_point_pairs as rank_point_pairs
 from ._point_features import supported_point_pairs as supported_point_pairs
@@ -58,7 +61,7 @@ class PointCloudRefinement:
     aligned_source: np.ndarray
     aligned_target: np.ndarray
     correspondence: SoftCorrespondence
-    method: Literal["local", "robust"] = "local"
+    method: Literal["local", "robust", "density"] = "local"
 
 
 @dataclass(frozen=True)
@@ -67,7 +70,8 @@ class PointCloudRegistration:
 
     The orthogonal four-dimensional matrix acts on row vectors in the
     balanced stereographic frames. Its determinant gives the orientation.
-    Candidate scores on the correspondence are sampled squared chord costs.
+    Candidate scores are sampled squared chord costs or, for a supplied
+    coupling, the weighted mean squared chord cost over reciprocal pairs.
     """
 
     correspondence: SoftCorrespondence
@@ -79,6 +83,7 @@ class PointCloudRegistration:
     _landmarks: np.ndarray | None = field(repr=False)
     _k: int
     _seed: int
+    _coupling: csr_matrix | None = field(default=None, repr=False)
 
     def transform(self, points: ArrayLike, *, inverse: bool = False) -> np.ndarray:
         """Map rows of 3D coordinates, raising at the map's pole.
@@ -92,6 +97,91 @@ class PointCloudRegistration:
         if inverse:
             return self._source.project(self._target.lift(points) @ self.rotation.T)
         return self._target.project(self._source.lift(points) @ self.rotation)
+
+    def density(
+        self,
+        points: ArrayLike,
+        *,
+        bandwidth: float,
+        side: Literal["source", "target"] = "source",
+        spherical: bool = False,
+    ) -> np.ndarray:
+        """Evaluate a normalized density per unit volume in a cloud's 3D frame.
+
+        Supply query points in the original coordinates of the selected side.
+        Each observation contributes its fitted mass to an isotropic kernel
+        on the balanced unit three-sphere. The bandwidth is a positive chord
+        length on that sphere. The lift's volume factor converts the result
+        to density in physical coordinates. Use ``spherical=True`` to return
+        density per unit surface measure on the sphere before this conversion.
+        Both sides use their own samples.
+
+        This evaluates the measure used for global registration. It includes
+        each sample's own contribution at that sample. Evaluation takes time
+        proportional to the product of the query and observation counts.
+        """
+        if side not in ("source", "target"):
+            raise ValueError("side must be 'source' or 'target'")
+        if not isinstance(spherical, (bool, np.bool_)):
+            raise ValueError("spherical must be a boolean")
+        if (not np.isscalar(bandwidth) or np.asarray(bandwidth).dtype.kind not in "iuf"
+                or not np.isfinite(bandwidth) or bandwidth <= 0):
+            raise ValueError("bandwidth must be finite and positive")
+        index = int(side == "target")
+        frame = self._target if index else self._source
+        xyz = _rows(points, "points", d=3)
+        queries, atoms = frame.lift(xyz), frame.lift(self._points[index])
+        # Integral of exp(kappa * (cos(theta) - 1)) over S^3.
+        kappa = 1.0 / float(bandwidth) / float(bandwidth)
+        normalizer = 4 * np.pi**2 * i1e(kappa) / kappa if kappa > 1e-16 else 2 * np.pi**2
+        if not np.isfinite(normalizer) or normalizer < np.finfo(float).tiny:
+            raise ValueError("bandwidth is too small for a finite density")
+        result = np.empty(len(xyz))
+        block = max(1, 2**21 // len(atoms))
+        for start in range(0, len(xyz), block):
+            rows = slice(start, start + block)
+            kernel = cdist(queries[rows], atoms, metric="sqeuclidean")
+            kernel *= -0.5 * kappa
+            np.exp(kernel, out=kernel)
+            result[rows] = kernel @ self._mass[index]
+        if spherical:
+            return result / normalizer
+        offset = (xyz - frame.center) / frame.scale
+        dilation = (2 / frame.scale) / (1 + np.einsum("ij,ij->i", offset, offset))
+        return result * dilation**3 / normalizer
+
+    def refine_density(
+        self,
+        source_features: ArrayLike | None = None,
+        target_features: ArrayLike | None = None,
+        *,
+        neighbors: int = 128,
+    ) -> PointCloudRefinement:
+        """Estimate local shifts from the reciprocal matches of nearby points.
+
+        Requires a fit from ``register_point_coupling``. Each point uses at
+        most ``neighbors`` other points in its own cloud. Supply nonnegative
+        feature rows to weight neighbors by cosine similarity. For regional
+        counts, square roots encode overlap of the corresponding distributions.
+        A zero feature row receives no local correction.
+
+        The global transform remains conformal. The two local corrections
+        need neither be conformal nor be inverses of one another.
+        """
+        if self._coupling is None:
+            raise ValueError("refine_density requires register_point_coupling")
+        if (source_features is None) != (target_features is None):
+            raise ValueError("supply both source_features and target_features")
+        x, y = self._points
+        f = g = None
+        if source_features is not None:
+            f = _rows(source_features, "source_features", n=len(x))
+            g = _rows(target_features, "target_features", n=len(y), d=f.shape[1])
+            if np.any(f < 0) or np.any(g < 0):
+                raise ValueError("density features must be nonnegative")
+        forward = _density_shift(x, self.transform(x), y, self._coupling, f, neighbors)
+        reverse = _density_shift(y, self.transform(y, inverse=True), x, self._coupling.T, g, neighbors)
+        return self._refinement(forward, reverse, "density")
 
     def refine(
         self, *, method: Literal["auto", "local", "robust"] = "auto",
@@ -125,12 +215,63 @@ class PointCloudRegistration:
             reverse = _deform(self.transform(y, inverse=True), x, b, a, reverse_pairs, self._seed)
         else:
             raise ValueError("method must be 'auto', 'local' or 'robust'")
+        return self._refinement(forward, reverse, method)
+
+    def _refinement(self, forward, reverse, method):
+        x, y = self._points
         coarse = self.correspondence
         maps = SoftCorrespondence(
             _soft_neighbors(forward, y, self._k), _soft_neighbors(reverse, x, self._k),
             coarse.selected_candidate, coarse.candidate_scores.copy(),
         )
         return PointCloudRefinement(forward, reverse, maps, method)
+
+
+def _density_shift(points, aligned, target, coupling, features, neighbors):
+    """Smooth reciprocal displacement and mass separately, then divide."""
+    n = len(points)
+    count = _neighbor_count(neighbors, n - 1)
+    edges = coupling.tocoo()
+    delta = target[edges.col] - aligned[edges.row]
+    length = np.linalg.norm(delta, axis=1)
+    order = np.argsort(length)
+    cumulative = np.cumsum(edges.data[order])
+    median = length[order[np.searchsorted(cumulative, cumulative[-1] / 2)]]
+    if median == 0:
+        return aligned.copy()
+    # A large residual may indicate either a bad match or a missing region.
+    weights = edges.data / (1 + (length / (1.5 * median)) ** 2)
+    mass = np.bincount(edges.row, weights, minlength=n)
+    shifts = np.column_stack([
+        np.bincount(edges.row, weights * v, minlength=n) for v in delta.T
+    ])
+    if features is not None:
+        norm = np.linalg.norm(features, axis=1, keepdims=True)
+        features = features / np.where(norm > 0, norm, 1)
+    tree = cKDTree(points)
+    result = aligned.copy()
+    # Bound temporary storage for the feature vectors of all neighbors.
+    width = 1 if features is None else features.shape[1]
+    step = max(1, 2**21 // ((count + 1) * width))
+    for start in range(0, n, step):
+        rows = np.arange(start, min(start + step, n))
+        distances, ids = tree.query(points[rows], k=count + 1)
+        radius = distances[:, -1:]
+        kernel = (1 - distances / np.where(radius > 0, radius, 1)) ** 2
+        kernel[distances[:, 1] == distances[:, -1]] = 1
+        # Exclude by index even when several observations share a position.
+        same = ids == rows[:, None]
+        kernel[same] = 0
+        # If the query was omitted in a tie of coincident points, still
+        # respect the requested number of neighbors.
+        kernel[~same.any(axis=1), -1] = 0
+        if features is not None:
+            kernel *= np.einsum("ij,ikj->ik", features[rows], features[ids])
+        support = np.sum(kernel * mass[ids], axis=1)
+        offset = np.einsum("ij,ijk->ik", kernel, shifts[ids])
+        # Shrink towards the global fit in neighborhoods with little support.
+        result[rows] += offset / (support[:, None] + 0.1)
+    return result
 
 
 def _partition(points, count, rng):
@@ -438,4 +579,77 @@ def register_point_clouds(
     maps = SoftCorrespondence(forward, backward, best, scores)
     return PointCloudRegistration(
         maps, rotation, left, right, (src.copy(), dst.copy()), (a, b), landmarks, k, seed,
+    )
+
+
+def register_point_coupling(
+    source: ArrayLike,
+    target: ArrayLike,
+    forward: csr_matrix,
+    backward: csr_matrix,
+    *,
+    k: int = 8,
+    orientation: Literal["proper", "reflected", "either"] = "proper",
+    background: float = 0.05,
+    seed: int = 0,
+) -> PointCloudRegistration:
+    """Fit a conformal map using the common mass of two feature searches.
+
+    Supply 3D points and independently computed row-stochastic maps from
+    source to target and back. To initialize a pose from measurements
+    alone, use ``match_point_features`` with ``spatial_weight=0``.
+
+    Each reciprocal pair contributes the product of its two weights.
+    The normalized row and column sums determine the mass in each
+    cloud. A fraction ``background`` in (0, 1] is reserved for uniform
+    mass over all observations. As in ``register_point_clouds``, no
+    location may carry half the total mass.
+
+    After balancing, the rotation minimizes weighted squared chord
+    distances over reciprocal pairs. Its cross moment must have rank
+    four for ``orientation="either"`` or at least three for known parity.
+    The returned interpolation maps use spatial neighbors of the fitted
+    positions. Use ``refine_density`` to reuse the supplied evidence for
+    local shifts. The seed applies only to the ordinary ``refine`` method.
+    """
+    if orientation not in ("proper", "reflected", "either"):
+        raise ValueError("orientation must be 'proper', 'reflected' or 'either'")
+    if not np.isfinite(background) or not 0 < background <= 1:
+        raise ValueError("background must be finite and in (0, 1]")
+    src = as_points(source, name="source")
+    dst = as_points(target, name="target")
+    _neighbor_count(k, len(dst))
+    p, q = _stochastic(forward, "forward"), _stochastic(backward, "backward")
+    if p.shape != (len(src), len(dst)) or q.shape != (len(dst), len(src)):
+        raise ValueError("forward and backward shapes must match the source and target counts")
+    joint = p.multiply(q.T).tocsr()
+    joint.eliminate_zeros()
+    return _fit_coupling(src, dst, joint, k, orientation, background, seed)
+
+
+def _fit_coupling(src, dst, joint, k, orientation, background, seed):
+    total = joint.sum()
+    if total <= 0:
+        raise ValueError("the two maps have no reciprocal support")
+
+    def mass(values):
+        return (1 - background) * (values / total) + background / len(values)
+
+    left, x, a = _balance(src, mass(joint.sum(axis=1).A1))
+    right, y, b = _balance(dst, mass(joint.sum(axis=0).A1))
+    cross = x.T @ (joint @ y) / total
+    parity = {"proper": 1, "reflected": -1, "either": 0}[orientation]
+    # Unit lifts and normalized mass bound each singular value by one.
+    # A relative tolerance alone would fit roundoff on independent maps.
+    if np.linalg.matrix_rank(cross, tol=1e-12) < (3 if parity else 4):
+        raise ValueError("reciprocal pairs have insufficient rank for the requested orientation")
+    rotation = _orthogonal(cross, parity)
+    loss = max(0.0, float(2 - 2 * np.sum(rotation * cross)))
+    maps = SoftCorrespondence(
+        _soft_neighbors(right.project(x @ rotation), dst, k),
+        _soft_neighbors(left.project(y @ rotation.T), src, k),
+        "coupling", {"coupling": loss},
+    )
+    return PointCloudRegistration(
+        maps, rotation, left, right, (src.copy(), dst.copy()), (a, b), None, k, seed, joint,
     )

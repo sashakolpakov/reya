@@ -5,6 +5,7 @@ From the repository root, install the package and run the offline examples.
 ```sh
 python -m pip install .
 python examples/point_clouds.py
+python examples/point_density.py
 python examples/partial_points.py
 python examples/point_sites.py
 python examples/soft_correspondence.py
@@ -18,6 +19,10 @@ transfer. Both stages see only coordinates. The known shuffle is used to
 attach the test field and evaluate the matches. The last comparison adds
 three synthetic measurements per point with independent observation noise.
 It ranks targets using both the fitted positions and these measurements.
+
+`point_density.py` fits two partial observations of interleaved populations
+with different displacements. It compares uniform and reciprocal mass,
+then shows how noisy measurements help local refinement.
 
 `partial_points.py` observes one synthetic network twice. Each view has
 missing points, missing edges and noisy measurements. It uses directed

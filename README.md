@@ -49,6 +49,15 @@ returns the subset with strong support from both graphs.
 For a ranked one-to-one subset, compute the reverse map too and use
 `pairs, scores = rank_point_pairs(forward, backward, source_graph, target_graph)`
 from `reya.pointcloud`. Higher scores indicate stronger agreement.
+
+If the pose is unknown, match measurements first with `spatial_weight=0`
+in both directions. `fit = register_point_coupling(source, target, forward, backward)`
+fits a conformal map using the mass supported by both searches.
+Call `fit.refine_density(source_marks, target_marks)` to let nearby
+points with similar measurements guide local shifts.
+Use `fit.density(points, bandwidth=0.1)` for a smooth density per unit
+volume. The bandwidth is a chord length on the balanced sphere.
+
 If each point has its own set of measured locations, such as a neuron's
 synapses, `point_site_features` turns those locations into extra
 coordinates for a second search at the same candidate count.
