@@ -58,7 +58,7 @@ def rank_searches(short, wide):
     return rankings, {name: matrix.nnz for name, matrix in weights.items()}
 
 
-def predict(x, y, f, g, left, right, source_sites, target_sites):
+def searches(x, y, f, g, left, right, source_sites, target_sites):
     """Run both searches over all observations before loading the proxy pairs."""
     fit = pointcloud.register_point_clouds(x, y, k=sites.fw.K, orientation="either").refine()
 
@@ -77,21 +77,28 @@ def predict(x, y, f, g, left, right, source_sites, target_sites):
     a, b = pointcloud.point_site_features(*original, source_sites, target_sites, **options)
     current = maps(np.column_stack((f, coordinates.WEIGHT * a)),
                    np.column_stack((g, coordinates.WEIGHT * b)), sites.fw.K)
-    incoming = source_sites[1:], target_sites[1:]
-    short = pointcloud.point_site_weights(
-        *current, *incoming, mode="occupancy", prior_power=prior.POWER, **options,
-    )
-
     expanded = pointcloud.expand_point_candidates(
         *original, source_sites, target_sites, k=expansion.K, **options,
     )
     combined = pointcloud.supplement_point_candidates(*expanded, *maps(f, g, expansion.K))
+    return original, current, combined, fit
+
+
+def predict(x, y, f, g, left, right, source_sites, target_sites):
+    """Balance the original site evidence with a forward spatial penalty."""
+    original, current, combined, fit = searches(x, y, f, g, left, right, source_sites, target_sites)
+    options = dict(spacing=sites.SPACING, aligned_source=fit.aligned_source, target=y)
+    incoming = source_sites[1:], target_sites[1:]
+    short = pointcloud.point_site_weights(
+        *current, *incoming, mode="occupancy", prior_power=prior.POWER, **options,
+    )
     wide = pointcloud.point_site_weights(*combined, *incoming, mode="occupancy", **options)
     rankings, edges = rank_searches(short, wide)
     return original, current, rankings, edges
 
 
-def evaluate(reference, labels, original, current, rankings, group, directory=None):
+def evaluate(reference, labels, original, current, rankings, group, directory=None, *,
+             contrasts=None):
     """Use the same recovered subset for all rankings, including the wider search."""
     i, j = reference
     if not len(i) or len(np.unique(i)) != len(i):
@@ -127,11 +134,11 @@ def evaluate(reference, labels, original, current, rankings, group, directory=No
             "average_precision": curve["average_precision"], "at_precision": curve["at_precision"],
         }
     if group.startswith("morphology_"):
-        result["paired_bootstrap"] = site_bootstrap.compare(labels[i], arms)
+        result["paired_bootstrap"] = site_bootstrap.compare(labels[i], arms, contrasts=contrasts)
     return result
 
 
-def benchmark(data, directory=None):
+def inputs(data):
     fly, hemi, table, edges, traced = sites.panel.inputs(data, download=False)
     src = sites.hb.unambiguous_types(
         sites.fw.load(fly, type_column="hemibrain_type", super_class="central")[1]
@@ -140,17 +147,27 @@ def benchmark(data, directory=None):
     a, b, left, right, _ = sites.syn.load_features(table, edges, traced, src.ids, dst.ids, cross=True)
     f, g = sites.panel.descriptors(a, left)[1], sites.panel.descriptors(b, right)[1]
     del a, b
-    original, current, rankings, edges_per_search = predict(
-        src.xyz, dst.xyz, f, g, left, right,
-        sites.flywire_sites.load(data / sites.SOURCE_SITES, src.ids),
-        sites.hemibrain_sites.load(data / sites.TARGET_SITES, dst.ids),
-    )
+    return fly, hemi, src, dst, f, g, left, right
+
+
+def references(data, fly, hemi, src, dst):
     refs = sites.references(data, hemi, src, dst)
     lineage = flywire_lineage.lineage_pairs(fly, hemi, src, dst)
     refs["lineage"] = lineage
     other = ~np.isin(lineage[0], refs["morphology_all"][0])
     if other.any():
         refs["lineage_other_sources"] = tuple(ids[other] for ids in lineage)
+    return refs
+
+
+def benchmark(data, directory=None):
+    fly, hemi, src, dst, f, g, left, right = inputs(data)
+    original, current, rankings, edges_per_search = predict(
+        src.xyz, dst.xyz, f, g, left, right,
+        sites.flywire_sites.load(data / sites.SOURCE_SITES, src.ids),
+        sites.hemibrain_sites.load(data / sites.TARGET_SITES, dst.ids),
+    )
+    refs = references(data, fly, hemi, src, dst)
     return {
         "purpose": "Average independently balanced site weights before one-to-one assignment.",
         "files": {name: {"url": url, "sha256": sha} for name, (url, sha) in sites.FILES.items()},

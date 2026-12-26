@@ -156,6 +156,7 @@ class PointCloudRegistration:
         target_features: ArrayLike | None = None,
         *,
         neighbors: int = 128,
+        query_fraction: float = 0.0,
     ) -> PointCloudRefinement:
         """Estimate local shifts from the reciprocal matches of nearby points.
 
@@ -163,13 +164,22 @@ class PointCloudRegistration:
         most ``neighbors`` other points in its own cloud. Supply nonnegative
         feature rows to weight neighbors by cosine similarity. For regional
         counts, square roots encode overlap of the corresponding distributions.
-        A zero feature row receives no local correction.
+        A zero feature row receives no neighbor correction.
+
+        For position prediction, set ``query_fraction`` in (0, 0.5] to
+        also use the query's own reciprocal candidates. Their correction
+        is bounded by this fraction of the distance to the nearest other
+        prediction in the same frame. Zero keeps the neighbor estimate.
+        Positive values reuse the evidence for the point being predicted.
 
         The global transform remains conformal. The two local corrections
         need neither be conformal nor be inverses of one another.
         """
         if self._coupling is None:
             raise ValueError("refine_density requires register_point_coupling")
+        if (not np.isscalar(query_fraction) or np.asarray(query_fraction).dtype.kind not in "iuf"
+                or not np.isfinite(query_fraction) or not 0 <= query_fraction <= 0.5):
+            raise ValueError("query_fraction must be between zero and 0.5")
         if (source_features is None) != (target_features is None):
             raise ValueError("supply both source_features and target_features")
         x, y = self._points
@@ -181,7 +191,36 @@ class PointCloudRegistration:
                 raise ValueError("density features must be nonnegative")
         forward = _density_shift(x, self.transform(x), y, self._coupling, f, neighbors)
         reverse = _density_shift(y, self.transform(y, inverse=True), x, self._coupling.T, g, neighbors)
+        if query_fraction:
+            forward, reverse = _query_positions(
+                x, y, forward, reverse, self._coupling, query_fraction,
+            )
         return self._refinement(forward, reverse, "density")
+
+    def residual_scales(
+        self, refinement: PointCloudRefinement, *, scale: float, neighbors: int = 128,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Estimate relative spatial uncertainty from nearby reciprocal pairs.
+
+        Supply a refinement of this fit and a positive residual scale in
+        the common physical units. For each direction, smooth the robust
+        squared residuals of other points, then shrink their local mean
+        toward the population median. The two vectors scale distances in
+        ``point_site_weights`` via its ``position_scales`` argument. Values
+        above one reduce the penalty where nearby votes disagree.
+        """
+        if self._coupling is None:
+            raise ValueError("residual_scales requires register_point_coupling")
+        if (not np.isscalar(scale) or np.asarray(scale).dtype.kind not in "iuf"
+                or not np.isfinite(scale) or scale <= 0):
+            raise ValueError("scale must be positive and finite")
+        x, y = self._points
+        a = _rows(refinement.aligned_source, "aligned_source", n=len(x), d=3)
+        b = _rows(refinement.aligned_target, "aligned_target", n=len(y), d=3)
+        return (
+            _residual_scale(x, a, y, self._coupling, scale, neighbors),
+            _residual_scale(y, b, x, self._coupling.T, scale, neighbors),
+        )
 
     def refine(
         self, *, method: Literal["auto", "local", "robust"] = "auto",
@@ -227,6 +266,41 @@ class PointCloudRegistration:
         return PointCloudRefinement(forward, reverse, maps, method)
 
 
+def _weighted_median(length, weights):
+    order = np.argsort(length)
+    cumulative = np.cumsum(weights[order])
+    return length[order[np.searchsorted(cumulative, cumulative[-1] / 2)]]
+
+
+def _query_positions(x, y, forward, reverse, coupling, fraction):
+    """Bound a vote from the query's own matches in each predicted cloud."""
+    edges = coupling.tocoo()
+    dx = y[edges.col] - forward[edges.row]
+    dy = x[edges.row] - reverse[edges.col]
+    # Estimate scales separately so changing the units on one side has
+    # no effect on the other. Stop if a residual scale is already zero.
+    a, b = np.linalg.norm(dx, axis=1), np.linalg.norm(dy, axis=1)
+    u, v = _weighted_median(a, edges.data), _weighted_median(b, edges.data)
+    if u == 0 or v == 0:
+        return forward, reverse
+    weights = edges.data / (1 + 0.5 * ((a / (1.5 * u))**2 + (b / (1.5 * v))**2))
+
+    def move(points, ids, delta):
+        # A unit of mass at the neighbor prediction keeps a weak row
+        # from snapping to its only reciprocal candidate.
+        total = np.bincount(ids, weights, minlength=len(points))
+        step = np.column_stack([
+            np.bincount(ids, weights * col, minlength=len(points)) for col in delta.T
+        ]) / (1 + total[:, None])
+        radius = fraction * cKDTree(points).query(points, k=2)[0][:, 1]
+        length = np.linalg.norm(step, axis=1)
+        over = length > radius
+        step[over] *= (radius[over] / length[over])[:, None]
+        return points + step
+
+    return move(forward, edges.row, dx), move(reverse, edges.col, dy)
+
+
 def _density_shift(points, aligned, target, coupling, features, neighbors):
     """Smooth reciprocal displacement and mass separately, then divide."""
     n = len(points)
@@ -234,9 +308,7 @@ def _density_shift(points, aligned, target, coupling, features, neighbors):
     edges = coupling.tocoo()
     delta = target[edges.col] - aligned[edges.row]
     length = np.linalg.norm(delta, axis=1)
-    order = np.argsort(length)
-    cumulative = np.cumsum(edges.data[order])
-    median = length[order[np.searchsorted(cumulative, cumulative[-1] / 2)]]
+    median = _weighted_median(length, edges.data)
     if median == 0:
         return aligned.copy()
     # A large residual may indicate either a bad match or a missing region.
@@ -248,10 +320,23 @@ def _density_shift(points, aligned, target, coupling, features, neighbors):
     if features is not None:
         norm = np.linalg.norm(features, axis=1, keepdims=True)
         features = features / np.where(norm > 0, norm, 1)
-    tree = cKDTree(points)
     result = aligned.copy()
-    # Bound temporary storage for the feature vectors of all neighbors.
     width = 1 if features is None else features.shape[1]
+    for rows, ids, kernel in _neighborhoods(points, count, width):
+        if features is not None:
+            kernel *= np.einsum("ij,ikj->ik", features[rows], features[ids])
+        support = np.sum(kernel * mass[ids], axis=1)
+        offset = np.einsum("ij,ijk->ik", kernel, shifts[ids])
+        # Shrink towards the global fit in neighborhoods with little support.
+        result[rows] += offset / (support[:, None] + 0.1)
+    return result
+
+
+def _neighborhoods(points, count, width):
+    """Compact quadratic kernels excluding the query, in bounded batches."""
+    n = len(points)
+    tree = cKDTree(points)
+    # Bound temporary storage for the feature vectors of all neighbors.
     step = max(1, 2**21 // ((count + 1) * width))
     for start in range(0, n, step):
         rows = np.arange(start, min(start + step, n))
@@ -265,13 +350,27 @@ def _density_shift(points, aligned, target, coupling, features, neighbors):
         # If the query was omitted in a tie of coincident points, still
         # respect the requested number of neighbors.
         kernel[~same.any(axis=1), -1] = 0
-        if features is not None:
-            kernel *= np.einsum("ij,ikj->ik", features[rows], features[ids])
-        support = np.sum(kernel * mass[ids], axis=1)
-        offset = np.einsum("ij,ijk->ik", kernel, shifts[ids])
-        # Shrink towards the global fit in neighborhoods with little support.
-        result[rows] += offset / (support[:, None] + 0.1)
-    return result
+        yield rows, ids, kernel
+
+
+def _residual_scale(points, aligned, target, coupling, scale, neighbors):
+    n = len(points)
+    count = _neighbor_count(neighbors, n - 1)
+    edges = coupling.tocoo()
+    d2 = np.sum(((target[edges.col] - aligned[edges.row]) / scale)**2, axis=1)
+    weights = edges.data / (1 + d2)
+    mass = np.bincount(edges.row, weights, minlength=n)
+    error = np.bincount(edges.row, weights * d2, minlength=n)
+    if not error.sum() or not mass.sum():
+        return np.ones(n)
+    # One vote at the global mean stabilizes neighborhoods with little mass.
+    prior = error.sum() / mass.sum()
+    variance = np.empty(n)
+    for rows, ids, kernel in _neighborhoods(points, count, 1):
+        local_error = np.sum(kernel * error[ids], axis=1)
+        local_mass = np.sum(kernel * mass[ids], axis=1)
+        variance[rows] = (local_error + prior) / (local_mass + 1)
+    return np.sqrt(0.5 * (1 + variance / np.median(variance)))
 
 
 def _partition(points, count, rng):

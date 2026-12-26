@@ -24,6 +24,7 @@ from reya import pointcloud as pc
 
 BACKGROUND = 0.05
 NEIGHBORS = 128
+QUERY_FRACTION = 0.5
 FOLDS = 5
 SCALE = 20.0
 BANDWIDTHS = (0.05, 0.1, 0.2)
@@ -44,6 +45,17 @@ def log_density(fit, points, side):
         fit.density(points, bandwidth=h, side=side, spherical=True) for h in BANDWIDTHS
     ])
     return np.log(values) / np.sqrt(len(BANDWIDTHS))
+
+
+def query_diagnostics(before, after):
+    """Check movement against the nearest other prediction in the same frame."""
+    spacing = cKDTree(before).query(before, k=2)[0][:, 1]
+    distance = np.linalg.norm(after - before, axis=1)
+    return {
+        "median_shift_um": float(np.median(distance)),
+        "p90_shift_um": float(np.percentile(distance, 90)),
+        "over_limit": int((distance > QUERY_FRACTION * spacing + 1e-10).sum()),
+    }
 
 
 def excluded_positions(x, y, joint, features, orientation):
@@ -79,6 +91,7 @@ def predict(x, y, counts, other_counts, left, right, *, cross):
     uniform = pc.register_point_coupling(x, y, p, q, background=1, **setup)
     fit = pc.register_point_coupling(x, y, p, q, background=BACKGROUND, **setup)
     density = fit.refine_density(a, b, neighbors=NEIGHBORS)
+    query = fit.refine_density(a, b, neighbors=NEIGHBORS, query_fraction=QUERY_FRACTION)
     positions = {
         "global_geometry": initial.transform(x),
         "global_uniform_coupling": uniform.transform(x),
@@ -86,6 +99,7 @@ def predict(x, y, counts, other_counts, left, right, *, cross):
         "refined_geometry": geometry.aligned_source,
         "refined_unmarked": fit.refine_density(neighbors=NEIGHBORS).aligned_source,
         "refined_marked": density.aligned_source,
+        "query_conditioned": query.aligned_source,
         "excluded_marked": excluded_positions(x, y, fit._coupling, a, orientation),
     }
     coords = paired_positions(x, y, density)
@@ -93,6 +107,7 @@ def predict(x, y, counts, other_counts, left, right, *, cross):
         "graph": pc.rank_point_pairs(p, q, left, right),
         "geometry": pc.rank_point_pairs(p, q, left, right, **paired_positions(x, y, geometry)),
         "density": pc.rank_point_pairs(p, q, left, right, **coords),
+        "query_conditioned": pc.rank_point_pairs(p, q, left, right, **paired_positions(x, y, query)),
         "with_log_density": pc.rank_point_pairs(
             p, q, left, right,
             source_features=np.column_stack((coords["source_features"], log_density(fit, x, "source"))),
@@ -103,6 +118,10 @@ def predict(x, y, counts, other_counts, left, right, *, cross):
         "orientation": orientation, "geometry_refinement": geometry.method,
         "mark_columns": a.shape[1], "graph_columns": f.shape[1],
         "reciprocal_pairs": fit._coupling.nnz,
+        "query_movement": {
+            "forward": query_diagnostics(density.aligned_source, query.aligned_source),
+            "reverse": query_diagnostics(density.aligned_target, query.aligned_target),
+        },
         "effective_source_count": float(1 / np.sum(fit._mass[0] ** 2)),
         "effective_target_count": float(1 / np.sum(fit._mass[1] ** 2)),
         "parity": {name: int(np.sign(np.linalg.det(obj.rotation))) for name, obj in (
@@ -174,6 +193,7 @@ def benchmark(data):
         "purpose": "Exploratory spatial registration and graph ranking on central somata.",
         "files": {k: {"url": url, "sha256": sha} for k, (url, sha) in sites.cross.FILES.items()},
         "background": BACKGROUND, "neighbors": NEIGHBORS, "k": sites.fw.K,
+        "query_fraction": QUERY_FRACTION,
         "spatial_weight": 0, "pair_scale_um": SCALE, "cutoff": sites.pr.CUTOFF,
         "bandwidths": BANDWIDTHS, "excluded_folds": FOLDS, "comparisons": comparisons,
         "environment": {**sites.fw.environment(Path(__file__)), "pyarrow": version("pyarrow")},

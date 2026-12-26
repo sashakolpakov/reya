@@ -321,29 +321,41 @@ def _supported_scores(forward, source_graph, target_graph, min_weight, min_overl
 
 def _greedy_pairs(i, j, scores, shape):
     """Resolve collisions by descending score, abstaining on contested ties."""
-    order = np.argsort(-scores, kind="stable")
+    priority = -scores
+    order = np.argsort(priority, kind="stable")
     taken = np.zeros(shape[0], bool)
     claimed = np.zeros(shape[1], bool)
     keep = []
-    start = 0
-    while start < len(order):
-        stop = start + 1
-        while stop < len(order) and scores[order[stop]] == scores[order[start]]:
-            stop += 1
-        if stop == start + 1:
-            k = order[start]
-            if not (taken[i[k]] or claimed[j[k]]):
-                keep.append(k)
-                taken[i[k]] = claimed[j[k]] = True
-        else:
-            group = order[start:stop]
-            group = group[~(taken[i[group]] | claimed[j[group]])]
-            a, b = i[group], j[group]
-            unique = (np.bincount(a)[a] == 1) & (np.bincount(b)[b] == 1)
-            keep.extend(group[unique])
-            # A weaker candidate cannot resolve a tie at a higher score.
-            taken[a] = claimed[b] = True
-        start = stop
+    offset = 0
+    while offset < len(order):
+        end = min(offset + 16_384, len(order))
+        # Decide each score level atomically, even if a tie spans many batches.
+        if end < len(order) and scores[order[end - 1]] == scores[order[end]]:
+            end = np.searchsorted(priority, priority[order[end]], side="right", sorter=order)
+        batch = order[offset:end]
+        offset = end
+        # Most edges in a broad search lose an endpoint in an earlier batch.
+        batch = batch[~(taken[i[batch]] | claimed[j[batch]])]
+        if not len(batch):
+            continue
+        levels = scores[batch]
+        stops = np.flatnonzero(levels[1:] != levels[:-1]) + 1
+        start = 0
+        for stop in np.append(stops, len(batch)):
+            if stop == start + 1:
+                k = batch[start]
+                if not (taken[i[k]] or claimed[j[k]]):
+                    keep.append(k)
+                    taken[i[k]] = claimed[j[k]] = True
+            else:
+                group = batch[start:stop]
+                group = group[~(taken[i[group]] | claimed[j[group]])]
+                a, b = i[group], j[group]
+                unique = (np.bincount(a)[a] == 1) & (np.bincount(b)[b] == 1)
+                keep.extend(group[unique])
+                # A weaker candidate cannot resolve a tie at a higher score.
+                taken[a] = claimed[b] = True
+            start = stop
     return np.asarray(keep, dtype=np.intp)
 
 

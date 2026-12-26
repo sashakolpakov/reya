@@ -42,6 +42,8 @@ def line(rows, project, left):
 def curve_methods(cutoffs, *, assignment=False):
     if cutoffs is None:
         return METHODS
+    if "adaptive_support" in cutoffs:
+        return "consensus", "adaptive_support"
     if "consensus" in cutoffs:
         return "wide", "consensus"
     if "softened" in cutoffs:
@@ -58,7 +60,10 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignme
     xticks = range(lo, hi + 1, 20 if wide else 5)
     yticks = range(bottom, 101, 20 if wide else (5 if sites else 1))
     subject = "morphology agreement" if sites else "exact identity on partial observations"
-    if sites and "consensus" in cutoffs:
+    if sites and "adaptive_support" in cutoffs:
+        labels = ("Consensus", "Scaled + partners", "Consensus cutoff", "Scaled + partners cutoff")
+        fixed = ("Consensus", "Scaled + partners")
+    elif sites and "consensus" in cutoffs:
         labels = ("Wide search", "Consensus", "Wide cutoff", "Consensus cutoff")
         fixed = ("Wide", "Consensus")
     elif sites and "softened" in cutoffs:
@@ -127,11 +132,20 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignme
         if sites:
             for method, label, color, offset in zip(methods, fixed, (BLUE, GREEN), (0, 205)):
                 row = groups[name][method]
+                if "adaptive_support" in cutoffs:
+                    # The same threshold applies to both curves. Keep enough
+                    # space for the full name of the rescaled ranking.
+                    label_text = f'{label} · {row["correct"]:,} / {row["accepted"]:,}'
+                    offset = 175 if offset else 0
+                else:
+                    label_text = f'{label} ≥ {cutoffs[method]:g} · {row["correct"]:,} / {row["accepted"]:,}'
                 svg.append(f'<text x="{left + offset}" y="483" fill="{color}" font-weight="600">'
-                           f'{label} ≥ {cutoffs[method]:g} · {row["correct"]:,} / {row["accepted"]:,}</text>')
+                           f'{label_text}</text>')
     if sites:
-        svg.append('<text x="500" y="519" text-anchor="middle">Morphology agreements / accepted pairs at fixed '
-                   'cutoffs · Disjoint cell types from the same two brains</text>')
+        threshold = (f"score ≥ {cutoffs['consensus']:g}" if "adaptive_support" in cutoffs
+                     else "fixed cutoffs")
+        svg.append('<text x="500" y="519" text-anchor="middle">Morphology agreements / accepted pairs at '
+                   f'{threshold} · Disjoint cell types from the same two brains</text>')
     return "\n".join([*svg, "</g></svg>"])
 
 
@@ -182,6 +196,8 @@ function show(){
  for(const [i,[name,group]] of Object.entries(data).entries()){
    const total=group.total
    const rows=[['$previous',group.old],['$current',group.steps[k]]]
+   if(group.adaptive)rows.splice(1,0,['consensus + partners',group.consensus_support[k]],
+      ['two-way density fit',group.density[k]],['scaled',group.adaptive[k]])
    if(group.short)rows.unshift(['short',group.short[k]])
    if(group.peak)rows.push(['peak',group.peak[k]])
    if(group.occupancy)rows.splice(1,0,['occupancy',group.occupancy[k]])
@@ -208,7 +224,11 @@ show()
 
 def page_options(cutoffs, *, expansion=False, assignment=False):
     if cutoffs is not None:
-        if "consensus" in cutoffs:
+        if "adaptive_support" in cutoffs:
+            previous, current = "consensus", "scaled + partners"
+            slider = "Site"
+            title = "Position uncertainty and partner agreement"
+        elif "consensus" in cutoffs:
             previous, current = "wide", "consensus"
             slider = "Consensus"
             title = "Combining short and wide searches"
@@ -272,10 +292,15 @@ def main(argv=None):
                       help="Compare graph and site scores on eight-candidate maps from site_prior.json")
     mode.add_argument("--site-consensus", action="store_true",
                       help="Compare the wide search and consensus from site_consensus.json")
+    mode.add_argument("--site-density", action="store_true",
+                      help="Compare spatial penalties and partner scores from site_density.json")
     args = parser.parse_args(argv)
     root = args.directory
-    sites = args.sites or args.expansion or args.assignment or args.site_prior or args.site_consensus
-    if args.site_consensus:
+    sites = any((args.sites, args.expansion, args.assignment, args.site_prior,
+                 args.site_consensus, args.site_density))
+    if args.site_density:
+        source, svg_path, html_path = "site_density.json", "site-density.svg", "site-density.html"
+    elif args.site_consensus:
         source, svg_path, html_path = "site_consensus.json", "site-consensus.svg", "site-consensus.html"
     elif args.site_prior:
         source, svg_path, html_path = "site_prior.json", "site-prior.svg", "site-prior.html"
@@ -289,13 +314,15 @@ def main(argv=None):
         source, svg_path, html_path = "precision_recall.json", "precision-recall.svg", "curve.html"
     report = json.loads((root / source).read_text())
     groups = report["groups"]
-    if args.site_consensus:
+    if args.site_density:
+        cutoffs = dict.fromkeys(("consensus", "adaptive_support"), report["cutoff"])
+    elif args.site_consensus:
         cutoffs = dict.fromkeys(("short", "wide", "consensus"), report["cutoff"])
     else:
         cutoffs = report["cutoffs"] if sites else None
     names = SITE_GROUPS if sites else GROUPS
     methods = curve_methods(cutoffs, assignment=args.assignment)
-    if args.assignment or args.site_prior or args.site_consensus:
+    if args.assignment or args.site_prior or args.site_consensus or args.site_density:
         extra = {"morphology_all": "All morphology", "lineage": "Hemilineage",
                  "lineage_other_sources": "Hemilineage, other sources"}
         names = {**names, **{key: title for key, title in extra.items() if key in groups}}
@@ -319,7 +346,25 @@ def main(argv=None):
             for method in ("short", "peak"):
                 rows = read(root / "tables" / f"{group}-{method}.csv")
                 data[group][method] = slider_rows(rows, sites=True)
+        if args.site_density:
+            for method in ("consensus_support", "density", "adaptive"):
+                rows = read(root / "tables" / f"{group}-{method}.csv")
+                data[group][method] = slider_rows(rows, sites=True)
     options = page_options(cutoffs, **mode_options)
+    if args.site_density:
+        sample = groups["morphology_all"]
+        options["group"] = "Proxy set"
+        options["intro"] = (
+            f"Among {sample['missing']} pairs missing from the original search, consensus "
+            f"assigned {sample['consensus']['assigned_missing']} and local scaling assigned "
+            f"{sample['adaptive']['assigned_missing']}. Partner scores reorder those same "
+            "assignments. " + options["intro"]
+        )
+        options["notes"] += (
+            "</p>\n<p>The table keeps consensus fixed. The two-way density fit averages squared position "
+            "errors in both directions. Scaling reduces the penalty where nearby matches disagree. "
+            "Partner scores use outgoing connections. Both splits have informed development."
+        )
     if args.site_consensus:
         sample = groups["morphology_all"]
         options["group"] = "Proxy set"

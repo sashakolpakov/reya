@@ -43,6 +43,8 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
    .. automethod:: reya.pointcloud.PointCloudRegistration.refine_density
 
+   .. automethod:: reya.pointcloud.PointCloudRegistration.residual_scales
+
 .. autoclass:: reya.pointcloud.PointCloudRefinement
    :members:
 

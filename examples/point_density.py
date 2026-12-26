@@ -31,6 +31,10 @@ def main():
     fit = register_point_coupling(x, y, p, q)
     smooth = fit.refine_density()
     marked = fit.refine_density(a, b)
+    query = fit.refine_density(a, b, query_fraction=.5)
+    sx, sy = fit.residual_scales(marked, scale=.2)
+    lo, hi = np.percentile(np.r_[sx, sy], [5, 95])
+    print(f"The central 90% of position scale multipliers ranged from {lo:.2f} to {hi:.2f}")
     rho = fit.density(x, bandwidth=.2)
     print(f"Median source density at sampled points was {np.median(rho):.4f} per unit volume")
 
@@ -39,6 +43,7 @@ def main():
     for name, aligned in [
         ("Uniform mass", uniform.transform(x)), ("Reciprocal mass", fit.transform(x)),
         ("Local density", smooth.aligned_source), ("With measurements", marked.aligned_source),
+        ("Using each query’s own candidates", query.aligned_source),
     ]:
         error = np.linalg.norm(aligned[i] - y[j], axis=1)
         print(f"{name} gave median error {np.median(error):.4f} over {len(i)} shared points")

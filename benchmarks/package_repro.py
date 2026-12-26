@@ -19,7 +19,7 @@ RUNNERS = {
         "pointcloud", "flywire", "hemibrain", "faust_registrations",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
         "precision_recall", "cross_precision", "site_transfer", "candidate_expansion", "assignment",
-        "site_coordinates", "site_prior", "site_consensus", "point_density",
+        "site_coordinates", "site_prior", "site_consensus", "point_density", "site_density",
     ],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
@@ -33,7 +33,7 @@ REFERENCES = {
         "pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
         "precision_recall", "cross_precision", "site_transfer", "expansion", "expansion_supplement",
-        "assignment", "site_coordinates", "site_prior", "site_consensus", "point_density",
+        "assignment", "site_coordinates", "site_prior", "site_consensus", "point_density", "site_density",
     ],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
@@ -58,7 +58,7 @@ def build(suite: str, output: Path) -> Path:
                       "benchmarks/hemibrain_sites.py", "docs/_static/site-transfer.svg",
                       "benchmarks/flywire_lineage.py", "docs/_static/expansion.svg",
                       "docs/_static/assignment.svg", "docs/_static/site-prior.svg",
-                      "docs/_static/site-consensus.svg",
+                      "docs/_static/site-consensus.svg", "docs/_static/site-density.svg",
                       "benchmarks/synapse_features.py", "benchmarks/flywire_columns.py",
                       "benchmarks/morphology_proxies.py", "benchmarks/site_bootstrap.py",
                       "docs/point-clouds.rst",

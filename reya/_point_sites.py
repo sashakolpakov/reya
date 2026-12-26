@@ -383,6 +383,9 @@ def rank_point_sites(
     spacing: float,
     aligned_source: ArrayLike | None = None,
     target: ArrayLike | None = None,
+    source: ArrayLike | None = None,
+    aligned_target: ArrayLike | None = None,
+    position_scales: tuple[ArrayLike, ArrayLike] | None = None,
     align: bool = True,
     mode: Literal["mass", "occupancy"] = "mass",
     prior_power: float = 1.0,
@@ -401,6 +404,11 @@ def rank_point_sites(
     both map weights at least one half. Use ``align=False`` when site
     positions already share a frame. Optionally pass aligned primary
     source positions and target positions to favor nearby candidates.
+    To average squared errors in both frames, also pass ``source`` and
+    ``aligned_target``. Use the same physical units on both sides. In
+    that case ``position_scales`` can supply positive multipliers for
+    the two distance scales, one per source and one per target. See
+    ``PointCloudRegistration.residual_scales``.
 
     The default ``mode="mass"`` compares interpolated site distributions.
     Use ``mode="occupancy"`` to combine the mass comparison with a second
@@ -424,6 +432,7 @@ def rank_point_sites(
     weights = point_site_weights(
         forward, backward, source_sites, target_sites, spacing=spacing,
         aligned_source=aligned_source, target=target, align=align, mode=mode,
+        source=source, aligned_target=aligned_target, position_scales=position_scales,
         prior_power=prior_power,
     )
     return rank_site_weights(weights, mode=mode)
@@ -438,6 +447,9 @@ def point_site_weights(
     spacing: float,
     aligned_source: ArrayLike | None = None,
     target: ArrayLike | None = None,
+    source: ArrayLike | None = None,
+    aligned_target: ArrayLike | None = None,
+    position_scales: tuple[ArrayLike, ArrayLike] | None = None,
     align: bool = True,
     mode: Literal["mass", "occupancy"] = "mass",
     prior_power: float = 1.0,
@@ -460,9 +472,32 @@ def point_site_weights(
     p, q, left, right, x, y = _inputs(
         forward, backward, source_sites, target_sites, spacing, aligned_source, target, align,
     )
+    positions = _positions(p.shape, x, y, source, aligned_target, position_scales)
+    edges = _site_affinity(p, q, left, right, spacing, align, mode, prior_power)
+    return _spatial_balance(edges, p.shape, spacing, positions)
+
+
+def _positions(shape, x, y, source, aligned_target, position_scales):
+    if source is None and aligned_target is None and position_scales is None:
+        return x, y, None, None, None
+    if x is None or y is None or source is None or aligned_target is None:
+        raise ValueError("supply source, aligned_source, target and aligned_target for both frames")
+    a = _rows(source, "source", n=shape[0], d=3)
+    b = _rows(aligned_target, "aligned_target", n=shape[1], d=3)
+    if position_scales is not None:
+        sx, sy = (np.asarray(v, dtype=float) for v in position_scales)
+        for scale, n in zip((sx, sy), shape):
+            if scale.shape != (n,) or not np.isfinite(scale).all() or np.any(scale <= 0):
+                raise ValueError("position_scales must contain a positive finite scale per point")
+        position_scales = sx, sy
+    return x, y, a, b, position_scales
+
+
+def _site_affinity(p, q, left, right, spacing, align, mode, prior_power):
+    """Compute site and search evidence once for any number of spatial priors."""
     i, j = p.sqrt().multiply(q.T.sqrt()).nonzero()
     if not len(i):
-        return csr_matrix(p.shape, dtype=float)
+        return i, j, np.empty(0)
     u = np.asarray(p[i, j]).ravel()
     v = np.asarray(q[j, i]).ravel()
 
@@ -485,10 +520,30 @@ def point_site_weights(
         u = np.asarray(p[i, j]).ravel()
         v = np.asarray(q[j, i]).ravel()
     affinity = np.sqrt(u) * np.sqrt(v) * np.exp(evidence)
-    if aligned_source is not None:
-        affinity /= 1 + np.sum(((x[i] - y[j]) / (2 * spacing))**2, axis=1)
-    scores = _balance(i, j, affinity, p.shape)
-    return csr_matrix((scores, (i, j)), shape=p.shape)
+    return i, j, affinity
+
+
+def _spatial_balance(edges, shape, spacing, positions):
+    i, j, affinity = edges
+    if not len(i):
+        return csr_matrix(shape, dtype=float)
+    x, y, a, b, scales = positions
+    if x is not None:
+        affinity = affinity.copy()
+        # Keep the two sets of coordinate differences bounded on wide searches.
+        for start in range(0, len(i), 65_536):
+            idx = slice(start, start + 65_536)
+            r, c = i[idx], j[idx]
+            d2 = np.sum(((x[r] - y[c]) / (2 * spacing))**2, axis=1)
+            if a is not None:
+                reverse = np.sum(((a[r] - b[c]) / (2 * spacing))**2, axis=1)
+                if scales is not None:
+                    d2 /= scales[0][r]**2
+                    reverse /= scales[1][c]**2
+                d2 = (d2 + reverse) / 2
+            affinity[idx] /= 1 + d2
+    scores = _balance(i, j, affinity, shape)
+    return csr_matrix((scores, (i, j)), shape=shape)
 
 
 def rank_site_weights(

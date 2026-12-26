@@ -8,6 +8,16 @@ from scipy.sparse import csr_matrix
 from benchmarks import benchmark_point_density as panel
 
 
+def test_query_diagnostics_compare_against_spacing_before_the_move():
+    before = np.array([[0., 0, 0], [0., 0, 0], [2., 0, 0], [8., 0, 0], [8., 4, 0]])
+    after = before.copy()
+    after[:, 2] = [0., .1, 1., 2., 3.]
+    # Half-spacing limits are 0, 0, 1, 2, 2. Two shifts exceed them.
+    assert panel.query_diagnostics(before, after) == pytest.approx({
+        "median_shift_um": 1., "p90_shift_um": 2.6, "over_limit": 2,
+    })
+
+
 def test_six_coordinates_encode_rms_of_both_physical_distances():
     x = np.array([[40., 0., 0.], [3., 4., 5.]])
     y = np.array([[2., 3., 1.], [0., 0., 0.], [1., 5., 3.]])
@@ -63,6 +73,9 @@ def test_density_pipeline_uses_measurements_before_pose_and_keeps_candidate_supp
     positions, rankings, diag = panel.predict(x, y, counts, counts, graph, graph, cross=True)
     assert len(seen) == 2 and diag["mark_columns"] == 28
     assert diag["parity"]["coupling"] == -1
+    assert "query_conditioned" in positions and "query_conditioned" in rankings
+    for direction in ("forward", "reverse"):
+        assert diag["query_movement"][direction]["over_limit"] == 0
     assert all(z.shape == x.shape and np.isfinite(z).all() for z in positions.values())
     for pairs, scores in rankings.values():
         i, j = pairs.T
@@ -91,6 +104,8 @@ def test_published_density_panel_reproduces_cohorts_and_geometry():
     assert result["files"] == {k: old["files"][k] for k in panel.sites.cross.FILES}
     for name, study in result["comparisons"].items():
         previous = old["comparisons"][name]
+        assert result["query_fraction"] == .5
+        assert all(row["over_limit"] == 0 for row in study["query_movement"].values())
         assert study["source_count"] == previous["source_count"]
         assert study["target_count"] == previous["target_count"]
         assert study["graph_columns"] == previous["initial_features"]

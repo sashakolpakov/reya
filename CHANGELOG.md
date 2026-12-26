@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Allow site assignment to compare positions in both frames and scale
+  errors by nearby residuals. Test these options and a separate outgoing
+  partner score on fixed synapse candidates.
+- Add a bounded contribution from each point's own matches to
+  `refine_density` for position prediction. This is off by default.
+- Skip already claimed endpoints in batches during greedy assignment.
+  Keep tied candidates together across batch boundaries.
+
 - Add `register_point_coupling` for conformal alignment with reciprocal
   feature matches. Add `refine_density` for local motion estimated from
   neighboring matches. Allow extra coordinates in `rank_point_pairs`

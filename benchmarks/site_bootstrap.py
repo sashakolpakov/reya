@@ -32,7 +32,7 @@ def _metrics(weights, total, groups, hits, ends):
     return np.column_stack((ap, *floors))
 
 
-def compare(labels, rankings, *, draws=2000, seed=2026):
+def compare(labels, rankings, *, draws=2000, seed=2026, contrasts=None):
     """Return paired 95% percentile intervals for differences in ranking metrics.
 
     Each ranking contains descending scores, hits and positions in the reference
@@ -44,9 +44,10 @@ def compare(labels, rankings, *, draws=2000, seed=2026):
         raise ValueError("expected a nonempty label vector and positive draw count")
     _, groups, sizes = np.unique(labels, return_inverse=True, return_counts=True)
     n = len(sizes)
-    contrasts = [("consensus", "short"), ("consensus", "wide")]
-    if "peak" in rankings:
-        contrasts.extend([("peak", "consensus"), ("peak", "wide")])
+    if contrasts is None:
+        contrasts = [("consensus", "short"), ("consensus", "wide")]
+        if "peak" in rankings:
+            contrasts.extend([("peak", "consensus"), ("peak", "wide")])
     arms = {key: _prepare(groups, ranking) for key, ranking in rankings.items()}
     rng = np.random.default_rng(seed)
     probabilities = np.full(n, 1 / n)

@@ -53,7 +53,7 @@ from `reya.pointcloud`. Higher scores indicate stronger agreement.
 If the pose is unknown, match measurements first with `spatial_weight=0`
 in both directions. `fit = register_point_coupling(source, target, forward, backward)`
 fits a conformal map using the mass supported by both searches.
-Call `fit.refine_density(source_marks, target_marks)` to let nearby
+Call `local = fit.refine_density(source_marks, target_marks)` to let nearby
 points with similar measurements guide local shifts.
 Use `fit.density(points, bandwidth=0.1)` for a smooth density per unit
 volume. The bandwidth is a chord length on the balanced sphere.
@@ -63,11 +63,10 @@ synapses, `point_site_features` turns those locations into extra
 coordinates for a second search at the same candidate count.
 Use `expand_point_candidates` to look beyond the original lists
 and `rank_point_sites` to rank the pairs.
-When dense clusters obscure the shape of a site cloud, try
-`rank_point_sites(..., mode="occupancy")` to compare the space it covers
-on a finer grid as well.
-When the initial search gives plausible alternatives very little
-weight, try `prior_power=0.5` in `rank_point_sites`.
+Use `mode="occupancy"` for uneven site sampling and `prior_power=0.5`
+to soften the initial search weights. For uncertain alignments, compare
+positions in both directions and pass the local scales from
+`fit.residual_scales(local, scale=2 * spacing)` as `position_scales`.
 To combine searches on the same points, average their sparse
 `point_site_weights` matrices and pass the result to `rank_site_weights`.
 

@@ -73,7 +73,8 @@ def test_coupling_marginals_use_products_and_separate_uniform_backgrounds(backgr
     _check_maps(fit.correspondence, len(x), len(y), 8)
 
 
-def test_density_is_reversible_and_independent_of_coordinate_units():
+@pytest.mark.parametrize("query_fraction", [0., .5])
+def test_density_is_reversible_and_independent_of_coordinate_units(query_fraction):
     x, y, p, q = _unequal_clouds()
     rng = np.random.default_rng(72)
     a, b = rng.random((len(x), 4)), rng.random((len(y), 4))
@@ -81,7 +82,7 @@ def test_density_is_reversible_and_independent_of_coordinate_units():
     forward, backward = sparse.csr_matrix(p), sparse.csr_matrix(q)
     fit = register_point_coupling(x, y, forward, backward, k=4)
     before = fit.transform(x)
-    local = fit.refine_density(a, b, neighbors=6)
+    local = fit.refine_density(a, b, neighbors=6, query_fraction=query_fraction)
     _check_maps(local.correspondence, len(x), len(y), 4)
     assert np.isfinite(local.aligned_source).all()
     assert not np.allclose(local.aligned_source, before)
@@ -90,9 +91,73 @@ def test_density_is_reversible_and_independent_of_coordinate_units():
         np.testing.assert_array_equal(data, expected)
 
     reverse = register_point_coupling(10 * y, .25 * x, q, p, k=4)
-    moved = reverse.refine_density(b, a, neighbors=6)
+    moved = reverse.refine_density(b, a, neighbors=6, query_fraction=query_fraction)
     np.testing.assert_allclose(moved.aligned_target, 10 * local.aligned_source, atol=1e-8)
     np.testing.assert_allclose(moved.aligned_source, .25 * local.aligned_target, atol=1e-8)
+
+
+def test_query_motion_is_bounded_in_each_predicted_cloud_and_skips_unsupported_rows():
+    x, y, p, q = _unequal_clouds()
+    p[:, -1] = 0  # Now the final target also has only background mass.
+    p /= p.sum(axis=1, keepdims=True)
+    x[1], y[1] = x[0], y[0]
+    fit = register_point_coupling(x, y, p, q)
+    # Suppress neighbor shifts to leave the first two predictions coincident.
+    marks = np.zeros((len(x), 1)), np.zeros((len(y), 1))
+    plain = fit.refine_density(*marks)
+    zero = fit.refine_density(*marks, query_fraction=0)
+    fraction = .025
+    moved = fit.refine_density(*marks, query_fraction=fraction)
+    for attr in ("aligned_source", "aligned_target"):
+        before, after = getattr(plain, attr), getattr(moved, attr)
+        np.testing.assert_array_equal(getattr(zero, attr), before)
+        np.testing.assert_array_equal(after[[0, 1, -1]], before[[0, 1, -1]])
+        distances = np.linalg.norm(before[:, None] - before[None, :], axis=2)
+        spacing = np.sort(distances, axis=1)[:, 1]
+        shift = np.linalg.norm(after - before, axis=1)
+        assert np.all(shift <= fraction * spacing + 1e-12)
+        assert np.any((spacing > 0) & np.isclose(shift, fraction * spacing))
+        changed = np.linalg.norm(after[:, None] - after[None, :], axis=2)
+        assert np.all(np.abs(changed - distances) <= 2 * fraction * distances + 1e-12)
+
+
+def test_query_motion_toward_a_single_candidate_retains_the_neighbor_estimate():
+    x = np.random.default_rng(27).normal(size=(19, 3))
+    y = x + .01 * np.sin(3 * x)
+    eye = np.eye(len(x))
+    fit = register_point_coupling(x, y, eye, eye)
+    plain = fit.refine_density()
+    moved = fit.refine_density(query_fraction=.5)
+    # With one unit-weight candidate per row both residual scales are ordinary
+    # medians. The small deformation keeps the corrections below the cap.
+    dx, dy = y - plain.aligned_source, x - plain.aligned_target
+    u, v = np.linalg.norm(dx, axis=1), np.linalg.norm(dy, axis=1)
+    cost = ((u / np.median(u))**2 + (v / np.median(v))**2) / (2 * 1.5**2)
+    np.testing.assert_allclose(
+        moved.aligned_source - plain.aligned_source, dx / (2 + cost[:, None]), atol=1e-12,
+    )
+    np.testing.assert_allclose(
+        moved.aligned_target - plain.aligned_target, dy / (2 + cost[:, None]), atol=1e-12,
+    )
+
+
+def test_zero_median_residual_preserves_exact_matches_despite_secondary_votes():
+    x = np.vstack((np.eye(3), -np.eye(3)))
+    p = np.eye(len(x))
+    p[0, 0] = p[3, 3] = .95
+    p[0, 3] = p[3, 0] = .05
+    fit = register_point_coupling(x, x, p, p)
+    with np.errstate(divide="raise", invalid="raise"):
+        moved = fit.refine_density(query_fraction=.5)
+    np.testing.assert_allclose(moved.aligned_source, x, atol=1e-12)
+    np.testing.assert_allclose(moved.aligned_target, x, atol=1e-12)
+
+
+@pytest.mark.parametrize("fraction", [-.01, .51, True, False, "0", [.2], np.nan, np.inf, -np.inf])
+def test_invalid_query_fraction(fraction):
+    fit = register_point_coupling(*_unequal_clouds())
+    with pytest.raises(ValueError, match="query_fraction"):
+        fit.refine_density(query_fraction=fraction)
 
 
 def test_one_neighbor_shrinks_the_other_points_displacement_and_excludes_self():

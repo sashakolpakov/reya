@@ -291,8 +291,8 @@
     },
     {
       "path": "docs/_data/point_density.json",
-      "bytes": 62382,
-      "sha256": "1a18013ba3d8b6fbdece57046b52717f0fcedd5f9014b785fda7cb2f0cb5716a",
+      "bytes": 75769,
+      "sha256": "b46c310ac2b6728784b46c984f4e2bae527ccd4f255b14086bfde9ee60b7591c",
       "record_count": 7,
       "generating_command": "python benchmarks/benchmark_point_density.py --output data/density/point_density.json"
     },
@@ -337,6 +337,13 @@
       "sha256": "0095a9cd178fa7016431bf4313c2c58e9d466928738534064e2ac4f8f3c787d6",
       "record_count": 8,
       "generating_command": "python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json"
+    },
+    {
+      "path": "docs/_data/site_density.json",
+      "bytes": 76639,
+      "sha256": "235a56a471d5568015a9bd2dfdcc6d603c9a82ad25e08098d1b6b406115ebbaf",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_site_density.py --curves data/propagate/tables --output data/propagate/site_density.json"
     },
     {
       "path": "docs/_data/site_prior.json",

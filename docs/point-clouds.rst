@@ -314,6 +314,25 @@ target. Its evidence still enters the global pose and the residual
 scale. Repeat in reverse for the target cloud. Only the global map
 has the conformal guarantee.
 
+**Using the query's own matches.** For position prediction, try
+``fit.refine_density(source_marks, target_marks, query_fraction=0.5)``.
+This adds a second, bounded step. Leave the fraction at zero when
+evaluating how well neighboring cells predict the query's position.
+
+For each reciprocal pair, compute forward and reverse residual lengths
+from the neighbor estimates. Divide each by its own direction's
+:math:`W`-weighted median and call the results :math:`u,v`. Give
+the pair weight :math:`W_{ij}/(1+(u^2+v^2)/(2\cdot 1.5^2))`.
+Skip the step if either median is zero. In each direction take the
+weighted mean of the query's own residual vectors, including a unit
+of weight at zero. Limit its length to the chosen fraction of the
+distance to the nearest other prediction in that cloud.
+
+At a fraction of one half, two predictions can move apart by at most
+their original separation. Coincident predictions stay fixed. This
+bound applies to the extra step alone. It permits points to move
+closer together and gives no guarantee of a one-to-one map.
+
 Evaluating a continuous density
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -430,7 +449,48 @@ For a reciprocal candidate with forward and reverse weights
 :math:`\sqrt{uv}\exp(16(H-0.25))/(1+(d/(2h))^2)`. Here :math:`h`
 is the grid spacing and :math:`d` is the distance between aligned
 primary points. Omitting both primary position arrays sets :math:`d=0`.
-To reduce competition, start with row and column factors of one. For
+
+**Position uncertainty.** When both clouds use the same physical units,
+you can compare a candidate in both frames. The two residuals have
+different local scales where the reciprocal matches are inconsistent.
+
+.. code-block:: python
+
+   from reya.pointcloud import point_site_weights, rank_site_weights
+
+   spacing = 10.0
+   scales = fit.residual_scales(local, scale=2 * spacing)
+   weights = point_site_weights(
+       forward, backward, source_sites, target_sites,
+       spacing=spacing, mode="occupancy",
+       source=source, aligned_source=local.aligned_source,
+       target=target, aligned_target=local.aligned_target,
+       position_scales=scales,
+   )
+   pairs, scores = rank_site_weights(weights, mode="occupancy")
+
+Here ``fit`` and ``local`` come from the reciprocal fit above.
+The candidate maps ``forward`` and ``backward`` may come from a
+different search on the same points in the same order. With
+:math:`s_i,t_j` the two scale multipliers, replace :math:`d^2` by
+
+.. math::
+
+   \frac12\left(\frac{\lVert \hat x_i-y_j\rVert^2}{s_i^2}
+              + \frac{\lVert x_i-\hat y_j\rVert^2}{t_j^2}\right).
+
+Omitting ``position_scales`` sets both multipliers to one. To estimate
+them, use reciprocal weights :math:`W` from the fit. In each direction
+compute squared residuals :math:`z` in units of ``scale`` and weights
+:math:`w=W/(1+z)`. For each point compute the local mean :math:`V_i`
+of :math:`z` using :math:`w` times the spatial kernel on neighboring
+points, without marks. Include one vote at the global weighted mean.
+Return :math:`s_i=\sqrt{(1+V_i/\operatorname{median}(V))/2}`
+and repeat in reverse for :math:`t_j`. An exact fit uses unit scales.
+These multipliers vary the position penalty before assignment. The
+synapse grid and site alignment stay fixed.
+
+**Balancing.** To reduce competition, start with row and column factors of one. For
 24 rounds, simultaneously update the two factors for affinity matrix
 :math:`A` by
 
@@ -1884,6 +1944,135 @@ on development and reserved types. For these data we use reciprocal
 mass to guide alignment and keep the six position coordinates for
 ranking. The extra log-density columns remain a benchmark comparison.
 
+Position prediction with the query's own matches
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``query_fraction=0.5``, median distance on singleton proxies
+fell from 18.48 to 16.99 µm across specimens and from 14.75 to
+13.48 µm across hemispheres. The number of proxies found among the
+eight nearest target positions rose from 129 to 198 and from 380 to
+562 respectively. First choices rose from 22 to 54 and from 60 to
+171. These predictions reuse evidence from the query. The row-exclusion
+comparison above tests how well other observations predict its position.
+
+On the 2,135 morphology proxies, median error fell from 15.64 to
+14.83 µm and top-eight agreement rose from 191 to 229. Using these
+positions to rank the graph candidates reduced average precision
+from 34.61% to 34.55%. For the site assignment below we therefore
+kept the neighbor estimate without the extra step.
+
+Position uncertainty in site assignment
+-----------------------------------------
+
+We held the 6,321,090 reciprocal candidates in the union fixed.
+Consensus used the original forward geometry. The two-way fit changed
+both the registration and the direction of comparison. It used the
+marked reciprocal fit without the query step and averaged squared
+distances in both frames. Scaling then used the same residuals with
+128 neighbors and a scale of 20 µm. Both searches used the same
+position penalty before balancing.
+
+.. list-table:: Agreement on 2,135 repeated-type morphology proxies
+   :header-rows: 1
+
+   * - Scoring
+     - Assigned
+     - Average precision
+     - At 90%
+     - At 95%
+     - At 0.775
+   * - Consensus
+     - 1,199
+     - 47.85%
+     - 415
+     - 291
+     - 378 / 413
+   * - Consensus with partners
+     - 1,199
+     - 47.85%
+     - 434
+     - 317
+     - 384 / 418
+   * - Two-way density fit
+     - 1,215
+     - 48.43%
+     - 413
+     - 287
+     - 383 / 420
+   * - Locally scaled
+     - 1,221
+     - 48.63%
+     - 414
+     - 286
+     - 381 / 418
+   * - Scaled with partners
+     - 1,221
+     - 48.70%
+     - 416
+     - 306
+     - 398 / 438
+
+**Partner comparison.** The benchmark also rescored each selected pair
+using the overlap of its outgoing partners. Weight a connection of
+strength :math:`c` to a cell receiving edges from :math:`n` cells by
+:math:`\sqrt{c}(1+n)^{-0.15}`, ignoring self-loops. For the resulting
+rows :math:`a,b`, use the original short search weights
+:math:`M_{kl}=\sqrt{P_{kl}Q_{lk}}` before softening and compute
+
+.. math::
+
+   O = \frac{2\sum_{k,l} M_{kl}a_k b_l}
+            {10+\sum_{k,l}M_{kl}(a_k^2+b_l^2)}.
+
+Multiply the odds of the site score by :math:`\exp(O-0.5)`.
+This reuses the graph and changes the score cutoff's meaning.
+A pair with no partner overlap now needs a site score of about
+0.8503 to clear 0.775. At the same review budget of 413 pairs,
+consensus and the scaled ranking with partners both reached 378
+agreements. At 438 pairs the counts were 396 and 398.
+
+.. image:: _static/site-density.svg
+   :alt: Precision versus recall for consensus and locally scaled assignment with partner scoring.
+
+**Where the gain occurred.** Of the original 372 misses, consensus
+assigned 54 and local scaling assigned 60. Both assigned 33 of the
+64 retrieved by adding site coordinates. Only three of the 372
+cleared 0.775 in either ranking, even with partner scoring.
+Consensus with partners gave the most agreements at the 95%
+precision floor in this comparison. That floor uses the full curve
+to choose a threshold after evaluation.
+
+**Why most newly retrieved pairs cannot clear 0.775.** Of the
+372 misses, 308 were absent from the short search even after adding
+site coordinates. Of these, consensus assigned 21 and scaling assigned
+27. An edge present in only one search has mean weight at most
+:math:`1/2`, since each individual balanced weight is at most one.
+Even with no competitors its occupancy score is at most
+:math:`2/3`. Partner overlap is at most one, so multiplying the odds
+by at most :math:`\exp(0.5)` brings the score to at most
+:math:`2\exp(0.5)/(1+2\exp(0.5))\approx 0.7673`.
+Moving the endpoints cannot lift this ceiling on fixed search lists.
+Use the full precision–recall curves when comparing coverage.
+The earlier peak comparison uses a different numerator.
+
+The scaled ranking with partners raised average precision from
+45.58% to 46.29% on development types and from 50.38% to 51.34% on
+previously inspected reserved types. On 125 hemilineage proxies it
+fell from 57.50% to 57.41%. The paired cell-type bootstrap gave a
+95% interval of +0.11 to +1.63 percentage points for the pooled
+morphology change against consensus. For scaling alone versus the
+two-way fit it spanned −0.05 to +0.48 points. The first interval
+covers the combined changes. The second leaves the benefit of
+local scaling uncertain. Both keep the fitted rankings fixed and
+reuse the same brains used to develop the methods.
+
+**Glomerulus check.** Fitting the reciprocal mass from the short
+search with site coordinates gave a median distance of 21.63 µm on
+the 19 glomerulus proxies, compared with 30.26 µm for the fit from
+graph measurements and 23.38 µm for geometry. This alternative fit
+uses site features and an initial pose. It is reported separately
+as ``short_coupling`` and does not enter the site rankings.
+
 Reproduce with external tables
 -------------------------------
 
@@ -2066,3 +2255,16 @@ To combine the short and wide searches, use the same nine files.
 Compare with ``docs/_data/site_consensus.json``. Open
 ``data/consensus/site-consensus.html`` to vary the cutoff for the
 short, consensus and peak rankings. The wide comparison stays fixed.
+
+To keep both searches fixed while testing position and partner evidence,
+use the same nine files.
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_site_density.py --curves data/propagate/tables --output data/propagate/site_density.json
+   python benchmarks/plot_precision_recall.py data/propagate --site-density
+
+Compare with ``docs/_data/site_density.json``. Open
+``data/propagate/site-density.html`` to compare score thresholds and
+check the overlap between the two curves. The original consensus
+point stays fixed at 0.775.

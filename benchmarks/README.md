@@ -157,6 +157,8 @@ source rows from the reciprocal weights in turn. The graphs and
 measurements remain available. The ranking comparison fixes the
 candidate lists and tests six position coordinates before assignment.
 One additional comparison appends log densities at three bandwidths.
+The `query_conditioned` positions use each point’s own matches. Compare
+these separately from the estimates that exclude the query rows.
 
 To compare assignments on the same short lists after adding all 234
 coordinates, run
@@ -217,6 +219,19 @@ The report tracks both the 372 originally missing pairs and the 64
 recovered by the short search with extra coordinates. It also resamples
 whole cell types in paired draws. The peak score keeps the consensus
 assignment and uses the stronger weight for each winner.
+
+To keep those candidates fixed and compare spatial evidence, run
+
+```sh
+python benchmarks/benchmark_site_density.py --curves data/propagate/tables --output data/propagate/site_density.json
+python benchmarks/plot_precision_recall.py data/propagate --site-density
+```
+
+Compare with `docs/_data/site_density.json`. Open
+`data/propagate/site-density.html` to explore precision and recall.
+The runner reuses each search’s site histograms for the forward,
+two-way and locally scaled costs. It then rescores the forward and
+locally scaled assignments by agreement among outgoing partners.
 
 ## Registered meshes in the soft kit
 

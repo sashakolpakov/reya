@@ -14,6 +14,10 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "site_density.json": (
+        "python benchmarks/benchmark_site_density.py --curves data/propagate/tables "
+        "--output data/propagate/site_density.json"
+    ),
     "point_density.json": (
         "python benchmarks/benchmark_point_density.py --output data/density/point_density.json"
     ),
@@ -343,7 +347,7 @@ def build_manifest() -> dict:
         if name in {"site_coordinates.json", "point_density.json"}:
             record_count = sum(len(c["groups"]) for c in payload["comparisons"].values())
         if name in {"site_transfer.json", "expansion.json", "expansion_supplement.json",
-                    "assignment.json", "site_prior.json", "site_consensus.json"}:
+                    "assignment.json", "site_prior.json", "site_consensus.json", "site_density.json"}:
             record_count = len(payload["groups"])
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(
