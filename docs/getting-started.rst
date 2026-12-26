@@ -17,9 +17,9 @@ dependencies in a virtual environment. See :doc:`reproduce` for the commands.
 Match unordered points
 ----------------------
 
-Run ``python examples/point_clouds.py`` to compare a conformal alignment
-and a local fit on a deformed volume. See :doc:`point-clouds` for the
-two-array interface and the experiments on fruit fly brain data.
+Run ``python examples/point_clouds.py`` to compare a conformal alignment,
+a local fit and a match using extra measurements on a noisy volume.
+See :doc:`point-clouds` for the interface and fruit fly brain experiments.
 
 Match a bent surface
 --------------------

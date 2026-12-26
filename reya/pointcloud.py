@@ -12,6 +12,7 @@ from scipy.optimize import minimize, root
 from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
+from ._point_features import match_point_features as match_point_features
 from ._validation import as_points
 from .mobius import _weights
 from .registration import _neighbor_count, _soft_neighbors

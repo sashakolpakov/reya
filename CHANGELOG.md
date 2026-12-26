@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Match aligned points using extra measurements and optional directed
+  graphs with `match_point_features`. Benchmark connectivity on two fly
+  brain comparisons and exact identity under simulated observation noise.
+
 - Add robust affine and local fitting for dense point clouds. Select the
   method by point spacing and keep the earlier fit available through
   `fit.refine(method="local")`. Compare both methods under subsampling.

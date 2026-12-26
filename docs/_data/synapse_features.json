@@ -1,0 +1,455 @@
+{
+  "purpose": "Development experiment on singleton type proxies, with connectivity-informed labels.",
+  "files": {
+    "flywire/annotations.tsv": {
+      "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
+      "sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd"
+    },
+    "secondbrain/hemibrain.csv": {
+      "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file5_hemibrain_meta.csv",
+      "sha256": "c9ca8421a5b6a5382348e06a7f62ef452bc78562983deff9ff479e30be2bd2a2"
+    },
+    "connectivity/neuropil_synapse_table.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/neuropil_synapse_table.csv.gz?generation=1733428447136436",
+      "sha256": "e525bdea7bc2fe585cf8ab8f9fc76bea5e29f2c3e5240588b6add518bcda5ab1"
+    },
+    "connectivity/connections.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/connections.csv.gz?generation=1733428416885848",
+      "sha256": "d49dd692e59e153aa3c83f5257bfc0eff51247b86d7bb183386c6d1622c70fc9"
+    },
+    "connectivity/hemibrain-v1.2-all-traced-adjacencies.tar.gz": {
+      "url": "https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-all-traced-adjacencies.tar.gz?generation=1698291414127264",
+      "sha256": "c635fb52e5d0e30aabe7a8e201348ea9b203bfce45a265115b9768d594626861"
+    }
+  },
+  "shuffle_seed": 783,
+  "split_seed": 2026,
+  "k": 8,
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_point_features.py": "55d0c245d38d4a90fad5c2b71e390a60ed46fc4ecae506de003a98b438182767",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "134a5a0c5ac5aca4cfeb105a4627ca7685249f6d2fbf114810821a08f7c73df5",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    }
+  },
+  "helpers_sha256": {
+    "benchmark_flywire.py": "5c56de506d7cfca6469b4545d1708ba81baa71d0df193eb8d3574b7ab5e57ff3",
+    "benchmark_hemibrain.py": "636ff9a36bb5548c1815db1cb4401b432427fd14388dd5db3ec69767eae97425",
+    "synapse_features.py": "8cecc5a65e8e13cb6a8254caa7484f61ea7287de922118027488571343fea879"
+  },
+  "across": {
+    "source_count": 16159,
+    "target_count": 14217,
+    "orientation": "either",
+    "refinement": "robust",
+    "regions": [
+      "AL_L",
+      "AL_R",
+      "AME_R",
+      "AOTU_R",
+      "ATL_L",
+      "ATL_R",
+      "AVLP_R",
+      "BU_L",
+      "BU_R",
+      "CAN_R",
+      "CRE_L",
+      "CRE_R",
+      "EB",
+      "EPA_L",
+      "EPA_R",
+      "FB",
+      "FLA_R",
+      "GNG",
+      "GOR_L",
+      "GOR_R",
+      "IB",
+      "ICL_L",
+      "ICL_R",
+      "IPS_R",
+      "LAL_L",
+      "LAL_R",
+      "LH_R",
+      "LOP_R",
+      "LO_R",
+      "MB_CA_L",
+      "MB_CA_R",
+      "MB_ML_L",
+      "MB_ML_R",
+      "MB_PED_R",
+      "MB_VL_L",
+      "MB_VL_R",
+      "ME_R",
+      "NO",
+      "PB",
+      "PLP_R",
+      "PRW",
+      "PVLP_R",
+      "SAD",
+      "SCL_L",
+      "SCL_R",
+      "SIP_L",
+      "SIP_R",
+      "SLP_R",
+      "SMP_L",
+      "SMP_R",
+      "SPS_L",
+      "SPS_R",
+      "VES_L",
+      "VES_R",
+      "WED_R"
+    ],
+    "feature_columns": 444,
+    "empty_regional_profiles": [
+      51,
+      10
+    ],
+    "directed_edges": [
+      331428,
+      344135
+    ],
+    "scores": {
+      "geometry": {
+        "all": {
+          "pairs": 1440,
+          "first": 22,
+          "in_eight": 98
+        },
+        "development": {
+          "pairs": 720,
+          "first": 16,
+          "in_eight": 52
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 6,
+          "in_eight": 46
+        },
+        "same_type": {
+          "labeled_source": 10637,
+          "fraction": 0.06768825796747203
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 9197,
+          "fraction": 0.07589431336305318
+        }
+      },
+      "regions": {
+        "all": {
+          "pairs": 1440,
+          "first": 898,
+          "in_eight": 1222
+        },
+        "development": {
+          "pairs": 720,
+          "first": 441,
+          "in_eight": 610
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 457,
+          "in_eight": 612
+        }
+      },
+      "regions_and_neighbors": {
+        "all": {
+          "pairs": 1440,
+          "first": 1010,
+          "in_eight": 1285
+        },
+        "development": {
+          "pairs": 720,
+          "first": 496,
+          "in_eight": 637
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 514,
+          "in_eight": 648
+        }
+      },
+      "combined": {
+        "all": {
+          "pairs": 1440,
+          "first": 1388,
+          "in_eight": 1428
+        },
+        "development": {
+          "pairs": 720,
+          "first": 695,
+          "in_eight": 713
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 693,
+          "in_eight": 715
+        },
+        "same_type": {
+          "labeled_source": 10637,
+          "fraction": 0.7415624706214158
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 9197,
+          "fraction": 0.7067522018049364
+        }
+      },
+      "connectivity_only": {
+        "all": {
+          "pairs": 1440,
+          "first": 1376,
+          "in_eight": 1426
+        },
+        "development": {
+          "pairs": 720,
+          "first": 688,
+          "in_eight": 711
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 688,
+          "in_eight": 715
+        },
+        "same_type": {
+          "labeled_source": 10637,
+          "fraction": 0.7261445896399361
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 9197,
+          "fraction": 0.6902250733934979
+        }
+      }
+    },
+    "seconds": 56.111166541988496
+  },
+  "within": {
+    "source_count": 57867,
+    "target_count": 58648,
+    "orientation": "reflected",
+    "refinement": "robust",
+    "regions": [
+      "AL_L",
+      "AL_R",
+      "AME_L",
+      "AME_R",
+      "AMMC_L",
+      "AMMC_R",
+      "AOTU_L",
+      "AOTU_R",
+      "ATL_L",
+      "ATL_R",
+      "AVLP_L",
+      "AVLP_R",
+      "BU_L",
+      "BU_R",
+      "CAN_L",
+      "CAN_R",
+      "CRE_L",
+      "CRE_R",
+      "EB",
+      "EPA_L",
+      "EPA_R",
+      "FB",
+      "FLA_L",
+      "FLA_R",
+      "GA_L",
+      "GA_R",
+      "GNG",
+      "GOR_L",
+      "GOR_R",
+      "IB_L",
+      "IB_R",
+      "ICL_L",
+      "ICL_R",
+      "IPS_L",
+      "IPS_R",
+      "LAL_L",
+      "LAL_R",
+      "LA_L",
+      "LA_R",
+      "LH_L",
+      "LH_R",
+      "LOP_L",
+      "LOP_R",
+      "LO_L",
+      "LO_R",
+      "MB_CA_L",
+      "MB_CA_R",
+      "MB_ML_L",
+      "MB_ML_R",
+      "MB_PED_L",
+      "MB_PED_R",
+      "MB_VL_L",
+      "MB_VL_R",
+      "ME_L",
+      "ME_R",
+      "NO",
+      "OCG",
+      "PB",
+      "PLP_L",
+      "PLP_R",
+      "PRW",
+      "PVLP_L",
+      "PVLP_R",
+      "SAD",
+      "SCL_L",
+      "SCL_R",
+      "SIP_L",
+      "SIP_R",
+      "SLP_L",
+      "SLP_R",
+      "SMP_L",
+      "SMP_R",
+      "SPS_L",
+      "SPS_R",
+      "VES_L",
+      "VES_R",
+      "WED_L",
+      "WED_R"
+    ],
+    "feature_columns": 628,
+    "empty_regional_profiles": [
+      209,
+      149
+    ],
+    "directed_edges": [
+      971074,
+      1136525
+    ],
+    "scores": {
+      "geometry": {
+        "all": {
+          "pairs": 3573,
+          "first": 48,
+          "in_eight": 291
+        },
+        "development": {
+          "pairs": 1786,
+          "first": 16,
+          "in_eight": 141
+        },
+        "remainder": {
+          "pairs": 1787,
+          "first": 32,
+          "in_eight": 150
+        },
+        "same_type": {
+          "labeled_source": 57293,
+          "fraction": 0.10090237899917966
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 53720,
+          "fraction": 0.10672002978406553
+        }
+      },
+      "regions": {
+        "all": {
+          "pairs": 3573,
+          "first": 2449,
+          "in_eight": 3147
+        },
+        "development": {
+          "pairs": 1786,
+          "first": 1217,
+          "in_eight": 1564
+        },
+        "remainder": {
+          "pairs": 1787,
+          "first": 1232,
+          "in_eight": 1583
+        }
+      },
+      "regions_and_neighbors": {
+        "all": {
+          "pairs": 3573,
+          "first": 2799,
+          "in_eight": 3312
+        },
+        "development": {
+          "pairs": 1786,
+          "first": 1389,
+          "in_eight": 1653
+        },
+        "remainder": {
+          "pairs": 1787,
+          "first": 1410,
+          "in_eight": 1659
+        }
+      },
+      "combined": {
+        "all": {
+          "pairs": 3573,
+          "first": 3350,
+          "in_eight": 3530
+        },
+        "development": {
+          "pairs": 1786,
+          "first": 1662,
+          "in_eight": 1763
+        },
+        "remainder": {
+          "pairs": 1787,
+          "first": 1688,
+          "in_eight": 1767
+        },
+        "same_type": {
+          "labeled_source": 57293,
+          "fraction": 0.9149285252997749
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 53720,
+          "fraction": 0.913421444527178
+        }
+      },
+      "connectivity_only": {
+        "all": {
+          "pairs": 3573,
+          "first": 3347,
+          "in_eight": 3525
+        },
+        "development": {
+          "pairs": 1786,
+          "first": 1661,
+          "in_eight": 1758
+        },
+        "remainder": {
+          "pairs": 1787,
+          "first": 1686,
+          "in_eight": 1767
+        },
+        "same_type": {
+          "labeled_source": 57293,
+          "fraction": 0.8931981219346168
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 53720,
+          "fraction": 0.89030156366344
+        }
+      }
+    },
+    "seconds": 375.5335216670064
+  },
+  "peak_rss_bytes": 2754723840
+}

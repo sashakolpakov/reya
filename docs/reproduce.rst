@@ -38,7 +38,7 @@ Build and run the offline kits
 Build the three archives and extract them into ``dist/``. The core kit
 exercises spherical alignment, the point cloud kit tests unordered
 3D samples and the soft kit tests independently sampled surfaces.
-See :doc:`point-clouds` for external annotation tables.
+See :doc:`point-clouds` for the external annotation and connectivity tables.
 
 .. code-block:: sh
 

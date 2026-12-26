@@ -15,7 +15,10 @@ parameterization registration robust sign_sync soft subsampling topology_repair 
 """.split()
 RUNNERS = {
     "core": ["core", "robustness", "failure_surface"],
-    "pointcloud": ["pointcloud", "flywire", "hemibrain", "faust_registrations"],
+    "pointcloud": [
+        "pointcloud", "flywire", "hemibrain", "faust_registrations",
+        "synapse_features", "flywire_identity",
+    ],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
         "soft_subsampling", "faust_registrations", "tosca_wolf",
@@ -24,7 +27,10 @@ RUNNERS = {
 PROTOCOLS = ["soft_holdout_v1", "soft_recovery_v1", "soft_intrinsic_v2", "soft_subsampling_v3"]
 REFERENCES = {
     "core": ["core_scaling", "robustness", "failure_surface"],
-    "pointcloud": ["pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2"],
+    "pointcloud": [
+        "pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2",
+        "synapse_features", "flywire_identity",
+    ],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
 
@@ -43,7 +49,8 @@ def build(suite: str, output: Path) -> Path:
     files.extend(f"benchmarks/benchmark_{name}.py" for name in RUNNERS[suite])
     references = [f"docs/_data/{name}.json" for name in REFERENCES[suite]]
     if suite == "pointcloud":
-        files.extend(["reya/pointcloud.py", "docs/point-clouds.rst"])
+        files.extend(["reya/pointcloud.py", "reya/_point_features.py",
+                      "benchmarks/synapse_features.py", "docs/point-clouds.rst"])
     if suite == "soft":
         files.extend(["benchmarks/soft_resampling.py", "benchmarks/prepare_becos_smal_cows.py",
                       "docs/soft-benchmarks.rst"])

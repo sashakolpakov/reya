@@ -29,7 +29,21 @@ values_on_source = matches.forward @ target_values
 
 Use `fit.refine().correspondence` for local deformations. On dense clouds
 this also tests an affine correction for stretch and shear. For opposite
-handedness, pass `orientation="reflected"`. See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
+handedness, pass `orientation="reflected"`.
+
+If points carry other measurements, add them as matching coordinates.
+Optional directed graphs let a point's neighbors help resolve close calls.
+
+```python
+from reya.pointcloud import match_point_features
+
+forward = match_point_features(
+    fit.refine().aligned_source, target, source_features, target_features,
+    source_graph=source_graph, target_graph=target_graph,  # optional
+)
+```
+
+See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.
 
 ## Match two surfaces

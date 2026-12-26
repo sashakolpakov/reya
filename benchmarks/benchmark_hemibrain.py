@@ -43,13 +43,15 @@ def load(path: Path) -> fw.Somata:
         raise ValueError(f"Hemibrain SHA-256 mismatch. Expected {SHA256} from {SOURCE}")
     with path.open(encoding="utf-8", newline="") as stream:
         rows = [
-            (*row["somaLocation"].split(","), row["type"])
+            (*row["somaLocation"].split(","), row["type"], row.get("bodyId", ""))
             for row in csv.DictReader(stream)
             if row["side"] == "right" and row["somaLocation"]
         ]
     order = np.random.default_rng(fw.SEED + 1).permutation(len(rows))
     values = np.asarray(rows, dtype=object)[order]
-    return fw.Somata(values[:, :3].astype(float) * VOXEL_UM, values[:, 3], np.full(len(rows), ""))
+    return fw.Somata(
+        values[:, :3].astype(float) * VOXEL_UM, values[:, 3], np.full(len(rows), ""), values[:, 4],
+    )
 
 
 def align_axes(x, y):
@@ -64,6 +66,12 @@ def align_axes(x, y):
                 for p in permutations(range(3)) for signs in product((-1, 1), repeat=3))
     best = min(matrices, key=cost)
     return a @ best + y.mean(axis=0), best
+
+
+def unambiguous_types(src):
+    """Keep every point in the cloud and score only unambiguous type names."""
+    labels = ["" if "," in t or t.isdigit() else t for t in src.cell_type]
+    return fw.Somata(src.xyz, np.asarray(labels, dtype=object), src.cell_class, src.ids)
 
 
 def benchmark(flywire: Path, hemibrain: Path, *, check_stability=False) -> dict:
@@ -83,9 +91,7 @@ def benchmark(flywire: Path, hemibrain: Path, *, check_stability=False) -> dict:
     aligned, axes = align_axes(x, y)
     neighbors = cKDTree(y).query(aligned, k=fw.K)[1]
 
-    # Keep every point in the clouds. Only compare unambiguous type names.
-    labels = ["" if "," in t or t.isdigit() else t for t in src.cell_type]
-    src = fw.Somata(x, np.asarray(labels, dtype=object), src.cell_class)
+    src = unambiguous_types(src)
     i, j = fw.singleton_pairs(src, dst)
 
     def evaluate(transformed, best, support):

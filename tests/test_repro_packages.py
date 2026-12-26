@@ -50,8 +50,11 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "benchmarks/benchmark_faust_registrations.py", "docs/_data/pointcloud.json",
                 "docs/_data/flywire.json", "docs/_data/hemibrain.json",
                 "docs/_data/flywire_v2.json", "docs/_data/hemibrain_v2.json",
+                "reya/_point_features.py", "benchmarks/synapse_features.py",
+                "benchmarks/benchmark_synapse_features.py", "benchmarks/benchmark_flywire_identity.py",
+                "docs/_data/synapse_features.json", "docs/_data/flywire_identity.json",
             } <= payload.keys()
-            assert not any(Path(p).suffix in {".tsv", ".csv"} for p in payload)
+            assert not any(Path(p).suffix in {".tsv", ".csv", ".gz"} for p in payload)
             rows = json.loads((results / "pointcloud.json").read_text())["records"]
             assert [(r["profile"], r["seed"]) for r in rows] == [("permuted", 0), ("independent", 0)]
             assert all(set(r["methods"]) == {"global", "refined"} for r in rows)

@@ -79,6 +79,22 @@ on identical subsamples.
 Both runners use cell type labels as evaluation proxies. The synthetic
 smoke and full modes never read or download these tables.
 
+For the separate feature experiments, review the data terms in
+`docs/point-clouds.rst` first. The optional `--download` fetches missing
+pinned files into `data/`. Omit it to work offline. Use `--data PATH`
+for a different data root in either command.
+
+```sh
+python benchmarks/benchmark_synapse_features.py --download --output data/connectivity/report.json
+python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json
+```
+
+The first command compares coordinates, regional measurements, neighbor
+profiles and graph matching. The second splits one FlyWire reconstruction
+into noisy views with known cell identities. The reference files are
+`docs/_data/synapse_features.json` and `docs/_data/flywire_identity.json`.
+Both reports contain aggregate counts and hashes. The kit omits raw data.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a

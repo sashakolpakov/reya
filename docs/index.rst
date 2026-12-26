@@ -1,8 +1,9 @@
 REYA
 ====
 
-Register two :doc:`unordered point clouds <point-clouds>` using coordinates
-alone, or match two deforming triangle meshes. The meshes can have different
+Align :doc:`unordered point clouds <point-clouds>` by position and optionally
+use extra measurements and connections to rank the matches. REYA also
+matches deforming triangle meshes. The meshes can have different
 vertex counts, triangulations and poses. Each surface must be connected,
 closed, orientable and genus zero.
 

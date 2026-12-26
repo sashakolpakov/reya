@@ -56,6 +56,84 @@ up to ``k`` Euclidean neighbors with normalized inverse-square weights.
 Several source points may choose the same target. The weights measure
 geometric proximity and carry no probability of biological identity.
 
+Extra measurements and connections
+----------------------------------
+
+When nearby points are hard to distinguish, add measurements to the
+matching vectors. Supply one row per point in the original order. Each
+column must mean the same thing on both sides. Scale the columns before
+matching so that a meaningful difference has a comparable size in each
+cloud. For example, counts across regions can be converted to fractions
+and square rooted so the vector has unit length.
+
+.. code-block:: python
+
+   import numpy as np
+   from reya.pointcloud import match_point_features
+
+   forward = match_point_features(
+       local.aligned_source, target, source_features, target_features, k=8,
+   )
+   first_choice = np.asarray(forward.argmax(axis=1)).ravel()
+   transferred = forward @ target_values
+
+This step leaves the fitted positions untouched. It considers every
+target point, including points outside the original spatial neighborhood.
+The squared distance for a source row :math:`i` and target row :math:`j`
+uses the target root mean square radius :math:`r` and two weights
+``spatial_weight`` and ``feature_weight``, both one by default.
+
+.. math::
+
+   D_{ij} = w_s^2 \lVert x_i-y_j\rVert^2 / r^2
+          + w_f^2 \lVert f_i-g_j\rVert^2.
+
+By default, the result is a sparse forward matrix with inverse-square
+weights on the closest points. To go in reverse, use
+``local.aligned_target`` with the original source positions and swap the
+measurements. The two maps need not agree.
+
+If both clouds also have directed connections, provide a square matrix
+per cloud. Entry :math:`(i,j)` is a nonnegative weight from point
+:math:`i` to point :math:`j`. Use sparse matrices for large graphs.
+
+.. code-block:: python
+
+   forward = match_point_features(
+       local.aligned_source, target, source_features, target_features,
+       source_graph=source_graph, target_graph=target_graph,
+   )
+
+The graph option rewards pairs whose incoming and outgoing neighbors
+also match. With high-dimensional measurements or graphs, REYA scores
+the full Cartesian product in blocks. Runtime grows with both cloud
+sizes. Supply all rows for graph matching, even if you want predictions
+for only a subset. Use ``graph_weight=0`` to disable this step.
+
+How graph matching works
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each point gets separate unit vectors of square-root incoming and
+outgoing weights. Concatenate and normalize them, keeping empty rows at
+zero. Form a provisional map from the eight lowest costs per row using a
+softmax of negative costs at temperature 0.15. To reduce competition
+for popular destinations, cap each column sum at one by proportional
+scaling, normalize rows, then cap the columns again.
+
+The provisional map sends each half of a source profile into target
+coordinates. Compare it with the target profile by cosine similarity.
+Repeat in reverse using the transposed map and average the two cosines
+to obtain :math:`C`. With graph weight :math:`w=16`, the first updated
+cost is :math:`E=D-wC`. Rebuild the provisional map from these costs
+at temperature one and compute new similarities :math:`C'`.
+A target with a strong first match needs more evidence to attract
+additional matches. Its discount is :math:`p_j=\max(0,-\min_i E_{ij})/2`.
+The final cost is :math:`D_{ij}-\max(0,wC'_{ij}-p_j)`.
+A softmax of negative final costs at temperature one over the best
+``k`` targets gives the returned interpolation weights. They sum to one
+in each row. They are uncalibrated and several sources may still choose
+the same target.
+
 How the fit works
 -----------------
 
@@ -227,6 +305,151 @@ across specimens. We developed the method on these two comparisons.
 Resampling tests sensitivity to the input and seed. Validation on new
 specimens is still open.
 
+Ranking cells with connectivity
+--------------------------------
+
+We reranked the same two populations without changing their fitted
+positions. These experiments use additional measurements. A correct
+first choice means that the highest-weight target has the same unique
+type name. No target was excluded based on its type, distance or missing
+measurements.
+
+.. list-table:: Recovery of the 3,573 within-specimen and 1,440 cross-specimen proxies
+   :header-rows: 1
+
+   * - Method
+     - Within, first
+     - Within, in eight
+     - Across, first
+     - Across, in eight
+   * - Positions alone
+     - 1.34%
+     - 8.14%
+     - 1.53%
+     - 6.81%
+   * - Add regional counts
+     - 68.54%
+     - 88.08%
+     - 62.36%
+     - 84.86%
+   * - Add neighbor profiles
+     - 78.34%
+     - 92.70%
+     - 70.14%
+     - 89.24%
+   * - Add graph matching
+     - **93.76%**
+     - **98.80%**
+     - **96.39%**
+     - **99.17%**
+   * - Connectivity without positions
+     - 93.67%
+     - 98.66%
+     - 95.56%
+     - 99.03%
+
+The combined method ranked 3,350 hemisphere pairs and 1,388
+cross-specimen pairs first. The final row reruns the full matching
+procedure with zero spatial weight. Most of the gain comes from
+connectivity. The spatial fit still has the same median distances
+reported above.
+
+Outside the singleton pairs, we also checked the type of the first
+choice for every remaining labeled source. Agreement rose from
+10.67% to 91.34% within FlyWire and from 7.59% to 70.68%
+across specimens. Any target of the same type counts here, even when
+several cells share it. An untyped prediction counts as a miss.
+
+What the extra coordinates measure
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* **Regions.** For each point collect input synapses, input partners,
+  output synapses and output partners by brain region. In each of the
+  four blocks take the square root of the fraction in each region.
+  Leave an empty block at zero. Add four log totals, each computed as
+  :math:`0.15\log(1+n)` and centered at its own cloud's median.
+* **Neighbors.** Sum the input and output synapse profiles of downstream
+  cells with edge weights, normalize the resulting vector to unit length
+  and multiply by 1.5. Repeat for upstream cells. These are four more
+  blocks of regional coordinates. The two clouds use 78 shared regions
+  within FlyWire and 55 across specimens, giving 628 and 444 extra
+  coordinates per cell respectively.
+* **Graph matching.** Use the directed connections between cells in
+  each cloud to compare individual partners through the provisional
+  soft map. Edge weights sum all contacts for a directed pair across
+  regions. Retain edges with at least five contacts. Regional measurements
+  also include connections outside the respective cloud.
+
+We mirrored region names on the left for the hemisphere comparison.
+Both anatomical sides are right in the comparison across specimens.
+We matched common region names, pooled the two sides of the inferior
+bridge and grouped mushroom body subdivisions to match the FlyWire
+regions. Merging sums per-region counts, so a partner can count in
+several subdivisions. Both comparisons omit the unassigned region from
+the profiles. The loader in ``benchmarks/synapse_features.py`` gives the
+exact mapping.
+
+The method uses cell identifiers only to join measurements within each
+dataset. Type labels are excluded from the vectors, graphs and fitting.
+**Connectivity also informed the reference types**, as described by
+`Schlegel et al. on cell typing <https://www.nature.com/articles/s41586-024-07686-5>`_.
+The scores describe agreement with those annotations. They cannot
+establish individual identity across animals.
+
+The report includes the development half used to compare graph settings
+and the remaining pairs. For each comparison, shuffle the name-sorted
+pairs with seed 2026 and take the first half, rounded down, for development.
+The earlier spatial work and exploratory regional comparisons used
+these datasets. The two comparisons also share 1,407 FlyWire proxy cells.
+Neither split is independent validation.
+
+Known identities under simulated changes
+-----------------------------------------
+
+To test individual matches, we created two noisy views of the **same**
+16,159 right central FlyWire cells. For each directed pair and region,
+we randomly split the synapse count between the two views with a
+binomial draw at probability one half. We independently retained 80%
+of the cells in each view, shuffled them and added independent Gaussian
+noise of standard deviation 10 µm per axis. We rebuilt each view's
+measurements and graph using only its retained cells and contacts.
+
+Each trial searched all 12,927 targets. We scored only cells present
+in both views. A match to a different cell of the right type counted
+as a miss. The last two columns restrict scoring to queries with at
+least one other target of the same nonempty type.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Method
+     - First
+     - In eight
+     - First, repeated type
+     - In eight, repeated type
+   * - Geometry
+     - 0.76%
+     - 6.10%
+     - 0.74%
+     - 5.63%
+   * - Add regions and neighbors
+     - 53.01%
+     - 73.54%
+     - 42.79%
+     - 66.81%
+   * - Add graph matching
+     - **64.17%**
+     - **83.09%**
+     - **55.15%**
+     - **78.25%**
+
+The table pools 31,023 queries over three trials with seeds 0, 1 and 2,
+including 22,519 queries with repeated target types. A cell can occur
+in multiple trials. First-choice recovery ranged from 63.22% to 65.31%.
+These simulated observations share the underlying anatomy and reconstruction
+errors. They test robustness to missing cells, split counts and position
+noise within one animal.
+
 Reproduce with external tables
 -------------------------------
 
@@ -257,3 +480,29 @@ for cell typing, `Dorkenwald et al. <https://doi.org/10.1038/s41586-024-07558-y>
 for FlyWire and `Scheffer et al. <https://doi.org/10.7554/eLife.57443>`_
 for hemibrain. The annotation release also credits Matsliah et al. (2024),
 Berg et al. (2026) and Tastekin et al. (2026).
+
+To reproduce the feature comparisons, review the FlyWire terms above
+and the
+`hemibrain release notes <https://dvid.io/blog/release-v1.2/>`_.
+The first command below downloads missing tables, verifies SHA-256
+digests and runs both comparisons. Omit ``--download`` to use existing
+files. The reference run of both comparisons, including the controls,
+took about seven minutes and peaked at 2.75 GB of resident memory.
+The second command uses only the FlyWire annotations and directed
+connections. Both accept ``--data /path/to/data`` to change the data root.
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_synapse_features.py --download --output data/connectivity/report.json
+   python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json
+
+In addition to the two annotation tables, this uses FlyWire v783
+`regional counts <https://storage.googleapis.com/flywire-data/codex/data/fafb/783/neuropil_synapse_table.csv.gz?generation=1733428447136436>`_
+and
+`connections <https://storage.googleapis.com/flywire-data/codex/data/fafb/783/connections.csv.gz?generation=1733428416885848>`_,
+plus
+`hemibrain v1.2 traced edges <https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-all-traced-adjacencies.tar.gz?generation=1698291414127264>`_.
+We joined the latter to v1.2.1 annotations by body ID. Two hemibrain
+targets with no matching record remain eligible with zero counts.
+See ``docs/_data/synapse_features.json`` and
+``docs/_data/flywire_identity.json`` for counts and file hashes.

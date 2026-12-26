@@ -17,6 +17,12 @@ COMMANDS = {
     "pointcloud.json": (
         "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
     ),
+    "synapse_features.json": (
+        "python benchmarks/benchmark_synapse_features.py --output data/connectivity/report.json"
+    ),
+    "flywire_identity.json": (
+        "python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json"
+    ),
     "flywire_v2.json": (
         "python benchmarks/benchmark_flywire.py --stability --output data/flywire/result-v2.json"
     ),
@@ -285,6 +291,8 @@ def build_manifest() -> dict:
         path = DATA / name
         payload = json.loads(path.read_text())
         record_count = len(payload.get("records", []))
+        if name == "synapse_features.json":
+            record_count = sum(key in payload for key in ("within", "across"))
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(
                 len(payload[group]["records"]) for group in ("replay", "fresh_resampling")

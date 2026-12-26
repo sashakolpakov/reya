@@ -8,6 +8,8 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.register_point_clouds
 
+.. autofunction:: reya.pointcloud.match_point_features
+
 .. py:class:: reya.pointcloud.PointCloudRegistration
 
    The registration returns a :class:`reya.soft.SoftCorrespondence` in

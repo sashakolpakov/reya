@@ -192,6 +192,13 @@
       "generating_command": "python benchmarks/benchmark_flywire.py --output data/flywire/result.json"
     },
     {
+      "path": "docs/_data/flywire_identity.json",
+      "bytes": 6161,
+      "sha256": "8c46173999ab1bd028399ad79345d7872534437198befdd0eb7244283c830b73",
+      "record_count": 3,
+      "generating_command": "python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json"
+    },
+    {
       "path": "docs/_data/flywire_v2.json",
       "bytes": 5421,
       "sha256": "2cd6cf1454913ead048ca3f01358db72f82a6ec8e2fdf5c9f50365f715ce3491",
@@ -365,6 +372,13 @@
       "sha256": "e3051a2eebdaaff1280704ea09e01489920f1e981dc384c246edb60a533b55e8",
       "record_count": 80,
       "generating_command": "python benchmarks/audit_surface_collection.py <CorrsBenchmark/Data> --collection TOSCA --workers 2 --checkpoint <checkpoint.jsonl> --output docs/_data/surface_collection_tosca_flash_80.json"
+    },
+    {
+      "path": "docs/_data/synapse_features.json",
+      "bytes": 11714,
+      "sha256": "eb196dc7913544d655d473fb9250aafe6800a7a0799e4cefc7f9dad297ae574e",
+      "record_count": 2,
+      "generating_command": "python benchmarks/benchmark_synapse_features.py --output data/connectivity/report.json"
     },
     {
       "path": "docs/_data/tosca_scope_audit.json",

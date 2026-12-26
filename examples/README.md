@@ -10,10 +10,12 @@ python examples/soft_correspondence.py
 
 ## Point clouds
 
-`point_clouds.py` bends and shuffles a volume of points. It compares the
+`point_clouds.py` bends and shuffles a cloud, then adds noise. It compares the
 global conformal map and local refinement on position matching and scalar
 transfer. Both stages see only coordinates. The known shuffle is used to
-attach the test field and evaluate the matches.
+attach the test field and evaluate the matches. The last comparison adds
+three synthetic measurements per point with independent observation noise.
+It ranks targets using both the fitted positions and these measurements.
 
 ## Triangle meshes
 

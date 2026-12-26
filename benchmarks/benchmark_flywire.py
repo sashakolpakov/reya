@@ -48,6 +48,7 @@ class Somata:
     xyz: np.ndarray
     cell_type: np.ndarray
     cell_class: np.ndarray
+    ids: np.ndarray | None = None
 
 
 def load(path: Path, *, type_column="cell_type", super_class=None) -> tuple[Somata, Somata]:
@@ -64,13 +65,13 @@ def load(path: Path, *, type_column="cell_type", super_class=None) -> tuple[Soma
                 continue
             xyz = row["soma_x"], row["soma_y"], row["soma_z"]
             if all(xyz):
-                sides[side].append((*xyz, row[type_column], row["cell_class"]))
+                sides[side].append((*xyz, row[type_column], row["cell_class"], row.get("root_id", "")))
 
     rng = np.random.default_rng(SEED)
 
     def shuffled(rows):
         values = np.asarray(rows, dtype=object)[rng.permutation(len(rows))]
-        return Somata(values[:, :3].astype(float) * VOXEL_UM, values[:, 3], values[:, 4])
+        return Somata(values[:, :3].astype(float) * VOXEL_UM, values[:, 3], values[:, 4], values[:, 5])
 
     return shuffled(sides["left"]), shuffled(sides["right"])
 
