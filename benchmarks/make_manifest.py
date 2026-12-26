@@ -14,6 +14,26 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "soft_subsampling_v3.json": (
+        "python3 benchmarks/benchmark_soft_subsampling.py --output data/soft-subsampling-v3-rerun.json"
+    ),
+    "soft_intrinsic_v2.json": (
+        "python3 benchmarks/benchmark_soft_intrinsic.py --output data/soft-intrinsic-v2-rerun.json"
+    ),
+    "soft_holdout_v1.json": (
+        "python3 benchmarks/benchmark_soft_holdout.py --output data/soft-holdout-v1-rerun.json"
+    ),
+    "soft_recovery_v1.json": (
+        "python3 benchmarks/benchmark_soft_recovery.py --output data/soft-recovery-v1-rerun.json"
+    ),
+    "soft_correspondence_symmetry.json": (
+        "python3 benchmarks/benchmark_soft_correspondence.py "
+        "--output docs/_data/soft_correspondence_symmetry.json"
+    ),
+    "soft_correspondence.json": (
+        "python3 benchmarks/benchmark_soft_correspondence.py "
+        "--output docs/_data/soft_correspondence.json"
+    ),
     "becos_available_f2f_reference.json": (
         "python benchmarks/benchmark_becos.py <generated BeCoS root> --split test "
         "--geodesic-mode reference-matrix --output <available-10.json>; "
@@ -249,12 +269,17 @@ def build_manifest() -> dict:
     for name, command in sorted(COMMANDS.items()):
         path = DATA / name
         payload = json.loads(path.read_text())
+        record_count = len(payload.get("records", []))
+        if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
+            record_count = sum(
+                len(payload[group]["records"]) for group in ("replay", "fresh_resampling")
+            )
         records.append(
             {
                 "path": f"docs/_data/{name}",
                 "bytes": path.stat().st_size,
                 "sha256": digest(path),
-                "record_count": len(payload.get("records", [])),
+                "record_count": record_count,
                 "generating_command": command,
             }
         )

@@ -14,6 +14,42 @@ High-level registration
 .. autoclass:: reya.RotationRefinement
    :members:
 
+Soft correspondence
+-------------------
+
+Use the same vertex ordering in all stages. The optional geodesic step
+can refine either a spherical or an intrinsic result. See the
+:ref:`orientation checks <geodesic-orientation>`
+for the selection rule.
+
+.. autofunction:: reya.correspondence.register_soft
+
+.. autoclass:: reya.correspondence.SoftRegistrationResult
+   :members:
+
+.. autofunction:: reya.robust.register_soft_nonrigid
+
+.. autoclass:: reya.robust.SoftRegistration
+   :members:
+
+.. autofunction:: reya.refine_soft_correspondence
+
+.. autoclass:: reya.soft.SoftCorrespondence
+   :members:
+
+.. autofunction:: reya.geodesic.refine_with_geodesics
+
+.. autoclass:: reya.geodesic.GeodesicRefinement
+   :members:
+
+.. autoclass:: reya.geodesic.MapQuality
+   :members:
+
+.. autofunction:: reya.subsampling.refine_with_subsampling
+
+.. autoclass:: reya.subsampling.SubsampledRefinement
+   :members:
+
 Spherical alignment
 -------------------
 

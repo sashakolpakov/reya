@@ -227,6 +227,48 @@
       "generating_command": "python benchmarks/benchmark_robustness.py"
     },
     {
+      "path": "docs/_data/soft_correspondence.json",
+      "bytes": 25768,
+      "sha256": "32a56425b3d78a4996ed2635de2b4bbe8fa00a99f215ed6bb3a5462829969a8e",
+      "record_count": 9,
+      "generating_command": "python3 benchmarks/benchmark_soft_correspondence.py --output docs/_data/soft_correspondence.json"
+    },
+    {
+      "path": "docs/_data/soft_correspondence_symmetry.json",
+      "bytes": 32745,
+      "sha256": "0b25b209a1fe4674b09c8068bb59e9d4be696ec9d8c7ed41161356f154cb87c8",
+      "record_count": 9,
+      "generating_command": "python3 benchmarks/benchmark_soft_correspondence.py --output docs/_data/soft_correspondence_symmetry.json"
+    },
+    {
+      "path": "docs/_data/soft_holdout_v1.json",
+      "bytes": 38259,
+      "sha256": "f02d6d0dbd020db0178fbf498c0ec59485c32b113b0f55d3f8b75d3cc3fd6e14",
+      "record_count": 36,
+      "generating_command": "python3 benchmarks/benchmark_soft_holdout.py --output data/soft-holdout-v1-rerun.json"
+    },
+    {
+      "path": "docs/_data/soft_intrinsic_v2.json",
+      "bytes": 63121,
+      "sha256": "9cd2f6f7152deecd7e29aec07bdebc5e1699e9117a943a0ac38a4aaf360eb681",
+      "record_count": 30,
+      "generating_command": "python3 benchmarks/benchmark_soft_intrinsic.py --output data/soft-intrinsic-v2-rerun.json"
+    },
+    {
+      "path": "docs/_data/soft_recovery_v1.json",
+      "bytes": 19543,
+      "sha256": "baeba76de1d6867af5548f90f77ffb31a243a720c2f466317945fe713f35b7ae",
+      "record_count": 18,
+      "generating_command": "python3 benchmarks/benchmark_soft_recovery.py --output data/soft-recovery-v1-rerun.json"
+    },
+    {
+      "path": "docs/_data/soft_subsampling_v3.json",
+      "bytes": 58170,
+      "sha256": "165160522e5e2d8cb71395423fbf9007d27b6e3d0b40347311bdd12edefee048",
+      "record_count": 40,
+      "generating_command": "python3 benchmarks/benchmark_soft_subsampling.py --output data/soft-subsampling-v3-rerun.json"
+    },
+    {
       "path": "docs/_data/surface_collection_scape_repaired_flash_71.json",
       "bytes": 419693,
       "sha256": "9e7e4ec19e5cdc28fc67a44f81c2c30873a0d480e0cd36cc85ae1bc6b36bc004",

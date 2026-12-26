@@ -60,6 +60,9 @@ def test_end_to_end_registration_is_rotation_and_permutation_equivariant():
         vertices, faces, target_vertices, target_faces, flow_iterations=40
     )
 
+    soft = result.soft_correspondence()
+    assert sparse.isspmatrix_csr(soft)
+    assert np.allclose(soft @ target_vertices, target_vertices[inverse], atol=1e-10)
     assert np.array_equal(result.src_to_dst, inverse)
     assert np.array_equal(result.geometric_src_to_dst, inverse)
     aligned = result.source_sphere @ result.rotation.T

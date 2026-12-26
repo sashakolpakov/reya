@@ -176,6 +176,217 @@ queries even when registration also produces values for appended vertices. In
 the checked cat row, for example, transfer succeeds for 27,896 repaired source
 vertices, while the metrics cover the 27,894 original queries.
 
+Optional soft correspondence
+----------------------------
+
+For fixed-rotation interpolation, ``result.soft_correspondence(k=8)`` uses
+inverse-square distances among the nearest neighbors in the same spherical
+and standardized feature coordinates as the original vertex query. Coincident
+neighbors share all weight when the minimum distance is zero. With one
+neighbor the original vertex match wins ties.
+
+For mesh pairs, ``refine_soft_correspondence(result, src_vertices, dst_vertices)``
+can also change the matches. It starts with the registration, the retained
+spherical inertia rotations and a second E-Init on the original surfaces.
+The latter centers each mesh at its lumped area centroid, divides lengths by
+the square root of total area and tests all four proper principal-axis signs.
+This is an area-weighted implementation in REYA and requires no external
+E-Init package.
+
+Each candidate starts with forward and reverse sparse interpolation matrices
+:math:`P,Q`. The algorithm alternates two operations.
+
+#. Fit a proper rotation in surface coordinates and an orthogonal change of
+   basis in the nonconstant cotangent Laplace–Beltrami eigenfunctions.
+   For either coordinate pair :math:`X,Y`, use the singular vectors of
+   :math:`X^T M_s P Y + (Q X)^T M_t Y`, with diagonal probability masses
+   :math:`M_s,M_t`. Independent spectral bases can differ by reflections.
+#. Rebuild both neighbor maps in the concatenated coordinates. Multiply the
+   spatial coordinates by the ratio of spectral to spatial residuals, using
+   a denominator floor of :math:`10^{-12}`. A residual averages the
+   area-weighted lengths of :math:`X - P Y` and :math:`Y - Q X` after fitting.
+   This reduces the weight of the rigid fit for large pose changes.
+
+Compare candidates after updates at 8, 12 and 16 modes. The geometric
+score adds the spectral residual divided by the square root of the mode count
+to the spatial residual with lengths capped at 0.1 and divided by 0.3.
+Two additional terms can resolve competing orientations.
+
+**Surface asymmetry.** Integrate the area covariance on each input using
+seven-point triangle quadrature. In its eigenframe, standardize each
+coordinate to unit variance. For these coordinates :math:`q`, compute
+:math:`H_{ij}=\mathbb{E}[q_i^2 q_j]` using the same quadrature. This rule
+integrates the cubic polynomial exactly up to roundoff on each planar face.
+Flipping axis :math:`j` changes only column :math:`j`. For each column pair
+:math:`u_j,v_j` from the two surfaces, measure agreement by
+
+.. math::
+
+   c_j = \frac{u_j^T v_j}{\max(\|u_j\|^2+\|v_j\|^2,10^{-12})}.
+
+This normalization limits the influence of an axis whose skew grows sharply
+under bending. Among the four proper signs :math:`s`, support is :math:`s^T c`.
+Classify each coarse map by the principal-axis rotation closest to its proper
+spatial fit in Frobenius norm. Add one third of its loss of support relative
+to the best sign, discounted by :math:`\max(0,1-2d/g)`. Here :math:`d` is the
+largest absolute change in the ordered trace-normalized eigenvalues and
+:math:`g` is the smaller of the two minimum adjacent gaps. Disable this term
+when :math:`g\leq 10^{-6}`. The discount is a heuristic for axis stability.
+
+**Optional landmarks.** Supply distinct zero-based source and target vertex
+pairs in ``landmarks``. Their mean forward and reverse position errors in
+area-normalized coordinates add a third term. An off-axis pair can distinguish
+copies that have identical geometry. Landmarks guide only the coarse choice.
+They cannot introduce a missing orientation or force exact vertex matches.
+
+Refine the lowest total score at 20, 24, 32, 40 and 48 modes. Coarse meshes
+limit the basis to one mode per eight vertices of the smaller mesh, with a
+minimum of three. Each output row has at most eight entries by default.
+The largest entry supplies the discrete correspondence.
+
+This optional step assumes approximate local isometry. It can still select
+the wrong side on nearly symmetric shapes, especially under independent
+resampling. Scores measure fit and give no calibrated confidence. The two
+maps preserve constant fields but need not conserve area or invert one
+another. They have no surface injectivity certificate. The original chart
+and its barycentric transfer are unchanged.
+
+Intrinsic recovery after chart failure
+--------------------------------------
+
+The separate entry point ``reya.robust.register_soft_nonrigid`` first tries
+the ordinary registration without barycentric transfer, followed by soft
+refinement. If both FLASH initializers fail, it records their error in
+``flash_failure`` and validates both input surfaces again. This second check
+matters when the first input failed before the other input was examined.
+Invalid input, centering errors and refinement errors still propagate.
+
+Recovery compares all eight signs of the first three nonconstant eigenfunctions
+of the area-normalized cotangent Laplacian. Eigenfunction signs have no
+physical handedness. To penalize a reflection, take each source triangle's
+normal after mapping its vertices by the soft matrix. Compare the normalized
+cross product to the interpolated target normals by a dot product. Average
+over triangles by original area and over both directions. A collapsed mapped
+triangle contributes no alignment evidence.
+
+The first update includes a proper spatial fit in addition to the spectral
+coordinates. Subsequent updates use only spectral coordinates, so a rigid
+pose cannot keep pulling articulated limbs back. The coarse cost sums the
+normalized spectral residual, proper spatial residual divided by the pooled
+root mean square radius, and half of one minus the normal agreement.
+Optional landmark distances also use this radius. The winning candidate
+continues up to 48 modes. The result has ``method="intrinsic"`` and
+``registration=None``. It supplies vertex matches and interpolation matrices
+without claiming a conformal map, a certificate, or a point on a target face.
+Near-repeated eigenvalues can mix eigenfunctions beyond a sign change.
+
+.. _geodesic-orientation:
+
+Testing orientation with geodesic distances
+-------------------------------------------
+
+After either route, ``reya.geodesic.refine_with_geodesics`` can test new
+orientations using only the two meshes and the existing soft map. It
+evaluates every candidate at the final resolution, including the input map.
+The original matrices remain available if an alternative wins.
+
+On each mesh, start at the vertex farthest from the area centroid and
+choose 24 farthest-point samples using shortest paths along mesh edges.
+Weight their distances by the area of each sample's Voronoi cell
+to approximate the mean distance from each vertex to the surface. Choose
+four local maxima, in decreasing order, separated by at least 16% of
+the estimated diameter. If either surface has fewer than four such points
+or fewer than 192 vertices, retain the initial map.
+
+Of the 24 assignments between the extrema, keep the four with the smallest
+squared differences between corresponding pairwise distances. Also test
+matching the extrema in order of mean distance if the first four assignments
+missed this possibility. This helps when sampling noise perturbs a single
+shortest path. The extrema are proposals and need no vertex labels.
+
+For each assignment, center and standardize the four distance fields by
+area. Smooth them in the available basis of up to 48 nonconstant modes.
+Fit a map :math:`C` from target to source functions in the first 24 modes
+by minimizing
+
+.. math::
+
+   \|C F_t - F_s\|_F^2 +
+   \sum_{(X,Y)} w_{X,Y}\|X C - C Y\|_F^2 + 10^{-6}\|C\|_F^2.
+
+The columns of :math:`F_s,F_t` contain the projected fields. The operator
+pairs are the Laplacians scaled by their respective 24th eigenvalues,
+multiplication by each field, and the oriented derivative for each field.
+The Laplacian term has weight one and each field term has weight one
+quarter. For a field :math:`f`, the derivative has entries
+:math:`\int \phi_i\, df \wedge d\phi_j` on the outward-oriented mesh.
+The four derivative matrices share a scale giving them mean squared
+Frobenius norm 24. A reflection reverses the sign of the oriented
+derivative even when distance measurements alone agree.
+
+Split the singular values of :math:`C` equally between both embeddings
+and build sparse maps with the original maximum row size. Refit in 20, 24,
+32, 40 and 48 modes as available. For each final map, add the normalized
+spectral residual, the proper spatial fit residual in area-normalized
+coordinates, half of one minus normal agreement, and any mean landmark
+error in the same coordinates. Change the map only for a score reduction
+greater than 5%. The threshold is a development heuristic.
+
+``nonpositive_area`` averages the fraction of original face area with
+nonpositive normal agreement in both directions, including collapsed
+images. It is a warning about local consistency. Neither this statistic
+nor the total score guarantees the correct semantic orientation. In
+particular, a symmetry can preserve all local orientations.
+
+Breaking close ties with sampled patches
+----------------------------------------
+
+``reya.subsampling.refine_with_subsampling`` includes the geodesic comparison
+and keeps the candidate matrices for a second check. It compares the
+geodesic choice with alternatives whose final cost is at most 5% higher.
+An alternative with a larger landmark error is ineligible. The two meshes
+can have different vertex counts, poses and triangulations.
+
+For each of nine draws, independently sample 256 points per mesh. Choose
+faces in proportion to their areas and draw uniform barycentric coordinates
+inside each chosen face. Use the same points for all maps in this draw.
+For each sampled center, choose twelve neighbors from the same sample
+using the first 24 nonconstant Laplace modes, with mode :math:`j` weighted
+by :math:`j^{-0.7}`. This helps separate limbs that touch in space.
+
+Interpolate the soft positions and outward normals at these sample points.
+Fit a proper rotation :math:`R` from the twelve center-to-neighbor vectors
+:math:`u_i` to their mapped counterparts :math:`v_i`. Each patch gets its own
+rotation, allowing different parts of the shape to bend. Measure
+
+.. math::
+
+   \frac{\sum_i \lVert u_i R - v_i \rVert}
+        {\sum_i (\lVert u_i \rVert + \lVert v_i \rVert)}
+   + \tfrac12 \lVert n R - n' \rVert .
+
+The second term tests whether the same rotation carries the center normal
+to the interpolated target normal. The fit itself uses only the vectors.
+Reversing orientation can preserve chord lengths while changing this term.
+
+Average over centers and compare each candidate directly against the
+geodesic choice in each direction. A vote requires lower error in both
+directions on a single draw. Only the lowest mean error across all draws
+and directions can win. It must reduce the mean by more than 3% and
+receive at least eight votes. The winning matrix still covers the entire
+mesh. The samples only choose the orientation. Votes describe stability
+under sampling of the same surfaces and give no confidence guarantee.
+
+The end-to-end function ``reya.correspondence.register_soft`` applies one
+additional check. The proposed and geodesic maps must disagree by more
+than 0.10 on a majority of each surface, weighted by lumped vertex area.
+In each direction, compare the two interpolated positions and divide by
+the square root of the receiving mesh's area. A small region can move to
+the wrong part while average patch distortion improves. This post-hoc
+rule limits changes to large orientation differences and can also block
+a useful local correction. Inspect ``run.refinement.changed`` for the raw
+vote and ``run.changed`` for the final decision.
+
 Evaluation and audit record
 ---------------------------
 

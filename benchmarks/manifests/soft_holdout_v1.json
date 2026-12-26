@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "scope": "New analytic geometry and new resamplings of previously studied registered templates. No landmarks or shared vertex labels in the solver.",
+  "base_commit": "91f0fd44d55996d7faef5c18ce0976cdc05db355",
+  "families": {
+    "twist": 71103,
+    "bend": 85277
+  },
+  "trials": 12,
+  "sizes": [
+    [
+      384,
+      640
+    ],
+    [
+      640,
+      384
+    ]
+  ],
+  "pairs": [
+    [
+      "faust030",
+      "faust039"
+    ],
+    [
+      "faust041",
+      "faust047"
+    ],
+    [
+      "faust062",
+      "faust068"
+    ],
+    [
+      "faust083",
+      "faust088"
+    ],
+    [
+      "faust094",
+      "faust099"
+    ],
+    [
+      "faust036",
+      "faust086"
+    ],
+    [
+      "faust045",
+      "faust095"
+    ],
+    [
+      "faust063",
+      "faust090"
+    ],
+    [
+      "faust084",
+      "faust037"
+    ],
+    [
+      "cow4",
+      "cow5"
+    ],
+    [
+      "cow5",
+      "cow6"
+    ],
+    [
+      "cow6",
+      "cow4"
+    ]
+  ],
+  "registered_sizes": [
+    1800,
+    2300
+  ],
+  "registration_seed": 63583,
+  "policy": "Default register_nonrigid without surface transfer. Compare hard registration, geometry-only and symmetry-aware soft refinement by hard vertex prediction. Report interpolated positions separately. Reuse the identical refinement when both selectors agree.",
+  "metrics": "Equal pair mean of normalized Euclidean error and PCK at 0.10, count pair medians >=0.20. Divide by sqrt(target area), measured before resampling on registered raw meshes. Retain all rejections.",
+  "assets": {
+    "faust030": "c07ac62b7010e87f166e11d88f434f625fcf98466f8681cb829c4b85010c4b17",
+    "faust039": "c780cbac5393ece49145d6aa361d8baf06a5c558c06e5ac16e868970c2e8f9c4",
+    "faust041": "91828ae013c2c9d3899427f1e7d2c68ac6f03a2b8d5e2e13d9f982eefdb1b65c",
+    "faust047": "b1845999be2452171532759382fdae9820d31daf21fd31271f378ea56afd2b90",
+    "faust062": "99a311687fb9de74d9942e000bb3209558279902c5dd584e4d6e0e5f7134f09c",
+    "faust068": "e04b71776d3d23ba180230a193874bcb32fc2ac1493dd9574db1643c91f90b14",
+    "faust083": "22a86624df9a93d321563c94cf55a9209f84b36bb1b0cf56acda312eeee59b81",
+    "faust088": "62b70981a19b82009af42d5eb1320da5ab01dbb3ecff1a47c5a990b94798f2d3",
+    "faust094": "d13211fdfd4e753897b22246b203bacd7baea0fbe1757f9382c9bf8ea387d9f1",
+    "faust099": "9875037e4723749ae94d39bdf80fda82b248b0b07e5c237d468a2dc4fe17744e",
+    "faust036": "314930f8d706ad38d9dd27fe0f6528300f31633f01457abe287a9c050e39493e",
+    "faust086": "767664cc3823c5afc3e82bfb4ac9b9edeef774fca9558a67eccdace4ad103ed2",
+    "faust045": "7534b8e606396e6f4dcf7b7020c71da29b9144f846569f9b95be88376afda89d",
+    "faust095": "e4729aca5cd769c98715522cf3f248d5a8d9b0b9f7863126dff30a5408642513",
+    "faust063": "a8e380a945aa7f9a43bda227041656971586cc0bf9dbe51d8f4b27a59da2e408",
+    "faust090": "8f7c365f0417e3feb5d3b08aa202b4dc2d8cbbfd233bd1e29051b15c7c08b05a",
+    "faust084": "5bffa7733b3943b58bba4fbedbb5567ec3d372a77783198f99f79771a00f9263",
+    "faust037": "9659199945de9ab7412182c2ca5c72f58b593a56a52609b44a9a1fbf716d514c",
+    "cow4": "4090b7351fd8a222aa121c39998bc531f41b44f944e5b6831cee3ebb6bf98f8d",
+    "cow5": "4f163f09b6ce749c5095d08fd0dfb3a337de866cb49b2ac452eb083af39153d9",
+    "cow6": "b49e11cf60386a620cadb34b326232de7fbd08113860fe45a0a19126ee9aae51"
+  },
+  "code": {
+    "reya/__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+    "reya/_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+    "reya/completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+    "reya/conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+    "reya/inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+    "reya/mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+    "reya/parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+    "reya/registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+    "reya/sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+    "reya/soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+    "reya/topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+    "reya/transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981",
+    "benchmarks/soft_resampling.py": "c239210e8faab22274ddbc6c890ee2e416d54a96a24d15d1369a2d2a760ef511",
+    "benchmarks/benchmark_soft_holdout.py": "505002e91d77e64b323d94f38aff5b58af6452739d3cb459c690626227d0565f",
+    "benchmarks/benchmark_faust_registrations.py": "06ad13d094b8465e71d90a41c7fbd0c70b4b3ee5d198733f263d70c7d9dc51b8",
+    "benchmarks/benchmark_tosca_wolf.py": "836030b8668fe108c6276d64d6d2a2e57683f442e9c84552e2dc986e73ea3df1"
+  }
+}

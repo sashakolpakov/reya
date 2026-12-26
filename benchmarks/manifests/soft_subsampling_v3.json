@@ -1,0 +1,113 @@
+{
+  "schema_version": 3,
+  "base_commit": "91f0fd44d55996d7faef5c18ce0976cdc05db355",
+  "scope": "Replay all 30 registered v2 cases and compare on 10 new resamplings of 20 disjoint FAUST meshes. Raw FAUST has prior exposure in broader REYA work.",
+  "policy": "No landmarks. Use the geodesic and final maps from the same call to refine_with_subsampling following register_soft_nonrigid. Verify all v2 replay input digests and measured geodesic errors. Aggregate only paired completions and retain all rejections. Use seed 0. Include geodesic maps within 5% of the v2 choice. Sample 256 area-uniform points independently on each surface per draw. Require 8/9 wins in both directions and a reduction above 3% in mean patch distortion.",
+  "metrics": "Equal pair means of normalized Euclidean error and PCK at 0.10. Count pair medians >=0.20. Divide by sqrt(original target area). Report hard vertex predictions separately from soft positions.",
+  "sampling": "Two within-subject pairs, then two cross-subject same-pose pairs and six cross-subject different-pose pairs. Alternate sizes in order. Registration seed increments by one per pair.",
+  "pairs": [
+    [
+      "faust025",
+      "faust027"
+    ],
+    [
+      "faust069",
+      "faust064"
+    ],
+    [
+      "faust014",
+      "faust054"
+    ],
+    [
+      "faust032",
+      "faust082"
+    ],
+    [
+      "faust006",
+      "faust073"
+    ],
+    [
+      "faust035",
+      "faust087"
+    ],
+    [
+      "faust042",
+      "faust098"
+    ],
+    [
+      "faust091",
+      "faust046"
+    ],
+    [
+      "faust059",
+      "faust070"
+    ],
+    [
+      "faust067",
+      "faust015"
+    ]
+  ],
+  "sizes": [
+    [
+      1800,
+      2300
+    ],
+    [
+      2300,
+      1800
+    ]
+  ],
+  "registration_seed": 153019,
+  "assets": {
+    "faust025": "e425930fd9a24fbc64fd4e72fc07458974d1a620cd382a6495b9aa06a7299adb",
+    "faust027": "6a2c8dba94ea6ae637fd83c2271d50413802ebfaeaebfa07df230ea9ac26b545",
+    "faust069": "68de8cdcd249194bbbb34d01bc5b27d2af84b3c389f73b0a39913d2c0a84e30e",
+    "faust064": "2d834c244ce3af219c3c08a1047bda7c50e29986f9f65ff853c4e232f1de1e1c",
+    "faust014": "dca51ae1d2c0e363b75798feb0abca0595c461c828e2c182d2976c85f94870cc",
+    "faust054": "1463c5936c049c4bf3b9599a737bfb2cb9f38ac6b5afa04e6940cdffed5cff47",
+    "faust032": "80b3e0e155c61345f7f95c7a99c228801b94be5cbf5c28d2fb6b3626ed87d25f",
+    "faust082": "98fff17549588a03f68af0b7b350d24fcb04c98cccb50d587590b654005d47fb",
+    "faust006": "a3005c89f5cbca128dc926f2bd33fe1bcb42728ff403fe85b3d288bcf8d4652c",
+    "faust073": "4d9560c29a0ae502cdac3847e8d61057e22fca92e8f1e7e22747fe6dce409cc3",
+    "faust035": "8a25efb45312ba00e939cc0389e52f076e6258a90262303c512a6798a9f09dca",
+    "faust087": "b7958d157e355b3dd6e209eec73b18b6957a7a166bb8d8dafced375abb50b843",
+    "faust042": "3c4a1ed41278e3f647431c5e5626b0e5ce96065088fd8a38c634581859f1ef5c",
+    "faust098": "a4b7032213b0a12a21745099e8ebf17d7b7dabcd43dae4f6eedb37729a5991b3",
+    "faust091": "29296a24f4eab153f8978f4c945da1b92793196987733e134103b914e0be4c99",
+    "faust046": "e3c4909f3d5266f0abbe3eb6b589436e989bff3d76384958338bc77df243662e",
+    "faust059": "95dab44d46de6f9d6f859fd03a57d7753afcda221e8033fd0b56d7a5944e0b3b",
+    "faust070": "0b38dd97166b71fd799422710c0217d58f053a48ccf12d05eeb4a542fe3d1df5",
+    "faust067": "651bf110246ca693195589e8c9dd50ae1e76e8f831ee4f0fb786a814439635ba",
+    "faust015": "34a5b78dde590cf7841ddb80fef793208618d0229239f1c496e326946ac725de"
+  },
+  "code": {
+    "benchmarks/benchmark_faust_registrations.py": "06ad13d094b8465e71d90a41c7fbd0c70b4b3ee5d198733f263d70c7d9dc51b8",
+    "benchmarks/benchmark_soft_holdout.py": "505002e91d77e64b323d94f38aff5b58af6452739d3cb459c690626227d0565f",
+    "benchmarks/benchmark_soft_intrinsic.py": "d63897a8e2b742c6e54d9e4fe553530518dbad9747d894c4e0fcc0c7626020df",
+    "benchmarks/benchmark_soft_recovery.py": "c7cf2bde8acd717398a1962e4bba8709478245f7bcc6b0d60be0705e13f82acd",
+    "benchmarks/benchmark_soft_subsampling.py": "512e5a5d2dd57762c818d4a236f01aca16a02d92c2794d25652bdb973e127558",
+    "benchmarks/benchmark_tosca_wolf.py": "836030b8668fe108c6276d64d6d2a2e57683f442e9c84552e2dc986e73ea3df1",
+    "benchmarks/manifests/soft_holdout_v1.json": "84112b01eb1075f24a11551f5ebad32b745ca717447fe67f51b7b655e03265f3",
+    "benchmarks/manifests/soft_intrinsic_v2.json": "65e11e6a81825ffcb8d6fe6f786a23298aa4d114fea7a06d3c38c496acf424b8",
+    "benchmarks/manifests/soft_recovery_v1.json": "f165d08f9215525770e9043a0f67d6a2869085615b42a3781eb6ab9ae573c7f2",
+    "benchmarks/soft_resampling.py": "c239210e8faab22274ddbc6c890ee2e416d54a96a24d15d1369a2d2a760ef511",
+    "docs/_data/soft_holdout_v1.json": "f02d6d0dbd020db0178fbf498c0ec59485c32b113b0f55d3f8b75d3cc3fd6e14",
+    "docs/_data/soft_intrinsic_v2.json": "9cd2f6f7152deecd7e29aec07bdebc5e1699e9117a943a0ac38a4aaf360eb681",
+    "docs/_data/soft_recovery_v1.json": "baeba76de1d6867af5548f90f77ffb31a243a720c2f466317945fe713f35b7ae",
+    "reya/__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+    "reya/_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+    "reya/completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+    "reya/conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+    "reya/geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+    "reya/inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+    "reya/mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+    "reya/parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+    "reya/registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+    "reya/robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+    "reya/sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+    "reya/soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+    "reya/subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+    "reya/topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+    "reya/transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+  }
+}

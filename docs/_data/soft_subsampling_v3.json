@@ -1,0 +1,2092 @@
+{
+  "schema_version": 3,
+  "protocol_sha256": "79ae94f22b73e7b15ccc84837f31ba9cca879b8dba3a04e510750580f18e3750",
+  "replay": {
+    "summary": {
+      "planned": 30,
+      "completed": 30,
+      "changed": 5,
+      "intrinsic": 27,
+      "geodesic": {
+        "vertex": {
+          "mean": 0.04221052305375964,
+          "pck10": 0.9410112721417069,
+          "median_ge_0.20": 1
+        },
+        "position": {
+          "mean": 0.03947526264782802,
+          "pck10": 0.9418228663446053,
+          "median_ge_0.20": 1
+        }
+      },
+      "subsampling": {
+        "vertex": {
+          "mean": 0.02902446909808472,
+          "pck10": 0.9802584541062802,
+          "median_ge_0.20": 0
+        },
+        "position": {
+          "mean": 0.026279875639682555,
+          "pck10": 0.9807834138486311,
+          "median_ge_0.20": 0
+        }
+      }
+    },
+    "records": [
+      {
+        "pair": [
+          "faust030",
+          "faust039"
+        ],
+        "seed": 63583,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "712f9a70589dec865ae3747c2ffa20a57f5a6e4e54fd07c377432369367a774b",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.023834148830268992,
+            "median": 0.021954805842856424,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021352462112056596,
+            "median": 0.019869173009791675,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.023834148830268992,
+            "median": 0.021954805842856424,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021352462112056596,
+            "median": 0.019869173009791675,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-++)": 0,
+          "geodesic(1,0,3,2)": 1
+        },
+        "scores": {
+          "intrinsic(-++)": 0.3131658089201279,
+          "geodesic(1,0,3,2)": 0.31642020350963906
+        },
+        "status": "completed",
+        "seconds": 11.555223625007784
+      },
+      {
+        "pair": [
+          "faust041",
+          "faust047"
+        ],
+        "seed": 63584,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "74ac928c5eaee0ae2639596a1d97dd3ac655cee18b2c1668b15b1c989ba4eb5a",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.020778013618560087,
+            "median": 0.01799111095349982,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01875924198657267,
+            "median": 0.016778895404234904,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.020778013618560087,
+            "median": 0.01799111095349982,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01875924198657267,
+            "median": 0.016778895404234904,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(+-+)": 0,
+          "geodesic(0,1,3,2)": 0
+        },
+        "scores": {
+          "intrinsic(+-+)": 0.2898186128934738,
+          "geodesic(0,1,3,2)": 0.29263351338284765
+        },
+        "status": "completed",
+        "seconds": 13.15103041700786
+      },
+      {
+        "pair": [
+          "faust062",
+          "faust068"
+        ],
+        "seed": 63585,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "f28cba69ea5e21d2cad6ab940896d9854a548da15ca20166b91e3177cba6799d",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02120700558408694,
+            "median": 0.017477866532123944,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.018582569389138683,
+            "median": 0.014757864850936667,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02120700558408694,
+            "median": 0.017477866532123944,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.018582569389138683,
+            "median": 0.014757864850936667,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(--+)": 0,
+          "geodesic(0,1,2,3)": 1,
+          "geodesic(1,0,3,2)": 0
+        },
+        "scores": {
+          "intrinsic(--+)": 0.31484668531146465,
+          "geodesic(0,1,2,3)": 0.3160997572656167,
+          "geodesic(1,0,3,2)": 0.35593344572594404
+        },
+        "status": "completed",
+        "seconds": 9.465050291008083
+      },
+      {
+        "pair": [
+          "faust083",
+          "faust088"
+        ],
+        "seed": 63586,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "1b1640042d30298f041fcc30879aa74e7494ccaee23ca0445edfdf27f36a8a67",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.021720692774402358,
+            "median": 0.019756175174487856,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.019616539641718295,
+            "median": 0.018171141047684948,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.021720692774402358,
+            "median": 0.019756175174487856,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.019616539641718295,
+            "median": 0.018171141047684948,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(1,0,2,3)": 4
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.29073073972473895,
+          "geodesic(1,0,2,3)": 0.2889682275755024
+        },
+        "status": "completed",
+        "seconds": 16.76159754098626
+      },
+      {
+        "pair": [
+          "faust094",
+          "faust099"
+        ],
+        "seed": 63587,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "b96d20dd2d48739cb97c72d4bdd4d33415b75f00660088cb39d4f7263e13d5f6",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.028500554858278345,
+            "median": 0.02344192741409277,
+            "pck10": 0.9905555555555555
+          },
+          "position": {
+            "mean": 0.02549900830274626,
+            "median": 0.021684216418950457,
+            "pck10": 0.9961111111111111
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.028500554858278345,
+            "median": 0.02344192741409277,
+            "pck10": 0.9905555555555555
+          },
+          "position": {
+            "mean": 0.02549900830274626,
+            "median": 0.021684216418950457,
+            "pck10": 0.9961111111111111
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(+-+)": 0,
+          "geodesic(0,3,1,2)": 1
+        },
+        "scores": {
+          "intrinsic(+-+)": 0.3562908696869028,
+          "geodesic(0,3,1,2)": 0.3585356211816685
+        },
+        "status": "completed",
+        "seconds": 15.888791292003589
+      },
+      {
+        "pair": [
+          "faust036",
+          "faust086"
+        ],
+        "seed": 63588,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "0780ef0bcfef3a3768e11d58639452a2ce62e6cf7977055eabccf3492153f8e1",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.019372938235938802,
+            "median": 0.01797310968196957,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017124505953508274,
+            "median": 0.01594344385898667,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.019372938235938802,
+            "median": 0.01797310968196957,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017124505953508274,
+            "median": 0.01594344385898667,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(+--)": 0,
+          "geodesic(1,0,2,3)": 0
+        },
+        "scores": {
+          "intrinsic(+--)": 0.29776807901962327,
+          "geodesic(1,0,2,3)": 0.2978740829433794
+        },
+        "status": "completed",
+        "seconds": 13.446494375006296
+      },
+      {
+        "pair": [
+          "faust045",
+          "faust095"
+        ],
+        "seed": 63589,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "585006e6dd68e23cf70f00d65dd4579d40c40d7f1e874d95b78926f8ffe6f928",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02487984306986858,
+            "median": 0.02069575087099032,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021495431287768783,
+            "median": 0.018001861890051138,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02487984306986858,
+            "median": 0.02069575087099032,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021495431287768783,
+            "median": 0.018001861890051138,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(--+)": 0,
+          "geodesic(0,1,2,3)": 2,
+          "geodesic(1,0,3,2)": 0
+        },
+        "scores": {
+          "intrinsic(--+)": 0.3251549469825788,
+          "geodesic(0,1,2,3)": 0.3241219751603148,
+          "geodesic(1,0,3,2)": 0.337029138868074
+        },
+        "status": "completed",
+        "seconds": 14.008283708011732
+      },
+      {
+        "pair": [
+          "faust063",
+          "faust090"
+        ],
+        "seed": 63590,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "70b6cb2ddba7d634eb28f1521ce1d67aef9422e8c63b106a1aaa04441f914c9a",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.06766728516163115,
+            "median": 0.034384194934682775,
+            "pck10": 0.8588888888888889
+          },
+          "position": {
+            "mean": 0.06402138204944671,
+            "median": 0.030067794083746026,
+            "pck10": 0.86
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,1,2,3)",
+          "vertex": {
+            "mean": 0.030352318125579654,
+            "median": 0.027620353796758805,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.02688729737872373,
+            "median": 0.025364908992871613,
+            "pck10": 1.0
+          }
+        },
+        "changed": true,
+        "votes": {
+          "intrinsic(--+)": 0,
+          "geodesic(0,1,2,3)": 8,
+          "geodesic(1,0,3,2)": 0
+        },
+        "scores": {
+          "intrinsic(--+)": 0.39136951526029484,
+          "geodesic(0,1,2,3)": 0.37656122516044943,
+          "geodesic(1,0,3,2)": 0.40247154539274776
+        },
+        "status": "completed",
+        "seconds": 11.271463292010594
+      },
+      {
+        "pair": [
+          "faust084",
+          "faust037"
+        ],
+        "seed": 63591,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "a43f0cb6c5b412af17fb4030972451406ce418980fad8a1dcac990a3e63f1bb7",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02675972085164329,
+            "median": 0.022865915797733206,
+            "pck10": 0.995
+          },
+          "position": {
+            "mean": 0.02355987576620433,
+            "median": 0.02033118958863879,
+            "pck10": 0.9972222222222222
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02675972085164329,
+            "median": 0.022865915797733206,
+            "pck10": 0.995
+          },
+          "position": {
+            "mean": 0.02355987576620433,
+            "median": 0.02033118958863879,
+            "pck10": 0.9972222222222222
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-++)": 0,
+          "geodesic(0,3,1,2)": 0
+        },
+        "scores": {
+          "intrinsic(-++)": 0.3338040548082432,
+          "geodesic(0,3,1,2)": 0.33975245797901604
+        },
+        "status": "completed",
+        "seconds": 12.044101292005507
+      },
+      {
+        "pair": [
+          "cow4",
+          "cow5"
+        ],
+        "seed": 63592,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "5c0b3fcf0b46a016ea3eaab0560af9ae82e604d28a677ad0d9a2954623ade855",
+        "method": "flash",
+        "geodesic": {
+          "selected_candidate": "registration",
+          "vertex": {
+            "mean": 0.04523536521990861,
+            "median": 0.04187716230640247,
+            "pck10": 0.9766666666666667
+          },
+          "position": {
+            "mean": 0.04239866627423342,
+            "median": 0.03849541383496045,
+            "pck10": 0.9744444444444444
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,2,1,3)",
+          "vertex": {
+            "mean": 0.09867677865900701,
+            "median": 0.033497630763595534,
+            "pck10": 0.7077777777777777
+          },
+          "position": {
+            "mean": 0.09672031381950369,
+            "median": 0.028641449662291887,
+            "pck10": 0.7127777777777777
+          }
+        },
+        "changed": true,
+        "votes": {
+          "registration": 0,
+          "geodesic(0,2,1,3)": 9
+        },
+        "scores": {
+          "registration": 0.4145791182830738,
+          "geodesic(0,2,1,3)": 0.37210413377825874
+        },
+        "status": "completed",
+        "seconds": 13.493144625012064
+      },
+      {
+        "pair": [
+          "cow5",
+          "cow6"
+        ],
+        "seed": 63593,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "95a4c94a1f9182bd7e6f3977e6afe4533f94674d31e1ee94212fe371ac1fa135",
+        "method": "flash",
+        "geodesic": {
+          "selected_candidate": "surface(+-+)",
+          "vertex": {
+            "mean": 0.10750933333395597,
+            "median": 0.049002391866875335,
+            "pck10": 0.7255555555555555
+          },
+          "position": {
+            "mean": 0.1051880141758244,
+            "median": 0.043809527759119116,
+            "pck10": 0.7277777777777777
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,1,2,3)",
+          "vertex": {
+            "mean": 0.10230387006069293,
+            "median": 0.03442952727573417,
+            "pck10": 0.72
+          },
+          "position": {
+            "mean": 0.10046666426190749,
+            "median": 0.026817845737783057,
+            "pck10": 0.72
+          }
+        },
+        "changed": true,
+        "votes": {
+          "surface(+-+)": 0,
+          "geodesic(0,1,2,3)": 9
+        },
+        "scores": {
+          "surface(+-+)": 0.3753452664613828,
+          "geodesic(0,1,2,3)": 0.32285832728216696
+        },
+        "status": "completed",
+        "seconds": 12.224729957990348
+      },
+      {
+        "pair": [
+          "cow6",
+          "cow4"
+        ],
+        "seed": 63594,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "4c64a97a5ac975d9d1e3d05cd2b38dd9787333a8ae460cebe23748ce1bcae7bc",
+        "method": "flash",
+        "geodesic": {
+          "selected_candidate": "sphere-3",
+          "vertex": {
+            "mean": 0.03366421873753477,
+            "median": 0.03287040208769633,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.03199005968915154,
+            "median": 0.029225742108235434,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "sphere-3",
+          "vertex": {
+            "mean": 0.03366421873753477,
+            "median": 0.03287040208769633,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.03199005968915154,
+            "median": 0.029225742108235434,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {},
+        "scores": {},
+        "status": "completed",
+        "seconds": 10.825379749992862
+      },
+      {
+        "pair": [
+          "faust012",
+          "faust019"
+        ],
+        "seed": 94519,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "93360fb7280d5437236f3dbd4e4338c1eef3b9ebf41451751cc28f047111d8dd",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.022549026251841676,
+            "median": 0.019625024193713023,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019449455906168957,
+            "median": 0.017178340971241997,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.022549026251841676,
+            "median": 0.019625024193713023,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019449455906168957,
+            "median": 0.017178340971241997,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(--+)": 0,
+          "geodesic(1,0,3,2)": 5
+        },
+        "scores": {
+          "intrinsic(--+)": 0.2756276894512237,
+          "geodesic(1,0,3,2)": 0.2711810286576791
+        },
+        "status": "completed",
+        "seconds": 8.565826915990328
+      },
+      {
+        "pair": [
+          "faust023",
+          "faust029"
+        ],
+        "seed": 94520,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "61e8f525f4e5c16afea97e50303e9876a605eb90df7ee87d7d57530a9b6394bc",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.021037172957020032,
+            "median": 0.018642047557041977,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01828551628446377,
+            "median": 0.016409050196066824,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.021037172957020032,
+            "median": 0.018642047557041977,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01828551628446377,
+            "median": 0.016409050196066824,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(+--)": 0,
+          "geodesic(0,1,2,3)": 4
+        },
+        "scores": {
+          "intrinsic(+--)": 0.29054728300263727,
+          "geodesic(0,1,2,3)": 0.2900226857997353
+        },
+        "status": "completed",
+        "seconds": 8.577638624992687
+      },
+      {
+        "pair": [
+          "faust051",
+          "faust057"
+        ],
+        "seed": 94521,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "000a6e184aea829b9fcd3aa2dfc407b218a226fb80215b89a12a2345e9f9fe11",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(0,3,2,1)",
+          "vertex": {
+            "mean": 0.027698432596416234,
+            "median": 0.025668281308559224,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.024309552398929273,
+            "median": 0.02309813043644355,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,3,2,1)",
+          "vertex": {
+            "mean": 0.027698432596416234,
+            "median": 0.025668281308559224,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.024309552398929273,
+            "median": 0.02309813043644355,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {},
+        "scores": {},
+        "status": "completed",
+        "seconds": 9.838121083012084
+      },
+      {
+        "pair": [
+          "faust072",
+          "faust079"
+        ],
+        "seed": 94522,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "1f5f42cd0490c2b11d646ffd9bb160886e249f8a0e7c63b5e2abc46838da8501",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02337869241482556,
+            "median": 0.019660897478458318,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019724527371957578,
+            "median": 0.016221549994679965,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02337869241482556,
+            "median": 0.019660897478458318,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019724527371957578,
+            "median": 0.016221549994679965,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-++)": 0,
+          "geodesic(1,0,3,2)": 7
+        },
+        "scores": {
+          "intrinsic(-++)": 0.28172115213002225,
+          "geodesic(1,0,3,2)": 0.2790848227009324
+        },
+        "status": "completed",
+        "seconds": 10.649589792010374
+      },
+      {
+        "pair": [
+          "faust022",
+          "faust074"
+        ],
+        "seed": 94523,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "5f1c9745edbd9660ed418615ada923283a3dca3c8fea5b6b5a64c96f5acea73c",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.020931973859529465,
+            "median": 0.018100480618221514,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017966562487616418,
+            "median": 0.015861635082671473,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.020931973859529465,
+            "median": 0.018100480618221514,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017966562487616418,
+            "median": 0.015861635082671473,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(1,0,2,3)": 3
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.3112001406827001,
+          "geodesic(1,0,2,3)": 0.3090363228066342
+        },
+        "status": "completed",
+        "seconds": 9.068561124993721
+      },
+      {
+        "pair": [
+          "faust056",
+          "faust018"
+        ],
+        "seed": 94524,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "bd52853764c0fc56888ace1cf546780ec3ed085575be455108d46d87a36dd6e6",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.030668377028104737,
+            "median": 0.029153640666158553,
+            "pck10": 0.9969565217391304
+          },
+          "position": {
+            "mean": 0.027369957887411266,
+            "median": 0.026046164001007004,
+            "pck10": 0.9978260869565218
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.030668377028104737,
+            "median": 0.029153640666158553,
+            "pck10": 0.9969565217391304
+          },
+          "position": {
+            "mean": 0.027369957887411266,
+            "median": 0.026046164001007004,
+            "pck10": 0.9978260869565218
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(0,1,2,3)": 6
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.33189649112359165,
+          "geodesic(0,1,2,3)": 0.3225552226229429
+        },
+        "status": "completed",
+        "seconds": 8.790537875000155
+      },
+      {
+        "pair": [
+          "faust002",
+          "faust007"
+        ],
+        "seed": 112013,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "ad5a58e5f3242200a775a338a18858f6269b1d7115382cbec9ef638af1ae97f0",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.02404667830418521,
+            "median": 0.021018014681336357,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02183139371302222,
+            "median": 0.02010501071211966,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.02404667830418521,
+            "median": 0.021018014681336357,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02183139371302222,
+            "median": 0.02010501071211966,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(0,1,2,3)": 7,
+          "geodesic(1,0,3,2)": 0
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.36345314036704324,
+          "geodesic(0,1,2,3)": 0.36071362543199076,
+          "geodesic(1,0,3,2)": 0.38863142208082274
+        },
+        "status": "completed",
+        "seconds": 6.848570541013032
+      },
+      {
+        "pair": [
+          "faust011",
+          "faust017"
+        ],
+        "seed": 112014,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "ecf58b61dedc3c90a5e4eab19ebf19b76ba7a3f7ba369cee83fd1c0f70f4d7ec",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.022590459429756477,
+            "median": 0.019167663052947776,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.019375758212592343,
+            "median": 0.017172066412514696,
+            "pck10": 0.9995652173913043
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.022590459429756477,
+            "median": 0.019167663052947776,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.019375758212592343,
+            "median": 0.017172066412514696,
+            "pck10": 0.9995652173913043
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-++)": 0,
+          "geodesic(0,3,1,2)": 2
+        },
+        "scores": {
+          "intrinsic(-++)": 0.3242053395515187,
+          "geodesic(0,3,1,2)": 0.3262237278182331
+        },
+        "status": "completed",
+        "seconds": 7.261019707977539
+      },
+      {
+        "pair": [
+          "faust028",
+          "faust020"
+        ],
+        "seed": 112015,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "4a81c6b31efab85ed10a1a81eda82a39e272713449b1cf145f42404e33f680c1",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02132617810968752,
+            "median": 0.018250291725830398,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01891394623676107,
+            "median": 0.0173631385486148,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02132617810968752,
+            "median": 0.018250291725830398,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01891394623676107,
+            "median": 0.0173631385486148,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(---)": 0,
+          "geodesic(0,1,2,3)": 0
+        },
+        "scores": {
+          "intrinsic(---)": 0.2974693852224226,
+          "geodesic(0,1,2,3)": 0.3010326351832478
+        },
+        "status": "completed",
+        "seconds": 6.041084416996455
+      },
+      {
+        "pair": [
+          "faust034",
+          "faust038"
+        ],
+        "seed": 112016,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "22546af5bbb28daa1a3ec8d3b7fc1aa40f1feaaa6ee6109125442fb962cf0e59",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.08929797411724877,
+            "median": 0.046851628569446024,
+            "pck10": 0.6639130434782609
+          },
+          "position": {
+            "mean": 0.08624899957671041,
+            "median": 0.04233873843134654,
+            "pck10": 0.6756521739130434
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,1,3,2)",
+          "vertex": {
+            "mean": 0.0217399419164943,
+            "median": 0.01840771254874528,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.018973353025066694,
+            "median": 0.016475048651676732,
+            "pck10": 1.0
+          }
+        },
+        "changed": true,
+        "votes": {
+          "intrinsic(+--)": 0,
+          "geodesic(0,1,2,3)": 5,
+          "geodesic(0,1,3,2)": 9
+        },
+        "scores": {
+          "intrinsic(+--)": 0.3922520524309726,
+          "geodesic(0,1,2,3)": 0.37778034138179095,
+          "geodesic(0,1,3,2)": 0.3272619571878306
+        },
+        "status": "completed",
+        "seconds": 6.310670624981867
+      },
+      {
+        "pair": [
+          "faust049",
+          "faust043"
+        ],
+        "seed": 112017,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "1ef0b57e277aa8c3e87ff5d55e10e74ecb7790319798bace809edf8605526de7",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.02031264623132199,
+            "median": 0.01620360099928049,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01804255675824235,
+            "median": 0.014117462095762466,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.02031264623132199,
+            "median": 0.01620360099928049,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01804255675824235,
+            "median": 0.014117462095762466,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(+--)": 0,
+          "geodesic(1,0,2,3)": 4
+        },
+        "scores": {
+          "intrinsic(+--)": 0.2900999970983531,
+          "geodesic(1,0,2,3)": 0.2890311807105562
+        },
+        "status": "completed",
+        "seconds": 7.323994791018777
+      },
+      {
+        "pair": [
+          "faust065",
+          "faust061"
+        ],
+        "seed": 112018,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "6ee0ffcf0719f795ca01d2ded246217b408d5a61d98727cab3a125cffa1f6a45",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.01940745407576915,
+            "median": 0.016864014357449223,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.015788543065913926,
+            "median": 0.013824363926165505,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.01940745407576915,
+            "median": 0.016864014357449223,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.015788543065913926,
+            "median": 0.013824363926165505,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-++)": 0,
+          "geodesic(0,1,2,3)": 5
+        },
+        "scores": {
+          "intrinsic(-++)": 0.29111972828052957,
+          "geodesic(0,1,2,3)": 0.29075035402076066
+        },
+        "status": "completed",
+        "seconds": 10.270722457993543
+      },
+      {
+        "pair": [
+          "faust050",
+          "faust080"
+        ],
+        "seed": 112019,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "a1408f73c26837c38b8440a46bc5b8219f068dc8572308103c9ff1ad973dc718",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.019966788634246467,
+            "median": 0.017244796419062926,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017299831049972153,
+            "median": 0.015206237892063719,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.019966788634246467,
+            "median": 0.017244796419062926,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017299831049972153,
+            "median": 0.015206237892063719,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(---)": 0,
+          "geodesic(1,0,2,3)": 5
+        },
+        "scores": {
+          "intrinsic(---)": 0.30363936764546007,
+          "geodesic(1,0,2,3)": 0.30143897495014094
+        },
+        "status": "completed",
+        "seconds": 9.375666417006869
+      },
+      {
+        "pair": [
+          "faust092",
+          "faust052"
+        ],
+        "seed": 112020,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "f078d0212f07006661b5a9bdb9f6b7a9a8ba4a65fc08ca4d66fa63b596e74947",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(1,0,3,2)",
+          "vertex": {
+            "mean": 0.02011164794087873,
+            "median": 0.01900400914803667,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017601134365693126,
+            "median": 0.01657841698051091,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(1,0,3,2)",
+          "vertex": {
+            "mean": 0.02011164794087873,
+            "median": 0.01900400914803667,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017601134365693126,
+            "median": 0.01657841698051091,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {},
+        "scores": {},
+        "status": "completed",
+        "seconds": 8.780191165977158
+      },
+      {
+        "pair": [
+          "faust075",
+          "faust085"
+        ],
+        "seed": 112021,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "50486b15f798e91d3a7c8a124f62c720e09b329c9c186154bfdd25707ee52335",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02141564856730002,
+            "median": 0.020014270085334664,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01855258144697345,
+            "median": 0.017487630385314465,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02141564856730002,
+            "median": 0.020014270085334664,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01855258144697345,
+            "median": 0.017487630385314465,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(---)": 0,
+          "geodesic(1,0,2,3)": 1
+        },
+        "scores": {
+          "intrinsic(---)": 0.2995344713777268,
+          "geodesic(1,0,2,3)": 0.30019768279813114
+        },
+        "status": "completed",
+        "seconds": 10.932063082989771
+      },
+      {
+        "pair": [
+          "faust013",
+          "faust097"
+        ],
+        "seed": 112022,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "e63cc25b179bd7725a2c01af8d3ee069ea5e655f2d53e0b240484249d6168fb1",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(2,0,1,3)",
+          "vertex": {
+            "mean": 0.02737158450830333,
+            "median": 0.024460108791065686,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.024034659745640334,
+            "median": 0.02217424756449195,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(2,0,1,3)",
+          "vertex": {
+            "mean": 0.02737158450830333,
+            "median": 0.024460108791065686,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.024034659745640334,
+            "median": 0.02217424756449195,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {},
+        "scores": {},
+        "status": "completed",
+        "seconds": 10.819888625002932
+      },
+      {
+        "pair": [
+          "faust044",
+          "faust071"
+        ],
+        "seed": 112023,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "128907a8fc4eb0824ace2ece9b17e745b1f78f2d699610d9c09e0657cd52f2a5",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(0,1,3,2)",
+          "vertex": {
+            "mean": 0.024459489005466226,
+            "median": 0.01943034575461377,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02182739655518961,
+            "median": 0.018000643470273074,
+            "pck10": 1.0
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,1,3,2)",
+          "vertex": {
+            "mean": 0.024459489005466226,
+            "median": 0.01943034575461377,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02182739655518961,
+            "median": 0.018000643470273074,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "geodesic(0,1,3,2)": 0,
+          "geodesic(1,0,2,3)": 0
+        },
+        "scores": {
+          "geodesic(0,1,3,2)": 0.32380139363347016,
+          "geodesic(1,0,2,3)": 0.36046847121661557
+        },
+        "status": "completed",
+        "seconds": 10.439375333982753
+      },
+      {
+        "pair": [
+          "faust096",
+          "faust024"
+        ],
+        "seed": 112024,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "df4a2f92e40bf980fb030afc33ed6d8fb82d29c104a2c8d75c65dec1f1e32282",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.3686163473048097,
+            "median": 0.31852890986053234,
+            "pck10": 0.024782608695652172
+          },
+          "position": {
+            "mean": 0.3680477497432122,
+            "median": 0.3201703319721193,
+            "pck10": 0.02608695652173913
+          }
+        },
+        "v2_verified": true,
+        "subsampling": {
+          "selected_candidate": "geodesic(0,1,2,3)",
+          "vertex": {
+            "mean": 0.029671777705532733,
+            "median": 0.027121601502356298,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02699557308986183,
+            "median": 0.02453895105169613,
+            "pck10": 1.0
+          }
+        },
+        "changed": true,
+        "votes": {
+          "intrinsic(---)": 0,
+          "geodesic(0,1,2,3)": 9,
+          "geodesic(1,0,3,2)": 3
+        },
+        "scores": {
+          "intrinsic(---)": 0.41780925030253024,
+          "geodesic(0,1,2,3)": 0.3873318355008437,
+          "geodesic(1,0,3,2)": 0.4178126159463375
+        },
+        "status": "completed",
+        "seconds": 10.103294583008392
+      }
+    ]
+  },
+  "fresh_resampling": {
+    "summary": {
+      "planned": 10,
+      "completed": 10,
+      "changed": 0,
+      "intrinsic": 10,
+      "geodesic": {
+        "vertex": {
+          "mean": 0.02567804266613421,
+          "pck10": 0.9994782608695653,
+          "median_ge_0.20": 0
+        },
+        "position": {
+          "mean": 0.02284019658109853,
+          "pck10": 0.9997826086956522,
+          "median_ge_0.20": 0
+        }
+      },
+      "subsampling": {
+        "vertex": {
+          "mean": 0.02567804266613421,
+          "pck10": 0.9994782608695653,
+          "median_ge_0.20": 0
+        },
+        "position": {
+          "mean": 0.02284019658109853,
+          "pck10": 0.9997826086956522,
+          "median_ge_0.20": 0
+        }
+      }
+    },
+    "records": [
+      {
+        "pair": [
+          "faust025",
+          "faust027"
+        ],
+        "seed": 153019,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "c26317f7820eaaa1ca506903054cd3c5e611c28c860bf2d190b25d27d2e739af",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.0288928900151635,
+            "median": 0.027710073680692213,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.026487125891928698,
+            "median": 0.025559756165606816,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.0288928900151635,
+            "median": 0.027710073680692213,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.026487125891928698,
+            "median": 0.025559756165606816,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(0,1,2,3)": 0,
+          "geodesic(1,0,3,2)": 0
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.3705674289008216,
+          "geodesic(0,1,2,3)": 0.3741095304393726,
+          "geodesic(1,0,3,2)": 0.41199471356865797
+        },
+        "status": "completed",
+        "seconds": 10.033958582993364
+      },
+      {
+        "pair": [
+          "faust069",
+          "faust064"
+        ],
+        "seed": 153020,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "06b99607c351d0009f3c24f48cf98a9e0ef1b200bdc305f074b5ab7000104a09",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.023931749348992816,
+            "median": 0.020960481111449547,
+            "pck10": 0.9965217391304347
+          },
+          "position": {
+            "mean": 0.02137774655420907,
+            "median": 0.018814480109665466,
+            "pck10": 0.9978260869565218
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.023931749348992816,
+            "median": 0.020960481111449547,
+            "pck10": 0.9965217391304347
+          },
+          "position": {
+            "mean": 0.02137774655420907,
+            "median": 0.018814480109665466,
+            "pck10": 0.9978260869565218
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(0,1,3,2)": 0,
+          "geodesic(1,0,2,3)": 4
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.3543413530168151,
+          "geodesic(0,1,3,2)": 0.39949828786713093,
+          "geodesic(1,0,2,3)": 0.35476189197932995
+        },
+        "status": "completed",
+        "seconds": 7.622964624984888
+      },
+      {
+        "pair": [
+          "faust014",
+          "faust054"
+        ],
+        "seed": 153021,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "81e3e5ce5468cd4d014273d6039493cb1efe1cb45c2e9754c797bf7e14b6ed6f",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.023208476796605673,
+            "median": 0.01895522277212868,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.020143573615218617,
+            "median": 0.01656730040082622,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.023208476796605673,
+            "median": 0.01895522277212868,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.020143573615218617,
+            "median": 0.01656730040082622,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(-+-)": 0,
+          "geodesic(0,1,3,2)": 6
+        },
+        "scores": {
+          "intrinsic(-+-)": 0.27833084207070613,
+          "geodesic(0,1,3,2)": 0.27603970590342297
+        },
+        "status": "completed",
+        "seconds": 8.395489040995017
+      },
+      {
+        "pair": [
+          "faust032",
+          "faust082"
+        ],
+        "seed": 153022,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "c56a48e25908f8675403b33e49cf7269fc8b6d698bbde9601ee8a5d8356dbe83",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.020673861399212828,
+            "median": 0.01765229348610451,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017894354122991014,
+            "median": 0.015008129312272828,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.020673861399212828,
+            "median": 0.01765229348610451,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017894354122991014,
+            "median": 0.015008129312272828,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(--+)": 0,
+          "geodesic(1,0,3,2)": 3
+        },
+        "scores": {
+          "intrinsic(--+)": 0.29362308374742524,
+          "geodesic(1,0,3,2)": 0.29353244319437166
+        },
+        "status": "completed",
+        "seconds": 8.291401916008908
+      },
+      {
+        "pair": [
+          "faust006",
+          "faust073"
+        ],
+        "seed": 153023,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "6aa0cc464e597151a89e748b1256c62351b463687bb03bf5f8aee8baf5f53307",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(1,0,2,3)",
+          "vertex": {
+            "mean": 0.023660525582365293,
+            "median": 0.019478248645393822,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021216786957931406,
+            "median": 0.017657794494089198,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "geodesic(1,0,2,3)",
+          "vertex": {
+            "mean": 0.023660525582365293,
+            "median": 0.019478248645393822,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021216786957931406,
+            "median": 0.017657794494089198,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {},
+        "scores": {},
+        "status": "completed",
+        "seconds": 7.009649790998083
+      },
+      {
+        "pair": [
+          "faust035",
+          "faust087"
+        ],
+        "seed": 153024,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "8157233cd37c65e4d4e4561e9f141ea4c2a46222c26324810fca1d2b9d997c51",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.025350887913053757,
+            "median": 0.021784713421484622,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.02257449643627918,
+            "median": 0.02019917240647591,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.025350887913053757,
+            "median": 0.021784713421484622,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.02257449643627918,
+            "median": 0.02019917240647591,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(--+)": 0,
+          "geodesic(1,0,2,3)": 5
+        },
+        "scores": {
+          "intrinsic(--+)": 0.36739225924370594,
+          "geodesic(1,0,2,3)": 0.3649258739004076
+        },
+        "status": "completed",
+        "seconds": 6.919287416996667
+      },
+      {
+        "pair": [
+          "faust042",
+          "faust098"
+        ],
+        "seed": 153025,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "5a40fdf3dc0662e8db040da5936daee2094fbbf4f7afba7a959c4cfa125ebabd",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(1,0,3,2)",
+          "vertex": {
+            "mean": 0.027943970819508796,
+            "median": 0.024329415722754495,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.025110790563358916,
+            "median": 0.022554759117004677,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "geodesic(1,0,3,2)",
+          "vertex": {
+            "mean": 0.027943970819508796,
+            "median": 0.024329415722754495,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.025110790563358916,
+            "median": 0.022554759117004677,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "geodesic(1,0,3,2)": 0,
+          "geodesic(0,1,2,3)": 0
+        },
+        "scores": {
+          "geodesic(1,0,3,2)": 0.3390353990697897,
+          "geodesic(0,1,2,3)": 0.36611366488246533
+        },
+        "status": "completed",
+        "seconds": 8.47176345801563
+      },
+      {
+        "pair": [
+          "faust091",
+          "faust046"
+        ],
+        "seed": 153026,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "60de833259452869bcaab436f197b4169e459619cb7bcb6eee874cebfbd30570",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(++-)",
+          "vertex": {
+            "mean": 0.023629103184185433,
+            "median": 0.021621441846064814,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02052842031569943,
+            "median": 0.019206972395965645,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(++-)",
+          "vertex": {
+            "mean": 0.023629103184185433,
+            "median": 0.021621441846064814,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02052842031569943,
+            "median": 0.019206972395965645,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(++-)": 0,
+          "geodesic(0,1,3,2)": 2
+        },
+        "scores": {
+          "intrinsic(++-)": 0.32442471081668045,
+          "geodesic(0,1,3,2)": 0.3235953680916448
+        },
+        "status": "completed",
+        "seconds": 5.949445832986385
+      },
+      {
+        "pair": [
+          "faust059",
+          "faust070"
+        ],
+        "seed": 153027,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "c6a1a024690aa69bdaed18caa92541e34e39390d4edccdcd7a926dfab2dda085",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "geodesic(1,0,2,3)",
+          "vertex": {
+            "mean": 0.028597545034052124,
+            "median": 0.025254096561663462,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02518606656084577,
+            "median": 0.02275656963754137,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "geodesic(1,0,2,3)",
+          "vertex": {
+            "mean": 0.028597545034052124,
+            "median": 0.025254096561663462,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02518606656084577,
+            "median": 0.02275656963754137,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {},
+        "scores": {},
+        "status": "completed",
+        "seconds": 5.883748833002755
+      },
+      {
+        "pair": [
+          "faust067",
+          "faust015"
+        ],
+        "seed": 153028,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "57fdd757640946621b1fd4e0bbcd917dbff31932cf47df344939ff4135c296dc",
+        "method": "intrinsic",
+        "geodesic": {
+          "selected_candidate": "intrinsic(+++)",
+          "vertex": {
+            "mean": 0.030891416568201897,
+            "median": 0.029870356731225026,
+            "pck10": 0.9986956521739131
+          },
+          "position": {
+            "mean": 0.02788260479252321,
+            "median": 0.026542021204718203,
+            "pck10": 1.0
+          }
+        },
+        "subsampling": {
+          "selected_candidate": "intrinsic(+++)",
+          "vertex": {
+            "mean": 0.030891416568201897,
+            "median": 0.029870356731225026,
+            "pck10": 0.9986956521739131
+          },
+          "position": {
+            "mean": 0.02788260479252321,
+            "median": 0.026542021204718203,
+            "pck10": 1.0
+          }
+        },
+        "changed": false,
+        "votes": {
+          "intrinsic(+++)": 0,
+          "geodesic(1,2,0,3)": 2
+        },
+        "scores": {
+          "intrinsic(+++)": 0.3949868971424352,
+          "geodesic(1,2,0,3)": 0.3987561725246671
+        },
+        "status": "completed",
+        "seconds": 5.667715874995338
+      }
+    ]
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "peak_rss_bytes": 140935168
+  }
+}

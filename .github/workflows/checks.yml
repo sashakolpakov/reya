@@ -1,0 +1,71 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[test]"
+      - run: python -m pytest -q
+      - run: python benchmarks/make_manifest.py --check
+
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libboost-dev
+      - run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/native -j1
+      - run: ctest --test-dir build/native --output-on-failure
+
+  distributions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install build twine -r requirements/repro.txt
+      - run: python -m build
+      - run: python -m twine check --strict dist/*.whl dist/*.tar.gz
+      - name: Run the example using the installed wheel
+        run: |
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          python -I examples/soft_correspondence.py
+      - name: Build the report and kits from the source distribution
+        run: |
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"/reya-*/
+          python build_docs.py
+          python benchmarks/package_repro.py --output "$GITHUB_WORKSPACE/dist"
+          cp -R docs/_build/html "$GITHUB_WORKSPACE/site"
+      - name: Exercise the standalone kits
+        run: |
+          for kit in dist/*-repro.zip; do
+            unzip -q "$kit" -d "$RUNNER_TEMP"
+            python "$RUNNER_TEMP/$(basename "$kit" .zip)/reproduce.py"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reya-distributions
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reya-docs
+          path: site/

@@ -1,0 +1,478 @@
+{
+  "schema_version": 1,
+  "protocol_sha256": "f165d08f9215525770e9043a0f67d6a2869085615b42a3781eb6ab9ae573c7f2",
+  "replay": {
+    "summary": {
+      "planned": 12,
+      "completed": 12,
+      "intrinsic": 9,
+      "vertex": {
+        "mean": 0.03676076002300649,
+        "pck10": 0.9621296296296294,
+        "median_ge_0.20": 0
+      },
+      "position": {
+        "mean": 0.034132313052364166,
+        "pck10": 0.9629629629629629,
+        "median_ge_0.20": 0
+      }
+    },
+    "records": [
+      {
+        "pair": [
+          "faust030",
+          "faust039"
+        ],
+        "seed": 63583,
+        "mesh_and_truth_sha256": "712f9a70589dec865ae3747c2ffa20a57f5a6e4e54fd07c377432369367a774b",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-++)",
+        "vertex": {
+          "mean": 0.023834148830268992,
+          "median": 0.021954805842856424,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.021352462112056596,
+          "median": 0.019869173009791675,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 2.8425428749760613
+      },
+      {
+        "pair": [
+          "faust041",
+          "faust047"
+        ],
+        "seed": 63584,
+        "mesh_and_truth_sha256": "74ac928c5eaee0ae2639596a1d97dd3ac655cee18b2c1668b15b1c989ba4eb5a",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=20, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(+-+)",
+        "vertex": {
+          "mean": 0.020778013618560087,
+          "median": 0.01799111095349982,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.01875924198657267,
+          "median": 0.016778895404234904,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.5223471250210423
+      },
+      {
+        "pair": [
+          "faust062",
+          "faust068"
+        ],
+        "seed": 63585,
+        "mesh_and_truth_sha256": "f28cba69ea5e21d2cad6ab940896d9854a548da15ca20166b91e3177cba6799d",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=0, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(--+)",
+        "vertex": {
+          "mean": 0.02120700558408694,
+          "median": 0.017477866532123944,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.018582569389138683,
+          "median": 0.014757864850936667,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.2636703330208547
+      },
+      {
+        "pair": [
+          "faust083",
+          "faust088"
+        ],
+        "seed": 63586,
+        "mesh_and_truth_sha256": "1b1640042d30298f041fcc30879aa74e7494ccaee23ca0445edfdf27f36a8a67",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=30, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=20, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-+-)",
+        "vertex": {
+          "mean": 0.021720692774402358,
+          "median": 0.019756175174487856,
+          "pck10": 0.9994444444444445
+        },
+        "position": {
+          "mean": 0.019616539641718295,
+          "median": 0.018171141047684948,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.547798292012885
+      },
+      {
+        "pair": [
+          "faust094",
+          "faust099"
+        ],
+        "seed": 63587,
+        "mesh_and_truth_sha256": "b96d20dd2d48739cb97c72d4bdd4d33415b75f00660088cb39d4f7263e13d5f6",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=24, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(+-+)",
+        "vertex": {
+          "mean": 0.028500554858278345,
+          "median": 0.02344192741409277,
+          "pck10": 0.9905555555555555
+        },
+        "position": {
+          "mean": 0.02549900830274626,
+          "median": 0.021684216418950457,
+          "pck10": 0.9961111111111111
+        },
+        "status": "completed",
+        "seconds": 2.501293374982197
+      },
+      {
+        "pair": [
+          "faust036",
+          "faust086"
+        ],
+        "seed": 63588,
+        "mesh_and_truth_sha256": "0780ef0bcfef3a3768e11d58639452a2ce62e6cf7977055eabccf3492153f8e1",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(+--)",
+        "vertex": {
+          "mean": 0.019372938235938802,
+          "median": 0.01797310968196957,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.017124505953508274,
+          "median": 0.01594344385898667,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 2.5187527910165954
+      },
+      {
+        "pair": [
+          "faust045",
+          "faust095"
+        ],
+        "seed": 63589,
+        "mesh_and_truth_sha256": "585006e6dd68e23cf70f00d65dd4579d40c40d7f1e874d95b78926f8ffe6f928",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=36, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=38, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(--+)",
+        "vertex": {
+          "mean": 0.02487984306986858,
+          "median": 0.02069575087099032,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.021495431287768783,
+          "median": 0.018001861890051138,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.4767465830082074
+      },
+      {
+        "pair": [
+          "faust063",
+          "faust090"
+        ],
+        "seed": 63590,
+        "mesh_and_truth_sha256": "70b6cb2ddba7d634eb28f1521ce1d67aef9422e8c63b106a1aaa04441f914c9a",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(--+)",
+        "vertex": {
+          "mean": 0.06766728516163115,
+          "median": 0.034384194934682775,
+          "pck10": 0.8588888888888889
+        },
+        "position": {
+          "mean": 0.06402138204944671,
+          "median": 0.030067794083746026,
+          "pck10": 0.86
+        },
+        "status": "completed",
+        "seconds": 3.5433527079876512
+      },
+      {
+        "pair": [
+          "faust084",
+          "faust037"
+        ],
+        "seed": 63591,
+        "mesh_and_truth_sha256": "a43f0cb6c5b412af17fb4030972451406ce418980fad8a1dcac990a3e63f1bb7",
+        "previous_status": "rejected",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-++)",
+        "vertex": {
+          "mean": 0.02675972085164329,
+          "median": 0.022865915797733206,
+          "pck10": 0.995
+        },
+        "position": {
+          "mean": 0.02355987576620433,
+          "median": 0.02033118958863879,
+          "pck10": 0.9972222222222222
+        },
+        "status": "completed",
+        "seconds": 3.869308124994859
+      },
+      {
+        "pair": [
+          "cow4",
+          "cow5"
+        ],
+        "seed": 63592,
+        "mesh_and_truth_sha256": "5c0b3fcf0b46a016ea3eaab0560af9ae82e604d28a677ad0d9a2954623ade855",
+        "previous_status": "completed",
+        "method": "flash",
+        "flash_failure": null,
+        "selected_candidate": "registration",
+        "vertex": {
+          "mean": 0.04523536521990861,
+          "median": 0.04187716230640247,
+          "pck10": 0.9766666666666667
+        },
+        "position": {
+          "mean": 0.04239866627423342,
+          "median": 0.03849541383496045,
+          "pck10": 0.9744444444444444
+        },
+        "status": "completed",
+        "seconds": 3.6732718749844935
+      },
+      {
+        "pair": [
+          "cow5",
+          "cow6"
+        ],
+        "seed": 63593,
+        "mesh_and_truth_sha256": "95a4c94a1f9182bd7e6f3977e6afe4533f94674d31e1ee94212fe371ac1fa135",
+        "previous_status": "completed",
+        "method": "flash",
+        "flash_failure": null,
+        "selected_candidate": "surface(+-+)",
+        "vertex": {
+          "mean": 0.10750933333395597,
+          "median": 0.049002391866875335,
+          "pck10": 0.7255555555555555
+        },
+        "position": {
+          "mean": 0.1051880141758244,
+          "median": 0.043809527759119116,
+          "pck10": 0.7277777777777777
+        },
+        "status": "completed",
+        "seconds": 4.052023124997504
+      },
+      {
+        "pair": [
+          "cow6",
+          "cow4"
+        ],
+        "seed": 63594,
+        "mesh_and_truth_sha256": "4c64a97a5ac975d9d1e3d05cd2b38dd9787333a8ae460cebe23748ce1bcae7bc",
+        "previous_status": "completed",
+        "method": "flash",
+        "flash_failure": null,
+        "selected_candidate": "sphere-3",
+        "vertex": {
+          "mean": 0.03366421873753477,
+          "median": 0.03287040208769633,
+          "pck10": 0.9994444444444445
+        },
+        "position": {
+          "mean": 0.03199005968915154,
+          "median": 0.029225742108235434,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 4.771755833004136
+      }
+    ]
+  },
+  "fresh_resampling": {
+    "summary": {
+      "planned": 6,
+      "completed": 6,
+      "intrinsic": 6,
+      "vertex": {
+        "mean": 0.06441166721620785,
+        "pck10": 0.8434057971014494,
+        "median_ge_0.20": 1
+      },
+      "position": {
+        "mean": 0.06144307423172617,
+        "pck10": 0.8432608695652174,
+        "median_ge_0.20": 1
+      }
+    },
+    "records": [
+      {
+        "pair": [
+          "faust012",
+          "faust019"
+        ],
+        "seed": 94519,
+        "mesh_and_truth_sha256": "93360fb7280d5437236f3dbd4e4338c1eef3b9ebf41451751cc28f047111d8dd",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=24, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(--+)",
+        "vertex": {
+          "mean": 0.022549026251841676,
+          "median": 0.019625024193713023,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.019449455906168957,
+          "median": 0.017178340971241997,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.4333929579879623
+      },
+      {
+        "pair": [
+          "faust023",
+          "faust029"
+        ],
+        "seed": 94520,
+        "mesh_and_truth_sha256": "61e8f525f4e5c16afea97e50303e9876a605eb90df7ee87d7d57530a9b6394bc",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=36, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=32, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(+--)",
+        "vertex": {
+          "mean": 0.021037172957020032,
+          "median": 0.018642047557041977,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.01828551628446377,
+          "median": 0.016409050196066824,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.7658571249921806
+      },
+      {
+        "pair": [
+          "faust051",
+          "faust057"
+        ],
+        "seed": 94521,
+        "mesh_and_truth_sha256": "000a6e184aea829b9fcd3aa2dfc407b218a226fb80215b89a12a2345e9f9fe11",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-++)",
+        "vertex": {
+          "mean": 0.26790476078592573,
+          "median": 0.24958744863384738,
+          "pck10": 0.06347826086956522
+        },
+        "position": {
+          "mean": 0.2658624254527391,
+          "median": 0.2490799053731408,
+          "pck10": 0.06173913043478261
+        },
+        "status": "completed",
+        "seconds": 3.6321697919920553
+      },
+      {
+        "pair": [
+          "faust072",
+          "faust079"
+        ],
+        "seed": 94522,
+        "mesh_and_truth_sha256": "1f5f42cd0490c2b11d646ffd9bb160886e249f8a0e7c63b5e2abc46838da8501",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-++)",
+        "vertex": {
+          "mean": 0.02337869241482556,
+          "median": 0.019660897478458318,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.019724527371957578,
+          "median": 0.016221549994679965,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 3.71220412501134
+      },
+      {
+        "pair": [
+          "faust022",
+          "faust074"
+        ],
+        "seed": 94523,
+        "mesh_and_truth_sha256": "5f1c9745edbd9660ed418615ada923283a3dca3c8fea5b6b5a64c96f5acea73c",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-+-)",
+        "vertex": {
+          "mean": 0.020931973859529465,
+          "median": 0.018100480618221514,
+          "pck10": 1.0
+        },
+        "position": {
+          "mean": 0.017966562487616418,
+          "median": 0.015861635082671473,
+          "pck10": 1.0
+        },
+        "status": "completed",
+        "seconds": 2.8287987500079907
+      },
+      {
+        "pair": [
+          "faust056",
+          "faust018"
+        ],
+        "seed": 94524,
+        "mesh_and_truth_sha256": "bd52853764c0fc56888ace1cf546780ec3ed085575be455108d46d87a36dd6e6",
+        "method": "intrinsic",
+        "flash_failure": "FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+        "selected_candidate": "intrinsic(-+-)",
+        "vertex": {
+          "mean": 0.030668377028104737,
+          "median": 0.029153640666158553,
+          "pck10": 0.9969565217391304
+        },
+        "position": {
+          "mean": 0.027369957887411266,
+          "median": 0.026046164001007004,
+          "pck10": 0.9978260869565218
+        },
+        "status": "completed",
+        "seconds": 3.2572607500187587
+      }
+    ]
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "peak_rss_bytes": 121552896
+  }
+}

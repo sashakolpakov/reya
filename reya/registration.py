@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 import numpy as np
+from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
 from ._validation import as_faces, as_points, triangle_areas
@@ -50,6 +51,31 @@ class RegistrationResult:
     surface_transfer: SurfaceTransfer | None = None
     geometric_src_to_dst: np.ndarray | None = None
     rotation_refinement: RotationRefinement | None = None
+
+    source_features: np.ndarray | None = None
+    target_features: np.ndarray | None = None
+    correspondence_feature_weight: float = 1.0
+
+    def soft_correspondence(self, k: int = 8) -> csr_matrix:
+        """Return row-normalized inverse-square weights on up to k targets.
+
+        Uses the final rotation and hard match metric. Exact matches share
+        all mass among coincident neighbors. Multiply by target vertex data
+        to interpolate it onto source vertices.
+        """
+        shape = (len(self.source_sphere), len(self.target_sphere))
+        k = _neighbor_count(k, shape[1])
+        if k == 1:
+            return csr_matrix(
+                (np.ones(shape[0]), self.src_to_dst, np.arange(shape[0] + 1)),
+                shape=shape,
+            )
+        source, target = _query_coordinates(
+            self.source_sphere, self.target_sphere, self.rotation,
+            self.source_features, self.target_features,
+            self.correspondence_feature_weight,
+        )
+        return _soft_neighbors(source, target, k)
 
     @property
     def mean_angular_error(self) -> float:
@@ -358,6 +384,51 @@ def _standardized_features(
     return source_values / scale, target_values / scale
 
 
+def _query_coordinates(
+    source: np.ndarray,
+    target: np.ndarray,
+    rotation: np.ndarray,
+    source_features: np.ndarray | None,
+    target_features: np.ndarray | None,
+    feature_weight: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    aligned = source @ rotation.T
+    if source_features is None or feature_weight == 0.0:
+        return aligned, target
+    source_values, target_values = _standardized_features(
+        source_features, target_features, len(source), len(target)
+    )
+    return (
+        np.hstack((aligned, feature_weight * source_values)),
+        np.hstack((target, feature_weight * target_values)),
+    )
+
+
+def _neighbor_count(k: int, target_size: int) -> int:
+    if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1:
+        raise ValueError("k must be a positive integer")
+    return min(int(k), target_size)
+
+
+def _soft_neighbors(source: np.ndarray, target: np.ndarray, k: int) -> csr_matrix:
+    """Row-stochastic inverse-square interpolation in query coordinates."""
+    k = _neighbor_count(k, len(target))
+    distances, indices = cKDTree(target).query(source, k=k)
+    distances = distances.reshape(len(source), k)
+    # Scaling before squaring avoids overflow. For coincident neighbors only
+    # the zero distances get weight, divided equally between those neighbors.
+    weights = np.divide(
+        distances[:, :1], distances, out=np.ones_like(distances), where=distances > 0,
+    ) ** 2
+    weights /= weights.sum(axis=1, keepdims=True)
+    matrix = csr_matrix(
+        (weights.ravel(), indices.ravel(), np.arange(len(source) + 1) * k),
+        shape=(len(source), len(target)),
+    )
+    matrix.eliminate_zeros()
+    return matrix
+
+
 def _feature_correspondences(
     source: np.ndarray,
     target: np.ndarray,
@@ -372,15 +443,8 @@ def _feature_correspondences(
     if source_features is None or feature_weight == 0.0:
         selected = geometric
     else:
-        source_values, target_values = _standardized_features(
-            source_features, target_features, len(source), len(target)
-        )
-        aligned = source @ rotation.T
-        source_query = np.hstack(
-            (aligned, feature_weight * source_values)
-        )
-        target_query = np.hstack(
-            (target, feature_weight * target_values)
+        source_query, target_query = _query_coordinates(
+            source, target, rotation, source_features, target_features, feature_weight,
         )
         selected = cKDTree(target_query).query(source_query)[1].astype(np.int64)
     aligned = source @ rotation.T
@@ -2653,6 +2717,9 @@ def register_spherical_maps(
         )
     return RegistrationResult(
         rotation=rotation,
+        source_features=src_features,
+        target_features=dst_features,
+        correspondence_feature_weight=correspondence_feature_weight,
         src_to_dst=indices,
         angular_distances=angular,
         source_sphere=src_centered.points,
@@ -2823,6 +2890,9 @@ def register_parameterizations(
         )
     return RegistrationResult(
         rotation=rotation,
+        source_features=source.vertex_log_scale,
+        target_features=target.vertex_log_scale,
+        correspondence_feature_weight=correspondence_feature_weight,
         src_to_dst=indices,
         angular_distances=angular,
         source_sphere=source.sphere_vertices,
@@ -2924,6 +2994,9 @@ def select_registration_sign_candidate(
     return replace(
         result,
         rotation=rotation,
+        source_features=source.vertex_log_scale,
+        target_features=target.vertex_log_scale,
+        correspondence_feature_weight=correspondence_feature_weight,
         src_to_dst=indices,
         angular_distances=angular,
         surface_transfer=transfer,

@@ -1,0 +1,5 @@
+# These files are compared with the frozen benchmark checksums byte for byte.
+*.py text eol=lf
+*.json text eol=lf
+*.npz binary
+*.pdf binary

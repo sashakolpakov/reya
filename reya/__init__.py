@@ -17,6 +17,7 @@ from .registration import (
     register_spherical_maps,
     select_registration_sign_candidate,
 )
+from .soft import SoftCorrespondence, refine_soft_correspondence
 from .sign_sync import (
     BidirectionalSignConsensus,
     RegistrationCollectionSignRefinement,
@@ -52,6 +53,7 @@ __all__ = [
     "RegistrationCollectionSignRefinement",
     "RotationRefinement",
     "SignSynchronization",
+    "SoftCorrespondence",
     "SurfaceTransfer",
     "CancelingFacePair",
     "CancelingFacePairNormalization",
@@ -75,6 +77,7 @@ __all__ = [
     "register_parameterizations",
     "register_spherical_maps",
     "refine_registration_collection_signs",
+    "refine_soft_correspondence",
     "select_registration_sign_candidate",
     "spherical_parameterize",
     "synchronize_registration_signs",

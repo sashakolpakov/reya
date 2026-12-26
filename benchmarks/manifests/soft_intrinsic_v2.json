@@ -1,0 +1,121 @@
+{
+  "schema_version": 2,
+  "scope": "Replay all 18 registered v1 resamplings and compare on 12 fresh resamplings from 24 disjoint FAUST meshes. Raw FAUST has prior exposure in broader REYA work.",
+  "policy": "No landmarks. Recompute register_soft_nonrigid and apply refine_with_geodesics to its correspondence. Verify replay input hashes and v1 scores. Aggregate only paired completions and retain all rejections. Compare up to five distance assignments. Require a reduction of more than 5% in the symmetric score for a switch.",
+  "metrics": "Equal pair means of normalized Euclidean error and PCK at 0.10. Count pair medians >=0.20. Divide by sqrt(original target area). Report hard vertex predictions separately from soft positions.",
+  "sampling": "Six within-subject pairs, then three cross-subject same-pose pairs and three cross-subject different-pose pairs. Alternate sizes in order. Registration seed increments by one per pair.",
+  "pairs": [
+    [
+      "faust002",
+      "faust007"
+    ],
+    [
+      "faust011",
+      "faust017"
+    ],
+    [
+      "faust028",
+      "faust020"
+    ],
+    [
+      "faust034",
+      "faust038"
+    ],
+    [
+      "faust049",
+      "faust043"
+    ],
+    [
+      "faust065",
+      "faust061"
+    ],
+    [
+      "faust050",
+      "faust080"
+    ],
+    [
+      "faust092",
+      "faust052"
+    ],
+    [
+      "faust075",
+      "faust085"
+    ],
+    [
+      "faust013",
+      "faust097"
+    ],
+    [
+      "faust044",
+      "faust071"
+    ],
+    [
+      "faust096",
+      "faust024"
+    ]
+  ],
+  "sizes": [
+    [
+      1800,
+      2300
+    ],
+    [
+      2300,
+      1800
+    ]
+  ],
+  "registration_seed": 112013,
+  "assets": {
+    "faust002": "1d5084ad9e481ec7a2c5111aa21bed820ed25217243a8129478b9b84a5273e15",
+    "faust007": "15fc6049a8f5bd9218bb8f83d52336d7b27c02eb5db89917504c7ea38193dcf8",
+    "faust011": "2132861703ec438dde5134ccf26ec7aa94b60ca784f4f5c66d65874cae36ed9c",
+    "faust017": "7110922d60cb8922c513be8185e4a065a3af2b77af155aea44136c926af5601d",
+    "faust028": "e499fe7cf5f959383b95efda7678c8731510ea168d1eb78c3c808cae6225a23b",
+    "faust020": "5d8d102fd316aeb7135494fb818d88220945a74620c922ed3c9c0b132fd31ae2",
+    "faust034": "ac7f200b5d808061681cab3b307d85f93ab0273c416827b4d56b088d6be7e3ae",
+    "faust038": "72158e31ad6b1d1f09523c86d4b0f230274e9648f295da083eaec114dc584756",
+    "faust049": "d38c62924b6afda63f722a6dd871b296872a05586a9377000229e86c483c2103",
+    "faust043": "28c258ac71a052405e5c033a60ba41428c5db6e1af6c2bb2b9807225bbd7d754",
+    "faust065": "634b25640b07d2cc496156093bd793709891d0cfb3062855557ce78f5a179364",
+    "faust061": "e4a0b84d23c66fba4031bca3bf9e95b7fa26c3187bce48a9b6278007ec72efe3",
+    "faust050": "fe03f4663c3b799dd738ed1f0c166ad99d561c9a1a6983b5ebde8d5afa71239f",
+    "faust080": "c364b612bafee74446d9ff52e6042af160f543b600a69256763b150a2f848e9d",
+    "faust092": "e18a989c049ded8001906e9a10281f740b9fc417f555c817bd4633d7cbd755e3",
+    "faust052": "7ade73cc327d53ce8d5951ac1b46fd8fcd91d4d7c5254361b753f2bb57db2590",
+    "faust075": "55700dd1226b45f98ca99098f2f2c2da63fc05e6f286de75dd04e6243a3895c6",
+    "faust085": "19938413d7de5cb75bf8dea676e0ce172c7dd2f77b07e9d6e5bc6fd4d8028b9b",
+    "faust013": "376d64bc94313b285d7ead1f9b02fb67d3f3d1798234421d87cee5b4143617ee",
+    "faust097": "b36c014ffb6933e103293c65de3e2fb6d73e4d792a8d2bfeda1822b0e6a91a50",
+    "faust044": "facb7295d0348d3b901ef1c3b473035fdf58fa6c1e1b76b830532e2bbe2f043b",
+    "faust071": "7bf4703817a1b1c864b5e979b224f20c2ea0781aa1083743cd94beb8a98a278a",
+    "faust096": "06da3e30a2d2ecb7949ab48878165c83287d507b01155fbefa320e187a722ba5",
+    "faust024": "c81f5aa75f11ea501e50bdf895a8958b871c05cad557aefad4a5ba350ebc3b71"
+  },
+  "code": {
+    "benchmarks/benchmark_faust_registrations.py": "06ad13d094b8465e71d90a41c7fbd0c70b4b3ee5d198733f263d70c7d9dc51b8",
+    "benchmarks/benchmark_soft_holdout.py": "505002e91d77e64b323d94f38aff5b58af6452739d3cb459c690626227d0565f",
+    "benchmarks/benchmark_soft_intrinsic.py": "d63897a8e2b742c6e54d9e4fe553530518dbad9747d894c4e0fcc0c7626020df",
+    "benchmarks/benchmark_soft_recovery.py": "c7cf2bde8acd717398a1962e4bba8709478245f7bcc6b0d60be0705e13f82acd",
+    "benchmarks/benchmark_tosca_wolf.py": "836030b8668fe108c6276d64d6d2a2e57683f442e9c84552e2dc986e73ea3df1",
+    "benchmarks/manifests/soft_holdout_v1.json": "84112b01eb1075f24a11551f5ebad32b745ca717447fe67f51b7b655e03265f3",
+    "benchmarks/manifests/soft_recovery_v1.json": "f165d08f9215525770e9043a0f67d6a2869085615b42a3781eb6ab9ae573c7f2",
+    "benchmarks/soft_resampling.py": "c239210e8faab22274ddbc6c890ee2e416d54a96a24d15d1369a2d2a760ef511",
+    "docs/_data/soft_holdout_v1.json": "f02d6d0dbd020db0178fbf498c0ec59485c32b113b0f55d3f8b75d3cc3fd6e14",
+    "docs/_data/soft_recovery_v1.json": "baeba76de1d6867af5548f90f77ffb31a243a720c2f466317945fe713f35b7ae",
+    "reya/__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+    "reya/_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+    "reya/completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+    "reya/conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+    "reya/geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+    "reya/inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+    "reya/mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+    "reya/parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+    "reya/registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+    "reya/robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+    "reya/sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+    "reya/soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+    "reya/topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+    "reya/transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+  },
+  "base_commit": "91f0fd44d55996d7faef5c18ce0976cdc05db355"
+}

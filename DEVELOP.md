@@ -461,6 +461,165 @@ invalidates cache recovery.
 Do not commit large generated maps, downloaded datasets, or caches. Commit
 small manifests, schemas, summaries, and scripts needed to reproduce them.
 
+## Optional soft correspondence diagnostic
+
+Run `python3 benchmarks/benchmark_soft_correspondence.py` on the prepared
+registered OFF files under `data/benchmarks/prepared/{faust_registered_off,cows_off}`.
+Use `--pair faust000:faust001` for a single pair. This compares default
+pairwise registration with the optional bidirectional refinement. The
+shared indexed topology check validates the evaluation labels. The refinement
+does not use that check. Keep hard vertex errors separate from soft position
+errors because averaging can move a prediction off the surface.
+
+The near-symmetric resampling regression is now exercised by
+`test_asymmetry_resolves_independent_resampling` in
+`tests/test_soft_correspondence.py`. The original level 3 to 4 case
+produced a half-turn and a mean position error of 1.877 after undoing the
+2.5 scale. The area-integrated cubic moments bring this down to 0.080.
+Run `python3 -m pytest -q tests/test_soft_correspondence.py` for both
+resolution directions, exact symmetry with a supplied landmark, and
+invariance of the moment calculation under planar triangle subdivision.
+
+The two nine-pair reports compare the original and symmetry-aware soft
+refinements. Both use zero landmarks. Keep them separate from the frozen
+production gates. A near-symmetric shape can lose its distinguishing
+features under deformation. Neither a small score nor a wide margin
+certifies that the chosen orientation is semantically correct.
+
+### Frozen independent sampling comparisons
+
+Run from the repository root with the prepared meshes. The recovery runner
+reads the checked first report and verifies the replay mesh and truth hashes.
+Write reruns to `data/` so timing changes cannot overwrite checked evidence.
+
+```sh
+python3 benchmarks/benchmark_soft_holdout.py --output data/soft-holdout-v1-rerun.json
+python3 benchmarks/benchmark_soft_recovery.py --output data/soft-recovery-v1-rerun.json
+python3 benchmarks/benchmark_soft_intrinsic.py --output data/soft-intrinsic-v2-rerun.json
+python3 benchmarks/benchmark_soft_subsampling.py --output data/soft-subsampling-v3-rerun.json
+```
+
+The manifests in `benchmarks/manifests/soft_{holdout,recovery}_v1.json`
+bind the code, seeds, pairs, resolutions and raw inputs. The first comparison
+tests twists and bends on new analytic surfaces with independent sampling.
+Each source point has a known deformed position. The same coarse candidates
+and update schedule are used with and without the moment penalty. When
+the selected candidate is identical the final refinement is reused.
+
+For registered meshes the two inputs undergo independent local edge
+collapses, vertex and face permutations, and movement inside original
+incident triangles. Applying the source barycentric weights to the raw
+target gives point truth even when all three supporting vertices have
+been removed from the target sampling. Only evaluation receives those
+weights. The local checks do not rule out global self-intersections.
+The nearest sampled target vertex provides a lower bound for vertex error
+only. Position averages can be off-surface.
+
+Preserve the original FLASH rejections. The recovery replay uses exposed
+failures and is diagnostic. The six additional resamplings were selected
+before running recovery on them. Neither registered group establishes
+performance on a previously unseen real collection.
+
+The initial recovery replay completed 12/12, including nine intrinsic
+recoveries, with no pair median at or above 0.20. All six additional
+resamplings used intrinsic recovery. Five had median vertex error below
+0.03 and FAUST `051 -> 057` had median 0.24959 and PCK@0.10 of 0.0635.
+The failing input is seed 94521 at 2300 to 1800 vertices, with mesh and
+truth digest in `docs/_data/soft_recovery_v1.json`. Reproduce it with the
+second runner above. The eight initial sign choices did not yield a reliable
+map. Exploratory wider sign and axis permutation searches still gave poor
+coarse matches, so the v1 solver retains the original eight candidates.
+That pair is now exposed and must stay in the historical six-pair denominator.
+
+### Geodesic refinement
+
+The v2 experiment is a separate final step. On the exposed failure, the
+correct four extremities were present despite the wrong spectral signs.
+Distance-only initialization still yielded a reflection. The oriented
+functional map uses the sign of the surface derivative to distinguish
+reflections and compares full-resolution fits. See `reya/geodesic.py`
+and the method notes. Keep the v1 runner and its hashed inputs intact.
+
+`benchmarks/manifests/soft_intrinsic_v2.json` freezes the code and input
+selection. The third command above verifies all 18 historical resampling
+hashes and v1 measurements, then uses 24 disjoint FAUST meshes for 12
+additional pairs. These include six within-subject pairs, three
+same-pose cross-subject pairs and three different-pose cross-subject
+pairs. Both methods receive the same inputs without landmarks. The 5%
+improvement requirement is a heuristic on the solver's own score.
+Evaluate error and PCK separately. A decline in cost or in the area with
+nonpositive normal agreement cannot establish a correct semantic match.
+
+The checked v2 run completed both groups. `051 -> 057` was the only replay
+change. Its median dropped from 0.24959 to 0.02567. On the 12 additional
+pairs, three changes reduced mean normalized vertex error from 0.10232 to
+0.05658 and increased PCK@0.10 from 0.6938 to 0.8907. These 12 pairs are
+now exposed. Preserve their full denominator, including `096 -> 024`.
+
+The remaining major miss was a selection failure. On `096 -> 024`, seed
+112024, the initial score was 0.6770. Two competing alternatives scored
+0.6758 and 0.6761. The initialized map was retained at median error 0.31853.
+Post-run inspection found median 0.02712 on the first alternative. A
+smaller score threshold would need independent evaluation. On `034 -> 038`
+the first alternative was worse than the initial map.
+
+For a separate assisted diagnostic, load the last case in
+`benchmark_soft_intrinsic.fresh_cases`. Select the source vertex farthest
+from the unweighted source centroid, then simulate a known landmark by
+taking the target vertex closest to that point's reference position.
+Passing the resulting `landmarks=[(2267, 83)]` to both calls in the README
+gave median error 0.02505. This test uses ground truth and is excluded
+from automatic comparisons. These indices only apply to that exact sampling.
+
+### Subsampling for orientation selection
+
+`reya.subsampling.refine_with_subsampling` takes the original registration's
+soft map and computes the v2 decision while retaining the competing maps.
+The fourth command above reproduces the paired evaluation. It verifies
+mesh and truth digests and v2 scores on all 30 historical cases. It then
+runs ten new independent resamplings from twenty disjoint FAUST meshes.
+The raw collection was previously studied. Keep both groups separate.
+
+The patch check compares local proper rotations and center normals in
+both directions. Each draw samples a continuous area measure on each
+input. The vote is paired across candidates and uses no registered
+vertex identity. See `docs/method.rst` for the formula and
+`benchmarks/manifests/soft_subsampling_v3.json` for hashes and settings.
+Keep the default sampler seed fixed for the registered comparison.
+Any follow-up seed study should report all attempted seeds. Repeated
+draws assess stability of the selection on the same inputs, and cannot
+replace new shapes or new independent trials.
+
+The v3 patch vote alone changed five replays and none of the ten new
+resamplings. It increased mean error on `cow4 -> cow5` despite winning
+all nine draws. The public `reya.correspondence.register_soft` therefore
+adds a post-hoc majority-area test. Re-evaluating all five proposals
+kept only `034 -> 038` and `096 -> 024`. It also discarded an improvement
+on `063 -> 090`, whose raw vote was sensitive to the sampling seed.
+Combining the five rechecks with the other 25 unchanged rows gives mean
+vertex error 0.02866 and PCK@0.10 of 0.98472 on the historical 30.
+Do not report this as an independently validated selection policy.
+
+Reproduce the post-hoc comparison from the repository root. The ten
+additional resamplings had no proposals, so all five are in the replay
+section. The positions used for evaluation never enter registration.
+
+```python
+import json
+from benchmarks import benchmark_soft_subsampling as panel
+from reya.correspondence import register_soft
+
+data = panel.ROOT / "data/benchmarks/prepared"
+report = json.loads((panel.HISTORY.parent / "soft_subsampling_v3.json").read_text())
+for row, case in zip(report["replay"]["records"], panel.replay_cases(), strict=True):
+    if row["changed"]:
+        pair, seed, counts, assets, _ = case
+        x, f, y, g, truth, scale = panel.v2.registered(data, pair, seed, counts, assets)
+        out = register_soft(x, f, y, g)
+        print(pair, out.source_disagreement, out.target_disagreement, out.changed,
+              panel.v2._score(out.correspondence, y, truth, scale)["vertex"])
+```
+
 ## Current open work
 
 1. The current FAUST, SCAPE, and registered-SMAL sign rules were developed

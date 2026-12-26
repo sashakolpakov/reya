@@ -1,0 +1,21 @@
+include README.md CHANGELOG.md CITATION.cff LICENSE DEVELOP.md build_docs.py
+include requirements/repro.txt
+recursive-include tests *.py
+recursive-include examples *.py *.md
+include benchmarks/*.py benchmarks/README.md benchmarks/data_catalog.json
+recursive-include benchmarks/manifests *.json
+recursive-include benchmarks/patches *.patch
+include docs/*.rst docs/*.md docs/conf.py
+recursive-include docs/generated *.rst
+recursive-include docs/_static *.svg
+include docs/_data/*.json
+recursive-include docs/_data/query_details *.npz
+include native/CMakeLists.txt
+recursive-include native/include *.hpp
+recursive-include native/src *.cpp
+recursive-include native/tests *.cpp *.off
+include paper/reya.tex paper/references.bib paper/reya.pdf
+include paper/figures/*.pdf
+prune data
+prune docs/_build
+global-exclude *.py[cod] .DS_Store

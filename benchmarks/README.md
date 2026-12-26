@@ -1,0 +1,78 @@
+# Reproducing REYA benchmarks
+
+The **core** and **soft** kits run synthetic experiments offline. Each ZIP
+contains the Python sources, benchmark scripts, reference results, dependency
+pins, a SHA-256 manifest and a launcher. Install NumPy and SciPy separately.
+Registered meshes and third-party binaries are excluded.
+
+## From a source checkout
+
+```sh
+python benchmarks/package_repro.py --output dist
+python -m zipfile -e dist/reya-core-repro.zip dist
+python -m zipfile -e dist/reya-soft-repro.zip dist
+```
+
+Add `--suite core` or `--suite soft` to build one archive. The command prints
+the digest and path of each ZIP. It also checks the archived measurements
+against the result manifest and the soft inputs against their frozen protocols.
+
+## From an extracted kit
+
+Enter the extracted `reya-core-repro` or `reya-soft-repro` directory.
+Use Python 3.14 to match the reference environment. The soft runners require
+a POSIX system such as Linux or macOS.
+
+```sh
+python reproduce.py --verify-only
+python -m pip install -r requirements.txt
+python reproduce.py
+python reproduce.py --full
+```
+
+Verification uses only the standard library. With the pinned NumPy and SciPy
+already installed, skip the installation command. To install offline from
+a local wheel directory, add `--no-index --find-links /path/to/wheels` to
+the pip command. No dataset or network access is needed for either run.
+
+Runs write to `results/smoke` and `results/full` respectively. Rerunning the
+same mode replaces its local results. Compare against `docs/_data` in the
+kit. Timings depend on the machine and numerical libraries. Allow roughly
+a minute per full synthetic kit on a laptop, with more time on busy systems.
+
+| Kit | Smoke | Full synthetic run |
+|---|---|---|
+| Core | 1,000 weighted sphere points, one timing repeat and one trial per noise level | Scaling through 100,000 points, seven timing repeats, 20 noise trials per level, 124 parameterizations and 60 correspondence cases |
+| Soft | One independent twist and one bend | All 24 analytic pairs from `soft_holdout_v1.json` |
+
+The soft output `analytic.json` includes the original alignment, the
+geometry-only refinement, the automatic moment score and soft positions.
+It adds the current `register_soft` vertex result for each pair. The
+historical v1 comparison predates that last method. Compare the twist and
+bend groups separately. Norms are divided by the square root of target area.
+Small score differences can occur across platforms.
+
+## Registered meshes in the soft kit
+
+See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a
+directory containing `faust_registered_off/faust000.off` through
+`faust_registered_off/faust099.off` and `cows_off/cow0.off` through
+`cows_off/cow7.off`. Run from the extracted soft kit or source root.
+
+```sh
+python benchmarks/benchmark_soft_correspondence.py --data /path/to/prepared --output results/development.json
+python benchmarks/benchmark_soft_holdout.py --data /path/to/prepared --output results/holdout.json
+python benchmarks/benchmark_soft_recovery.py --data /path/to/prepared --output results/recovery.json
+python benchmarks/benchmark_soft_intrinsic.py --data /path/to/prepared --output results/intrinsic.json
+python benchmarks/benchmark_soft_subsampling.py --data /path/to/prepared --output results/subsampling.json
+```
+
+The original holdout runner reports a nonzero exit when any row rejects.
+The reference run recorded nine FLASH initialization failures. Keep those
+rows and inspect the report before running the separate recovery experiment.
+The later protocols use the packaged historical reports to check replay
+inputs. Preserve the files in `docs/_data`. The v3 report measures the raw
+patch vote. The end-to-end majority-area check was added after that experiment.
+
+The [full reproduction guide](https://github.com/sashakolpakov/reya/blob/main/docs/reproduce.rst)
+covers dataset acquisition, external baselines and the native solver.

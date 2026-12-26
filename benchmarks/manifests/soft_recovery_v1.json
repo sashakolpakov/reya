@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "scope": "Replay all 12 registered cases, then test six new, disjoint resampling pairs. Raw FAUST shapes previously exposed in broader REYA studies.",
+  "policy": "Default register_soft_nonrigid with no landmarks. Compare hard vertex errors separately from soft positions, same normalization and evaluator as soft_holdout_v1.",
+  "families": {},
+  "pairs": [
+    [
+      "faust012",
+      "faust019"
+    ],
+    [
+      "faust023",
+      "faust029"
+    ],
+    [
+      "faust051",
+      "faust057"
+    ],
+    [
+      "faust072",
+      "faust079"
+    ],
+    [
+      "faust022",
+      "faust074"
+    ],
+    [
+      "faust056",
+      "faust018"
+    ]
+  ],
+  "registered_sizes": [
+    2300,
+    1800
+  ],
+  "registration_seed": 94519,
+  "assets": {
+    "faust012": "458a8495dfc4a6a672bb2d6e219e348f0b53c21f8cfca186a791b00a846b2be1",
+    "faust019": "7d03df589496a4d2bcac3b569a3da1ee3b31a656b1354d85d462d2bc716e94ba",
+    "faust023": "26f0d1fbeeae5fee68caa7df86174d0910d190f9ae31cbd60b7f6947d714aa4a",
+    "faust029": "14411145ec3d00cd297cc83a8562cb1d3f6bd775b47d7345a59dc47ca9f46a97",
+    "faust051": "c6c510bc8f8ba37f47ae25094cec8b515c9fb2071723fd72e855fc01bf9dd95f",
+    "faust057": "89645e004d69a25a08460a1a73b84a5a44de84616a257384508c77e17a609c4e",
+    "faust072": "f11238b41e63bc63a8b4774d0ee2ca39a41225ef2018638a65295e97d085bbc4",
+    "faust079": "e6a658f00bc80e25563cac8a8215d7993946e1b4def7d8ee870d6fd9f7ee8cea",
+    "faust022": "1ed9556110ceb8629acf4ef8b1f82015eca26a63960269df4cd3938376e97382",
+    "faust074": "519d7ab6def5fe486037f41170a3e8ec9e1ffc5626218b9e54cc72ff0603bbad",
+    "faust056": "a82c60925424e7d16bf2f10ce7d9b758098c995d109ab85944bfd8b275e89023",
+    "faust018": "2502fe822ec54ff427b334090ae6930fc66ca2d0fa2daed0868da53b66bca030"
+  },
+  "code": {
+    "benchmarks/manifests/soft_holdout_v1.json": "84112b01eb1075f24a11551f5ebad32b745ca717447fe67f51b7b655e03265f3",
+    "docs/_data/soft_holdout_v1.json": "f02d6d0dbd020db0178fbf498c0ec59485c32b113b0f55d3f8b75d3cc3fd6e14",
+    "reya/robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+    "benchmarks/benchmark_soft_recovery.py": "c7cf2bde8acd717398a1962e4bba8709478245f7bcc6b0d60be0705e13f82acd"
+  }
+}

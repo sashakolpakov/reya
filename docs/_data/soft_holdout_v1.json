@@ -1,0 +1,1287 @@
+{
+  "schema_version": 1,
+  "protocol_sha256": "84112b01eb1075f24a11551f5ebad32b745ca717447fe67f51b7b655e03265f3",
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "peak_rss_bytes": 118095872
+  },
+  "summary": {
+    "twist": {
+      "planned": 12,
+      "completed": 12,
+      "changed": 2,
+      "methods": {
+        "registration": {
+          "mean": 0.02619498208819694,
+          "pck10": 0.999609375,
+          "median_ge_0.20": 0
+        },
+        "geometry": {
+          "mean": 0.08812355753822564,
+          "pck10": 0.8370225694444445,
+          "median_ge_0.20": 2
+        },
+        "automatic": {
+          "mean": 0.021004596385712466,
+          "pck10": 1.0,
+          "median_ge_0.20": 0
+        },
+        "soft_position": {
+          "mean": 0.01262039387705869,
+          "pck10": 1.0,
+          "median_ge_0.20": 0
+        }
+      }
+    },
+    "bend": {
+      "planned": 12,
+      "completed": 12,
+      "changed": 2,
+      "methods": {
+        "registration": {
+          "mean": 0.0675252302994121,
+          "pck10": 0.9167968750000001,
+          "median_ge_0.20": 1
+        },
+        "geometry": {
+          "mean": 0.09692769362798768,
+          "pck10": 0.8361979166666668,
+          "median_ge_0.20": 2
+        },
+        "automatic": {
+          "mean": 0.021829586100314827,
+          "pck10": 1.0,
+          "median_ge_0.20": 0
+        },
+        "soft_position": {
+          "mean": 0.013242631580467143,
+          "pck10": 1.0,
+          "median_ge_0.20": 0
+        }
+      }
+    },
+    "registered": {
+      "planned": 12,
+      "completed": 3,
+      "changed": 0,
+      "methods": {
+        "registration": {
+          "mean": 0.10191142224881296,
+          "pck10": 0.677962962962963,
+          "median_ge_0.20": 0
+        },
+        "geometry": {
+          "mean": 0.06213630576379978,
+          "pck10": 0.9005555555555556,
+          "median_ge_0.20": 0
+        },
+        "automatic": {
+          "mean": 0.06213630576379978,
+          "pck10": 0.9005555555555556,
+          "median_ge_0.20": 0
+        },
+        "soft_position": {
+          "mean": 0.05985891337973646,
+          "pck10": 0.9007407407407407,
+          "median_ge_0.20": 0
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "family": "twist",
+      "seed": 71103,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "20571f771814c13dc9b2a01cce7e42ebf416111e4157c1c882bff282b3da049b",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015502470488237267,
+      "geometry_choice": "surface(++-)",
+      "automatic_choice": "surface(---)",
+      "methods": {
+        "registration": {
+          "mean": 0.023032428518332027,
+          "median": 0.0214442715701659,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.3831294771247476,
+          "median": 0.41498801177773054,
+          "pck10": 0.026041666666666668
+        },
+        "automatic": {
+          "mean": 0.016374235259125607,
+          "median": 0.016783582607314416,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.0071987944926492865,
+          "median": 0.006916983500111096,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.33258970800670795
+    },
+    {
+      "family": "twist",
+      "seed": 71104,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "c1df5adfb30e9e0db5bae0e56da03788669d1e77d2b08af52d7b491a7caa950e",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019947800337463246,
+      "geometry_choice": "sphere-2",
+      "automatic_choice": "sphere-2",
+      "methods": {
+        "registration": {
+          "mean": 0.030326291414365845,
+          "median": 0.028147452486399722,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.024184226720683398,
+          "median": 0.02302301734335234,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.024184226720683398,
+          "median": 0.02302301734335234,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.015091296423963651,
+          "median": 0.014085942392403406,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2381176249764394
+    },
+    {
+      "family": "twist",
+      "seed": 71105,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "e14e65ceabfc7497a7c8861f050cba7359434e83f4fb6f9d1c7306f72069d05d",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015096164751595035,
+      "geometry_choice": "surface(+--)",
+      "automatic_choice": "sphere-3",
+      "methods": {
+        "registration": {
+          "mean": 0.024334042638094227,
+          "median": 0.02155170232717961,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.4597800625387807,
+          "median": 0.4730754917337926,
+          "pck10": 0.018229166666666668
+        },
+        "automatic": {
+          "mean": 0.021107770574244695,
+          "median": 0.020444979364891515,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.01637278198249217,
+          "median": 0.01590472888852221,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.33845216702320613
+    },
+    {
+      "family": "twist",
+      "seed": 71106,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "c2c8526e5aa7e0410856647e430346c088125a250bd5ff172adc7d8f5ddb2e3f",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019511775887319175,
+      "geometry_choice": "registration",
+      "automatic_choice": "registration",
+      "methods": {
+        "registration": {
+          "mean": 0.027314829933142392,
+          "median": 0.02510925887799028,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.02291506239091484,
+          "median": 0.022280038585409886,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.02291506239091484,
+          "median": 0.022280038585409886,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.013051029314624929,
+          "median": 0.012532587833979656,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.23409983300371096
+    },
+    {
+      "family": "twist",
+      "seed": 71107,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "e8a55b6a7cd669b8742d78bf081fab7303d0a3dbb9cd368f04de1cf718d6728c",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015398190797477588,
+      "geometry_choice": "surface(-++)",
+      "automatic_choice": "surface(-++)",
+      "methods": {
+        "registration": {
+          "mean": 0.022414616164180796,
+          "median": 0.02091235239170175,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.016907291564956704,
+          "median": 0.016540873682577437,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.016907291564956704,
+          "median": 0.016540873682577437,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.00876128223975572,
+          "median": 0.008633021657132933,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.26385033401311375
+    },
+    {
+      "family": "twist",
+      "seed": 71108,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "1412449b28e8e246963076182d24a806e147f5ce08d1a8faecfc43502d6f9037",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019700404763199314,
+      "geometry_choice": "surface(+-+)",
+      "automatic_choice": "surface(+-+)",
+      "methods": {
+        "registration": {
+          "mean": 0.030359733851051358,
+          "median": 0.028355058706851878,
+          "pck10": 0.9953125
+        },
+        "geometry": {
+          "mean": 0.02128981636358304,
+          "median": 0.020985039262752813,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.02128981636358304,
+          "median": 0.020985039262752813,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.01021756160755022,
+          "median": 0.009962039532778539,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.277708999987226
+    },
+    {
+      "family": "twist",
+      "seed": 71109,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "b905541923652be11bb7a8fda5ae871ce8e19cc73cee23dd9a52b476f7e639d3",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.01535296836935401,
+      "geometry_choice": "sphere-3",
+      "automatic_choice": "sphere-3",
+      "methods": {
+        "registration": {
+          "mean": 0.029077374844213823,
+          "median": 0.02620369414463474,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.023376433126421094,
+          "median": 0.023321725368153263,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.023376433126421094,
+          "median": 0.023321725368153263,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.018713245591962163,
+          "median": 0.01793411434774749,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2572641669830773
+    },
+    {
+      "family": "twist",
+      "seed": 71110,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "be3fd5b6dfe00249038ec9615f04259583ea0cc119f798ef25b089c7d3b744a3",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019726263669117474,
+      "geometry_choice": "sphere-1",
+      "automatic_choice": "sphere-1",
+      "methods": {
+        "registration": {
+          "mean": 0.02821660552198895,
+          "median": 0.026244930611534156,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.023227876440491617,
+          "median": 0.022548785626211935,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.023227876440491617,
+          "median": 0.022548785626211935,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.014369385964496662,
+          "median": 0.014231865018419745,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2604833339864854
+    },
+    {
+      "family": "twist",
+      "seed": 71111,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "9b3e3c24ff0ed5781fe19e04dd96ca5976210b593ae4d529ef4bb86ced2c69ad",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.01636106020445047,
+      "geometry_choice": "surface(+-+)",
+      "automatic_choice": "surface(+-+)",
+      "methods": {
+        "registration": {
+          "mean": 0.02506685401828605,
+          "median": 0.023154949004556745,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.020780534575184306,
+          "median": 0.02101921010396753,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.020780534575184306,
+          "median": 0.02101921010396753,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.013867225509363776,
+          "median": 0.01414311145952526,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.23041833299794234
+    },
+    {
+      "family": "twist",
+      "seed": 71112,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "8b8d000d6a448536690cfa8fd8f3065c9c0368607901f39b50cf295065b5fff2",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.02018345164582402,
+      "geometry_choice": "sphere-2",
+      "automatic_choice": "sphere-2",
+      "methods": {
+        "registration": {
+          "mean": 0.02746995006017795,
+          "median": 0.02523042340472273,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.022795534411820206,
+          "median": 0.022972936896051795,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.022795534411820206,
+          "median": 0.022972936896051795,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.012379264690314208,
+          "median": 0.011923247541528438,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.21509358298499137
+    },
+    {
+      "family": "twist",
+      "seed": 71113,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "ca127d3ea521f95f54c81b0ddc065e2bee483134c5c75369c162b1acaa833dba",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015215857946580036,
+      "geometry_choice": "surface(---)",
+      "automatic_choice": "surface(---)",
+      "methods": {
+        "registration": {
+          "mean": 0.0200106471041582,
+          "median": 0.018490383694536146,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.016960105122209204,
+          "median": 0.01712677952939192,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.016960105122209204,
+          "median": 0.01712677952939192,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.009328923495993756,
+          "median": 0.009192926989427693,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2324625840119552
+    },
+    {
+      "family": "twist",
+      "seed": 71114,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "c4fab0448a2334a5e108e470b4aaf1e1224034e53b0a1cbadad5ec1ef05972b3",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.02006144584317619,
+      "geometry_choice": "registration",
+      "automatic_choice": "registration",
+      "methods": {
+        "registration": {
+          "mean": 0.026716410990371718,
+          "median": 0.024260080767379136,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.02213627007891496,
+          "median": 0.02211363052713326,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.02213627007891496,
+          "median": 0.02211363052713326,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.012093935211537728,
+          "median": 0.01156721136782474,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2220510409970302
+    },
+    {
+      "family": "bend",
+      "seed": 85277,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "ad8254363e0847cece284af4d9224a0957f8899a655468877275a18abe50a99b",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015235795392454052,
+      "geometry_choice": "surface(-+-)",
+      "automatic_choice": "surface(-+-)",
+      "methods": {
+        "registration": {
+          "mean": 0.03192273025347404,
+          "median": 0.031037732681387327,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.02265320780368291,
+          "median": 0.020833151670786122,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.02265320780368291,
+          "median": 0.020833151670786122,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.016399555007579805,
+          "median": 0.012347083992772352,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2789094999898225
+    },
+    {
+      "family": "bend",
+      "seed": 85278,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "d6c2c35bf545526d778b0b435bfedd735eec1aa627d21174e734aa4c02c4b913",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.02005910080107046,
+      "geometry_choice": "registration",
+      "automatic_choice": "sphere-0",
+      "methods": {
+        "registration": {
+          "mean": 0.4622598884677034,
+          "median": 0.4733376267330194,
+          "pck10": 0.0140625
+        },
+        "geometry": {
+          "mean": 0.4629235135676117,
+          "median": 0.47013811812382844,
+          "pck10": 0.01875
+        },
+        "automatic": {
+          "mean": 0.02733743273711501,
+          "median": 0.026121322841372772,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.017970365862669698,
+          "median": 0.014831538641435339,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.41594291702494957
+    },
+    {
+      "family": "bend",
+      "seed": 85279,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "379a947a4e0f0dfcf9b191ea2f7aebc4d83c1015db530278dafa581c32cbbec2",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015540286561867412,
+      "geometry_choice": "registration",
+      "automatic_choice": "registration",
+      "methods": {
+        "registration": {
+          "mean": 0.026279182525427713,
+          "median": 0.02423428337922959,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.0177031424393528,
+          "median": 0.017386943604417955,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.0177031424393528,
+          "median": 0.017386943604417955,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.009471436837307747,
+          "median": 0.008364208189469643,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2753832090238575
+    },
+    {
+      "family": "bend",
+      "seed": 85280,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "11e0229317ee334f568801c58c3a9a84686147cd0943340868220c48f6d07c8c",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019380012746114127,
+      "geometry_choice": "sphere-2",
+      "automatic_choice": "sphere-2",
+      "methods": {
+        "registration": {
+          "mean": 0.03345769123878391,
+          "median": 0.03140254934442745,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.02440359103623916,
+          "median": 0.02398001829335558,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.02440359103623916,
+          "median": 0.02398001829335558,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.015684845203132097,
+          "median": 0.014152241999286556,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.35216241600573994
+    },
+    {
+      "family": "bend",
+      "seed": 85281,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "51ef0fee97dd7164e6a755bf627c85c21fb11532e6b57c5e0d128cae492ff806",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015176827055006508,
+      "geometry_choice": "sphere-1",
+      "automatic_choice": "surface(+--)",
+      "methods": {
+        "registration": {
+          "mean": 0.052505622993696925,
+          "median": 0.05368973994697299,
+          "pck10": 0.9947916666666666
+        },
+        "geometry": {
+          "mean": 0.4837667446180001,
+          "median": 0.49994888744276483,
+          "pck10": 0.015625
+        },
+        "automatic": {
+          "mean": 0.01817553511642223,
+          "median": 0.017503412003227997,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.010330389642642575,
+          "median": 0.008405023339718657,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.42849270900478587
+    },
+    {
+      "family": "bend",
+      "seed": 85282,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "351834f4bbb6644cd2d258acb0f990ca985a1508e924768f796a8367a477945b",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019766152055189768,
+      "geometry_choice": "surface(---)",
+      "automatic_choice": "surface(---)",
+      "methods": {
+        "registration": {
+          "mean": 0.03253424878835145,
+          "median": 0.030551292236481356,
+          "pck10": 0.9984375
+        },
+        "geometry": {
+          "mean": 0.022202234223817004,
+          "median": 0.02222283187771184,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.022202234223817004,
+          "median": 0.02222283187771184,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.012007385389059967,
+          "median": 0.011262342019941583,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.27741675000288524
+    },
+    {
+      "family": "bend",
+      "seed": 85283,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "2a2a89fc5164a6e3f82b8e32ca33f3b9cb4d7a776524326afc239edaac1d0e73",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015569909170495154,
+      "geometry_choice": "sphere-0",
+      "automatic_choice": "sphere-0",
+      "methods": {
+        "registration": {
+          "mean": 0.023911181919682067,
+          "median": 0.021729719113168896,
+          "pck10": 0.9973958333333334
+        },
+        "geometry": {
+          "mean": 0.017847034835914814,
+          "median": 0.017599388735851658,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.017847034835914814,
+          "median": 0.017599388735851658,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.010753791008962314,
+          "median": 0.010426214474260266,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.2822494579886552
+    },
+    {
+      "family": "bend",
+      "seed": 85284,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "c99187287a02880094ac4bbc57b5fe82185832d804096a92e8b9112864e50ebe",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019701347577220318,
+      "geometry_choice": "surface(++-)",
+      "automatic_choice": "surface(++-)",
+      "methods": {
+        "registration": {
+          "mean": 0.029866182349549242,
+          "median": 0.0273288690175739,
+          "pck10": 0.9984375
+        },
+        "geometry": {
+          "mean": 0.020864344987853452,
+          "median": 0.020594156899650714,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.020864344987853452,
+          "median": 0.020594156899650714,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.009683277087118665,
+          "median": 0.008954636412572152,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.31437370798084885
+    },
+    {
+      "family": "bend",
+      "seed": 85285,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "28ede106d58f50224c11cfa4d510fea2f0dfda034bc08aab5a0e5ef3b8912837",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015634128094756058,
+      "geometry_choice": "surface(++-)",
+      "automatic_choice": "surface(++-)",
+      "methods": {
+        "registration": {
+          "mean": 0.02723983271100318,
+          "median": 0.02476758584699907,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.020914594439776238,
+          "median": 0.020244686715776703,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.020914594439776238,
+          "median": 0.020244686715776703,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.013687838378883502,
+          "median": 0.010809740810645858,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.32880116600426845
+    },
+    {
+      "family": "bend",
+      "seed": 85286,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "b386298f017faf58d31202d8ad9649e2b17c0f0111f7f96a2b0f97413d1b2771",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.019976428155715112,
+      "geometry_choice": "surface(+++)",
+      "automatic_choice": "surface(+++)",
+      "methods": {
+        "registration": {
+          "mean": 0.029450224714764182,
+          "median": 0.027958759745845656,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.022947799058226588,
+          "median": 0.022637754529318464,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.022947799058226588,
+          "median": 0.022637754529318464,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.012493169594185168,
+          "median": 0.01121284246996838,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.34008533298037946
+    },
+    {
+      "family": "bend",
+      "seed": 85287,
+      "counts": [
+        384,
+        640
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "42973ab83f302e2da4c55cb3ffe9b60ddb260b01b77e7a755086c54aa776c455",
+      "query_count": 384,
+      "nearest_vertex_floor": 0.015716728354800487,
+      "geometry_choice": "surface(+++)",
+      "automatic_choice": "surface(+++)",
+      "methods": {
+        "registration": {
+          "mean": 0.027732744276096094,
+          "median": 0.02650962178494288,
+          "pck10": 1.0
+        },
+        "geometry": {
+          "mean": 0.022750556283987967,
+          "median": 0.02209842950813222,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.022750556283987967,
+          "median": 0.02209842950813222,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.015319950566799722,
+          "median": 0.01245829287336006,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.32102454200503416
+    },
+    {
+      "family": "bend",
+      "seed": 85288,
+      "counts": [
+        640,
+        384
+      ],
+      "pair": null,
+      "mesh_and_truth_sha256": "426acb9bc3b259d714cd00776347a3fabf50f478e7a4d41279b1d57d38907fdf",
+      "query_count": 640,
+      "nearest_vertex_floor": 0.01986407827223193,
+      "geometry_choice": "sphere-0",
+      "automatic_choice": "sphere-0",
+      "methods": {
+        "registration": {
+          "mean": 0.0331432333544129,
+          "median": 0.030052224534439953,
+          "pck10": 0.9984375
+        },
+        "geometry": {
+          "mean": 0.024155560241389755,
+          "median": 0.02390858270251235,
+          "pck10": 1.0
+        },
+        "automatic": {
+          "mean": 0.024155560241389755,
+          "median": 0.02390858270251235,
+          "pck10": 1.0
+        },
+        "soft_position": {
+          "mean": 0.015109574387264452,
+          "median": 0.01408633160066208,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 0.33607512500020675
+    },
+    {
+      "family": "registered",
+      "seed": 63583,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust030",
+        "faust039"
+      ],
+      "mesh_and_truth_sha256": "712f9a70589dec865ae3747c2ffa20a57f5a6e4e54fd07c377432369367a774b",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.3542882500041742
+    },
+    {
+      "family": "registered",
+      "seed": 63584,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust041",
+        "faust047"
+      ],
+      "mesh_and_truth_sha256": "74ac928c5eaee0ae2639596a1d97dd3ac655cee18b2c1668b15b1c989ba4eb5a",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=20, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 2.234270374989137
+    },
+    {
+      "family": "registered",
+      "seed": 63585,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust062",
+        "faust068"
+      ],
+      "mesh_and_truth_sha256": "f28cba69ea5e21d2cad6ab940896d9854a548da15ca20166b91e3177cba6799d",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=0, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.1154436670185532
+    },
+    {
+      "family": "registered",
+      "seed": 63586,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust083",
+        "faust088"
+      ],
+      "mesh_and_truth_sha256": "1b1640042d30298f041fcc30879aa74e7494ccaee23ca0445edfdf27f36a8a67",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=30, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=20, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 2.0564051249821205
+    },
+    {
+      "family": "registered",
+      "seed": 63587,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust094",
+        "faust099"
+      ],
+      "mesh_and_truth_sha256": "b96d20dd2d48739cb97c72d4bdd4d33415b75f00660088cb39d4f7263e13d5f6",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=24, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.2943739999900572
+    },
+    {
+      "family": "registered",
+      "seed": 63588,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust036",
+        "faust086"
+      ],
+      "mesh_and_truth_sha256": "0780ef0bcfef3a3768e11d58639452a2ce62e6cf7977055eabccf3492153f8e1",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=8, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.2029485840175766
+    },
+    {
+      "family": "registered",
+      "seed": 63589,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust045",
+        "faust095"
+      ],
+      "mesh_and_truth_sha256": "585006e6dd68e23cf70f00d65dd4579d40c40d7f1e874d95b78926f8ffe6f928",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=36, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=38, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.651293083006749
+    },
+    {
+      "family": "registered",
+      "seed": 63590,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust063",
+        "faust090"
+      ],
+      "mesh_and_truth_sha256": "70b6cb2ddba7d634eb28f1521ce1d67aef9422e8c63b106a1aaa04441f914c9a",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=18, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.0682558749977034
+    },
+    {
+      "family": "registered",
+      "seed": 63591,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "faust084",
+        "faust037"
+      ],
+      "mesh_and_truth_sha256": "a43f0cb6c5b412af17fb4030972451406ce418980fad8a1dcac990a3e63f1bb7",
+      "status": "rejected",
+      "failure_stage": "registration_and_refinement",
+      "failure": "RuntimeError: FLASH cotangent and mean-value initializers both failed; cotangent: FLASH failed all 8 anchor trials: orientation rejects=12, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face; mean-value: FLASH failed all 8 anchor trials: orientation rejects=14, coverage rejects=0, last chart error: FLASH pole chart contains a numerically collapsed face",
+      "seconds": 1.1044300840003416
+    },
+    {
+      "family": "registered",
+      "seed": 63592,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "cow4",
+        "cow5"
+      ],
+      "mesh_and_truth_sha256": "5c0b3fcf0b46a016ea3eaab0560af9ae82e604d28a677ad0d9a2954623ade855",
+      "query_count": 1800,
+      "nearest_vertex_floor": 0.003662591292023537,
+      "geometry_choice": "registration",
+      "automatic_choice": "registration",
+      "methods": {
+        "registration": {
+          "mean": 0.08491073617369219,
+          "median": 0.05877727962651928,
+          "pck10": 0.78
+        },
+        "geometry": {
+          "mean": 0.04523536521990861,
+          "median": 0.04187716230640247,
+          "pck10": 0.9766666666666667
+        },
+        "automatic": {
+          "mean": 0.04523536521990861,
+          "median": 0.04187716230640247,
+          "pck10": 0.9766666666666667
+        },
+        "soft_position": {
+          "mean": 0.04239866627423342,
+          "median": 0.03849541383496045,
+          "pck10": 0.9744444444444444
+        }
+      },
+      "status": "completed",
+      "seconds": 4.606537165993359
+    },
+    {
+      "family": "registered",
+      "seed": 63593,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "cow5",
+        "cow6"
+      ],
+      "mesh_and_truth_sha256": "95a4c94a1f9182bd7e6f3977e6afe4533f94674d31e1ee94212fe371ac1fa135",
+      "query_count": 1800,
+      "nearest_vertex_floor": 0.0035003050214625574,
+      "geometry_choice": "surface(+-+)",
+      "automatic_choice": "surface(+-+)",
+      "methods": {
+        "registration": {
+          "mean": 0.1445413873199232,
+          "median": 0.1050977869151454,
+          "pck10": 0.4911111111111111
+        },
+        "geometry": {
+          "mean": 0.10750933333395597,
+          "median": 0.049002391866875335,
+          "pck10": 0.7255555555555555
+        },
+        "automatic": {
+          "mean": 0.10750933333395597,
+          "median": 0.049002391866875335,
+          "pck10": 0.7255555555555555
+        },
+        "soft_position": {
+          "mean": 0.1051880141758244,
+          "median": 0.043809527759119116,
+          "pck10": 0.7277777777777777
+        }
+      },
+      "status": "completed",
+      "seconds": 4.0590771670104004
+    },
+    {
+      "family": "registered",
+      "seed": 63594,
+      "counts": [
+        1800,
+        2300
+      ],
+      "pair": [
+        "cow6",
+        "cow4"
+      ],
+      "mesh_and_truth_sha256": "4c64a97a5ac975d9d1e3d05cd2b38dd9787333a8ae460cebe23748ce1bcae7bc",
+      "query_count": 1800,
+      "nearest_vertex_floor": 0.0033352490491731575,
+      "geometry_choice": "sphere-3",
+      "automatic_choice": "sphere-3",
+      "methods": {
+        "registration": {
+          "mean": 0.07628214325282354,
+          "median": 0.04910834041364668,
+          "pck10": 0.7627777777777778
+        },
+        "geometry": {
+          "mean": 0.03366421873753477,
+          "median": 0.03287040208769633,
+          "pck10": 0.9994444444444445
+        },
+        "automatic": {
+          "mean": 0.03366421873753477,
+          "median": 0.03287040208769633,
+          "pck10": 0.9994444444444445
+        },
+        "soft_position": {
+          "mean": 0.03199005968915154,
+          "median": 0.029225742108235434,
+          "pck10": 1.0
+        }
+      },
+      "status": "completed",
+      "seconds": 4.4702407919976395
+    }
+  ]
+}

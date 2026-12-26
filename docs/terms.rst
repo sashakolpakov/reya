@@ -90,6 +90,9 @@ documentation, or manuscript.
    GCC
       GNU Compiler Collection.
 
+   HTML
+      Hypertext Markup Language, the format of the generated documentation.
+
    HTTP
       Hypertext Transfer Protocol.
 
@@ -127,6 +130,9 @@ documentation, or manuscript.
 
    MB
       Megabyte.
+
+   MIT
+      Massachusetts Institute of Technology. REYA uses the MIT license.
 
    MPI and MPI-FAUST
       MPI is the Max Planck Institute label in the distributed FAUST archive;

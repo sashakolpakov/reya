@@ -1,0 +1,1998 @@
+{
+  "schema_version": 2,
+  "protocol_sha256": "65e11e6a81825ffcb8d6fe6f786a23298aa4d114fea7a06d3c38c496acf424b8",
+  "replay": {
+    "summary": {
+      "planned": 18,
+      "baseline_completed": 18,
+      "completed": 18,
+      "changed": 1,
+      "intrinsic": 15,
+      "baseline": {
+        "vertex": {
+          "mean": 0.04597772908740695,
+          "pck10": 0.9225550187869028,
+          "median_ge_0.20": 1
+        },
+        "position": {
+          "mean": 0.0432359001121515,
+          "pck10": 0.9230622651637144,
+          "median_ge_0.20": 1
+        }
+      },
+      "geodesic": {
+        "vertex": {
+          "mean": 0.032632933076878645,
+          "pck10": 0.9745598497047772,
+          "median_ge_0.20": 0
+        },
+        "position": {
+          "mean": 0.029816296053606514,
+          "pck10": 0.9751878690284488,
+          "median_ge_0.20": 0
+        }
+      }
+    },
+    "records": [
+      {
+        "pair": [
+          "faust030",
+          "faust039"
+        ],
+        "seed": 63583,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "712f9a70589dec865ae3747c2ffa20a57f5a6e4e54fd07c377432369367a774b",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.023834148830268992,
+            "median": 0.021954805842856424,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021352462112056596,
+            "median": 0.019869173009791675,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 1.7078553750179708,
+        "initial_quality": {
+          "spectral_residual": 0.2243771149219963,
+          "spatial_residual": 0.11362153609149132,
+          "normal_agreement": 0.6067776042154519,
+          "nonpositive_area": 0.13177678016963998,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2243771149219963,
+          "spatial_residual": 0.11362153609149132,
+          "normal_agreement": 0.6067776042154519,
+          "nonpositive_area": 0.13177678016963998,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5775483965261571,
+          "geodesic(1,0,3,2)": 0.5351491988048698,
+          "geodesic(1,0,2,3)": 0.7077605571769562,
+          "geodesic(0,1,3,2)": 0.6848667126905648
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.023834148830268992,
+            "median": 0.021954805842856424,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021352462112056596,
+            "median": 0.019869173009791675,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 4.767625124979531
+      },
+      {
+        "pair": [
+          "faust041",
+          "faust047"
+        ],
+        "seed": 63584,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "74ac928c5eaee0ae2639596a1d97dd3ac655cee18b2c1668b15b1c989ba4eb5a",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.020778013618560087,
+            "median": 0.01799111095349982,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01875924198657267,
+            "median": 0.016778895404234904,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 1.8365696669789031,
+        "initial_quality": {
+          "spectral_residual": 0.21336657597849407,
+          "spatial_residual": 0.10565204965202085,
+          "normal_agreement": 0.6503166778220217,
+          "nonpositive_area": 0.10489157017914447,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.21336657597849407,
+          "spatial_residual": 0.10565204965202085,
+          "normal_agreement": 0.6503166778220217,
+          "nonpositive_area": 0.10489157017914447,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,2,3)": 0.5513236217926559,
+          "geodesic(0,1,3,2)": 0.4932989365266115,
+          "geodesic(1,0,3,2)": 0.8249864480422691,
+          "geodesic(0,1,2,3)": 0.7815260679465795
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.020778013618560087,
+            "median": 0.01799111095349982,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01875924198657267,
+            "median": 0.016778895404234904,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 5.118133332987782
+      },
+      {
+        "pair": [
+          "faust062",
+          "faust068"
+        ],
+        "seed": 63585,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "f28cba69ea5e21d2cad6ab940896d9854a548da15ca20166b91e3177cba6799d",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02120700558408694,
+            "median": 0.017477866532123944,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.018582569389138683,
+            "median": 0.014757864850936667,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 1.8463499170029536,
+        "initial_quality": {
+          "spectral_residual": 0.2311582426381129,
+          "spatial_residual": 0.10015861510175834,
+          "normal_agreement": 0.5877817580167073,
+          "nonpositive_area": 0.1352235144640288,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2311582426381129,
+          "spatial_residual": 0.10015861510175834,
+          "normal_agreement": 0.5877817580167073,
+          "nonpositive_area": 0.1352235144640288,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5358569804113853,
+          "geodesic(1,0,3,2)": 0.5375151399651013,
+          "geodesic(1,0,2,3)": 0.8069002942047055,
+          "geodesic(0,1,3,2)": 0.5939620487322586
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02120700558408694,
+            "median": 0.017477866532123944,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.018582569389138683,
+            "median": 0.014757864850936667,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 4.588003375014523
+      },
+      {
+        "pair": [
+          "faust083",
+          "faust088"
+        ],
+        "seed": 63586,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "1b1640042d30298f041fcc30879aa74e7494ccaee23ca0445edfdf27f36a8a67",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.021720692774402358,
+            "median": 0.019756175174487856,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.019616539641718295,
+            "median": 0.018171141047684948,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 1.909866250003688,
+        "initial_quality": {
+          "spectral_residual": 0.21711298858001976,
+          "spatial_residual": 0.09103824392047108,
+          "normal_agreement": 0.638192933629281,
+          "nonpositive_area": 0.11317188168144061,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.21711298858001976,
+          "spatial_residual": 0.09103824392047108,
+          "normal_agreement": 0.638192933629281,
+          "nonpositive_area": 0.11317188168144061,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,3,2)": 0.538613734891599,
+          "geodesic(1,0,2,3)": 0.4884576694985116,
+          "geodesic(0,1,2,3)": 0.6816145399697722,
+          "geodesic(1,0,3,2)": 0.6003114011392531
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.021720692774402358,
+            "median": 0.019756175174487856,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.019616539641718295,
+            "median": 0.018171141047684948,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 5.642607916990528
+      },
+      {
+        "pair": [
+          "faust094",
+          "faust099"
+        ],
+        "seed": 63587,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "b96d20dd2d48739cb97c72d4bdd4d33415b75f00660088cb39d4f7263e13d5f6",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.028500554858278345,
+            "median": 0.02344192741409277,
+            "pck10": 0.9905555555555555
+          },
+          "position": {
+            "mean": 0.02549900830274626,
+            "median": 0.021684216418950457,
+            "pck10": 0.9961111111111111
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.9348751250072382,
+        "initial_quality": {
+          "spectral_residual": 0.2511474511374896,
+          "spatial_residual": 0.17413292905426364,
+          "normal_agreement": 0.5617056715031896,
+          "nonpositive_area": 0.15479834262095157,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2511474511374896,
+          "spatial_residual": 0.17413292905426364,
+          "normal_agreement": 0.5617056715031896,
+          "nonpositive_area": 0.15479834262095157,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,3,1,2)": 0.647763485439147,
+          "geodesic(3,0,2,1)": 0.9332069379769997,
+          "geodesic(1,2,0,3)": 0.6861378982198794,
+          "geodesic(2,1,3,0)": 0.9819093738927417,
+          "geodesic(0,1,2,3)": 1.3545744167369969
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(+-+)",
+          "vertex": {
+            "mean": 0.028500554858278345,
+            "median": 0.02344192741409277,
+            "pck10": 0.9905555555555555
+          },
+          "position": {
+            "mean": 0.02549900830274626,
+            "median": 0.021684216418950457,
+            "pck10": 0.9961111111111111
+          }
+        },
+        "status": "completed",
+        "seconds": 6.309848625009181
+      },
+      {
+        "pair": [
+          "faust036",
+          "faust086"
+        ],
+        "seed": 63588,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "0780ef0bcfef3a3768e11d58639452a2ce62e6cf7977055eabccf3492153f8e1",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.019372938235938802,
+            "median": 0.01797310968196957,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017124505953508274,
+            "median": 0.01594344385898667,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.3232191250135656,
+        "initial_quality": {
+          "spectral_residual": 0.2230563222764612,
+          "spatial_residual": 0.030172573237764594,
+          "normal_agreement": 0.6303785449038231,
+          "nonpositive_area": 0.10942487266984564,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2230563222764612,
+          "spatial_residual": 0.030172573237764594,
+          "normal_agreement": 0.6303785449038231,
+          "nonpositive_area": 0.10942487266984564,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,2,3)": 0.43753445087766885,
+          "geodesic(0,1,3,2)": 0.7825115268144548,
+          "geodesic(0,1,2,3)": 0.6174723895764602,
+          "geodesic(1,0,3,2)": 0.7511772458651553
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.019372938235938802,
+            "median": 0.01797310968196957,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017124505953508274,
+            "median": 0.01594344385898667,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 5.255084959004307
+      },
+      {
+        "pair": [
+          "faust045",
+          "faust095"
+        ],
+        "seed": 63589,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "585006e6dd68e23cf70f00d65dd4579d40c40d7f1e874d95b78926f8ffe6f928",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02487984306986858,
+            "median": 0.02069575087099032,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021495431287768783,
+            "median": 0.018001861890051138,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 3.338425207999535,
+        "initial_quality": {
+          "spectral_residual": 0.2749775838981478,
+          "spatial_residual": 0.04169904816040362,
+          "normal_agreement": 0.6205625674047468,
+          "nonpositive_area": 0.12320059298595776,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2749775838981478,
+          "spatial_residual": 0.04169904816040362,
+          "normal_agreement": 0.6205625674047468,
+          "nonpositive_area": 0.12320059298595776,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5092235242375218,
+          "geodesic(1,0,3,2)": 0.5309641494163192,
+          "geodesic(1,0,2,3)": 0.8673118227328003,
+          "geodesic(2,3,0,1)": 1.0248674707526273
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.02487984306986858,
+            "median": 0.02069575087099032,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.021495431287768783,
+            "median": 0.018001861890051138,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 7.131992166978307
+      },
+      {
+        "pair": [
+          "faust063",
+          "faust090"
+        ],
+        "seed": 63590,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "70b6cb2ddba7d634eb28f1521ce1d67aef9422e8c63b106a1aaa04441f914c9a",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.06766728516163115,
+            "median": 0.034384194934682775,
+            "pck10": 0.8588888888888889
+          },
+          "position": {
+            "mean": 0.06402138204944671,
+            "median": 0.030067794083746026,
+            "pck10": 0.86
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.701516166998772,
+        "initial_quality": {
+          "spectral_residual": 0.284885057772964,
+          "spatial_residual": 0.1195998869378826,
+          "normal_agreement": 0.5669295563044647,
+          "nonpositive_area": 0.1464556468203821,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.284885057772964,
+          "spatial_residual": 0.1195998869378826,
+          "normal_agreement": 0.5669295563044647,
+          "nonpositive_area": 0.1464556468203821,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.6003943214203948,
+          "geodesic(1,0,3,2)": 0.6241369755789121,
+          "geodesic(0,1,3,2)": 0.7199570356482885,
+          "geodesic(1,0,2,3)": 0.7166940029969115
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.06766728516163115,
+            "median": 0.034384194934682775,
+            "pck10": 0.8588888888888889
+          },
+          "position": {
+            "mean": 0.06402138204944671,
+            "median": 0.030067794083746026,
+            "pck10": 0.86
+          }
+        },
+        "status": "completed",
+        "seconds": 6.080265041004168
+      },
+      {
+        "pair": [
+          "faust084",
+          "faust037"
+        ],
+        "seed": 63591,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "a43f0cb6c5b412af17fb4030972451406ce418980fad8a1dcac990a3e63f1bb7",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02675972085164329,
+            "median": 0.022865915797733206,
+            "pck10": 0.995
+          },
+          "position": {
+            "mean": 0.02355987576620433,
+            "median": 0.02033118958863879,
+            "pck10": 0.9972222222222222
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 3.7729335420008283,
+        "initial_quality": {
+          "spectral_residual": 0.24186947862557073,
+          "spatial_residual": 0.13262662156586605,
+          "normal_agreement": 0.6180632677894431,
+          "nonpositive_area": 0.12505650727702028,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.24186947862557073,
+          "spatial_residual": 0.13262662156586605,
+          "normal_agreement": 0.6180632677894431,
+          "nonpositive_area": 0.12505650727702028,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,3,1,2)": 0.5658123952677917,
+          "geodesic(1,2,0,3)": 0.9047587989013368,
+          "geodesic(0,3,2,1)": 0.7513074765147144,
+          "geodesic(3,0,2,1)": 0.6796424535439387,
+          "geodesic(0,1,2,3)": 1.3520237945249851
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02675972085164329,
+            "median": 0.022865915797733206,
+            "pck10": 0.995
+          },
+          "position": {
+            "mean": 0.02355987576620433,
+            "median": 0.02033118958863879,
+            "pck10": 0.9972222222222222
+          }
+        },
+        "status": "completed",
+        "seconds": 7.324525542004267
+      },
+      {
+        "pair": [
+          "cow4",
+          "cow5"
+        ],
+        "seed": 63592,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "5c0b3fcf0b46a016ea3eaab0560af9ae82e604d28a677ad0d9a2954623ade855",
+        "method": "flash",
+        "baseline": {
+          "selected_candidate": "registration",
+          "vertex": {
+            "mean": 0.04523536521990861,
+            "median": 0.04187716230640247,
+            "pck10": 0.9766666666666667
+          },
+          "position": {
+            "mean": 0.04239866627423342,
+            "median": 0.03849541383496045,
+            "pck10": 0.9744444444444444
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.7931872909830417,
+        "initial_quality": {
+          "spectral_residual": 0.3340662718511405,
+          "spatial_residual": 0.07670512872596338,
+          "normal_agreement": 0.6122829568335324,
+          "nonpositive_area": 0.1412595295698415,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.3340662718511405,
+          "spatial_residual": 0.07670512872596338,
+          "normal_agreement": 0.6122829568335324,
+          "nonpositive_area": 0.1412595295698415,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.6467783505484846,
+          "geodesic(0,2,1,3)": 0.6020134852704351,
+          "geodesic(3,2,1,0)": 1.1196177144432817,
+          "geodesic(3,1,2,0)": 1.0403230280386684
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "registration",
+          "vertex": {
+            "mean": 0.04523536521990861,
+            "median": 0.04187716230640247,
+            "pck10": 0.9766666666666667
+          },
+          "position": {
+            "mean": 0.04239866627423342,
+            "median": 0.03849541383496045,
+            "pck10": 0.9744444444444444
+          }
+        },
+        "status": "completed",
+        "seconds": 8.346357542002806
+      },
+      {
+        "pair": [
+          "cow5",
+          "cow6"
+        ],
+        "seed": 63593,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "95a4c94a1f9182bd7e6f3977e6afe4533f94674d31e1ee94212fe371ac1fa135",
+        "method": "flash",
+        "baseline": {
+          "selected_candidate": "surface(+-+)",
+          "vertex": {
+            "mean": 0.10750933333395597,
+            "median": 0.049002391866875335,
+            "pck10": 0.7255555555555555
+          },
+          "position": {
+            "mean": 0.1051880141758244,
+            "median": 0.043809527759119116,
+            "pck10": 0.7277777777777777
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.4395428340067156,
+        "initial_quality": {
+          "spectral_residual": 0.2887381154792484,
+          "spatial_residual": 0.04126607239203824,
+          "normal_agreement": 0.6377766340408104,
+          "nonpositive_area": 0.1228310071410782,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2887381154792484,
+          "spatial_residual": 0.04126607239203824,
+          "normal_agreement": 0.6377766340408104,
+          "nonpositive_area": 0.1228310071410782,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5028720423302837,
+          "geodesic(0,2,1,3)": 0.5711237663213271,
+          "geodesic(3,2,1,0)": 1.093118109269626,
+          "geodesic(3,1,2,0)": 1.1305073356709794
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "surface(+-+)",
+          "vertex": {
+            "mean": 0.10750933333395597,
+            "median": 0.049002391866875335,
+            "pck10": 0.7255555555555555
+          },
+          "position": {
+            "mean": 0.1051880141758244,
+            "median": 0.043809527759119116,
+            "pck10": 0.7277777777777777
+          }
+        },
+        "status": "completed",
+        "seconds": 7.979383208992658
+      },
+      {
+        "pair": [
+          "cow6",
+          "cow4"
+        ],
+        "seed": 63594,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "4c64a97a5ac975d9d1e3d05cd2b38dd9787333a8ae460cebe23748ce1bcae7bc",
+        "method": "flash",
+        "baseline": {
+          "selected_candidate": "sphere-3",
+          "vertex": {
+            "mean": 0.03366421873753477,
+            "median": 0.03287040208769633,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.03199005968915154,
+            "median": 0.029225742108235434,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.150226666009985,
+        "initial_quality": {
+          "spectral_residual": 0.27679664434846724,
+          "spatial_residual": 0.03329507642153727,
+          "normal_agreement": 0.6704019294200534,
+          "nonpositive_area": 0.10170367825751254,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.27679664434846724,
+          "spatial_residual": 0.03329507642153727,
+          "normal_agreement": 0.6704019294200534,
+          "nonpositive_area": 0.10170367825751254,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5947249633490201,
+          "geodesic(0,2,1,3)": 0.5078851005401205,
+          "geodesic(1,2,0,3)": 0.9055900769872294,
+          "geodesic(1,0,2,3)": 0.8203446557524322
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "sphere-3",
+          "vertex": {
+            "mean": 0.03366421873753477,
+            "median": 0.03287040208769633,
+            "pck10": 0.9994444444444445
+          },
+          "position": {
+            "mean": 0.03199005968915154,
+            "median": 0.029225742108235434,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 6.458323915983783
+      },
+      {
+        "pair": [
+          "faust012",
+          "faust019"
+        ],
+        "seed": 94519,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "93360fb7280d5437236f3dbd4e4338c1eef3b9ebf41451751cc28f047111d8dd",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.022549026251841676,
+            "median": 0.019625024193713023,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019449455906168957,
+            "median": 0.017178340971241997,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.4879687080101576,
+        "initial_quality": {
+          "spectral_residual": 0.2462760759280739,
+          "spatial_residual": 0.10689771647766341,
+          "normal_agreement": 0.6496801662122117,
+          "nonpositive_area": 0.11373995576484203,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2462760759280739,
+          "spatial_residual": 0.10689771647766341,
+          "normal_agreement": 0.6496801662122117,
+          "nonpositive_area": 0.11373995576484203,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.594560039145004,
+          "geodesic(1,0,3,2)": 0.5282715858470062,
+          "geodesic(0,1,3,2)": 0.7563929622328014,
+          "geodesic(1,0,2,3)": 0.8151017189927245
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(--+)",
+          "vertex": {
+            "mean": 0.022549026251841676,
+            "median": 0.019625024193713023,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019449455906168957,
+            "median": 0.017178340971241997,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 5.549446000019088
+      },
+      {
+        "pair": [
+          "faust023",
+          "faust029"
+        ],
+        "seed": 94520,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "61e8f525f4e5c16afea97e50303e9876a605eb90df7ee87d7d57530a9b6394bc",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.021037172957020032,
+            "median": 0.018642047557041977,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01828551628446377,
+            "median": 0.016409050196066824,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 2.224445916013792,
+        "initial_quality": {
+          "spectral_residual": 0.17032498474117314,
+          "spatial_residual": 0.05996987836566782,
+          "normal_agreement": 0.6361301158339978,
+          "nonpositive_area": 0.10824259214297174,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.17032498474117314,
+          "spatial_residual": 0.05996987836566782,
+          "normal_agreement": 0.6361301158339978,
+          "nonpositive_area": 0.10824259214297174,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,3,2)": 0.517334868644159,
+          "geodesic(0,1,2,3)": 0.41387132425791856,
+          "geodesic(0,1,3,2)": 0.6737901711222608,
+          "geodesic(1,0,2,3)": 0.6259969284196285
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.021037172957020032,
+            "median": 0.018642047557041977,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01828551628446377,
+            "median": 0.016409050196066824,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 5.950298290990759
+      },
+      {
+        "pair": [
+          "faust051",
+          "faust057"
+        ],
+        "seed": 94521,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "000a6e184aea829b9fcd3aa2dfc407b218a226fb80215b89a12a2345e9f9fe11",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.26790476078592573,
+            "median": 0.24958744863384738,
+            "pck10": 0.06347826086956522
+          },
+          "position": {
+            "mean": 0.2658624254527391,
+            "median": 0.2490799053731408,
+            "pck10": 0.06173913043478261
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 4.81142854099744,
+        "initial_quality": {
+          "spectral_residual": 0.3257524120737411,
+          "spatial_residual": 0.1548105351418787,
+          "normal_agreement": 0.40189718473799807,
+          "nonpositive_area": 0.2545732004346173,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.23279101756381848,
+          "spatial_residual": 0.13929471173509825,
+          "normal_agreement": 0.5931542703711736,
+          "nonpositive_area": 0.14642822570670586,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,3,2,1)": 0.5755085941133299,
+          "geodesic(3,0,1,2)": 0.6481938818212349,
+          "geodesic(0,3,1,2)": 0.715309108205206,
+          "geodesic(3,0,2,1)": 0.7394022738404326,
+          "geodesic(0,1,2,3)": 1.2678440818807828
+        },
+        "changed": true,
+        "geodesic": {
+          "selected_candidate": "geodesic(0,3,2,1)",
+          "vertex": {
+            "mean": 0.027698432596416234,
+            "median": 0.025668281308559224,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.024309552398929273,
+            "median": 0.02309813043644355,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 9.128126667026663
+      },
+      {
+        "pair": [
+          "faust072",
+          "faust079"
+        ],
+        "seed": 94522,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "1f5f42cd0490c2b11d646ffd9bb160886e249f8a0e7c63b5e2abc46838da8501",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02337869241482556,
+            "median": 0.019660897478458318,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019724527371957578,
+            "median": 0.016221549994679965,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 4.189906332991086,
+        "initial_quality": {
+          "spectral_residual": 0.1948345429356159,
+          "spatial_residual": 0.12217303617189526,
+          "normal_agreement": 0.6534353723155262,
+          "nonpositive_area": 0.09543749279293741,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.1948345429356159,
+          "spatial_residual": 0.12217303617189526,
+          "normal_agreement": 0.6534353723155262,
+          "nonpositive_area": 0.09543749279293741,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,3,2)": 0.4920248695115934,
+          "geodesic(0,1,2,3)": 0.5835989962537935,
+          "geodesic(1,0,2,3)": 0.66196976631151,
+          "geodesic(0,1,3,2)": 0.9030265295255692
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.02337869241482556,
+            "median": 0.019660897478458318,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.019724527371957578,
+            "median": 0.016221549994679965,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 10.463703917019302
+      },
+      {
+        "pair": [
+          "faust022",
+          "faust074"
+        ],
+        "seed": 94523,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "5f1c9745edbd9660ed418615ada923283a3dca3c8fea5b6b5a64c96f5acea73c",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.020931973859529465,
+            "median": 0.018100480618221514,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017966562487616418,
+            "median": 0.015861635082671473,
+            "pck10": 1.0
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 4.7446473330201115,
+        "initial_quality": {
+          "spectral_residual": 0.2409980007923347,
+          "spatial_residual": 0.07295101473152796,
+          "normal_agreement": 0.6245415352396185,
+          "nonpositive_area": 0.11586443356005124,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2409980007923347,
+          "spatial_residual": 0.07295101473152796,
+          "normal_agreement": 0.6245415352396185,
+          "nonpositive_area": 0.11586443356005124,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(3,2,0,1)": 0.9866937694471583,
+          "geodesic(2,3,1,0)": 0.9172973742789561,
+          "geodesic(0,1,3,2)": 0.5684407787792867,
+          "geodesic(1,0,2,3)": 0.504552923608172,
+          "geodesic(0,1,2,3)": 0.8107618814540435
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.020931973859529465,
+            "median": 0.018100480618221514,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017966562487616418,
+            "median": 0.015861635082671473,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 9.617449124983978
+      },
+      {
+        "pair": [
+          "faust056",
+          "faust018"
+        ],
+        "seed": 94524,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "bd52853764c0fc56888ace1cf546780ec3ed085575be455108d46d87a36dd6e6",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.030668377028104737,
+            "median": 0.029153640666158553,
+            "pck10": 0.9969565217391304
+          },
+          "position": {
+            "mean": 0.027369957887411266,
+            "median": 0.026046164001007004,
+            "pck10": 0.9978260869565218
+          }
+        },
+        "v1_verified": true,
+        "refinement_seconds": 3.770085082971491,
+        "initial_quality": {
+          "spectral_residual": 0.2612638827470662,
+          "spatial_residual": 0.10595032643791788,
+          "normal_agreement": 0.6065079505549328,
+          "nonpositive_area": 0.13357382790594674,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2612638827470662,
+          "spatial_residual": 0.10595032643791788,
+          "normal_agreement": 0.6065079505549328,
+          "nonpositive_area": 0.13357382790594674,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5646557710233286,
+          "geodesic(1,0,3,2)": 0.61007808163863,
+          "geodesic(0,1,3,2)": 0.6193826885307316,
+          "geodesic(1,0,2,3)": 0.6390456232990616
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.030668377028104737,
+            "median": 0.029153640666158553,
+            "pck10": 0.9969565217391304
+          },
+          "position": {
+            "mean": 0.027369957887411266,
+            "median": 0.026046164001007004,
+            "pck10": 0.9978260869565218
+          }
+        },
+        "status": "completed",
+        "seconds": 8.699095709016547
+      }
+    ]
+  },
+  "fresh_resampling": {
+    "summary": {
+      "planned": 12,
+      "baseline_completed": 12,
+      "completed": 12,
+      "changed": 3,
+      "intrinsic": 12,
+      "baseline": {
+        "vertex": {
+          "mean": 0.10231930696776163,
+          "pck10": 0.6937620772946861,
+          "median_ge_0.20": 3
+        },
+        "position": {
+          "mean": 0.10005994010667614,
+          "pck10": 0.6947262479871177,
+          "median_ge_0.20": 3
+        }
+      },
+      "geodesic": {
+        "vertex": {
+          "mean": 0.056576908019081135,
+          "pck10": 0.8906884057971015,
+          "median_ge_0.20": 1
+        },
+        "position": {
+          "mean": 0.05396371253916027,
+          "pck10": 0.8917753623188406,
+          "median_ge_0.20": 1
+        }
+      }
+    },
+    "records": [
+      {
+        "pair": [
+          "faust002",
+          "faust007"
+        ],
+        "seed": 112013,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "ad5a58e5f3242200a775a338a18858f6269b1d7115382cbec9ef638af1ae97f0",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.02404667830418521,
+            "median": 0.021018014681336357,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02183139371302222,
+            "median": 0.02010501071211966,
+            "pck10": 1.0
+          }
+        },
+        "refinement_seconds": 3.355087083997205,
+        "initial_quality": {
+          "spectral_residual": 0.18817593317720852,
+          "spatial_residual": 0.16112916243543593,
+          "normal_agreement": 0.5449658971142001,
+          "nonpositive_area": 0.17125642491842996,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.18817593317720852,
+          "spatial_residual": 0.16112916243543593,
+          "normal_agreement": 0.5449658971142001,
+          "nonpositive_area": 0.17125642491842996,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.5766387530919133,
+          "geodesic(1,0,3,2)": 0.5823553118987285,
+          "geodesic(0,1,3,2)": 0.8828068933262572,
+          "geodesic(1,0,2,3)": 0.7126951354584572
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.02404667830418521,
+            "median": 0.021018014681336357,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02183139371302222,
+            "median": 0.02010501071211966,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 8.495032082981197
+      },
+      {
+        "pair": [
+          "faust011",
+          "faust017"
+        ],
+        "seed": 112014,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "ecf58b61dedc3c90a5e4eab19ebf19b76ba7a3f7ba369cee83fd1c0f70f4d7ec",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.022590459429756477,
+            "median": 0.019167663052947776,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.019375758212592343,
+            "median": 0.017172066412514696,
+            "pck10": 0.9995652173913043
+          }
+        },
+        "refinement_seconds": 22.047163833020022,
+        "initial_quality": {
+          "spectral_residual": 0.24552913922467956,
+          "spatial_residual": 0.14033835570903874,
+          "normal_agreement": 0.6206339917460324,
+          "nonpositive_area": 0.13347188701934382,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.24552913922467956,
+          "spatial_residual": 0.14033835570903874,
+          "normal_agreement": 0.6206339917460324,
+          "nonpositive_area": 0.13347188701934382,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,3,1,2)": 0.5760982429249992,
+          "geodesic(3,0,2,1)": 0.668803982256309,
+          "geodesic(0,3,2,1)": 0.7236068608789223,
+          "geodesic(3,0,1,2)": 0.7546043151701879,
+          "geodesic(0,1,2,3)": 1.2518200777474124
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.022590459429756477,
+            "median": 0.019167663052947776,
+            "pck10": 0.9995652173913043
+          },
+          "position": {
+            "mean": 0.019375758212592343,
+            "median": 0.017172066412514696,
+            "pck10": 0.9995652173913043
+          }
+        },
+        "status": "completed",
+        "seconds": 27.19776841698331
+      },
+      {
+        "pair": [
+          "faust028",
+          "faust020"
+        ],
+        "seed": 112015,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "4a81c6b31efab85ed10a1a81eda82a39e272713449b1cf145f42404e33f680c1",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02132617810968752,
+            "median": 0.018250291725830398,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01891394623676107,
+            "median": 0.0173631385486148,
+            "pck10": 1.0
+          }
+        },
+        "refinement_seconds": 35.903966334008146,
+        "initial_quality": {
+          "spectral_residual": 0.17312163120783888,
+          "spatial_residual": 0.09636408412931095,
+          "normal_agreement": 0.6261643394778409,
+          "nonpositive_area": 0.1097669619625763,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.17312163120783888,
+          "spatial_residual": 0.09636408412931095,
+          "normal_agreement": 0.6261643394778409,
+          "nonpositive_area": 0.1097669619625763,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.45745526724774455,
+          "geodesic(1,0,3,2)": 0.5161615724852047,
+          "geodesic(0,1,3,2)": 0.6441078909823608,
+          "geodesic(1,0,2,3)": 0.7577626456344901
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02132617810968752,
+            "median": 0.018250291725830398,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01891394623676107,
+            "median": 0.0173631385486148,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 78.49673595800414
+      },
+      {
+        "pair": [
+          "faust034",
+          "faust038"
+        ],
+        "seed": 112016,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "22546af5bbb28daa1a3ec8d3b7fc1aa40f1feaaa6ee6109125442fb962cf0e59",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.08929797411724877,
+            "median": 0.046851628569446024,
+            "pck10": 0.6639130434782609
+          },
+          "position": {
+            "mean": 0.08624899957671041,
+            "median": 0.04233873843134654,
+            "pck10": 0.6756521739130434
+          }
+        },
+        "refinement_seconds": 15.768438125000102,
+        "initial_quality": {
+          "spectral_residual": 0.27512342523968375,
+          "spatial_residual": 0.10411452798433266,
+          "normal_agreement": 0.5784005389293121,
+          "nonpositive_area": 0.1456124398758173,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.27512342523968375,
+          "spatial_residual": 0.10411452798433266,
+          "normal_agreement": 0.5784005389293121,
+          "nonpositive_area": 0.1456124398758173,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,2,3)": 0.6248458761586692,
+          "geodesic(0,1,2,3)": 0.585121672575222,
+          "geodesic(0,1,3,2)": 0.5998015517782049,
+          "geodesic(2,3,1,0)": 0.9145976974427779
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.08929797411724877,
+            "median": 0.046851628569446024,
+            "pck10": 0.6639130434782609
+          },
+          "position": {
+            "mean": 0.08624899957671041,
+            "median": 0.04233873843134654,
+            "pck10": 0.6756521739130434
+          }
+        },
+        "status": "completed",
+        "seconds": 51.99089629200171
+      },
+      {
+        "pair": [
+          "faust049",
+          "faust043"
+        ],
+        "seed": 112017,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "1ef0b57e277aa8c3e87ff5d55e10e74ecb7790319798bace809edf8605526de7",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.02031264623132199,
+            "median": 0.01620360099928049,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01804255675824235,
+            "median": 0.014117462095762466,
+            "pck10": 1.0
+          }
+        },
+        "refinement_seconds": 6.102899999998044,
+        "initial_quality": {
+          "spectral_residual": 0.233288429994991,
+          "spatial_residual": 0.06374865760011277,
+          "normal_agreement": 0.6589474426089748,
+          "nonpositive_area": 0.10516809095117167,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.233288429994991,
+          "spatial_residual": 0.06374865760011277,
+          "normal_agreement": 0.6589474426089748,
+          "nonpositive_area": 0.10516809095117167,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,2,3)": 0.4668983277990787,
+          "geodesic(0,1,3,2)": 0.5284497059361957,
+          "geodesic(0,1,2,3)": 0.6660811672437146,
+          "geodesic(1,0,3,2)": 0.6633502910631336
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(+--)",
+          "vertex": {
+            "mean": 0.02031264623132199,
+            "median": 0.01620360099928049,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01804255675824235,
+            "median": 0.014117462095762466,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 19.51206983299926
+      },
+      {
+        "pair": [
+          "faust065",
+          "faust061"
+        ],
+        "seed": 112018,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "6ee0ffcf0719f795ca01d2ded246217b408d5a61d98727cab3a125cffa1f6a45",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.01940745407576915,
+            "median": 0.016864014357449223,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.015788543065913926,
+            "median": 0.013824363926165505,
+            "pck10": 1.0
+          }
+        },
+        "refinement_seconds": 6.4770415000093635,
+        "initial_quality": {
+          "spectral_residual": 0.14900387325822623,
+          "spatial_residual": 0.07311893411162745,
+          "normal_agreement": 0.6133590948459936,
+          "nonpositive_area": 0.11555855418783663,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.14900387325822623,
+          "spatial_residual": 0.07311893411162745,
+          "normal_agreement": 0.6133590948459936,
+          "nonpositive_area": 0.11555855418783663,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.4146793476457823,
+          "geodesic(1,0,3,2)": 0.5566641822697644,
+          "geodesic(1,0,2,3)": 0.7983456217798387,
+          "geodesic(0,1,3,2)": 0.8933652814715753
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.01940745407576915,
+            "median": 0.016864014357449223,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.015788543065913926,
+            "median": 0.013824363926165505,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 13.057263167022029
+      },
+      {
+        "pair": [
+          "faust050",
+          "faust080"
+        ],
+        "seed": 112019,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "a1408f73c26837c38b8440a46bc5b8219f068dc8572308103c9ff1ad973dc718",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.019966788634246467,
+            "median": 0.017244796419062926,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017299831049972153,
+            "median": 0.015206237892063719,
+            "pck10": 1.0
+          }
+        },
+        "refinement_seconds": 4.845848917000694,
+        "initial_quality": {
+          "spectral_residual": 0.24424245902593072,
+          "spatial_residual": 0.04170920602434251,
+          "normal_agreement": 0.6453650935585338,
+          "nonpositive_area": 0.11115821194830162,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.24424245902593072,
+          "spatial_residual": 0.04170920602434251,
+          "normal_agreement": 0.6453650935585338,
+          "nonpositive_area": 0.11115821194830162,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,3,2)": 0.5260464832107267,
+          "geodesic(1,0,2,3)": 0.464098770234887,
+          "geodesic(0,1,2,3)": 0.8763559087553167,
+          "geodesic(3,2,0,1)": 1.034157845519855
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.019966788634246467,
+            "median": 0.017244796419062926,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017299831049972153,
+            "median": 0.015206237892063719,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 11.253690791985719
+      },
+      {
+        "pair": [
+          "faust092",
+          "faust052"
+        ],
+        "seed": 112020,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "f078d0212f07006661b5a9bdb9f6b7a9a8ba4a65fc08ca4d66fa63b596e74947",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(+++)",
+          "vertex": {
+            "mean": 0.2577004844028287,
+            "median": 0.2196581979385458,
+            "pck10": 0.05434782608695652
+          },
+          "position": {
+            "mean": 0.25596772698057274,
+            "median": 0.2172544011771576,
+            "pck10": 0.05478260869565217
+          }
+        },
+        "refinement_seconds": 3.7553622080013156,
+        "initial_quality": {
+          "spectral_residual": 0.1821642575873716,
+          "spatial_residual": 0.043179014659593465,
+          "normal_agreement": 0.6305384730081998,
+          "nonpositive_area": 0.10863254333565252,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.160211485374267,
+          "spatial_residual": 0.027653342485484254,
+          "normal_agreement": 0.6351654513116833,
+          "nonpositive_area": 0.10806559809728494,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.4084962649498264,
+          "geodesic(1,0,3,2)": 0.37028210220390956,
+          "geodesic(0,1,3,2)": 0.5573099546071897,
+          "geodesic(1,0,2,3)": 0.5654974799413126
+        },
+        "changed": true,
+        "geodesic": {
+          "selected_candidate": "geodesic(1,0,3,2)",
+          "vertex": {
+            "mean": 0.02011164794087873,
+            "median": 0.01900400914803667,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.017601134365693126,
+            "median": 0.01657841698051091,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 9.450527000008151
+      },
+      {
+        "pair": [
+          "faust075",
+          "faust085"
+        ],
+        "seed": 112021,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "50486b15f798e91d3a7c8a124f62c720e09b329c9c186154bfdd25707ee52335",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02141564856730002,
+            "median": 0.020014270085334664,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01855258144697345,
+            "median": 0.017487630385314465,
+            "pck10": 1.0
+          }
+        },
+        "refinement_seconds": 2.8779494170157705,
+        "initial_quality": {
+          "spectral_residual": 0.25807461734452086,
+          "spatial_residual": 0.03300415060933558,
+          "normal_agreement": 0.6420014610737568,
+          "nonpositive_area": 0.11463538735320995,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.25807461734452086,
+          "spatial_residual": 0.03300415060933558,
+          "normal_agreement": 0.6420014610737568,
+          "nonpositive_area": 0.11463538735320995,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(1,0,2,3)": 0.4704968175716854,
+          "geodesic(0,1,3,2)": 0.6119122649751283,
+          "geodesic(0,1,2,3)": 0.8880713439562936,
+          "geodesic(2,3,1,0)": 0.929507010967855
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.02141564856730002,
+            "median": 0.020014270085334664,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.01855258144697345,
+            "median": 0.017487630385314465,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 9.349167832988314
+      },
+      {
+        "pair": [
+          "faust013",
+          "faust097"
+        ],
+        "seed": 112022,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "e63cc25b179bd7725a2c01af8d3ee069ea5e655f2d53e0b240484249d6168fb1",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-+-)",
+          "vertex": {
+            "mean": 0.13941851315141757,
+            "median": 0.09469071908830316,
+            "pck10": 0.5308695652173913
+          },
+          "position": {
+            "mean": 0.13790169853249548,
+            "median": 0.0943170913665758,
+            "pck10": 0.5317391304347826
+          }
+        },
+        "refinement_seconds": 9.505297208001139,
+        "initial_quality": {
+          "spectral_residual": 0.325694452966604,
+          "spatial_residual": 0.14050626391206877,
+          "normal_agreement": 0.5980476681982134,
+          "nonpositive_area": 0.13602795976238832,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.24872312340261682,
+          "spatial_residual": 0.11414314414978982,
+          "normal_agreement": 0.6207340065193673,
+          "nonpositive_area": 0.13059509746887157,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,2,3,1)": 0.6029975124098514,
+          "geodesic(0,2,1,3)": 0.814131029241422,
+          "geodesic(2,0,1,3)": 0.552499264292723,
+          "geodesic(2,0,3,1)": 0.7728641321547562,
+          "geodesic(0,1,2,3)": 1.382004534744934
+        },
+        "changed": true,
+        "geodesic": {
+          "selected_candidate": "geodesic(2,0,1,3)",
+          "vertex": {
+            "mean": 0.02737158450830333,
+            "median": 0.024460108791065686,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.024034659745640334,
+            "median": 0.02217424756449195,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 13.421694375021616
+      },
+      {
+        "pair": [
+          "faust044",
+          "faust071"
+        ],
+        "seed": 112023,
+        "counts": [
+          1800,
+          2300
+        ],
+        "mesh_and_truth_sha256": "128907a8fc4eb0824ace2ece9b17e745b1f78f2d699610d9c09e0657cd52f2a5",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(-++)",
+          "vertex": {
+            "mean": 0.22373251128456806,
+            "median": 0.20704064988912518,
+            "pck10": 0.051666666666666666
+          },
+          "position": {
+            "mean": 0.22274849596364543,
+            "median": 0.21092588138165191,
+            "pck10": 0.04888888888888889
+          }
+        },
+        "refinement_seconds": 4.929878082999494,
+        "initial_quality": {
+          "spectral_residual": 0.2890509495182658,
+          "spatial_residual": 0.08506978239773436,
+          "normal_agreement": 0.5845031072394424,
+          "nonpositive_area": 0.16230334530203738,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.27392904196635975,
+          "spatial_residual": 0.09043313840221928,
+          "normal_agreement": 0.6341996593172519,
+          "nonpositive_area": 0.10925219299251962,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,3,2)": 0.5472623507099531,
+          "geodesic(1,0,2,3)": 0.5630858085111887,
+          "geodesic(0,1,2,3)": 0.6456659335732834,
+          "geodesic(1,0,3,2)": 0.8496406910810286
+        },
+        "changed": true,
+        "geodesic": {
+          "selected_candidate": "geodesic(0,1,3,2)",
+          "vertex": {
+            "mean": 0.024459489005466226,
+            "median": 0.01943034575461377,
+            "pck10": 1.0
+          },
+          "position": {
+            "mean": 0.02182739655518961,
+            "median": 0.018000643470273074,
+            "pck10": 1.0
+          }
+        },
+        "status": "completed",
+        "seconds": 14.773421791993314
+      },
+      {
+        "pair": [
+          "faust096",
+          "faust024"
+        ],
+        "seed": 112024,
+        "counts": [
+          2300,
+          1800
+        ],
+        "mesh_and_truth_sha256": "df4a2f92e40bf980fb030afc33ed6d8fb82d29c104a2c8d75c65dec1f1e32282",
+        "method": "intrinsic",
+        "baseline": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.3686163473048097,
+            "median": 0.31852890986053234,
+            "pck10": 0.024782608695652172
+          },
+          "position": {
+            "mean": 0.3680477497432122,
+            "median": 0.3201703319721193,
+            "pck10": 0.02608695652173913
+          }
+        },
+        "refinement_seconds": 7.863623415993061,
+        "initial_quality": {
+          "spectral_residual": 0.2899562824189215,
+          "spatial_residual": 0.1493133463051542,
+          "normal_agreement": 0.5245281858226021,
+          "nonpositive_area": 0.20041268646801746,
+          "landmark_error": 0.0
+        },
+        "quality": {
+          "spectral_residual": 0.2899562824189215,
+          "spatial_residual": 0.1493133463051542,
+          "normal_agreement": 0.5245281858226021,
+          "nonpositive_area": 0.20041268646801746,
+          "landmark_error": 0.0
+        },
+        "alternative_scores": {
+          "geodesic(0,1,2,3)": 0.6758122711645054,
+          "geodesic(1,0,3,2)": 0.6760957129647729,
+          "geodesic(2,3,0,1)": 1.0602536786745933,
+          "geodesic(3,2,1,0)": 1.0321587522693108
+        },
+        "changed": false,
+        "geodesic": {
+          "selected_candidate": "intrinsic(---)",
+          "vertex": {
+            "mean": 0.3686163473048097,
+            "median": 0.31852890986053234,
+            "pck10": 0.024782608695652172
+          },
+          "position": {
+            "mean": 0.3680477497432122,
+            "median": 0.3201703319721193,
+            "pck10": 0.02608695652173913
+          }
+        },
+        "status": "completed",
+        "seconds": 15.33386604199768
+      }
+    ]
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "peak_rss_bytes": 143065088
+  }
+}

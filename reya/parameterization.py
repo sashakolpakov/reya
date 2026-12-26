@@ -151,19 +151,10 @@ def _face_log_scale(
     return log_scale, spherical_areas
 
 
-def _continuous_area_charge(
-    sphere_vertices: np.ndarray,
-    faces: np.ndarray,
-    original_areas: np.ndarray,
-    rule: str,
+def _triangle_quadrature(
+    vertices: np.ndarray, faces: np.ndarray, areas: np.ndarray, rule: str,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Quadrature for the continuous original-area charge on the sphere.
-
-    A barycentric point of an original planar triangle is mapped to the ray
-    through the corresponding affine point of its spherical triangle.  The
-    returned weights integrate with respect to original surface area, not the
-    incidental number or placement of vertices.
-    """
+    """Return affine triangle samples and their surface-area weights."""
     if rule == "triangle-3":
         barycentric = np.array(
             [
@@ -194,14 +185,29 @@ def _continuous_area_charge(
     else:
         raise ValueError("continuous centering rule must be 'triangle-3' or 'triangle-7'")
 
-    affine = np.einsum(
-        "qb,fbc->fqc", barycentric, sphere_vertices[faces]
-    ).reshape(-1, 3)
+    affine = np.einsum("qb,fbc->fqc", barycentric, vertices[faces]).reshape(-1, 3)
+    weights = (areas[:, None] * quadrature_weights[None, :]).ravel()
+    return affine, weights
+
+
+def _continuous_area_charge(
+    sphere_vertices: np.ndarray,
+    faces: np.ndarray,
+    original_areas: np.ndarray,
+    rule: str,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Quadrature for the continuous original-area charge on the sphere.
+
+    A barycentric point of an original planar triangle is mapped to the ray
+    through the corresponding affine point of its spherical triangle.  The
+    returned weights integrate with respect to original surface area, not the
+    incidental number or placement of vertices.
+    """
+    affine, weights = _triangle_quadrature(sphere_vertices, faces, original_areas, rule)
     norms = np.linalg.norm(affine, axis=1)
     if np.any(norms <= np.finfo(float).tiny):
         raise RuntimeError("continuous centering quadrature hit a zero ray")
     samples = affine / norms[:, None]
-    weights = (original_areas[:, None] * quadrature_weights[None, :]).ravel()
     return samples, weights
 
 
