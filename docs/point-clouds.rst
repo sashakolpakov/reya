@@ -320,6 +320,53 @@ competitors at both endpoints relative to pairs with the same weight
 and little competition. Sorting by this score leaves the assignments
 unchanged. Choose cutoffs separately for each mode.
 
+Adding site coordinates to a feature search
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To give each point a description of its attached sites, run
+``point_site_features`` on the initial maps. Append the columns to the
+original features and search both full populations again. The maps
+provide anchors for alignment. The second search can replace any of
+the original candidates while keeping the same number per row.
+
+.. code-block:: python
+
+   from reya.pointcloud import point_site_features
+
+   a, b = point_site_features(
+       forward, backward, source_sites, target_sites, spacing=10.0,
+       aligned_source=local.aligned_source, target=target,
+   )
+   f = np.column_stack((source_features, 2 * a))
+   g = np.column_stack((target_features, 2 * b))
+   p = match_point_features(
+       local.aligned_source, target, f, g, k=8,
+       source_graph=source_graph, target_graph=target_graph,
+   )
+   q = match_point_features(
+       local.aligned_target, source, g, f, k=8,
+       source_graph=target_graph, target_graph=source_graph,
+   )
+   pairs, scores = rank_point_pairs(p, q, source_graph, target_graph)
+
+For each channel, project the aligned sites onto 13 directions along
+the axes, face diagonals and body diagonals of a cube. Sort each
+projection and sample the middle rank of 32 equal-mass intervals.
+For projected values :math:`t`, average the sine and cosine of
+:math:`t/s` over the samples at scales :math:`s=h/2,h,2h,4h`, where
+:math:`h` is the spacing. Normalize the resulting 104 coordinates
+to unit length. An owner with no sites gets zeros for that channel.
+
+If both primary point arrays are in the target site's frame, supply
+them as above. For each direction, let :math:`d` be the distance from
+the projected primary point to the nearer of the two outer sampled
+values. Append :math:`\operatorname{asinh}(d/h)/\sqrt{104}` for each
+of the 13 directions. Omit both arrays when the instrument measuring
+sites uses a separate frame or to use only the Fourier coordinates.
+The spacing and multiplier above were
+chosen for the fly comparison. Check their scale against your own
+features and physical units.
+
 Finding candidates beyond the original maps
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1289,6 +1336,94 @@ comparison reuses two specimens and previously inspected proxy sets.
 Neither the reserved types nor the annotation checks provide independent
 validation. Matching uses no morphology scores or hemilineage labels.
 
+Site coordinates at eight candidates per row
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Can a short list recover more repeated types? We used the same
+16,159 FlyWire and 14,217 hemibrain cells as above. We added site
+coordinates to the 444 regional and partner features, then repeated
+the weighted graph search in both directions. Each search retained
+eight candidates per row. Both variants used the original maps for
+site alignment, a spacing of 10 µm and a multiplier of two for the
+new columns. We kept the primary alignment fixed.
+
+The 208 Fourier coordinates describe outgoing and incoming synapses
+separately. The full set adds 26 distances from the soma to projected
+boundaries. The table counts agreements with the 2,135 morphology
+proxies. The first choice is the forward map's largest weight.
+Reciprocal means that the pair occurs in both lists. We used
+``rank_point_pairs`` for one-to-one assignment and a cutoff of 18.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Added coordinates
+     - First choice
+     - Reciprocal
+     - Assigned
+     - Average precision
+     - Agreements / accepted
+     - Precision
+   * - None
+     - 1,072
+     - 1,763
+     - 1,016
+     - 35.17%
+     - 122 / 136
+     - 89.71%
+   * - Fourier
+     - 1,125
+     - 1,803
+     - 1,069
+     - 39.09%
+     - 194 / 215
+     - 90.23%
+   * - Fourier and boundaries
+     - 1,138
+     - 1,811
+     - 1,080
+     - 39.55%
+     - 201 / 227
+     - 88.55%
+
+**Where the gains came from.** The full set recovered 64 of the 372
+missing pairs and lost 16 previously available pairs. Only 14 of the
+64 won assignment. The other 50 net additional agreements came from
+changes among pairs that were already available. Average precision
+rose from 31.50% to 36.60% on development types and from 39.26% to
+42.83% on reserved types. Fourier alone reached 42.92% on reserved
+types and gave the highest pooled precision at the fixed cutoff.
+
+**Other annotations.** Adding all 234 coordinates raised average
+precision from 62.78% to 67.06% on the 125 hemilineage proxies and
+from 52.48% to 54.04% on the 74 other sources. It rose from 80.46%
+to 88.87% on the 19 glomerulus proxies and fell from 95.68% to
+95.45% on the 1,440 singletons.
+
+**Left and right in FlyWire.** We also matched 16,130 left and 16,159
+right intrinsic central neurons using a reflected alignment. This
+comparison starts with 628 regional and partner features. Of 3,315
+type labels unique on both sides, the graph assignment recovered
+3,113. Fourier alone recovered 3,138 and the full set recovered 3,133.
+Average precision was 93.51%, 94.35% and 94.21%, respectively.
+These central populations are smaller than those in the original
+whole-hemisphere comparison.
+
+**Wider search.** In a separate exploratory check we mixed the maps
+before occupancy ranking. For each direction we took 75% of the
+combined map from the assignment experiment and 25% of the new
+eight-candidate map with all 234 columns. We ran ``rank_point_sites``
+on incoming sites with the same 10 µm spacing and ``mode="occupancy"``.
+Average precision on the morphology proxies fell from 47.28% to
+46.99%. The number of agreements at a 90% precision floor fell from
+409 to 396. The gains in the short lists did not carry over to this
+combination.
+
+These are exploratory comparisons on previously inspected brains.
+We tried several encodings on development types. Synapse locations
+also describe morphology, which limits what agreement with a
+morphology proxy can establish about individual cell identity.
+
 Reproduce with external tables
 -------------------------------
 
@@ -1429,3 +1564,12 @@ To compare assignments on the same combined candidates, run
 
 Open ``data/assign/assignment.html`` to vary the threshold. Compare the
 counts and precision floors with ``docs/_data/assignment.json``.
+
+To test whether site coordinates improve the original eight-candidate
+search, reuse the nine inputs and run
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json
+
+Compare both central-brain tasks with ``docs/_data/site_coordinates.json``.

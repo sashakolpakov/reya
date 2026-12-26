@@ -16,6 +16,8 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.expand_point_candidates
 
+.. autofunction:: reya.pointcloud.point_site_features
+
 .. autofunction:: reya.pointcloud.supplement_point_candidates
 
 .. autofunction:: reya.pointcloud.rank_point_sites

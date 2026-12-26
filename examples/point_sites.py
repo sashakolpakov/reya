@@ -1,7 +1,9 @@
 """Resolve close pairs using independently sampled point clouds around each point."""
 import numpy as np
 
-from reya.pointcloud import expand_point_candidates, match_point_features, rank_point_sites
+from reya.pointcloud import (
+    expand_point_candidates, match_point_features, point_site_features, rank_point_sites,
+)
 
 
 def main():
@@ -32,6 +34,12 @@ def main():
     forward = match_point_features(x, y, blank, blank, k=1)
     backward = match_point_features(y, x, blank, blank, k=1)
     source_sites, target_sites = [(i, a)], [(j, b)]
+    # Encode the two site clouds and repeat the same one-candidate search.
+    # Omit distances to the primary points because the target instrument
+    # uses a different coordinate frame from the primary observations.
+    f, g = point_site_features(forward, backward, source_sites, target_sites, spacing=0.4)
+    enriched = match_point_features(x, y, f, g, k=1)
+    enriched_reverse = match_point_features(y, x, g, f, k=1)
     expanded, reverse = expand_point_candidates(
         forward, backward, source_sites, target_sites, k=8, spacing=0.4,
     )
@@ -44,7 +52,8 @@ def main():
     left, right = pairs.T
     print(f"Nearest position recovered {(src == dst[best]).sum()} of {len(src)}")
     rows, truth = np.arange(len(src)), np.argsort(dst)[src]
-    for name, p, q in [("Original", forward, backward), ("Expanded", expanded, reverse)]:
+    for name, p, q in [("Original", forward, backward), ("Enriched", enriched, enriched_reverse),
+                       ("Expanded", expanded, reverse)]:
         present = np.asarray(p[rows, truth]).ravel() * np.asarray(q[truth, rows]).ravel()
         print(f"{name} maps contain {np.count_nonzero(present)} true pairs in both directions")
     print(f"Site ranking recovered {(src[left] == dst[right]).sum()} of {len(src)}")

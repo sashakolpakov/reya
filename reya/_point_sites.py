@@ -197,6 +197,89 @@ def _inputs(forward, backward, source_sites, target_sites, spacing, aligned_sour
     return p, q, left, right, x, y
 
 
+def _site_frame(p, q, left, right, spacing, align):
+    if not align:
+        return np.asarray
+    i, j = p.multiply(q.T).nonzero()
+    if not len(i):
+        raise ValueError("need at least four well-supported site anchors")
+    keep = (np.asarray(p[i, j]).ravel() >= 0.5) & (np.asarray(q[j, i]).ravel() >= 0.5)
+    return _fit_sites(left, right, (i[keep], j[keep]), p.shape, spacing)
+
+
+def _project_sites(channel, n, transform, spacing, points):
+    """Encode projected distributions with samples of their characteristic function."""
+    owner, xyz = channel
+    axes = np.array([v for v in product((-1, 0, 1), repeat=3) if v > (0, 0, 0)], float)
+    axes /= np.linalg.norm(axes, axis=1, keepdims=True)
+    counts = np.bincount(owner, minlength=n)
+    offsets = np.r_[0, counts.cumsum()]
+    order = np.argsort(owner, kind="stable")
+    width = len(axes) * 8
+    result = np.zeros((n, width if points is None else width + len(axes)))
+    # Sample the middle of each equal-mass interval. Sort each projection
+    # independently so the descriptor does not depend on input site order.
+    midpoints = np.arange(1, 64, 2)
+    for start in range(0, n, 128):
+        stop = min(n, start + 128)
+        ids = order[offsets[start]:offsets[stop]]
+        if not len(ids):
+            continue
+        projections = transform(xyz[ids]) @ axes.T
+        rows = start + np.flatnonzero(counts[start:stop])
+        samples = np.empty((len(rows), 32, len(axes)))
+        for k, row in enumerate(rows):
+            lo, hi = offsets[row:row + 2] - offsets[start]
+            values = np.sort(projections[lo:hi], axis=0)
+            samples[k] = values[midpoints * counts[row] // 64]
+        phase = (samples[..., None] / spacing) * [2, 1, 0.5, 0.25]
+        coeff = np.concatenate([np.cos(phase).mean(axis=1), np.sin(phase).mean(axis=1)], axis=2)
+        flat = coeff.reshape(len(rows), -1)
+        result[rows, :width] = flat / np.maximum(1e-12, np.linalg.norm(flat, axis=1, keepdims=True))
+        if points is not None:
+            # The two outer quantiles describe the extent along each axis.
+            origin = points[rows] @ axes.T
+            near = np.minimum(abs(samples[:, 0] - origin), abs(samples[:, -1] - origin))
+            result[rows, width:] = np.arcsinh(near / spacing) / np.sqrt(width)
+    return result
+
+
+def point_site_features(
+    forward: csr_matrix,
+    backward: csr_matrix,
+    source_sites: Sequence[tuple[ArrayLike, ArrayLike]],
+    target_sites: Sequence[tuple[ArrayLike, ArrayLike]],
+    *,
+    spacing: float,
+    aligned_source: ArrayLike | None = None,
+    target: ArrayLike | None = None,
+    align: bool = True,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return corresponding feature columns for two clouds with attached sites.
+
+    Use the same maps, channels, target units and anchor requirements as
+    ``rank_point_sites``. Set ``align=False`` if sites already share a frame.
+    The maps establish the frame and row counts. They do not restrict which
+    pairs a subsequent feature search can consider.
+
+    Each channel adds 104 unit-normalized Fourier coordinates per observation.
+    These encode the distribution along 13 directions at four scales.
+    Supplying aligned primary positions on both sides adds another 13
+    coordinates per channel for distances to the projected boundaries.
+    Both primary arrays must be in the target frame. Missing channels
+    yield zero blocks. Append the returned matrices to the two feature
+    arrays for ``match_point_features``, using the same scale on both sides.
+    """
+    p, q, left, right, x, y = _inputs(
+        forward, backward, source_sites, target_sites, spacing, aligned_source, target, align,
+    )
+    transform = _site_frame(p, q, left, right, spacing, align)
+    return (
+        np.column_stack([_project_sites(c, p.shape[0], transform, spacing, x) for c in left]),
+        np.column_stack([_project_sites(c, p.shape[1], np.asarray, spacing, y) for c in right]),
+    )
+
+
 def _overlap_blocks(a, b):
     # Bound the dense workspace independently of the number of sources.
     step = max(1, 2**21 // b.shape[0])
@@ -270,13 +353,7 @@ def expand_point_candidates(
     )
     n, m = p.shape
     k = _neighbor_count(k, max(n, m))
-    transform = np.asarray
-    if align:
-        i, j = p.multiply(q.T).nonzero()
-        if not len(i):
-            raise ValueError("need at least four well-supported site anchors")
-        keep = (np.asarray(p[i, j]).ravel() >= 0.5) & (np.asarray(q[j, i]).ravel() >= 0.5)
-        transform = _fit_sites(left, right, (i[keep], j[keep]), p.shape, spacing)
+    transform = _site_frame(p, q, left, right, spacing, align)
     channels = list(_histograms(left, right, p.shape, transform, spacing))
     if channels:
         a, b = (hstack(parts, format="csr") for parts in zip(*channels))

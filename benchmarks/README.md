@@ -132,6 +132,18 @@ python benchmarks/plot_precision_recall.py data/transfer --sites
 Open `data/transfer/sites.html` locally. The reference counts and file
 digests are in `docs/_data/site_transfer.json`.
 
+To test extra coordinates at eight candidates per row, reuse the same
+nine inputs and run
+
+```sh
+python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json
+```
+
+Compare with `docs/_data/site_coordinates.json`. Both tasks use central
+neurons. The within-FlyWire comparison therefore has a smaller population
+than the original whole-hemisphere benchmark. The two augmented searches
+use the same initial maps to align the site clouds.
+
 With those same nine files, trace the pairs that were missing from
 the original candidate lists through retrieval, one-to-one assignment
 and the cutoff. The wider graph search provides a coverage control.

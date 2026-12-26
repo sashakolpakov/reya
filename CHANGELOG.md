@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `point_site_features` for matching by the distribution of attached
+  sites and their distances from the primary point. Compare retrieval
+  and assignment at eight candidates per row on two fly brain tasks.
+
 - Add an optional `mode="occupancy"` to `rank_point_sites` for unevenly
   sampled point clouds. Compare one-to-one assignments and competing
   matches on fixed cross-specimen candidate lists.

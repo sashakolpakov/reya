@@ -50,8 +50,10 @@ For a ranked one-to-one subset, compute the reverse map too and use
 `pairs, scores = rank_point_pairs(forward, backward, source_graph, target_graph)`
 from `reya.pointcloud`. Higher scores indicate stronger agreement.
 If each point has its own set of measured locations, such as a neuron's
-synapses, `expand_point_candidates` can search for missing matches
-using those locations. Then use `rank_point_sites` to rank the pairs.
+synapses, `point_site_features` turns those locations into extra
+coordinates for a second search at the same candidate count.
+Use `expand_point_candidates` to look beyond the original lists
+and `rank_point_sites` to rank the pairs.
 When dense clusters obscure the shape of a site cloud, try
 `rank_point_sites(..., mode="occupancy")` to compare the space it covers
 on a finer grid as well.

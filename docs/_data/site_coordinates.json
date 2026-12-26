@@ -1,0 +1,476 @@
+{
+  "purpose": "Exploratory site coordinates in central-brain graph retrieval and assignment.",
+  "files": {
+    "flywire/annotations.tsv": {
+      "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
+      "sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd"
+    },
+    "secondbrain/hemibrain.csv": {
+      "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file5_hemibrain_meta.csv",
+      "sha256": "c9ca8421a5b6a5382348e06a7f62ef452bc78562983deff9ff479e30be2bd2a2"
+    },
+    "connectivity/neuropil_synapse_table.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/neuropil_synapse_table.csv.gz?generation=1733428447136436",
+      "sha256": "e525bdea7bc2fe585cf8ab8f9fc76bea5e29f2c3e5240588b6add518bcda5ab1"
+    },
+    "connectivity/connections.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/connections.csv.gz?generation=1733428416885848",
+      "sha256": "d49dd692e59e153aa3c83f5257bfc0eff51247b86d7bb183386c6d1622c70fc9"
+    },
+    "connectivity/hemibrain-v1.2-all-traced-adjacencies.tar.gz": {
+      "url": "https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-all-traced-adjacencies.tar.gz?generation=1698291414127264",
+      "sha256": "c635fb52e5d0e30aabe7a8e201348ea9b203bfce45a265115b9768d594626861"
+    },
+    "cross_anatomy/labels.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/labels.csv.gz?generation=1750685673369295",
+      "sha256": "bdd4eafab2bfe30540256c84ea1513e4b1877c0c4cf03f919204b4eafae5868e"
+    },
+    "cross/mirrored.feather": {
+      "url": "https://zenodo.org/api/records/10877326/files/nblast_flywire_mirrored_hemibrain_min_comp.feather/content",
+      "sha256": "a1b8ba634bfd66544a6a35655df1f3f0f68b2a165ed6490218886d01b075909d"
+    },
+    "transfer/synapse_coordinates.csv.gz": {
+      "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/synapse_coordinates.csv.gz?generation=1733428450553759",
+      "sha256": "dfcb423d9f685d56c81160e50ca158c9ab589871cb01922af2a5b8c4442216b1"
+    },
+    "transfer/hemibrain-sites.feather": {
+      "url": "https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-synapse-points-with-body-roi-type-status.feather?generation=1695349336013692",
+      "sha256": "64cc53c5b9b1eff8b20609fed30e5b457bbbb926e9904950ec5cefa2312174e8"
+    }
+  },
+  "k": 8,
+  "spacing_um": 10.0,
+  "feature_multiplier": 2.0,
+  "cutoff": 18.0,
+  "channels": [
+    "outgoing",
+    "incoming"
+  ],
+  "added_columns": {
+    "graph": 0,
+    "fourier": 208,
+    "boundary": 234
+  },
+  "comparisons": {
+    "across": {
+      "source_count": 16159,
+      "target_count": 14217,
+      "initial_features": 444,
+      "groups": {
+        "morphology_development": {
+          "eligible": 1125,
+          "graph": {
+            "forward_first": 526,
+            "reverse_first": 506,
+            "mutual_first": 394,
+            "reciprocal": 849,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 480,
+            "proposed": 891,
+            "added_assigned": 0,
+            "average_precision": 0.3150123643551811,
+            "accepted": 67,
+            "correct": 59
+          },
+          "fourier": {
+            "forward_first": 553,
+            "reverse_first": 543,
+            "mutual_first": 439,
+            "reciprocal": 871,
+            "gained": 32,
+            "lost": 10,
+            "assigned": 511,
+            "proposed": 931,
+            "added_assigned": 3,
+            "average_precision": 0.35647412744254064,
+            "accepted": 99,
+            "correct": 90
+          },
+          "boundary": {
+            "forward_first": 558,
+            "reverse_first": 544,
+            "mutual_first": 433,
+            "reciprocal": 876,
+            "gained": 36,
+            "lost": 9,
+            "assigned": 522,
+            "proposed": 946,
+            "added_assigned": 5,
+            "average_precision": 0.36602895105747896,
+            "accepted": 108,
+            "correct": 96
+          }
+        },
+        "morphology_reserved": {
+          "eligible": 1010,
+          "graph": {
+            "forward_first": 546,
+            "reverse_first": 532,
+            "mutual_first": 400,
+            "reciprocal": 914,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 536,
+            "proposed": 913,
+            "added_assigned": 0,
+            "average_precision": 0.39255110421170225,
+            "accepted": 69,
+            "correct": 63
+          },
+          "fourier": {
+            "forward_first": 572,
+            "reverse_first": 574,
+            "mutual_first": 446,
+            "reciprocal": 932,
+            "gained": 25,
+            "lost": 7,
+            "assigned": 558,
+            "proposed": 912,
+            "added_assigned": 7,
+            "average_precision": 0.4292398692034676,
+            "accepted": 116,
+            "correct": 104
+          },
+          "boundary": {
+            "forward_first": 580,
+            "reverse_first": 573,
+            "mutual_first": 450,
+            "reciprocal": 935,
+            "gained": 28,
+            "lost": 7,
+            "assigned": 558,
+            "proposed": 921,
+            "added_assigned": 9,
+            "average_precision": 0.4282995825148991,
+            "accepted": 119,
+            "correct": 105
+          }
+        },
+        "morphology_all": {
+          "eligible": 2135,
+          "graph": {
+            "forward_first": 1072,
+            "reverse_first": 1038,
+            "mutual_first": 794,
+            "reciprocal": 1763,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 1016,
+            "proposed": 1804,
+            "added_assigned": 0,
+            "average_precision": 0.3517319358685033,
+            "accepted": 136,
+            "correct": 122
+          },
+          "fourier": {
+            "forward_first": 1125,
+            "reverse_first": 1117,
+            "mutual_first": 885,
+            "reciprocal": 1803,
+            "gained": 57,
+            "lost": 17,
+            "assigned": 1069,
+            "proposed": 1843,
+            "added_assigned": 10,
+            "average_precision": 0.39087505996200866,
+            "accepted": 215,
+            "correct": 194
+          },
+          "boundary": {
+            "forward_first": 1138,
+            "reverse_first": 1117,
+            "mutual_first": 883,
+            "reciprocal": 1811,
+            "gained": 64,
+            "lost": 16,
+            "assigned": 1080,
+            "proposed": 1867,
+            "added_assigned": 14,
+            "average_precision": 0.39546109838358473,
+            "accepted": 227,
+            "correct": 201
+          }
+        },
+        "singleton": {
+          "eligible": 1440,
+          "graph": {
+            "forward_first": 1388,
+            "reverse_first": 1368,
+            "mutual_first": 1353,
+            "reciprocal": 1411,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 1379,
+            "proposed": 1405,
+            "added_assigned": 0,
+            "average_precision": 0.9567784495441347,
+            "accepted": 1076,
+            "correct": 1075
+          },
+          "fourier": {
+            "forward_first": 1380,
+            "reverse_first": 1357,
+            "mutual_first": 1339,
+            "reciprocal": 1404,
+            "gained": 5,
+            "lost": 12,
+            "assigned": 1377,
+            "proposed": 1406,
+            "added_assigned": 4,
+            "average_precision": 0.9551788160949528,
+            "accepted": 1135,
+            "correct": 1133
+          },
+          "boundary": {
+            "forward_first": 1377,
+            "reverse_first": 1355,
+            "mutual_first": 1336,
+            "reciprocal": 1403,
+            "gained": 5,
+            "lost": 13,
+            "assigned": 1376,
+            "proposed": 1405,
+            "added_assigned": 4,
+            "average_precision": 0.954494146197505,
+            "accepted": 1138,
+            "correct": 1136
+          }
+        },
+        "columns": {
+          "eligible": 19,
+          "graph": {
+            "forward_first": 14,
+            "reverse_first": 13,
+            "mutual_first": 9,
+            "reciprocal": 19,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 16,
+            "proposed": 18,
+            "added_assigned": 0,
+            "average_precision": 0.8045641063442921,
+            "accepted": 1,
+            "correct": 1
+          },
+          "fourier": {
+            "forward_first": 17,
+            "reverse_first": 18,
+            "mutual_first": 16,
+            "reciprocal": 19,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 17,
+            "proposed": 18,
+            "added_assigned": 0,
+            "average_precision": 0.888716890264878,
+            "accepted": 11,
+            "correct": 11
+          },
+          "boundary": {
+            "forward_first": 17,
+            "reverse_first": 18,
+            "mutual_first": 16,
+            "reciprocal": 19,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 17,
+            "proposed": 18,
+            "added_assigned": 0,
+            "average_precision": 0.888716890264878,
+            "accepted": 12,
+            "correct": 12
+          }
+        },
+        "lineage": {
+          "eligible": 125,
+          "graph": {
+            "forward_first": 75,
+            "reverse_first": 71,
+            "mutual_first": 55,
+            "reciprocal": 112,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 89,
+            "proposed": 115,
+            "added_assigned": 0,
+            "average_precision": 0.6278457169309829,
+            "accepted": 15,
+            "correct": 15
+          },
+          "fourier": {
+            "forward_first": 87,
+            "reverse_first": 92,
+            "mutual_first": 77,
+            "reciprocal": 118,
+            "gained": 10,
+            "lost": 4,
+            "assigned": 91,
+            "proposed": 117,
+            "added_assigned": 2,
+            "average_precision": 0.6509981764916992,
+            "accepted": 51,
+            "correct": 47
+          },
+          "boundary": {
+            "forward_first": 89,
+            "reverse_first": 92,
+            "mutual_first": 78,
+            "reciprocal": 117,
+            "gained": 9,
+            "lost": 4,
+            "assigned": 92,
+            "proposed": 115,
+            "added_assigned": 2,
+            "average_precision": 0.6706193698819802,
+            "accepted": 51,
+            "correct": 47
+          }
+        },
+        "lineage_other_sources": {
+          "eligible": 74,
+          "graph": {
+            "forward_first": 37,
+            "reverse_first": 38,
+            "mutual_first": 27,
+            "reciprocal": 62,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 47,
+            "proposed": 66,
+            "added_assigned": 0,
+            "average_precision": 0.5247824733396595,
+            "accepted": 7,
+            "correct": 7
+          },
+          "fourier": {
+            "forward_first": 45,
+            "reverse_first": 48,
+            "mutual_first": 39,
+            "reciprocal": 67,
+            "gained": 9,
+            "lost": 4,
+            "assigned": 46,
+            "proposed": 68,
+            "added_assigned": 2,
+            "average_precision": 0.5068550588106813,
+            "accepted": 23,
+            "correct": 20
+          },
+          "boundary": {
+            "forward_first": 47,
+            "reverse_first": 48,
+            "mutual_first": 40,
+            "reciprocal": 66,
+            "gained": 8,
+            "lost": 4,
+            "assigned": 47,
+            "proposed": 67,
+            "added_assigned": 2,
+            "average_precision": 0.5403813465767671,
+            "accepted": 24,
+            "correct": 21
+          }
+        }
+      }
+    },
+    "within": {
+      "source_count": 16130,
+      "target_count": 16159,
+      "initial_features": 628,
+      "groups": {
+        "singleton": {
+          "eligible": 3315,
+          "graph": {
+            "forward_first": 3095,
+            "reverse_first": 3090,
+            "mutual_first": 3006,
+            "reciprocal": 3265,
+            "gained": 0,
+            "lost": 0,
+            "assigned": 3113,
+            "proposed": 3273,
+            "added_assigned": 0,
+            "average_precision": 0.9351021022057302,
+            "accepted": 2256,
+            "correct": 2250
+          },
+          "fourier": {
+            "forward_first": 3112,
+            "reverse_first": 3091,
+            "mutual_first": 3016,
+            "reciprocal": 3273,
+            "gained": 13,
+            "lost": 5,
+            "assigned": 3138,
+            "proposed": 3264,
+            "added_assigned": 3,
+            "average_precision": 0.9434762610718762,
+            "accepted": 2388,
+            "correct": 2381
+          },
+          "boundary": {
+            "forward_first": 3108,
+            "reverse_first": 3097,
+            "mutual_first": 3020,
+            "reciprocal": 3269,
+            "gained": 14,
+            "lost": 10,
+            "assigned": 3133,
+            "proposed": 3265,
+            "added_assigned": 4,
+            "average_precision": 0.9421138525117281,
+            "accepted": 2398,
+            "correct": 2391
+          }
+        }
+      }
+    }
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "a97343f9568bdb9d1fca5dad8ff7f1dfc812f1bbcd13842b03f74df95d295854",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_point_features.py": "d4a2050fde9a89ed621b94156950a3e2aaff259758110998d97830bc2e64cc03",
+      "_point_sites.py": "fc9b56394a69920ed8f270128a3c72bfc12e7dacd92cd2211da1d84fff740706",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "cc558870d4b55b4573d6c2717419dbbfd9f692cf22cb630d65f7b314cef22907",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    },
+    "pyarrow": "24.0.0"
+  },
+  "helpers_sha256": {
+    "benchmark_site_transfer.py": "aed2b17fee97e4e82303a79d968215a9824e3598de0f10b070d48ef6693ac304",
+    "benchmark_flywire.py": "5c56de506d7cfca6469b4545d1708ba81baa71d0df193eb8d3574b7ab5e57ff3",
+    "benchmark_hemibrain.py": "636ff9a36bb5548c1815db1cb4401b432427fd14388dd5db3ec69767eae97425",
+    "synapse_features.py": "8cecc5a65e8e13cb6a8254caa7484f61ea7287de922118027488571343fea879",
+    "benchmark_synapse_features.py": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
+    "flywire_columns.py": "2da0a6faaba23f97f6b3f3a28255fe0ad892d867fde6eada794fb6f63cc4b4fd",
+    "morphology_proxies.py": "cd2032e678a612f7e8375b11ee499b84eef3cca4b96c6b1e348856c196fd5ba3",
+    "benchmark_cross_precision.py": "106d404fba74bcdfffd6900464dd4e65dbf92763ff3e817dd07abb322f5d8bad",
+    "benchmark_precision_recall.py": "8d3430d9fb95a13fc85f04292833b1f6b931a6b313b96d58a585da5932253291",
+    "flywire_sites.py": "310caaab5fac7995de31ddfa1b6f452d74b95379bd1103cfacf4ebb59ffe3d5a",
+    "hemibrain_sites.py": "6b21a6d1ad1df310446b23f7f7dc7a0d447f88d4ff6cbaaa90acb57fe738dc0f",
+    "flywire_lineage.py": "55f130802c55a49001fef1dfa12278afd42db218ef890038ba14c4b035fc3575"
+  }
+}
