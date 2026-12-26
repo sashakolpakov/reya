@@ -479,6 +479,38 @@ To test occupancy while holding these candidates fixed, use
        *combined, source_sites[1:], target_sites[1:], mode="occupancy", **options,
    )
 
+Combining balanced site weights
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two searches can favor different candidates for the same point.
+To keep both sets of alternatives available during assignment, call
+``point_site_weights`` for each search. It takes the same arguments as
+``rank_point_sites`` and returns the sparse matrix of balanced weights
+:math:`a_i A_{ij} b_j`. Source and target ordering must agree across
+the searches. The sets of candidate edges can differ.
+
+The example below uses the eight-candidate maps ``p, q`` from the search
+with extra coordinates and the expanded maps ``combined`` above.
+
+.. code-block:: python
+
+   from reya.pointcloud import point_site_weights, rank_site_weights
+
+   incoming = source_sites[1:], target_sites[1:]
+   short = point_site_weights(
+       p, q, *incoming, mode="occupancy", prior_power=0.5, **options,
+   )
+   broad = point_site_weights(*combined, *incoming, mode="occupancy", **options)
+   pairs, scores = rank_site_weights((short + broad) * 0.5, mode="occupancy")
+
+Each search fits its own alignment and balances its own candidates.
+Keep the unmatched mass from each search by leaving the row sums
+unchanged. An absent edge contributes zero. The example averages
+weights before one-to-one selection, so a pair that lost to different
+rivals in the two searches can still win. An edge found by only one
+search receives half its weight. This can suppress a good match at
+a high cutoff.
+
 How the fit works
 -----------------
 
@@ -1516,6 +1548,97 @@ On 19 glomerulus proxies the same scores were 88.87%, 88.19% and
 82.17%. This is an optional setting for ambiguous candidate lists.
 These two brains provide no independent validation.
 
+Consensus across short and wide searches
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We balanced each search separately and gave the two matrices equal
+weight before assignment. The short search used all 234 extra
+coordinates and a prior power of 0.5. The wide search used the
+expanded and supplemented maps with power one. Both used incoming
+sites for occupancy scoring. The union added just ten edges to the
+6,321,080 in the wide search.
+
+For an exploratory check, we also **rescored the same winners**.
+The peak score replaces the winner's mean weight :math:`s` with its
+larger weight in the two searches. The rival weights :math:`r,c`
+still come from the mean matrix. This lets a strong match proposed
+by only one search clear a high cutoff. The benchmark computes this
+variant in ``peak_scores``.
+
+.. list-table:: Agreements with 2,135 reciprocal morphology proxies
+   :header-rows: 1
+
+   * - Ranking
+     - Assigned
+     - Average precision
+     - At 90%
+     - At 95%
+     - At 0.775
+   * - Short
+     - 1,158
+     - 45.77%
+     - 397
+     - 231
+     - 374 / 416
+   * - Wide
+     - 1,193
+     - 47.28%
+     - 409
+     - 232
+     - 396 / 436
+   * - Consensus
+     - 1,199
+     - 47.85%
+     - 415
+     - 291
+     - 378 / 413
+   * - Consensus with peak scores
+     - 1,199
+     - 47.62%
+     - 447
+     - 261
+     - 437 / 485
+
+The precision floors use the last qualifying point on each complete
+curve. The last column gives agreements / accepted pairs at a fixed
+score. At that cutoff consensus had 91.53% precision and peak scoring
+had 90.10%. Peak scoring accepted 59 more agreements and 13 more
+disagreements. On the 125 hemilineage proxies its precision fell from
+51 / 55 (92.73%) to 58 / 69 (84.06%).
+
+**Equal review budget.** The wide cutoff accepted 436 pairs. At the
+same count in each ``morphology_all`` threshold table, short, wide,
+consensus and peak scoring reached 392, 396, 394 and 399 agreements.
+Most of the gain from peak scoring at 0.775 came from accepting more
+pairs.
+
+.. image:: _static/site-consensus.svg
+   :alt: Wide and consensus rankings for development and reserved types, with fixed cutoffs marked.
+
+**Which pairs benefited?** Of the 64 proxies recovered by adding site
+coordinates, the short search assigned 31, the wide search 23 and
+consensus 33. At 0.775, consensus retained three and peak scoring
+retained five. Over the larger set of 372 originally missing pairs,
+the wide search assigned 63 and consensus assigned 54. At 0.775 the
+wide, consensus and peak rankings retained six, three and six.
+
+**Variation across cell types.** Compared with the wide search,
+consensus raised average precision from 44.81% to 45.58% on development
+types and from 50.04% to 50.38% on previously inspected reserved types.
+At the 90% precision floor, agreements fell from 209 to 208 and from
+218 to 206 in the separate groups. The pooled curve uses a common
+threshold for both groups, so its counts can move differently.
+
+We resampled the 1,185 cell types with replacement 2,000 times, using
+the same draw for each ranking. Each type brought along all of its
+eligible sources, including unassigned ones. The middle 95% of paired
+differences in average precision ranged from −0.44 to +1.57 percentage
+points against the wide search and from +1.06 to +3.08 against the
+short search. On the hemilineage check, consensus reached 57.50%
+average precision, between wide (49.08%) and short (62.40%). The
+resampling holds assignments fixed. These exploratory comparisons
+cannot establish performance on another brain.
+
 Reproduce with external tables
 -------------------------------
 
@@ -1676,3 +1799,14 @@ To trace those candidates through assignment, reuse the same inputs.
 Compare with ``docs/_data/site_prior.json``. Open
 ``data/prior/site-prior.html`` to vary the cutoff for both occupancy
 rankings while holding the graph cutoff fixed.
+
+To combine the short and wide searches, use the same nine files.
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables --output data/consensus/site_consensus.json
+   python benchmarks/plot_precision_recall.py data/consensus --site-consensus
+
+Compare with ``docs/_data/site_consensus.json``. Open
+``data/consensus/site-consensus.html`` to vary the cutoff for the
+short, consensus and peak rankings. The wide comparison stays fixed.

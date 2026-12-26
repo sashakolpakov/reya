@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `point_site_weights` and `rank_site_weights` to combine searches
+  before one-to-one assignment. Compare short, wide and averaged
+  rankings on the fly brain proxies with paired resampling of cell types.
+
 - Add `prior_power` to `rank_point_sites` to soften the initial weights
   during assignment. Compare three rankings on the same eight-candidate
   maps and track conflicts among newly recovered pairs.

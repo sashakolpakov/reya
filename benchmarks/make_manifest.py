@@ -14,6 +14,10 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "site_consensus.json": (
+        "python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables "
+        "--output data/consensus/site_consensus.json"
+    ),
     "site_prior.json": (
         "python benchmarks/benchmark_site_prior.py --curves data/prior/tables "
         "--output data/prior/site_prior.json"
@@ -336,7 +340,7 @@ def build_manifest() -> dict:
         if name == "site_coordinates.json":
             record_count = sum(len(c["groups"]) for c in payload["comparisons"].values())
         if name in {"site_transfer.json", "expansion.json", "expansion_supplement.json",
-                    "assignment.json", "site_prior.json"}:
+                    "assignment.json", "site_prior.json", "site_consensus.json"}:
             record_count = len(payload["groups"])
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(

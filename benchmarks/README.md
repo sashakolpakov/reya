@@ -189,6 +189,21 @@ The `protected` comparison restores displaced original pairs scoring
 at least 0.5 and drops conflicting occupancy assignments. Inspect
 the hemilineage groups separately from the morphology groups.
 
+To average the short and wide searches after balancing, use the same
+nine local tables and run
+
+```sh
+python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables --output data/consensus/site_consensus.json
+python benchmarks/plot_precision_recall.py data/consensus --site-consensus
+```
+
+Compare with `docs/_data/site_consensus.json`. Open
+`data/consensus/site-consensus.html` to explore the score cutoff.
+The report tracks both the 372 originally missing pairs and the 64
+recovered by the short search with extra coordinates. It also resamples
+whole cell types in paired draws. The peak score keeps the consensus
+assignment and uses the stronger weight for each winner.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a

@@ -418,6 +418,40 @@ def rank_point_sites(
     The result is an array of one-to-one index pairs and descending
     scores. A missing channel contributes zero overlap for that pair.
     Scores reflect competition in both directions and are uncalibrated.
+    To combine searches before selection, see ``point_site_weights``
+    and ``rank_site_weights``.
+    """
+    weights = point_site_weights(
+        forward, backward, source_sites, target_sites, spacing=spacing,
+        aligned_source=aligned_source, target=target, align=align, mode=mode,
+        prior_power=prior_power,
+    )
+    return rank_site_weights(weights, mode=mode)
+
+
+def point_site_weights(
+    forward: csr_matrix,
+    backward: csr_matrix,
+    source_sites: Sequence[tuple[ArrayLike, ArrayLike]],
+    target_sites: Sequence[tuple[ArrayLike, ArrayLike]],
+    *,
+    spacing: float,
+    aligned_source: ArrayLike | None = None,
+    target: ArrayLike | None = None,
+    align: bool = True,
+    mode: Literal["mass", "occupancy"] = "mass",
+    prior_power: float = 1.0,
+) -> csr_matrix:
+    """Return balanced weights for all reciprocal site candidates.
+
+    Arguments are identical to ``rank_point_sites``. The sparse result has
+    the shape of ``forward``. It retains competing edges before one-to-one
+    selection and allows unmatched mass at each endpoint. Leave row and
+    column sums as returned.
+
+    For two searches with the same source and target indexing, average
+    their matrices and pass the result to ``rank_site_weights`` with the
+    same ``mode``. An edge absent from one search contributes zero there.
     """
     if mode not in ("mass", "occupancy"):
         raise ValueError('mode must be "mass" or "occupancy"')
@@ -428,7 +462,7 @@ def rank_point_sites(
     )
     i, j = p.sqrt().multiply(q.T.sqrt()).nonzero()
     if not len(i):
-        return np.empty((0, 2), dtype=np.intp), np.empty(0)
+        return csr_matrix(p.shape, dtype=float)
     u = np.asarray(p[i, j]).ravel()
     v = np.asarray(q[j, i]).ravel()
 
@@ -454,10 +488,36 @@ def rank_point_sites(
     if aligned_source is not None:
         affinity /= 1 + np.sum(((x[i] - y[j]) / (2 * spacing))**2, axis=1)
     scores = _balance(i, j, affinity, p.shape)
-    keep = _greedy_pairs(i, j, scores, p.shape)
+    return csr_matrix((scores, (i, j)), shape=p.shape)
+
+
+def rank_site_weights(
+    weights: csr_matrix, *, mode: Literal["mass", "occupancy"] = "mass",
+) -> tuple[np.ndarray, np.ndarray]:
+    """Select one-to-one pairs from a balanced matrix or a weighted mean.
+
+    Supply nonnegative weights from ``point_site_weights``. Zero entries
+    cannot win. Selection proceeds by descending weight and abstains on
+    contested ties. In ``mass`` mode the score is the selected weight.
+    In ``occupancy`` mode competition at both endpoints also affects the
+    score. Returns pairs and scores sorted by descending score.
+    """
+    if mode not in ("mass", "occupancy"):
+        raise ValueError('mode must be "mass" or "occupancy"')
+    matrix = csr_matrix(weights, copy=True)
+    if min(matrix.shape) == 0 or matrix.dtype.kind not in "buif":
+        raise ValueError("weights must be a nonempty real matrix")
+    matrix = matrix.astype(float, copy=False)
+    matrix.sum_duplicates()
+    if not np.isfinite(matrix.data).all() or np.any(matrix.data < 0):
+        raise ValueError("weights must be finite and nonnegative")
+    matrix.eliminate_zeros()
+    i = np.repeat(np.arange(matrix.shape[0]), np.diff(matrix.indptr))
+    j, scores = matrix.indices, matrix.data
+    keep = _greedy_pairs(i, j, scores, matrix.shape)
     pairs = np.column_stack((i[keep], j[keep])).astype(np.intp)
     if mode == "occupancy":
-        values = _confidence(i, j, scores, keep, p.shape)
+        values = _confidence(i, j, scores, keep, matrix.shape)
         order = np.argsort(-values, kind="stable")
         return pairs[order], values[order]
     return pairs, scores[keep]

@@ -318,6 +318,13 @@
       "generating_command": "python benchmarks/benchmark_robustness.py"
     },
     {
+      "path": "docs/_data/site_consensus.json",
+      "bytes": 56757,
+      "sha256": "efce192bb3ce6e67fdb38c034526be91db733e64fefc8428ba56e2a861f4f8b6",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables --output data/consensus/site_consensus.json"
+    },
+    {
       "path": "docs/_data/site_coordinates.json",
       "bytes": 17017,
       "sha256": "0095a9cd178fa7016431bf4313c2c58e9d466928738534064e2ac4f8f3c787d6",

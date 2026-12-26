@@ -59,6 +59,8 @@ When dense clusters obscure the shape of a site cloud, try
 on a finer grid as well.
 When the initial search gives plausible alternatives very little
 weight, try `prior_power=0.5` in `rank_point_sites`.
+To combine searches on the same points, average their sparse
+`point_site_weights` matrices and pass the result to `rank_site_weights`.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.

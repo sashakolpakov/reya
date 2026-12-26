@@ -22,6 +22,10 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.rank_point_sites
 
+.. autofunction:: reya.pointcloud.point_site_weights
+
+.. autofunction:: reya.pointcloud.rank_site_weights
+
 .. py:class:: reya.pointcloud.PointCloudRegistration
 
    The registration returns a :class:`reya.soft.SoftCorrespondence` in

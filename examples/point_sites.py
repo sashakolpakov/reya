@@ -2,7 +2,8 @@
 import numpy as np
 
 from reya.pointcloud import (
-    expand_point_candidates, match_point_features, point_site_features, rank_point_sites,
+    expand_point_candidates, match_point_features, point_site_features, point_site_weights,
+    rank_point_sites, rank_site_weights,
 )
 
 
@@ -46,6 +47,11 @@ def main():
     pairs, scores = rank_point_sites(
         expanded, reverse, source_sites, target_sites, spacing=0.4,
     )
+    # Average all candidates before choosing one-to-one pairs.
+    options = dict(spacing=0.4, mode="occupancy")
+    short = point_site_weights(enriched, enriched_reverse, source_sites, target_sites, **options)
+    wide = point_site_weights(expanded, reverse, source_sites, target_sites, **options)
+    consensus, _ = rank_site_weights((short + wide) * .5, mode="occupancy")
 
     # Ground truth enters only here.
     best = np.asarray(forward.argmax(axis=1)).ravel()
@@ -60,6 +66,8 @@ def main():
     selected = scores >= 0.85
     hits = (src[left[selected]] == dst[right[selected]]).sum()
     print(f"At cutoff 0.85 there were {hits} correct among {selected.sum()} accepted")
+    left, right = consensus.T
+    print(f"Consensus recovered {(src[left] == dst[right]).sum()} of {len(src)}")
 
 
 if __name__ == "__main__":
