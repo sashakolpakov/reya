@@ -306,7 +306,7 @@
     {
       "path": "docs/_data/site_sharing.json",
       "bytes": 72914,
-      "sha256": "b118dbf396ad98043d08df2c19ff654f179c83eb6ff5dddff6ccee9b9212fb24",
+      "sha256": "286977c5151667b4830900812df35311c26e4864fa50a6cd37363a33704df32f",
       "record_count": 7,
       "generating_command": "python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json"
     },

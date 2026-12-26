@@ -102,6 +102,9 @@ def test_empty_channels_preserve_union_and_allow_k_larger_than_population():
     np.testing.assert_allclose(g.sum(axis=1).A1, 1)
     with pytest.raises(ValueError, match="anchors"):
         expand_point_candidates(p, q, empty, empty, spacing=1, k=1)
+    # Reject malformed extra maps before fitting anchors or scoring the full product.
+    with pytest.raises(ValueError, match="supplement"):
+        expand_point_candidates(p, q, empty, empty, spacing=1, k=1, supplement=(p,))
 
 
 def test_supplement_preserves_old_odds_and_requires_two_extra_directions():

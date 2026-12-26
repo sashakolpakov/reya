@@ -2371,7 +2371,7 @@
     "library_sha256": {
       "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
       "_point_features.py": "38926163516728284a646b3fecdb6a96ad2feef79c106bb22512f66f18b7bff4",
-      "_point_sites.py": "962261bd42b3a8b2f1fd3a0c6d98eacaf270091d13516b2b4c6bef1c6120bc4e",
+      "_point_sites.py": "883afddb8b48efd37b0a13766ba93bc2d25bfc688f181b7971e70b168ecb9c06",
       "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
       "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
       "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",

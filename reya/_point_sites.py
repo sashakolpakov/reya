@@ -166,12 +166,17 @@ def _similarity(left, right, i, j, shape, transform, spacing, *, binary=False):
 
 def _balance(i, j, affinity, shape):
     """Symmetric damped scaling with a unit of slack for each unmatched endpoint."""
+    if not np.isfinite(affinity).all():
+        raise ValueError("site affinities must be finite, check spacing and position_scales")
     matrix = csr_matrix((affinity, (i, j)), shape=shape)
     a, b = np.ones(shape[0]), np.ones(shape[1])
     for _ in range(24):
         a, b = np.sqrt(a / (1 + matrix @ b)), np.sqrt(b / (1 + matrix.T @ a))
     scores = affinity * a[i] * b[j]
-    return _SiteEvidence(csr_matrix((scores, (i, j)), shape=shape), a, b)
+    weights = csr_matrix((scores, (i, j)), shape=shape)
+    # Very small reciprocal weights can underflow after the position penalty.
+    weights.eliminate_zeros()
+    return _SiteEvidence(weights, a, b)
 
 
 def _inputs(forward, backward, source_sites, target_sites, spacing, aligned_source, target, align):
@@ -375,6 +380,11 @@ def expand_point_candidates(
     )
     n, m = p.shape
     k = _neighbor_count(k, max(n, m))
+    extra = None
+    if supplement is not None:
+        a, b = _extra_maps(supplement, p.shape, "supplement")
+        extra = a.sqrt().multiply(b.T.sqrt())
+        del a, b
     transform = _site_frame(p, q, left, right, spacing, align)
     channels = list(_histograms(left, right, p.shape, transform, spacing))
     if channels:
@@ -394,10 +404,8 @@ def expand_point_candidates(
     joint = proposals.maximum(reverse.T).tocsr()
     del a, b, proposals, reverse
     p, q = _blend(p, joint), _blend(q, joint.T.tocsr())
-    if supplement is None:
+    if extra is None:
         return p, q
-    a, b = _extra_maps(supplement, p.shape, "supplement")
-    extra = a.sqrt().multiply(b.T.sqrt())
     return _supplement(p, extra), _supplement(q, extra.T.tocsr())
 
 
@@ -531,8 +539,9 @@ def _spatial_balance(edges, shape, spacing, positions):
             if a is not None:
                 reverse = np.sum(((a[r] - b[c]) / (2 * spacing))**2, axis=1)
                 if scales is not None:
-                    d2 /= scales[0][r]**2
-                    reverse /= scales[1][c]**2
+                    with np.errstate(invalid="ignore", divide="ignore"):
+                        d2 /= scales[0][r]**2
+                        reverse /= scales[1][c]**2
                 d2 = (d2 + reverse) / 2
             affinity[idx] /= 1 + d2
     return _balance(i, j, affinity, shape)
@@ -572,7 +581,9 @@ def _shared_weights(first, second):
         rows = np.repeat(np.arange(extra.shape[0]), np.diff(extra.indptr))
         extra.data *= _availability(other, rows, extra.indices)
         total += extra
-    return total * .5
+    total.data *= .5
+    total.eliminate_zeros()
+    return total
 
 
 def _rivals(matrix, i, j):

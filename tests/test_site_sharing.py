@@ -9,6 +9,28 @@ from reya.pointcloud import rank_point_sites
 EMPTY = [(np.empty(0, dtype=int), np.empty((0, 3)))]
 
 
+@pytest.mark.parametrize("combined", [False, True])
+def test_underflowed_reciprocal_weights_cannot_win(combined):
+    # Only (0, 0) is reciprocal. Even after softening, its weight rounds
+    # to zero when penalized for a large displacement.
+    p = np.array([[1e-300, 1, 0], [0, 0, 1], [1, 0, 0]])
+    pairs, scores = rank_point_sites(
+        p, p, EMPTY, EMPTY, spacing=1, align=False, wide=(p, p) if combined else None,
+        aligned_source=np.zeros((3, 3)), target=np.full((3, 3), 1e150),
+    )
+    assert pairs.shape == (0, 2) and scores.shape == (0,)
+
+
+def test_nonfinite_position_penalty_cannot_produce_nan_scores():
+    x = np.zeros((1, 3))
+    with pytest.raises(ValueError, match="finite"):
+        rank_point_sites(
+            [[1]], [[1]], EMPTY, EMPTY, spacing=1, align=False,
+            source=x, target=x, aligned_source=x, aligned_target=x,
+            position_scales=([1e-200], [1.]),
+        )
+
+
 def test_only_the_short_search_is_softened_and_one_sided_choices_count():
     p = np.array([[.1, .9, 0], [0, .5, .5]])
     q = np.array([[.4, .6], [1., 0], [.25, .75]])
