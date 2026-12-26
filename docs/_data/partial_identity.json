@@ -1,0 +1,381 @@
+{
+  "purpose": "Simulated observation of a single reconstruction, with known cell indices.",
+  "flywire": {
+    "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
+    "sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd"
+  },
+  "connections": {
+    "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/connections.csv.gz?generation=1733428416885848",
+    "sha256": "d49dd692e59e153aa3c83f5257bfc0eff51247b86d7bb183386c6d1622c70fc9"
+  },
+  "population": 16159,
+  "noise_sd_um": 10.0,
+  "retained_fraction": 0.8,
+  "independent_edge_dropout": 0.2,
+  "k": 8,
+  "partner_options": {
+    "graph_mode": "partners",
+    "spatial_weight": 4.0,
+    "graph_weight": 32.0
+  },
+  "filter": {
+    "min_weight": 0.9,
+    "min_overlap": 0.5
+  },
+  "records": [
+    {
+      "profile": "split",
+      "seed": 0,
+      "source_count": 12927,
+      "target_count": 12927,
+      "source_edges_between_shared_cells": 134591,
+      "also_present_in_target": 133383,
+      "scores": {
+        "five_contacts": {
+          "shared": {
+            "queries": 10359,
+            "first": 6549,
+            "in_eight": 8572
+          },
+          "repeated_target_type": {
+            "queries": 7537,
+            "first": 4082,
+            "in_eight": 5883
+          }
+        },
+        "all_contacts": {
+          "shared": {
+            "queries": 10359,
+            "first": 9763,
+            "in_eight": 10162
+          },
+          "repeated_target_type": {
+            "queries": 7537,
+            "first": 6979,
+            "in_eight": 7359
+          }
+        },
+        "partners": {
+          "shared": {
+            "queries": 10359,
+            "first": 10007,
+            "in_eight": 10248
+          },
+          "repeated_target_type": {
+            "queries": 7537,
+            "first": 7215,
+            "in_eight": 7444
+          }
+        }
+      },
+      "supported_pairs": {
+        "present": 10359,
+        "missing": 2568,
+        "accepted": 9644,
+        "correct": 9507,
+        "accepted_missing": 127
+      }
+    },
+    {
+      "profile": "split",
+      "seed": 1,
+      "source_count": 12927,
+      "target_count": 12927,
+      "source_edges_between_shared_cells": 135446,
+      "also_present_in_target": 134292,
+      "scores": {
+        "five_contacts": {
+          "shared": {
+            "queries": 10314,
+            "first": 6736,
+            "in_eight": 8601
+          },
+          "repeated_target_type": {
+            "queries": 7420,
+            "first": 4190,
+            "in_eight": 5814
+          }
+        },
+        "all_contacts": {
+          "shared": {
+            "queries": 10314,
+            "first": 9749,
+            "in_eight": 10099
+          },
+          "repeated_target_type": {
+            "queries": 7420,
+            "first": 6895,
+            "in_eight": 7224
+          }
+        },
+        "partners": {
+          "shared": {
+            "queries": 10314,
+            "first": 10001,
+            "in_eight": 10199
+          },
+          "repeated_target_type": {
+            "queries": 7420,
+            "first": 7141,
+            "in_eight": 7322
+          }
+        }
+      },
+      "supported_pairs": {
+        "present": 10314,
+        "missing": 2613,
+        "accepted": 9647,
+        "correct": 9516,
+        "accepted_missing": 118
+      }
+    },
+    {
+      "profile": "split",
+      "seed": 2,
+      "source_count": 12927,
+      "target_count": 12927,
+      "source_edges_between_shared_cells": 135643,
+      "also_present_in_target": 134434,
+      "scores": {
+        "five_contacts": {
+          "shared": {
+            "queries": 10350,
+            "first": 6622,
+            "in_eight": 8603
+          },
+          "repeated_target_type": {
+            "queries": 7562,
+            "first": 4148,
+            "in_eight": 5923
+          }
+        },
+        "all_contacts": {
+          "shared": {
+            "queries": 10350,
+            "first": 9852,
+            "in_eight": 10177
+          },
+          "repeated_target_type": {
+            "queries": 7562,
+            "first": 7095,
+            "in_eight": 7403
+          }
+        },
+        "partners": {
+          "shared": {
+            "queries": 10350,
+            "first": 10034,
+            "in_eight": 10230
+          },
+          "repeated_target_type": {
+            "queries": 7562,
+            "first": 7272,
+            "in_eight": 7454
+          }
+        }
+      },
+      "supported_pairs": {
+        "present": 10350,
+        "missing": 2577,
+        "accepted": 9705,
+        "correct": 9591,
+        "accepted_missing": 107
+      }
+    },
+    {
+      "profile": "independent",
+      "seed": 11,
+      "source_count": 12927,
+      "target_count": 12927,
+      "source_edges_between_shared_cells": 107555,
+      "also_present_in_target": 83907,
+      "scores": {
+        "five_contacts": {
+          "shared": {
+            "queries": 10376,
+            "first": 5733,
+            "in_eight": 7860
+          },
+          "repeated_target_type": {
+            "queries": 7494,
+            "first": 3376,
+            "in_eight": 5189
+          }
+        },
+        "all_contacts": {
+          "shared": {
+            "queries": 10376,
+            "first": 8038,
+            "in_eight": 9124
+          },
+          "repeated_target_type": {
+            "queries": 7494,
+            "first": 5284,
+            "in_eight": 6293
+          }
+        },
+        "partners": {
+          "shared": {
+            "queries": 10376,
+            "first": 9098,
+            "in_eight": 9822
+          },
+          "repeated_target_type": {
+            "queries": 7494,
+            "first": 6288,
+            "in_eight": 6973
+          }
+        }
+      },
+      "supported_pairs": {
+        "present": 10376,
+        "missing": 2551,
+        "accepted": 7529,
+        "correct": 7356,
+        "accepted_missing": 81
+      }
+    },
+    {
+      "profile": "independent",
+      "seed": 12,
+      "source_count": 12927,
+      "target_count": 12927,
+      "source_edges_between_shared_cells": 101531,
+      "also_present_in_target": 79130,
+      "scores": {
+        "five_contacts": {
+          "shared": {
+            "queries": 10347,
+            "first": 5738,
+            "in_eight": 7770
+          },
+          "repeated_target_type": {
+            "queries": 7469,
+            "first": 3315,
+            "in_eight": 5078
+          }
+        },
+        "all_contacts": {
+          "shared": {
+            "queries": 10347,
+            "first": 7972,
+            "in_eight": 9130
+          },
+          "repeated_target_type": {
+            "queries": 7469,
+            "first": 5227,
+            "in_eight": 6301
+          }
+        },
+        "partners": {
+          "shared": {
+            "queries": 10347,
+            "first": 9010,
+            "in_eight": 9753
+          },
+          "repeated_target_type": {
+            "queries": 7469,
+            "first": 6194,
+            "in_eight": 6907
+          }
+        }
+      },
+      "supported_pairs": {
+        "present": 10347,
+        "missing": 2580,
+        "accepted": 7275,
+        "correct": 7151,
+        "accepted_missing": 64
+      }
+    },
+    {
+      "profile": "independent",
+      "seed": 13,
+      "source_count": 12927,
+      "target_count": 12927,
+      "source_edges_between_shared_cells": 105327,
+      "also_present_in_target": 82189,
+      "scores": {
+        "five_contacts": {
+          "shared": {
+            "queries": 10344,
+            "first": 5716,
+            "in_eight": 7755
+          },
+          "repeated_target_type": {
+            "queries": 7468,
+            "first": 3320,
+            "in_eight": 5074
+          }
+        },
+        "all_contacts": {
+          "shared": {
+            "queries": 10344,
+            "first": 7997,
+            "in_eight": 9112
+          },
+          "repeated_target_type": {
+            "queries": 7468,
+            "first": 5243,
+            "in_eight": 6281
+          }
+        },
+        "partners": {
+          "shared": {
+            "queries": 10344,
+            "first": 9070,
+            "in_eight": 9800
+          },
+          "repeated_target_type": {
+            "queries": 7468,
+            "first": 6249,
+            "in_eight": 6956
+          }
+        }
+      },
+      "supported_pairs": {
+        "present": 10344,
+        "missing": 2583,
+        "accepted": 7367,
+        "correct": 7215,
+        "accepted_missing": 81
+      }
+    }
+  ],
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "8cdc0367fd9f86898644bd136db31c87ca3ea1b3bfb48a222b6b99f0e2bbf904",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_point_features.py": "ef58493499a1e27f80337118d6624efc385355afe53f5d7ec1ae4aa2d9571df6",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "bc09b116950fffdae4afc881fc79d92f5081baf48c6436c9373c61e03475b92e",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    }
+  },
+  "helpers_sha256": {
+    "benchmark_flywire.py": "5c56de506d7cfca6469b4545d1708ba81baa71d0df193eb8d3574b7ab5e57ff3",
+    "synapse_features.py": "8cecc5a65e8e13cb6a8254caa7484f61ea7287de922118027488571343fea879",
+    "benchmark_synapse_features.py": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
+    "benchmark_flywire_identity.py": "d4e0cdc6baef813384c7d657f385fec0587ee17d5f2614a20c31775731d7634d"
+  }
+}

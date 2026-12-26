@@ -48,7 +48,7 @@ def edges(path, ids):
     return np.array(rows, dtype=np.int64).T
 
 
-def view(xyz, contacts, weights, rng):
+def observation(xyz, contacts, weights, rng):
     """Rebuild all measurements from only the cells and contacts in this view."""
     pre, post, region, _ = contacts
     order = rng.permutation(len(xyz))[:int(KEEP * len(xyz))]
@@ -63,10 +63,23 @@ def view(xyz, contacts, weights, rng):
         np.add.at(counts[:, offset], (cells, r), w)
         np.add.at(counts[:, offset + 1], (cells, r), 1)
     graph = csr_matrix((w.astype(np.float32), (i, j)), shape=(n, n))
-    graph.data[graph.data < 5] = 0
-    graph.eliminate_zeros()
-    _, features = panel.descriptors(counts[:, :, 1:], graph)
     noisy = xyz[order] + rng.normal(scale=NOISE_UM, size=(n, 3))
+    return noisy, counts[:, :, 1:], graph, order
+
+
+def measurements(counts, graph, min_contacts):
+    """Threshold the observed graph before deriving the neighbor coordinates."""
+    graph = graph.copy()
+    graph.data[graph.data < min_contacts] = 0
+    graph.eliminate_zeros()
+    _, features = panel.descriptors(counts, graph)
+    return features, graph
+
+
+def view(xyz, contacts, weights, rng):
+    """Use the original five-contact threshold for the first identity report."""
+    noisy, counts, graph, order = observation(xyz, contacts, weights, rng)
+    features, graph = measurements(counts, graph, 5)
     return noisy, features, graph, order
 
 

@@ -17,7 +17,7 @@ RUNNERS = {
     "core": ["core", "robustness", "failure_surface"],
     "pointcloud": [
         "pointcloud", "flywire", "hemibrain", "faust_registrations",
-        "synapse_features", "flywire_identity",
+        "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
     ],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
@@ -29,7 +29,7 @@ REFERENCES = {
     "core": ["core_scaling", "robustness", "failure_surface"],
     "pointcloud": [
         "pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2",
-        "synapse_features", "flywire_identity",
+        "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
     ],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }

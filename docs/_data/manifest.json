@@ -248,6 +248,20 @@
       "generating_command": "python benchmarks/benchmark_native_rivin_registration.py <numbered cow OFF directory> <native executable> --reference-all --family cow"
     },
     {
+      "path": "docs/_data/partial_identity.json",
+      "bytes": 11073,
+      "sha256": "462d86dcdbe063197b289558dfda1e68523eca5643042a27a26e9999868d83eb",
+      "record_count": 6,
+      "generating_command": "python benchmarks/benchmark_partial_identity.py --output data/repeat/result.json"
+    },
+    {
+      "path": "docs/_data/partner_transfer.json",
+      "bytes": 4755,
+      "sha256": "7386cc0dcef43cfb1c4340e723e03350fcf7ac894e8eeeb7cd7265f04d1360ac",
+      "record_count": 2,
+      "generating_command": "python benchmarks/benchmark_partner_transfer.py --output data/repeat/transfer.json"
+    },
+    {
       "path": "docs/_data/pointcloud.json",
       "bytes": 7730,
       "sha256": "2027e35e7484566c6ab3c64885601b5e40f4649a8d8e03f68073250ffd171abf",

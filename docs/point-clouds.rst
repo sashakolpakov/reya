@@ -113,8 +113,8 @@ for only a subset. Use ``graph_weight=0`` to disable this step.
 How graph matching works
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-Each point gets separate unit vectors of square-root incoming and
-outgoing weights. Concatenate and normalize them, keeping empty rows at
+In the default weighted mode, each point gets separate unit vectors of
+square-root incoming and outgoing weights. Concatenate and normalize them, keeping empty rows at
 zero. Form a provisional map from the eight lowest costs per row using a
 softmax of negative costs at temperature 0.15. To reduce competition
 for popular destinations, cap each column sum at one by proportional
@@ -133,6 +133,51 @@ A softmax of negative final costs at temperature one over the best
 ``k`` targets gives the returned interpolation weights. They sum to one
 in each row. They are uncalibrated and several sources may still choose
 the same target.
+
+Missing points and unreliable counts
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If the presence of a link is more repeatable than its measured weight,
+use ``graph_mode="partners"``. This mode treats every positive entry in
+the graph as a link. It downweights neighbors shared by many points.
+For example, a connection to a point with :math:`d` distinct senders
+contributes :math:`(1+d)^{-0.15}` to the outgoing profile. The incoming
+profile uses each sender's number of recipients. Normalize the two
+directions together. Run one additional update of the provisional map
+at temperature one, applying the competition discount only in the final
+round. Separate feature columns can still contain measured counts.
+
+When a point has no counterpart, the forward matrix still assigns it
+weights. Use ``supported_point_pairs`` to select a subset of first choices
+for which the neighbors agree. Run ``python examples/partial_points.py``
+for a complete example.
+
+.. code-block:: python
+
+   from reya.pointcloud import supported_point_pairs
+
+   forward = match_point_features(
+       local.aligned_source, target, source_features, target_features,
+       source_graph=source_graph, target_graph=target_graph,
+       graph_mode="partners", k=8,
+   )
+   pairs = supported_point_pairs(forward, source_graph, target_graph)
+   source_ids, target_ids = pairs.T
+
+For a proposed pair, map the source's neighbors through their unique
+first choices. Count how many distinct targets also occur among the
+proposed target's neighbors, respecting direction. If :math:`c` are
+shared and :math:`a,b` are the total incoming and outgoing degrees on
+each side, the overlap is :math:`2c/(a+b+2)`. The extra two terms in
+the denominator reduce the score for sparse evidence. Self-loops and
+tied first choices supply no votes.
+
+The defaults require weight at least 0.9 and overlap at least 0.5. If
+several eligible sources choose one target, only a unique maximum of
+weight times overlap survives. An exact tie leaves the target unassigned.
+The result can be empty. The filter does not modify the forward matrix.
+Use several candidates per row because a single candidate always has
+weight one.
 
 How the fit works
 -----------------
@@ -450,6 +495,124 @@ These simulated observations share the underlying anatomy and reconstruction
 errors. They test robustness to missing cells, split counts and position
 noise within one animal.
 
+Matching repeated types with fewer observations
+-----------------------------------------------
+
+A five-contact cutoff can remove real partners after splitting the
+counts. We compared three methods on the same observations in each
+trial. Each method searches every target. Evaluation uses the original
+cell indices. A repeated type has at least two cells with that nonempty
+type in the target. Type names only define the subgroup being scored.
+
+* **Five contacts** replays the weighted graph method above. It keeps
+  connections with at least five observed contacts in a view.
+* **All contacts** keeps every positive connection for the neighbor
+  coordinates and graph matching. It uses the same weighted matcher.
+* **Partners** uses the same measurements as all contacts. It switches
+  to ``graph_mode="partners"`` with ``spatial_weight=4`` and
+  ``graph_weight=32``. We chose these settings using the first split
+  trial and a version of that trial with randomly missing links.
+
+**Split counts** reuses seeds 0, 1 and 2. All 331,428 directed pairs
+in the input graph have at least five contacts before splitting. If
+one view sees one to four contacts for a pair of shared cells, the
+other view must also see that link. This makes the split favorable
+to methods that use the presence of partners.
+
+**Independent counts** uses seeds 11, 12 and 13. Each view independently
+loses 20% of directed connections in expectation. A lost connection
+disappears from every region. For each remaining connection and region
+we draw a Poisson count with mean half the original count, independently
+in each view. We keep the same cell sampling rate and positional noise.
+The two sets of counts need not add up to the original counts.
+
+.. list-table:: Exact identity among all 12,927 candidates per trial
+   :header-rows: 1
+
+   * - Observations
+     - Method
+     - First, all
+     - In eight, all
+     - First, repeated
+     - In eight, repeated
+   * - Split
+     - Five contacts
+     - 64.17%
+     - 83.09%
+     - 55.15%
+     - 78.25%
+   * - Split
+     - All contacts
+     - 94.65%
+     - 98.11%
+     - 93.12%
+     - 97.63%
+   * - Split
+     - Partners
+     - **96.84%**
+     - **98.88%**
+     - **96.04%**
+     - **98.67%**
+   * - Independent
+     - Five contacts
+     - 55.32%
+     - 75.27%
+     - 44.63%
+     - 68.39%
+   * - Independent
+     - All contacts
+     - 77.27%
+     - 88.09%
+     - 70.23%
+     - 84.15%
+   * - Independent
+     - Partners
+     - **87.48%**
+     - **94.55%**
+     - **83.50%**
+     - **92.89%**
+
+The first three trials include 22,519 queries with repeated target types.
+The three independent trials include 22,431 such queries out of 31,067
+shared cells, counting each trial separately. Among directed source
+links between shared cells, 99.12% were also present in the target
+after splitting, compared with 77.99% under independent observation.
+
+**Allowing unmatched points.** We also applied ``supported_point_pairs``
+with its default thresholds to every source in partner mode, including
+those with no true target. Precision counts correct pairs among accepted
+pairs. Recall counts accepted correct pairs among all shared cells.
+The last column counts false acceptances among sources with no target.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Observations
+     - Correct / accepted
+     - Precision
+     - Recall
+     - Accepted without a target
+   * - Split
+     - 28,614 / 28,996
+     - 98.68%
+     - 92.23%
+     - 352 / 7,758
+   * - Independent
+     - 21,722 / 22,171
+     - 97.97%
+     - 69.92%
+     - 226 / 7,714
+
+**Transfer to the cross-specimen task.** With the same 1,440 singleton
+type proxies, the default weighted settings ranked 1,388 first.
+The partner settings ranked 1,384 first. Type agreement on all 10,637
+labeled sources fell from 74.16% to 71.02%.
+
+These trials measure recovery under simulated observation errors.
+Both views come from the same underlying reconstruction. They give no
+independent evidence of individual identity across specimens. The
+weighted mode remains the default for aligning different datasets.
+
 Reproduce with external tables
 -------------------------------
 
@@ -488,13 +651,16 @@ The first command below downloads missing tables, verifies SHA-256
 digests and runs both comparisons. Omit ``--download`` to use existing
 files. The reference run of both comparisons, including the controls,
 took about seven minutes and peaked at 2.75 GB of resident memory.
-The second command uses only the FlyWire annotations and directed
-connections. Both accept ``--data /path/to/data`` to change the data root.
+The next two commands use only the FlyWire annotations and directed
+connections. The last command compares the two graph modes across
+specimens. All four accept ``--data /path/to/data`` to change the data root.
 
 .. code-block:: sh
 
    python benchmarks/benchmark_synapse_features.py --download --output data/connectivity/report.json
    python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json
+   python benchmarks/benchmark_partial_identity.py --output data/repeat/result.json
+   python benchmarks/benchmark_partner_transfer.py --output data/repeat/transfer.json
 
 In addition to the two annotation tables, this uses FlyWire v783
 `regional counts <https://storage.googleapis.com/flywire-data/codex/data/fafb/783/neuropil_synapse_table.csv.gz?generation=1733428447136436>`_
@@ -504,5 +670,6 @@ plus
 `hemibrain v1.2 traced edges <https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-all-traced-adjacencies.tar.gz?generation=1698291414127264>`_.
 We joined the latter to v1.2.1 annotations by body ID. Two hemibrain
 targets with no matching record remain eligible with zero counts.
-See ``docs/_data/synapse_features.json`` and
-``docs/_data/flywire_identity.json`` for counts and file hashes.
+See ``docs/_data/synapse_features.json``, ``docs/_data/flywire_identity.json``,
+``docs/_data/partial_identity.json`` and ``docs/_data/partner_transfer.json``
+for counts and file hashes.

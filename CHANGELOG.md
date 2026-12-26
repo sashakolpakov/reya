@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `graph_mode="partners"` for noisy directed graphs and
+  `supported_point_pairs` for partial overlap. Compare exact cell
+  recovery with weak connections retained and independent edge loss.
+
 - Match aligned points using extra measurements and optional directed
   graphs with `match_point_features`. Benchmark connectivity on two fly
   brain comparisons and exact identity under simulated observation noise.

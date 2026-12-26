@@ -35,13 +35,17 @@ If points carry other measurements, add them as matching coordinates.
 Optional directed graphs let a point's neighbors help resolve close calls.
 
 ```python
-from reya.pointcloud import match_point_features
+from reya.pointcloud import match_point_features, supported_point_pairs
 
 forward = match_point_features(
     fit.refine().aligned_source, target, source_features, target_features,
     source_graph=source_graph, target_graph=target_graph,  # optional
 )
 ```
+
+For unreliable edge counts, try `graph_mode="partners"`. When some points
+have no counterpart, `supported_point_pairs(forward, source_graph, target_graph)`
+returns the subset with strong support from both graphs.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.
@@ -79,13 +83,14 @@ git clone https://github.com/sashakolpakov/reya.git
 cd reya
 python -m pip install -e ".[all]"
 python examples/point_clouds.py
+python examples/partial_points.py
 python examples/soft_correspondence.py
 python -m pytest -q
 python build_docs.py
 python benchmarks/package_repro.py --output dist
 ```
 
-Both examples run offline. Open `docs/_build/html/index.html` for the Sphinx
+All three examples run offline. Open `docs/_build/html/index.html` for the Sphinx
 report. The [benchmark guide](https://github.com/sashakolpakov/reya/tree/main/benchmarks)
 covers the three reproduction archives, external datasets, and the limits
 of the reported results. Use Linux or macOS for the benchmark tools.

@@ -82,18 +82,25 @@ smoke and full modes never read or download these tables.
 For the separate feature experiments, review the data terms in
 `docs/point-clouds.rst` first. The optional `--download` fetches missing
 pinned files into `data/`. Omit it to work offline. Use `--data PATH`
-for a different data root in either command.
+for a different data root in any of the four commands.
 
 ```sh
 python benchmarks/benchmark_synapse_features.py --download --output data/connectivity/report.json
 python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json
+python benchmarks/benchmark_partial_identity.py --output data/repeat/result.json
+python benchmarks/benchmark_partner_transfer.py --output data/repeat/transfer.json
 ```
 
 The first command compares coordinates, regional measurements, neighbor
 profiles and graph matching. The second splits one FlyWire reconstruction
-into noisy views with known cell identities. The reference files are
-`docs/_data/synapse_features.json` and `docs/_data/flywire_identity.json`.
-Both reports contain aggregate counts and hashes. The kit omits raw data.
+into noisy views with known cell identities. The third replays that
+experiment and adds three trials with independently simulated counts
+and lost connections. It measures exact matches and how often the filter
+accepts a match when the original cell is absent. The fourth checks those
+settings on the cross-specimen proxy task. See `docs/_data/synapse_features.json`,
+`docs/_data/flywire_identity.json`, `docs/_data/partial_identity.json` and
+`docs/_data/partner_transfer.json` for aggregate counts and hashes.
+The kit omits raw data.
 
 ## Registered meshes in the soft kit
 

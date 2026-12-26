@@ -1,0 +1,114 @@
+{
+  "purpose": "Cross-specimen singleton type proxies with fixed identity benchmark settings.",
+  "inputs_sha256": {
+    "flywire/annotations.tsv": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd",
+    "secondbrain/hemibrain.csv": "c9ca8421a5b6a5382348e06a7f62ef452bc78562983deff9ff479e30be2bd2a2",
+    "connectivity/neuropil_synapse_table.csv.gz": "e525bdea7bc2fe585cf8ab8f9fc76bea5e29f2c3e5240588b6add518bcda5ab1",
+    "connectivity/connections.csv.gz": "d49dd692e59e153aa3c83f5257bfc0eff51247b86d7bb183386c6d1622c70fc9",
+    "connectivity/hemibrain-v1.2-all-traced-adjacencies.tar.gz": "c635fb52e5d0e30aabe7a8e201348ea9b203bfce45a265115b9768d594626861"
+  },
+  "source_count": 16159,
+  "target_count": 14217,
+  "k": 8,
+  "records": [
+    {
+      "method": "weighted",
+      "options": {},
+      "scores": {
+        "all": {
+          "pairs": 1440,
+          "first": 1388,
+          "in_eight": 1428
+        },
+        "development": {
+          "pairs": 720,
+          "first": 695,
+          "in_eight": 713
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 693,
+          "in_eight": 715
+        },
+        "same_type": {
+          "labeled_source": 10637,
+          "fraction": 0.7415624706214158
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 9197,
+          "fraction": 0.7067522018049364
+        }
+      }
+    },
+    {
+      "method": "partners",
+      "options": {
+        "graph_mode": "partners",
+        "spatial_weight": 4.0,
+        "graph_weight": 32.0
+      },
+      "scores": {
+        "all": {
+          "pairs": 1440,
+          "first": 1384,
+          "in_eight": 1431
+        },
+        "development": {
+          "pairs": 720,
+          "first": 697,
+          "in_eight": 715
+        },
+        "remainder": {
+          "pairs": 720,
+          "first": 687,
+          "in_eight": 716
+        },
+        "same_type": {
+          "labeled_source": 10637,
+          "fraction": 0.7101626398420607
+        },
+        "same_type_outside_proxies": {
+          "labeled_source": 9197,
+          "fraction": 0.6708709361748396
+        }
+      }
+    }
+  ],
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "e732301f8638fdd1a6e3efd776076e4c655c5014c37fea2a83f12ad42de25b31",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_point_features.py": "ef58493499a1e27f80337118d6624efc385355afe53f5d7ec1ae4aa2d9571df6",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "bc09b116950fffdae4afc881fc79d92f5081baf48c6436c9373c61e03475b92e",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    }
+  },
+  "helpers_sha256": {
+    "benchmark_flywire.py": "5c56de506d7cfca6469b4545d1708ba81baa71d0df193eb8d3574b7ab5e57ff3",
+    "benchmark_hemibrain.py": "636ff9a36bb5548c1815db1cb4401b432427fd14388dd5db3ec69767eae97425",
+    "synapse_features.py": "8cecc5a65e8e13cb6a8254caa7484f61ea7287de922118027488571343fea879",
+    "benchmark_synapse_features.py": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
+    "benchmark_partial_identity.py": "8cdc0367fd9f86898644bd136db31c87ca3ea1b3bfb48a222b6b99f0e2bbf904"
+  }
+}

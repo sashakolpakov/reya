@@ -44,10 +44,11 @@ jobs:
       - run: python -m pip install build twine -r requirements/repro.txt
       - run: python -m build
       - run: python -m twine check --strict dist/*.whl dist/*.tar.gz
-      - name: Run both examples using the installed wheel
+      - name: Run examples using the installed wheel
         run: |
           python -m pip install --force-reinstall --no-deps dist/*.whl
           python -I examples/point_clouds.py
+          python -I examples/partial_points.py
           python -I examples/soft_correspondence.py
       - name: Build the report and kits from the source distribution
         run: |

@@ -137,3 +137,43 @@ def test_block_transport_equals_mean_of_two_dense_directed_cosines():
     similarity = _transport(_profiles(a, 5), _profiles(b, 4), sparse.csr_matrix(s))
     blocked = np.vstack([similarity(slice(0, 2)), similarity(slice(2, 5))])
     np.testing.assert_allclose(blocked, (direct + reverse.T) / 2, atol=1e-12)
+
+
+def test_partner_profiles_downweight_popular_targets_and_ignore_magnitudes():
+    from reya._point_features import _profiles
+
+    a = sparse.csr_matrix([[0, 9, 1], [0, 0, 0], [0, 5, 0]])
+    actual = _profiles(a, 3, "partners").toarray()
+    expected = np.array([
+        [0, 3 ** -0.15, 2 ** -0.15, 0, 0, 0],
+        [0, 0, 0, 3 ** -0.15, 0, 2 ** -0.15],
+        [0, 3 ** -0.15, 0, 3 ** -0.15, 0, 0],
+    ])
+    expected /= np.linalg.norm(expected, axis=1, keepdims=True)
+    np.testing.assert_allclose(actual, expected)
+    np.testing.assert_allclose(actual, _profiles(a.sign(), 3, "partners").toarray())
+    np.testing.assert_array_equal(a.data, [9, 1, 5])
+
+
+def test_partner_matching_handles_weight_noise_and_independent_permutations():
+    rng = np.random.default_rng(10)
+    x = rng.normal(size=(27, 3))
+    x[1] = x[0]
+    f = rng.normal(size=(27, 3))
+    f[1] = f[0]
+    a = sparse.csr_matrix(rng.random((27, 27)) < 0.18)
+    b = a.astype(float)
+    b.data = rng.uniform(1, 100, size=b.nnz)
+    order = rng.permutation(len(x))
+    result = match_point_features(
+        x, x[order], f, f[order], graph_mode="partners",
+        source_graph=a, target_graph=b[order][:, order],
+    )
+    np.testing.assert_array_equal(order[result.toarray().argmax(1)], np.arange(len(x)))
+    clean = match_point_features(
+        x, x, f, f, graph_mode="partners", source_graph=a, target_graph=a,
+    )
+    np.testing.assert_allclose(result.toarray(), clean.toarray()[:, order], atol=1e-12)
+    np.testing.assert_allclose(result @ np.ones(len(x)), 1)
+    with pytest.raises(ValueError, match="graph_mode"):
+        match_point_features(x, x, f, f, graph_mode="unrecognized")

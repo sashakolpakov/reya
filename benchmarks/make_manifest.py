@@ -20,6 +20,12 @@ COMMANDS = {
     "synapse_features.json": (
         "python benchmarks/benchmark_synapse_features.py --output data/connectivity/report.json"
     ),
+    "partner_transfer.json": (
+        "python benchmarks/benchmark_partner_transfer.py --output data/repeat/transfer.json"
+    ),
+    "partial_identity.json": (
+        "python benchmarks/benchmark_partial_identity.py --output data/repeat/result.json"
+    ),
     "flywire_identity.json": (
         "python benchmarks/benchmark_flywire_identity.py --output data/connectivity/identity.json"
     ),

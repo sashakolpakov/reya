@@ -53,6 +53,8 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "reya/_point_features.py", "benchmarks/synapse_features.py",
                 "benchmarks/benchmark_synapse_features.py", "benchmarks/benchmark_flywire_identity.py",
                 "docs/_data/synapse_features.json", "docs/_data/flywire_identity.json",
+                "benchmarks/benchmark_partial_identity.py", "docs/_data/partial_identity.json",
+                "benchmarks/benchmark_partner_transfer.py", "docs/_data/partner_transfer.json",
             } <= payload.keys()
             assert not any(Path(p).suffix in {".tsv", ".csv", ".gz"} for p in payload)
             rows = json.loads((results / "pointcloud.json").read_text())["records"]
