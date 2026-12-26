@@ -298,6 +298,28 @@ Site scores are uncalibrated and use a different scale from
 ``rank_point_pairs``. Neither method can recover a candidate missing
 from either input map.
 
+**Uneven sampling.** If a few dense clusters dominate the mass comparison,
+try ``mode="occupancy"``. REYA also compares the space covered by sites
+on a second grid with spacing :math:`h/2`. It fits the alignment again
+at this scale using the same anchors. With ``align=False`` neither grid
+requires a fit. Each occupied cell marks all eight corners. A corner
+shared by several cells counts once per owner and channel.
+
+Normalize these binary vectors to unit length. Call the mean of their
+channel inner products :math:`B`. Replace the exponent in the affinity
+with :math:`8(H-0.25)+16(B-0.25)` and use the same primary distances,
+balancing and greedy selection. This lets a thin branch distinguish
+otherwise similar clouds even when it carries little of their mass.
+Grid boundaries can still affect the result.
+
+For each selected edge with balanced weight :math:`s`, let :math:`r`
+and :math:`c` be the largest other balanced weights in its row and
+column, respectively. Use zero if there is no alternative. The reported
+score is :math:`2s/(1+s+\sqrt{rc})`. This discounts pairs with strong
+competitors at both endpoints relative to pairs with the same weight
+and little competition. Sorting by this score leaves the assignments
+unchanged. Choose cutoffs separately for each mode.
+
 Finding candidates beyond the original maps
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -377,6 +399,14 @@ Each new edge must have positive weights in both supplemental maps.
 Its weight is their geometric mean. Add it only in directions where
 the pair was missing, then normalize each row. This preserves the odds
 between previous entries in a row.
+
+To test occupancy while holding these candidates fixed, use
+
+.. code-block:: python
+
+   pairs, scores = rank_point_sites(
+       *combined, source_sites[1:], target_sites[1:], mode="occupancy", **options,
+   )
 
 How the fit works
 -----------------
@@ -1177,6 +1207,88 @@ to 71.32% and 70.85%. These checks share the same two brains.
 The morphology gains do not establish improved individual identity
 or transfer to a new specimen.
 
+Assignment on fixed candidates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We kept the **6,321,080 combined candidates** and their input weights
+fixed. Both rankings use incoming sites. The default mass comparison
+uses a 10 µm grid. Occupancy adds a 5 µm grid and adjusts confidence
+for competition after selection. We used 0.775 for both to track the
+same numerical cutoff. The two score scales differ.
+
+Among the **372 recovered pairs**, occupancy retained 48 of the
+58 earlier agreements, lost 10 and gained 15. All four that previously
+passed the cutoff still passed, along with two more. On the development
+types the number assigned rose from 38 to 43. On the reserved types
+it stayed at 20. Most recovered pairs still lose during assignment.
+
+We also checked whether preserving strong earlier matches helps with
+hemilineage. The benchmark's ``protect_prior`` restores any displaced
+pair that scored at least 0.5 in the original eight-neighbor site ranking.
+It removes occupancy pairs that claim either endpoint. An undisplaced
+pair keeps its occupancy score and a restored pair uses its original
+score. The benchmark leaves newly freed endpoints unmatched.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Method
+     - Assigned among 372
+     - Passed among 372
+     - Assigned among 2,135
+     - Agreements / accepted
+     - Precision
+     - Recall
+     - Average precision
+   * - Mass
+     - 58
+     - 4
+     - 1,162
+     - 277 / 298
+     - 92.95%
+     - 12.97%
+     - 45.98%
+   * - Occupancy
+     - 63
+     - 6
+     - 1,193
+     - 396 / 436
+     - 90.83%
+     - 18.55%
+     - 47.28%
+   * - Protected
+     - 56
+     - 4
+     - 1,172
+     - 399 / 442
+     - 90.27%
+     - 18.69%
+     - 46.23%
+
+.. image:: _static/assignment.svg
+   :alt: Precision and recall for mass and occupancy on the same combined candidate pairs.
+
+**Comparing at equal precision floors.** The curves cross. At 85%
+precision or better, mass, occupancy and protection reached 551, 573
+and 549 agreements. At 90% they reached 428, 409 and 406. At 95% they
+reached 254, 232 and 250. These are the largest counts after inspecting
+each curve. Occupancy improved average precision while mass retained
+an advantage at the 90% and 95% floors.
+
+**Other annotations.** On the 125 hemilineage proxies, average precision
+went from 50.90% with mass to 49.08% with occupancy and 53.66% with
+protection. On the 74 other sources it went from 40.97% to 39.85%
+and 43.44%. Protection only partly recovered the original 59.37%
+and 48.75%. On the 19 glomerulus proxies, occupancy and protection
+both fell to 66.08% from 70.85%. On the 1,440 singletons, average
+precision was 96.06%, 96.13% and 96.41%, respectively.
+
+We explored assignment and scoring rules on development types and
+tested protection after seeing the hemilineage regression. This
+comparison reuses two specimens and previously inspected proxy sets.
+Neither the reserved types nor the annotation checks provide independent
+validation. Matching uses no morphology scores or hemilineage labels.
+
 Reproduce with external tables
 -------------------------------
 
@@ -1307,3 +1419,13 @@ Compare the recovered counts and input digests with
 Open ``expansion.html`` in each output directory to vary the cutoff.
 The threshold tables include whole ties and the same recall
 denominators as the site comparison.
+
+To compare assignments on the same combined candidates, run
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_assignment.py --curves data/assign/tables --output data/assign/assignment.json
+   python benchmarks/plot_precision_recall.py data/assign --assignment
+
+Open ``data/assign/assignment.html`` to vary the threshold. Compare the
+counts and precision floors with ``docs/_data/assignment.json``.

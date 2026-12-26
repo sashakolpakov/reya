@@ -3,6 +3,13 @@
   "schema_version": 3,
   "results": [
     {
+      "path": "docs/_data/assignment.json",
+      "bytes": 56098,
+      "sha256": "44e6ff4492e4cb740e854b3eb6721f520a84da2874f0c9e17b65f348d299e80a",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_assignment.py --curves data/assign/tables --output data/assign/assignment.json"
+    },
+    {
       "path": "docs/_data/becos_available_f2f_reference.json",
       "bytes": 134253,
       "sha256": "323ea52a7df0aa4014eba186f3bfe7e67c42882cac1733080cde67b0753ffee0",

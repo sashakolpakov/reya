@@ -12,6 +12,7 @@ GROUPS = {"replay": "Original trials", "fresh": "Fresh trials"}
 SITE_GROUPS = {"morphology_development": "Development types", "morphology_reserved": "Reserved types"}
 METHODS = ("one_way", "reciprocal")
 SITE_METHODS = ("previous", "sites")
+ASSIGNMENT_METHODS = ("sites", "assignment")
 GREEN, BLUE, ORANGE = "#007365", "#58689c", "#b54c12"
 
 
@@ -38,16 +39,25 @@ def line(rows, project, left):
     return " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
 
 
-def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False):
+def curve_methods(cutoffs, *, assignment=False):
+    if cutoffs is None:
+        return METHODS
+    return ASSIGNMENT_METHODS if assignment else SITE_METHODS
+
+
+def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignment=False):
     sites = cutoffs is not None
-    methods = SITE_METHODS if sites else METHODS
+    methods = curve_methods(cutoffs, assignment=assignment)
     names = SITE_GROUPS if sites else GROUPS
     zoom = (0, 60, 50) if sites else (55, 90, 94)
     lo, hi, bottom = (0, 100, 0) if wide else zoom
     xticks = range(lo, hi + 1, 20 if wide else 5)
     yticks = range(bottom, 101, 20 if wide else (5 if sites else 1))
     subject = "morphology agreement" if sites else "exact identity on partial observations"
-    if expansion:
+    if assignment:
+        labels = ("Mass", "Occupancy", "Mass cutoff", "Occupancy cutoff")
+        fixed = ("Mass", "Occupancy")
+    elif expansion:
         labels = ("Original sites", "Expanded sites", "Original cutoff", "Expanded cutoff")
         fixed = ("Original", "Expanded")
     elif sites:
@@ -69,7 +79,7 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False):
                f'<text x="782" y="37">{labels[3]}</text>')
 
     for panel, (name, title) in enumerate(names.items()):
-        old = groups[name]["previous"]
+        old = groups[name][methods[0] if sites else "previous"]
         total = groups[name]["eligible"] if sites else old["present"]
         unit = "proxies" if sites else "shared cells"
         left = 64 + 495 * panel
@@ -139,7 +149,7 @@ section{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px;box
 input[type=range]{flex:1;min-width:150px}input{accent-color:#007365}
 table{border-spacing:0;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}th{font-size:14px}td{border-top:1px solid #edf0f4}
-tr:nth-child(even),output{color:#007365;font-weight:650}div{overflow:auto}svg{min-width:680px;display:block}
+tr.current,output{color:#007365;font-weight:650}div{overflow:auto}svg{min-width:680px;display:block}
 </style>
 <h1>REYA · $title</h1>
 <p>$intro</p>
@@ -161,12 +171,15 @@ function show(){
  let html=''
  for(const [i,[name,group]] of Object.entries(data).entries()){
    const total=group.total
-   for(const [label,[a,t,m]] of [['$previous',group.old],['$current',group.steps[k]]]){
+   const rows=[['$previous',group.old],['$current',group.steps[k]]]
+   if(group.protected)rows.push(['protected',group.protected[k]])
+   for(const [label,[a,t,m]] of rows){
      const p=t/a,r=t/total
      const cells=[group.title+' · '+label,a?percent(p):'—',percent(r),number(t),number(a-t),number($field)]
-     html+='<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
-     if(label==='$previous')continue
+     html+=(label==='$current'?'<tr class="current">':'<tr>')+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'
+     if(label!=='$current')continue
      const mark=get('mark-'+name+'-'+Number(full.checked))
+     if(!mark)continue
      mark.setAttribute('visibility',a?'visible':'hidden')
      mark.setAttribute('cx',64+495*i+405*(full.checked?r:$xzoom))
      mark.setAttribute('cy',116+277*(1-(p||0))*(full.checked?1:$yzoom))
@@ -180,16 +193,27 @@ show()
 </script></html>""")
 
 
-def page_options(cutoffs, *, expansion=False):
+def page_options(cutoffs, *, expansion=False, assignment=False):
     if cutoffs is not None:
-        previous, current = ("original", "expanded") if expansion else ("graph", "sites")
-        slider = "Expanded site" if expansion else "Site"
+        if assignment:
+            previous, current = "mass", "occupancy"
+            slider = "Occupancy"
+            title = "One-to-one assignment and morphology agreement"
+        elif expansion:
+            previous, current = "original", "expanded"
+            slider = "Expanded site"
+            title = "Candidate expansion and morphology agreement"
+        else:
+            previous, current = "graph", "sites"
+            slider = "Site"
+            title = "Agreement with morphology proxies"
+        _, slider_method = curve_methods(cutoffs, assignment=assignment)
         return dict(
-            title="Candidate expansion and morphology agreement" if expansion else "Agreement with morphology proxies",
+            title=title,
             intro="Development and reserved groups contain disjoint cell types from the same two brains. "
                   "A hit agrees with a reciprocal NBLAST morphology proxy. "
                   "This comparison cannot confirm individual neuron identity across flies.",
-            slider=slider, minimum=0, maximum=1, step="0.001", cutoff=f'{cutoffs["sites"]:g}',
+            slider=slider, minimum=0, maximum=1, step="0.001", cutoff=f"{cutoffs[slider_method]:g}",
             scale=1000, digits=3, group="Types", hits="Agreements", errors="Disagreements",
             extra="Accepted", field="a", previous=previous, current=current,
             xzoom="100*r/60", yzoom="100/50",
@@ -221,9 +245,13 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--sites", action="store_true", help="Plot site_transfer.json morphology results")
     mode.add_argument("--expansion", action="store_true", help="Compare original and expanded sites from expansion.json")
+    mode.add_argument("--assignment", action="store_true",
+                      help="Compare assignments on fixed candidates from assignment.json")
     args = parser.parse_args(argv)
-    root, sites = args.directory, args.sites or args.expansion
-    if args.expansion:
+    root, sites = args.directory, args.sites or args.expansion or args.assignment
+    if args.assignment:
+        source, svg_path, html_path = "assignment.json", "assignment.svg", "assignment.html"
+    elif args.expansion:
         source, svg_path, html_path = "expansion.json", "expansion.svg", "expansion.html"
     elif sites:
         source, svg_path, html_path = "site_transfer.json", "site-transfer.svg", "sites.html"
@@ -232,17 +260,43 @@ def main(argv=None):
     report = json.loads((root / source).read_text())
     groups = report["groups"]
     cutoffs = report["cutoffs"] if sites else None
-    names, methods = (SITE_GROUPS, SITE_METHODS) if sites else (GROUPS, METHODS)
+    names = SITE_GROUPS if sites else GROUPS
+    methods = curve_methods(cutoffs, assignment=args.assignment)
+    if args.assignment:
+        extra = {"morphology_all": "All morphology", "lineage": "Hemilineage",
+                 "lineage_other_sources": "Hemilineage, other sources"}
+        names = {**names, **{key: title for key, title in extra.items() if key in groups}}
     tables = {g: {m: read(root / "tables" / f"{g}-{m}.csv") for m in methods} for g in names}
-    zoom, wide = (chart(groups, tables, wide=w, cutoffs=cutoffs, expansion=args.expansion) for w in (False, True))
+    mode_options = dict(expansion=args.expansion, assignment=args.assignment)
+    zoom, wide = (chart(groups, tables, wide=w, cutoffs=cutoffs, **mode_options) for w in (False, True))
     (root / svg_path).write_text(zoom + "\n", encoding="utf-8")
     data = {}
     for group, title in names.items():
-        old = groups[group]["previous"]
+        old = groups[group][methods[0] if sites else "previous"]
         data[group] = {"title": title, "total": groups[group]["eligible"] if sites else old["present"],
                        "old": [old["accepted"], old["correct"], old.get("accepted_missing", 0)],
                        "steps": slider_rows(tables[group][methods[1]], sites=sites)}
-    options = page_options(cutoffs, expansion=args.expansion)
+        if args.assignment and "protected" in cutoffs:
+            rows = read(root / "tables" / f"{group}-protected.csv")
+            data[group]["protected"] = slider_rows(rows, sites=True)
+    options = page_options(cutoffs, **mode_options)
+    if args.assignment and "morphology_all" in groups:
+        sample = groups["morphology_all"]
+        old, new = sample["sites"], sample["assignment"]
+        options["intro"] = (
+            f"Among {sample['added']:,} recovered candidates, mass and occupancy assigned "
+            f"{old['added_ranked']} and {new['added_ranked']} morphology matches. "
+            f"At {cutoffs['assignment']:g} they retained {old['added_accepted']} and "
+            f"{new['added_accepted']}. Both methods used the same candidates. "
+            + options["intro"]
+        )
+        options["group"] = "Proxy set"
+        options["notes"] += (
+            "</p>\n<p>The protected comparison also follows the slider. It restores strong "
+            "original pairs displaced by occupancy. The hemilineage check uses a separate "
+            "annotation. Other sources exclude cells in the morphology set. "
+            "The groups overlap and all comparisons are exploratory."
+        )
     if args.expansion and "morphology_all" in groups:
         sample = groups["morphology_all"]
         added = sample["added"]

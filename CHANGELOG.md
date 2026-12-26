@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an optional `mode="occupancy"` to `rank_point_sites` for unevenly
+  sampled point clouds. Compare one-to-one assignments and competing
+  matches on fixed cross-specimen candidate lists.
+
 - Add `expand_point_candidates` and `supplement_point_candidates` to
   retrieve matches outside both original maps. Track recovery through
   one-to-one ranking and filtering on the cross-specimen benchmark.

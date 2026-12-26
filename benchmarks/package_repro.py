@@ -18,7 +18,7 @@ RUNNERS = {
     "pointcloud": [
         "pointcloud", "flywire", "hemibrain", "faust_registrations",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
-        "precision_recall", "cross_precision", "site_transfer", "candidate_expansion",
+        "precision_recall", "cross_precision", "site_transfer", "candidate_expansion", "assignment",
     ],
     "soft": [
         "soft_correspondence", "soft_holdout", "soft_recovery", "soft_intrinsic",
@@ -32,6 +32,7 @@ REFERENCES = {
         "pointcloud", "flywire", "hemibrain", "flywire_v2", "hemibrain_v2",
         "synapse_features", "flywire_identity", "partial_identity", "partner_transfer",
         "precision_recall", "cross_precision", "site_transfer", "expansion", "expansion_supplement",
+        "assignment",
     ],
     "soft": ["soft_correspondence", "soft_correspondence_symmetry", *PROTOCOLS],
 }
@@ -55,6 +56,7 @@ def build(suite: str, output: Path) -> Path:
                       "reya/_point_sites.py", "benchmarks/flywire_sites.py",
                       "benchmarks/hemibrain_sites.py", "docs/_static/site-transfer.svg",
                       "benchmarks/flywire_lineage.py", "docs/_static/expansion.svg",
+                      "docs/_static/assignment.svg",
                       "benchmarks/synapse_features.py", "benchmarks/flywire_columns.py",
                       "benchmarks/morphology_proxies.py", "docs/point-clouds.rst",
                       "docs/_static/precision-recall.svg", "benchmarks/plot_precision_recall.py"])

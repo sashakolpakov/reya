@@ -52,6 +52,9 @@ from `reya.pointcloud`. Higher scores indicate stronger agreement.
 If each point has its own set of measured locations, such as a neuron's
 synapses, `expand_point_candidates` can search for missing matches
 using those locations. Then use `rank_point_sites` to rank the pairs.
+When dense clusters obscure the shape of a site cloud, try
+`rank_point_sites(..., mode="occupancy")` to compare the space it covers
+on a finer grid as well.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.

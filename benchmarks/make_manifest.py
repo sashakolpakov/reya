@@ -14,6 +14,10 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "assignment.json": (
+        "python benchmarks/benchmark_assignment.py --curves data/assign/tables "
+        "--output data/assign/assignment.json"
+    ),
     "expansion.json": (
         "python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables "
         "--output data/expand/expansion.json"
@@ -322,7 +326,8 @@ def build_manifest() -> dict:
             record_count = sum(len(group["records"]) for group in payload["groups"].values())
         if name == "cross_precision.json":
             record_count = len(payload["scores"])
-        if name in {"site_transfer.json", "expansion.json", "expansion_supplement.json"}:
+        if name in {"site_transfer.json", "expansion.json", "expansion_supplement.json",
+                    "assignment.json"}:
             record_count = len(payload["groups"])
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(

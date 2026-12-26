@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from itertools import product
-from typing import Sequence
+from typing import Literal, Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -96,8 +96,8 @@ def _fit_sites(left, right, anchors, shape, spacing):
     return transform
 
 
-def _histogram(owner, coords, n, dims, occupied):
-    """Normalize square roots of each owner's interpolated site counts."""
+def _histogram(owner, coords, n, dims, occupied, *, binary):
+    """Normalize interpolated counts or the support of occupied grid cells."""
     size = int(np.prod(dims)) if occupied is None else len(occupied)
     total = csr_matrix((n, size))
     for start in range(0, len(owner), 200_000):
@@ -106,12 +106,16 @@ def _histogram(owner, coords, n, dims, occupied):
         columns = np.concatenate(indices)
         if occupied is not None:
             columns = np.searchsorted(occupied, columns)
-        total += csr_matrix((np.concatenate(values), (np.tile(owner[rows], 8), columns)),
-                            shape=(n, size))
+        # Include all eight corners in binary mode, even on a grid plane.
+        weights = np.ones(len(columns)) if binary else np.concatenate(values)
+        total += csr_matrix((weights, (np.tile(owner[rows], 8), columns)), shape=(n, size))
+    if binary:
+        total.data.fill(1)
+        return _unit(total)
     return _unit(total.sqrt())
 
 
-def _histograms(left, right, shape, transform, spacing):
+def _histograms(left, right, shape, transform, spacing, *, binary=False):
     """Yield one pair of sparse histograms per channel with data on both sides."""
     for (r, x), (s, y) in zip(left, right):
         if not len(r) or not len(s):
@@ -130,17 +134,37 @@ def _histograms(left, right, shape, transform, spacing):
             occupied = np.unique(np.concatenate([
                 ids for cloud in (x, y) for ids, _ in _corners(cloud, dims)
             ]))
-        yield (_histogram(r, x, shape[0], dims, occupied),
-               _histogram(s, y, shape[1], dims, occupied))
+        yield (_histogram(r, x, shape[0], dims, occupied, binary=binary),
+               _histogram(s, y, shape[1], dims, occupied, binary=binary))
 
 
-def _similarity(left, right, i, j, shape, transform, spacing):
+def _similarity(left, right, i, j, shape, transform, spacing, *, binary=False):
     scores = np.zeros(len(i))
-    for a, b in _histograms(left, right, shape, transform, spacing):
+    for a, b in _histograms(left, right, shape, transform, spacing, binary=binary):
+        # For broad searches, avoid copying the same histogram hundreds of
+        # times. Reciprocal edges come from CSR nonzero() in source order.
+        if len(i) * 64 >= shape[0] * shape[1]:
+            for rows, overlap in _overlap_blocks(a, b):
+                k = slice(*np.searchsorted(i, [rows.start, rows.stop]))
+                scores[k] += overlap[i[k] - rows.start, j[k]]
+            continue
         for start in range(0, len(i), 1024):
             batch = slice(start, start + 1024)
             scores[batch] += a[i[batch]].multiply(b[j[batch]]).sum(axis=1).A1
     return scores / len(left)
+
+
+def _confidence(i, j, scores, keep, shape):
+    """Compare each selected edge to the best alternative at either endpoint."""
+    other = scores.copy()
+    other[keep] = 0
+    a, b = np.zeros(shape[0]), np.zeros(shape[1])
+    np.maximum.at(a, i, other)
+    np.maximum.at(b, j, other)
+    # No other selected edge shares either endpoint of this pair.
+    rival = np.sqrt(a[i[keep]] * b[j[keep]])
+    chosen = scores[keep]
+    return 2 * chosen / (1 + chosen + rival)
 
 
 def _balance(i, j, affinity, shape):
@@ -283,6 +307,7 @@ def rank_point_sites(
     aligned_source: ArrayLike | None = None,
     target: ArrayLike | None = None,
     align: bool = True,
+    mode: Literal["mass", "occupancy"] = "mass",
 ) -> tuple[np.ndarray, np.ndarray]:
     """Rank reciprocal candidates using point clouds attached to each observation.
 
@@ -299,10 +324,19 @@ def rank_point_sites(
     positions already share a frame. Optionally pass aligned primary
     source positions and target positions to favor nearby candidates.
 
+    The default ``mode="mass"`` compares interpolated site distributions.
+    Use ``mode="occupancy"`` to combine the mass comparison with a second
+    grid at half the spacing. On this grid, each occupied corner counts
+    once per owner regardless of sampling density. Automatic alignment
+    is fitted separately at each scale. After one-to-one selection the
+    score also accounts for competing matches at the two endpoints.
+
     The result is an array of one-to-one index pairs and descending
     scores. A missing channel contributes zero overlap for that pair.
     Scores reflect competition in both directions and are uncalibrated.
     """
+    if mode not in ("mass", "occupancy"):
+        raise ValueError('mode must be "mass" or "occupancy"')
     p, q, left, right, x, y = _inputs(
         forward, backward, source_sites, target_sites, spacing, aligned_source, target, align,
     )
@@ -311,17 +345,28 @@ def rank_point_sites(
         return np.empty((0, 2), dtype=np.intp), np.empty(0)
     u = np.asarray(p[i, j]).ravel()
     v = np.asarray(q[j, i]).ravel()
-    transform = np.asarray
-    if align:
-        keep = (u >= 0.5) & (v >= 0.5)
-        transform = _fit_sites(left, right, (i[keep], j[keep]), p.shape, spacing)
-    overlap = _similarity(left, right, i, j, p.shape, transform, spacing)
-    affinity = np.sqrt(u) * np.sqrt(v) * np.exp(16 * (overlap - 0.25))
+
+    def compare(step, *, binary=False):
+        transform = np.asarray
+        if align:
+            anchors = (u >= 0.5) & (v >= 0.5)
+            transform = _fit_sites(left, right, (i[anchors], j[anchors]), p.shape, step)
+        return _similarity(left, right, i, j, p.shape, transform, step, binary=binary)
+
+    evidence = 16 * (compare(spacing) - 0.25)
+    if mode == "occupancy":
+        evidence = 0.5 * evidence + 16 * (compare(spacing / 2, binary=True) - 0.25)
+    affinity = np.sqrt(u) * np.sqrt(v) * np.exp(evidence)
     if aligned_source is not None:
         affinity /= 1 + np.sum(((x[i] - y[j]) / (2 * spacing))**2, axis=1)
     scores = _balance(i, j, affinity, p.shape)
     keep = _greedy_pairs(i, j, scores, p.shape)
-    return np.column_stack((i[keep], j[keep])).astype(np.intp), scores[keep]
+    pairs = np.column_stack((i[keep], j[keep])).astype(np.intp)
+    if mode == "occupancy":
+        values = _confidence(i, j, scores, keep, p.shape)
+        order = np.argsort(-values, kind="stable")
+        return pairs[order], values[order]
+    return pairs, scores[keep]
 
 
 def supplement_point_candidates(

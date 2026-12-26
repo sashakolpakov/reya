@@ -149,6 +149,21 @@ compare the counts with `docs/_data/expansion.json` and
 `docs/_data/expansion_supplement.json`. The type and hemilineage check
 uses annotations from the same two specimens.
 
+To compare assignments on the same combined candidate lists, run
+
+```sh
+python benchmarks/benchmark_assignment.py --curves data/assign/tables --output data/assign/assignment.json
+python benchmarks/plot_precision_recall.py data/assign --assignment
+```
+
+Open `data/assign/assignment.html` to explore the cutoff. Compare
+`added_ranked` and `added_accepted` in each group with
+`docs/_data/assignment.json`. They count agreements on pairs missing
+from the original reciprocal search before and after filtering.
+The `protected` comparison restores displaced original pairs scoring
+at least 0.5 and drops conflicting occupancy assignments. Inspect
+the hemilineage groups separately from the morphology groups.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a
