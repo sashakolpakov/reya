@@ -21,8 +21,8 @@ It ranks targets using both the fitted positions and these measurements.
 `partial_points.py` observes one synthetic network twice. Each view has
 missing points, missing edges and noisy measurements. It uses directed
 partners to distinguish similar points and reports how many proposed
-matches survive the support filter, including any false matches to
-points whose true counterpart is missing.
+matches survive the support filter. It also computes a reverse map and
+compares precision and recall at two cutoffs on the reciprocal scores.
 
 ## Triangle meshes
 

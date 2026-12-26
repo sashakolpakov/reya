@@ -46,6 +46,9 @@ forward = match_point_features(
 For unreliable edge counts, try `graph_mode="partners"`. When some points
 have no counterpart, `supported_point_pairs(forward, source_graph, target_graph)`
 returns the subset with strong support from both graphs.
+For a ranked one-to-one subset, compute the reverse map too and use
+`pairs, scores = rank_point_pairs(forward, backward, source_graph, target_graph)`
+from `reya.pointcloud`. Higher scores indicate stronger agreement.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.

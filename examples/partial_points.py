@@ -3,7 +3,9 @@
 import numpy as np
 from scipy.sparse import csr_matrix
 
-from reya.pointcloud import match_point_features, register_point_clouds, supported_point_pairs
+from reya.pointcloud import (
+    match_point_features, rank_point_pairs, register_point_clouds, supported_point_pairs,
+)
 
 
 def main():
@@ -28,11 +30,15 @@ def main():
 
     x, f, a, src = observe(680)
     y, g, b, dst = observe(640)
-    aligned = register_point_clouds(x, y).refine().aligned_source
+    local = register_point_clouds(x, y).refine()
     forward = match_point_features(
-        aligned, y, f, g, source_graph=a, target_graph=b, graph_mode="partners",
+        local.aligned_source, y, f, g, source_graph=a, target_graph=b, graph_mode="partners",
+    )
+    backward = match_point_features(
+        local.aligned_target, x, g, f, source_graph=b, target_graph=a, graph_mode="partners",
     )
     pairs = supported_point_pairs(forward, a, b)
+    ranked, scores = rank_point_pairs(forward, backward, a, b)
 
     # Only evaluation uses the original indices.
     i, j = pairs.T
@@ -44,6 +50,11 @@ def main():
     print(f"Accepted {len(pairs)} pairs, {correct} correct")
     print(f"Accepted {(~present[i]).sum()} of {(~present).sum()} sources with no target")
     assert len(np.unique(i)) == len(np.unique(j)) == len(pairs)
+    for cutoff in (20, 18):
+        i, j = ranked[scores >= cutoff].T
+        correct = (src[i] == dst[j]).sum()
+        precision = f"{correct / len(i):.2%}" if len(i) else "undefined"
+        print(f"Score >= {cutoff} gives {precision} precision and {correct / present.sum():.2%} recall")
 
 
 if __name__ == "__main__":

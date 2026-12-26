@@ -179,6 +179,57 @@ The result can be empty. The filter does not modify the forward matrix.
 Use several candidates per row because a single candidate always has
 weight one.
 
+Ranking pairs in both directions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When you can afford a second feature search, compute the reverse
+weights independently. The reverse search compares the locally aligned
+target with the original source. Transposing the forward map would
+reuse the same evidence and generally breaks row normalization.
+
+.. code-block:: python
+
+   from reya.pointcloud import rank_point_pairs
+
+   options = dict(k=8, graph_mode="partners", spatial_weight=4, graph_weight=32)
+   forward = match_point_features(
+       local.aligned_source, target, source_features, target_features,
+       source_graph=source_graph, target_graph=target_graph, **options,
+   )
+   backward = match_point_features(
+       local.aligned_target, source, target_features, source_features,
+       source_graph=target_graph, target_graph=source_graph, **options,
+   )
+   pairs, scores = rank_point_pairs(forward, backward, source_graph, target_graph)
+   selected = pairs[scores >= 18]
+
+The score measures agreement on a scale specific to the inputs. The
+example uses a cutoff chosen for the independent-count simulation below.
+Check the tradeoff on representative data before choosing a cutoff.
+Higher cutoffs retain a shorter prefix of the same one-to-one assignment.
+
+Only pairs with positive weights in both maps compete. For forward
+weight :math:`u` and reverse weight :math:`v`, the reciprocal weight is
+:math:`M_{ij}=\sqrt{uv}`. For each direction (outgoing and incoming),
+let :math:`a_k` and :math:`b_l` be the partner weights of points
+:math:`i` and :math:`j`, using the popularity discount above and zero
+for missing links and self-loops. Compute the overlap and score as
+
+.. math::
+
+   O_{ij} = \frac{2\sum_{d,k,l} M_{kl} a^{(d)}_k b^{(d)}_l}
+                    {1+\sum_{d,k,l} M_{kl}
+                     ((a^{(d)}_k)^2+(b^{(d)}_l)^2)},\qquad
+   S_{ij} = \log\frac{u}{1.01-u} + \log\frac{v}{1.01-v} + 24 O_{ij}.
+
+Here :math:`d` indexes direction. A neighbor without a reciprocal
+candidate contributes no penalty. A plausible second choice can still
+support a match. The added constants limit the influence of sparse
+evidence and weights near one. Process pairs in descending score order,
+skipping used endpoints. An exact tie for the same available endpoint
+leaves all endpoints in that conflict unassigned. This greedy procedure
+can leave points unmatched even with no cutoff.
+
 How the fit works
 -----------------
 
@@ -613,6 +664,146 @@ Both views come from the same underlying reconstruction. They give no
 independent evidence of individual identity across specimens. The
 weighted mode remains the default for aligning different datasets.
 
+Precision and recall for exact matches
+---------------------------------------
+
+We replayed the three independent-count trials and repeated them with
+fresh seeds 21, 22 and 23. We chose the reciprocal score and the two
+cutoffs on the original trials. The fresh trials resample the same
+reconstruction. They test sensitivity to the observation noise and
+sampling, with no new specimens. Both methods see identical inputs
+within each trial. Original cell indices enter only during scoring.
+
+.. image:: _static/precision-recall.svg
+   :alt: Reciprocal and one-way rankings on the original and fresh trials, zoomed to high precision.
+
+The orange dot shows the previous filter with both thresholds in place.
+For the blue curve we removed the two thresholds and ranked one-way
+winners by the filter's collision score, weight times overlap. The
+green curve ranks reciprocal pairs. Its ring marks score 18.
+Average precision sums each increase in recall times the precision
+after accepting all pairs tied at that score. All shared cells enter
+the recall denominator, even if neither map proposes the true pair.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Trials
+     - Selection
+     - Correct / accepted
+     - Precision
+     - Recall
+     - Accepted without a target
+   * - Original
+     - Previous filter
+     - 21,722 / 22,171
+     - 97.97%
+     - 69.92%
+     - 226 / 7,714
+   * - Original
+     - Score ≥ 18
+     - 24,155 / 24,629
+     - 98.08%
+     - 77.75%
+     - 320 / 7,714
+   * - Original
+     - Score ≥ 20
+     - 22,664 / 22,913
+     - 98.91%
+     - 72.95%
+     - 170 / 7,714
+   * - Fresh
+     - Previous filter
+     - 21,587 / 22,045
+     - 97.92%
+     - 69.50%
+     - 244 / 7,719
+   * - Fresh
+     - Score ≥ 18
+     - 24,078 / 24,570
+     - 98.00%
+     - 77.52%
+     - 327 / 7,719
+   * - Fresh
+     - Score ≥ 20
+     - 22,541 / 22,794
+     - 98.89%
+     - 72.57%
+     - 169 / 7,719
+
+Average precision rose from 84.54% to 87.49% on the original trials
+and from 83.85% to 86.78% on the fresh trials. Cutoff 18 recovers more
+pairs but accepts more sources with no target. Cutoff 20 reduces
+these errors while still recovering more pairs than the previous filter.
+On the fresh trials, score 18 gave 97.69% to 98.30% precision. In
+trial 23, precision fell from 98.65% to 98.00% while recall rose
+from 67.66% to 77.75%. Score 20 improved both metrics on each
+fresh trial.
+
+On the original trials, the reciprocal curve reached **78.10% recall**
+at or above the previous filter's precision and **99.22% precision**
+at or above its recall. These are two separate thresholds selected
+after scoring. At a 99% precision floor, recall reached 46.99% for
+the one-way ranking and 72.18% for reciprocal ranking.
+On the fresh trials the reciprocal curve reached 71.69% recall at
+the same 99% precision floor.
+
+Checking a different specimen
+-------------------------------
+
+We matched 16,159 right central FlyWire cells to 14,217 hemibrain
+targets with the default weighted graph settings in both directions.
+All points competed before we selected the sources with reference
+annotations. The table gives **agreements / proposed pairs** among
+those sources. Eligible counts include sources left unmatched.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Reference
+     - Eligible
+     - Previous filter
+     - Score ≥ 18
+     - No cutoff
+   * - Singleton type
+     - 1,440
+     - 591 / 592
+     - 1,075 / 1,076
+     - 1,379 / 1,405
+   * - Type and glomerulus
+     - 19
+     - 0 / 0
+     - 1 / 1
+     - 16 / 18
+   * - Type and morphology
+     - 2,135
+     - 80 / 88
+     - 122 / 136
+     - 1,016 / 1,804
+
+On the morphology reference, score 18 increased recall from 3.75%
+to 5.71% while precision fell from 90.91% to 89.71%. The cutoff
+selected on simulated observations misses most of these pairs.
+
+* Singleton types occur once on each side.
+* For repeated types, a unique combination of type and right
+  protocerebral bridge glomerulus identifies a small anatomical
+  reference set. We used the FlyWire community labels by Dustin
+  Garner (Sung Soo Kim Lab) dated 12 October 2023 and the hemibrain
+  instance names. The previous filter made no proposals on this set.
+* For morphology we used the mirrored FlyWire similarity scores for
+  anatomical right-to-right comparison. See the
+  `note on anatomical sides <https://gist.github.com/schlegelp/b52b3af9645fcaa49cbf21d379c1d064>`_.
+  We took strictly positive, unique mutual best scores across all
+  covered cells, then required the same nonempty type repeated in
+  both cohorts.
+
+These checks measure proxy agreement. The matcher uses neither the
+reference labels nor the morphology scores. Cell typing itself can
+use connectivity and morphology, and the reference sets favor
+distinctive cells. They cannot establish individual identity across
+brains. Do not pool their counts.
+
 Reproduce with external tables
 -------------------------------
 
@@ -673,3 +864,34 @@ targets with no matching record remain eligible with zero counts.
 See ``docs/_data/synapse_features.json``, ``docs/_data/flywire_identity.json``,
 ``docs/_data/partial_identity.json`` and ``docs/_data/partner_transfer.json``
 for counts and file hashes.
+
+For precision and recall on simulated observations, use the same
+FlyWire annotations and directed connections. Save all pooled
+thresholds and generate the interactive chart with
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_precision_recall.py --curves data/pr/tables --output data/pr/precision_recall.json
+   python benchmarks/plot_precision_recall.py data/pr
+
+Open ``data/pr/curve.html`` locally. The slider shows how many errors
+involve an absent target. The aggregate reference results are in
+``docs/_data/precision_recall.json``.
+
+For the cross-specimen check, prepare the five inputs for the feature
+comparison above. The two extra files are for evaluation only. Follow the
+FlyWire terms for the community labels. The
+`morphology release by Schlegel and Jefferis <https://doi.org/10.5281/zenodo.10877326>`_
+uses the Creative Commons Attribution 4.0 license. Only this runner
+requires PyArrow. The reference run used version 24.0.0.
+
+.. code-block:: sh
+
+   python -m pip install pyarrow==24.0.0
+   mkdir -p data/cross_anatomy data/cross
+   curl -fL 'https://storage.googleapis.com/flywire-data/codex/data/fafb/783/labels.csv.gz?generation=1750685673369295' -o data/cross_anatomy/labels.csv.gz
+   curl -fL 'https://zenodo.org/api/records/10877326/files/nblast_flywire_mirrored_hemibrain_min_comp.feather/content' -o data/cross/mirrored.feather
+   python benchmarks/benchmark_cross_precision.py --output data/pr/cross.json
+
+Compare with ``docs/_data/cross_precision.json``. The runner verifies
+the SHA-256 digests of all seven inputs.

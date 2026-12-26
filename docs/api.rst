@@ -12,6 +12,8 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.supported_point_pairs
 
+.. autofunction:: reya.pointcloud.rank_point_pairs
+
 .. py:class:: reya.pointcloud.PointCloudRegistration
 
    The registration returns a :class:`reya.soft.SoftCorrespondence` in

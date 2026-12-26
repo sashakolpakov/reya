@@ -1,0 +1,480 @@
+{
+  "purpose": "Exact identities under independent perturbations of one reconstruction.",
+  "flywire": {
+    "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/a83b2776d60d5764cef36b927f5f9679c16c47a2/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
+    "sha256": "b214970b55d2fbe0853bba536fdcb9e28730f4eb7ab06f600491df795da683cd"
+  },
+  "connections": {
+    "url": "https://storage.googleapis.com/flywire-data/codex/data/fafb/783/connections.csv.gz?generation=1733428416885848",
+    "sha256": "d49dd692e59e153aa3c83f5257bfc0eff51247b86d7bb183386c6d1622c70fc9"
+  },
+  "population": 16159,
+  "noise_sd_um": 10.0,
+  "retained_fraction": 0.8,
+  "independent_edge_dropout": 0.2,
+  "k": 8,
+  "partner_options": {
+    "graph_mode": "partners",
+    "spatial_weight": 4.0,
+    "graph_weight": 32.0
+  },
+  "previous_filter": {
+    "min_weight": 0.9,
+    "min_overlap": 0.5
+  },
+  "reciprocal_cutoff": 18.0,
+  "strict_cutoff": 20.0,
+  "groups": {
+    "replay": {
+      "records": [
+        {
+          "seed": 11,
+          "previous": {
+            "present": 10376,
+            "missing": 2551,
+            "accepted": 7529,
+            "correct": 7356,
+            "accepted_missing": 81
+          },
+          "reciprocal": {
+            "present": 10376,
+            "missing": 2551,
+            "accepted": 8261,
+            "correct": 8090,
+            "accepted_missing": 118
+          },
+          "strict": {
+            "present": 10376,
+            "missing": 2551,
+            "accepted": 7680,
+            "correct": 7597,
+            "accepted_missing": 53
+          }
+        },
+        {
+          "seed": 12,
+          "previous": {
+            "present": 10347,
+            "missing": 2580,
+            "accepted": 7275,
+            "correct": 7151,
+            "accepted_missing": 64
+          },
+          "reciprocal": {
+            "present": 10347,
+            "missing": 2580,
+            "accepted": 8137,
+            "correct": 7971,
+            "accepted_missing": 108
+          },
+          "strict": {
+            "present": 10347,
+            "missing": 2580,
+            "accepted": 7557,
+            "correct": 7465,
+            "accepted_missing": 61
+          }
+        },
+        {
+          "seed": 13,
+          "previous": {
+            "present": 10344,
+            "missing": 2583,
+            "accepted": 7367,
+            "correct": 7215,
+            "accepted_missing": 81
+          },
+          "reciprocal": {
+            "present": 10344,
+            "missing": 2583,
+            "accepted": 8231,
+            "correct": 8094,
+            "accepted_missing": 94
+          },
+          "strict": {
+            "present": 10344,
+            "missing": 2583,
+            "accepted": 7676,
+            "correct": 7602,
+            "accepted_missing": 56
+          }
+        }
+      ],
+      "previous": {
+        "present": 31067,
+        "missing": 7714,
+        "accepted": 22171,
+        "correct": 21722,
+        "accepted_missing": 226
+      },
+      "reciprocal": {
+        "present": 31067,
+        "missing": 7714,
+        "accepted": 24629,
+        "correct": 24155,
+        "accepted_missing": 320
+      },
+      "strict": {
+        "present": 31067,
+        "missing": 7714,
+        "accepted": 22913,
+        "correct": 22664,
+        "accepted_missing": 170
+      },
+      "curves": {
+        "one_way": {
+          "average_precision": 0.8454438435514776,
+          "all": {
+            "score": 0.00251019425387377,
+            "accepted": 31115,
+            "correct": 26694,
+            "precision": 0.8579141892977663,
+            "recall": 0.8592397077284578
+          },
+          "at_precision": {
+            "0.95": {
+              "score": 0.37463386154846806,
+              "accepted": 26271,
+              "correct": 24958,
+              "precision": 0.9500209356324464,
+              "recall": 0.803360478964818
+            },
+            "0.98": {
+              "score": 0.5003987959454711,
+              "accepted": 21413,
+              "correct": 20985,
+              "precision": 0.9800121421566338,
+              "recall": 0.6754755850259118
+            },
+            "0.99": {
+              "score": 0.597184198870345,
+              "accepted": 14746,
+              "correct": 14599,
+              "precision": 0.990031194900312,
+              "recall": 0.46991985064537933
+            },
+            "0.995": {
+              "score": 0.6665305674884836,
+              "accepted": 7011,
+              "correct": 6976,
+              "precision": 0.9950078448152903,
+              "recall": 0.2245469469211704
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.4999999872789156,
+            "accepted": 21453,
+            "correct": 21019,
+            "precision": 0.9797697291754067,
+            "recall": 0.6765699938841858
+          },
+          "at_previous_recall": {
+            "score": 0.49832007807362094,
+            "accepted": 22258,
+            "correct": 21778,
+            "precision": 0.9784347201006379,
+            "recall": 0.7010010622203624
+          }
+        },
+        "reciprocal": {
+          "average_precision": 0.874865643542421,
+          "all": {
+            "score": -23.687035392500306,
+            "accepted": 34638,
+            "correct": 27420,
+            "precision": 0.7916161441191755,
+            "recall": 0.882608555702192
+          },
+          "at_precision": {
+            "0.95": {
+              "score": 13.577220195337183,
+              "accepted": 27483,
+              "correct": 26109,
+              "precision": 0.9500054579194411,
+              "recall": 0.8404094376669778
+            },
+            "0.98": {
+              "score": 17.907571004404574,
+              "accepted": 24719,
+              "correct": 24225,
+              "precision": 0.9800153727901614,
+              "recall": 0.7797663115202627
+            },
+            "0.99": {
+              "score": 20.26891493119266,
+              "accepted": 22649,
+              "correct": 22423,
+              "precision": 0.9900216345092498,
+              "recall": 0.7217626420317379
+            },
+            "0.995": {
+              "score": 21.8718249720456,
+              "accepted": 20517,
+              "correct": 20415,
+              "precision": 0.9950285129404883,
+              "recall": 0.6571281424019055
+            }
+          },
+          "at_previous_precision": {
+            "score": 17.8471259719254,
+            "accepted": 24764,
+            "correct": 24263,
+            "precision": 0.9797690195445001,
+            "recall": 0.7809894743618631
+          },
+          "at_previous_recall": {
+            "score": 20.856361763516304,
+            "accepted": 21903,
+            "correct": 21732,
+            "precision": 0.9921928502944802,
+            "recall": 0.6995203914121093
+          }
+        }
+      }
+    },
+    "fresh": {
+      "records": [
+        {
+          "seed": 21,
+          "previous": {
+            "present": 10337,
+            "missing": 2590,
+            "accepted": 7501,
+            "correct": 7315,
+            "accepted_missing": 109
+          },
+          "reciprocal": {
+            "present": 10337,
+            "missing": 2590,
+            "accepted": 8234,
+            "correct": 8044,
+            "accepted_missing": 126
+          },
+          "strict": {
+            "present": 10337,
+            "missing": 2590,
+            "accepted": 7584,
+            "correct": 7493,
+            "accepted_missing": 60
+          }
+        },
+        {
+          "seed": 22,
+          "previous": {
+            "present": 10385,
+            "missing": 2542,
+            "accepted": 7452,
+            "correct": 7276,
+            "accepted_missing": 85
+          },
+          "reciprocal": {
+            "present": 10385,
+            "missing": 2542,
+            "accepted": 8133,
+            "correct": 7995,
+            "accepted_missing": 99
+          },
+          "strict": {
+            "present": 10385,
+            "missing": 2542,
+            "accepted": 7569,
+            "correct": 7497,
+            "accepted_missing": 51
+          }
+        },
+        {
+          "seed": 23,
+          "previous": {
+            "present": 10340,
+            "missing": 2587,
+            "accepted": 7092,
+            "correct": 6996,
+            "accepted_missing": 50
+          },
+          "reciprocal": {
+            "present": 10340,
+            "missing": 2587,
+            "accepted": 8203,
+            "correct": 8039,
+            "accepted_missing": 102
+          },
+          "strict": {
+            "present": 10340,
+            "missing": 2587,
+            "accepted": 7641,
+            "correct": 7551,
+            "accepted_missing": 58
+          }
+        }
+      ],
+      "previous": {
+        "present": 31062,
+        "missing": 7719,
+        "accepted": 22045,
+        "correct": 21587,
+        "accepted_missing": 244
+      },
+      "reciprocal": {
+        "present": 31062,
+        "missing": 7719,
+        "accepted": 24570,
+        "correct": 24078,
+        "accepted_missing": 327
+      },
+      "strict": {
+        "present": 31062,
+        "missing": 7719,
+        "accepted": 22794,
+        "correct": 22541,
+        "accepted_missing": 169
+      },
+      "curves": {
+        "one_way": {
+          "average_precision": 0.8384765573244324,
+          "all": {
+            "score": 0.003482118771486915,
+            "accepted": 31055,
+            "correct": 26603,
+            "precision": 0.8566414426018355,
+            "recall": 0.8564483935355096
+          },
+          "at_precision": {
+            "0.95": {
+              "score": 0.38276316577017877,
+              "accepted": 26011,
+              "correct": 24711,
+              "precision": 0.9500211449002345,
+              "recall": 0.7955379563453737
+            },
+            "0.98": {
+              "score": 0.5243944882781397,
+              "accepted": 20515,
+              "correct": 20105,
+              "precision": 0.9800146234462588,
+              "recall": 0.647253879338098
+            },
+            "0.99": {
+              "score": 0.7761036438328295,
+              "accepted": 532,
+              "correct": 527,
+              "precision": 0.9906015037593985,
+              "recall": 0.016966067864271458
+            },
+            "0.995": {
+              "score": 0.7923532118505673,
+              "accepted": 340,
+              "correct": 339,
+              "precision": 0.9970588235294118,
+              "recall": 0.010913656557852038
+            }
+          },
+          "at_previous_precision": {
+            "score": 0.5172159593253971,
+            "accepted": 20901,
+            "correct": 20467,
+            "precision": 0.9792354432802258,
+            "recall": 0.6589079904706716
+          },
+          "at_previous_recall": {
+            "score": 0.4994445787240187,
+            "accepted": 22132,
+            "correct": 21592,
+            "precision": 0.9756009398156515,
+            "recall": 0.6951258772777027
+          }
+        },
+        "reciprocal": {
+          "average_precision": 0.8677937127178269,
+          "all": {
+            "score": -26.930214802497233,
+            "accepted": 34586,
+            "correct": 27217,
+            "precision": 0.7869369108887989,
+            "recall": 0.8762153113128581
+          },
+          "at_precision": {
+            "0.95": {
+              "score": 13.854220560254394,
+              "accepted": 27253,
+              "correct": 25891,
+              "precision": 0.9500238505852566,
+              "recall": 0.8335264953963042
+            },
+            "0.98": {
+              "score": 18.00663331575422,
+              "accepted": 24564,
+              "correct": 24073,
+              "precision": 0.9800113987949846,
+              "recall": 0.7749983903161419
+            },
+            "0.99": {
+              "score": 20.269923009507593,
+              "accepted": 22493,
+              "correct": 22269,
+              "precision": 0.9900413461965945,
+              "recall": 0.716920996716245
+            },
+            "0.995": {
+              "score": 22.36784459028072,
+              "accepted": 19650,
+              "correct": 19552,
+              "precision": 0.9950127226463105,
+              "recall": 0.6294507758676195
+            }
+          },
+          "at_previous_precision": {
+            "score": 17.902210331135496,
+            "accepted": 24647,
+            "correct": 24135,
+            "precision": 0.979226680731935,
+            "recall": 0.7769943983001738
+          },
+          "at_previous_recall": {
+            "score": 20.85557812953308,
+            "accepted": 21806,
+            "correct": 21617,
+            "precision": 0.9913326607355774,
+            "recall": 0.6959307192067478
+          }
+        }
+      }
+    }
+  },
+  "environment": {
+    "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.14.6",
+    "compiler": "Clang 21.0.0 (clang-2100.0.123.102)",
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
+    "runner_sha256": "8d3430d9fb95a13fc85f04292833b1f6b931a6b313b96d58a585da5932253291",
+    "library_sha256": {
+      "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
+      "_point_features.py": "d4a2050fde9a89ed621b94156950a3e2aaff259758110998d97830bc2e64cc03",
+      "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
+      "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
+      "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
+      "correspondence.py": "7afb5b1dda637c451caf382759ee716b1c537f3783a5907016c75c2189f0c6ef",
+      "geodesic.py": "0f1f5f6ca90183db2e489be0fa793b55b17f3b7706b00ca8ee1ddbc7ab89e66b",
+      "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
+      "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
+      "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
+      "pointcloud.py": "6d106d7174742659809fdf39c2decc3b4a88a2dbea9a15db307601d2fb35ad86",
+      "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
+      "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
+      "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
+      "soft.py": "dbd0908dcd6932c219dfbafbd0e4311b3fc9f2b6e40a6bfd4450f1807c6296cb",
+      "subsampling.py": "b7b57f75fd73a02bb846d42d068761a908f268bc0248e77fc86fb8df7ebc70e2",
+      "topology_repair.py": "b7481c74d14b14a9a86f6ae1289b7081d6ff0c8c7659ab4a753fd03f3b987f98",
+      "transfer.py": "17c26d39a9fe3f1064a53e9760bf9b40b4521ff3549d9b54cd0584224fb63981"
+    }
+  },
+  "helpers_sha256": {
+    "benchmark_flywire.py": "5c56de506d7cfca6469b4545d1708ba81baa71d0df193eb8d3574b7ab5e57ff3",
+    "synapse_features.py": "8cecc5a65e8e13cb6a8254caa7484f61ea7287de922118027488571343fea879",
+    "benchmark_synapse_features.py": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
+    "benchmark_flywire_identity.py": "d4e0cdc6baef813384c7d657f385fec0587ee17d5f2614a20c31775731d7634d",
+    "benchmark_partial_identity.py": "8cdc0367fd9f86898644bd136db31c87ca3ea1b3bfb48a222b6b99f0e2bbf904"
+  }
+}

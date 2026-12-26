@@ -94,6 +94,13 @@
       "generating_command": "python benchmarks/benchmark_crane.py --crane-bin <path>"
     },
     {
+      "path": "docs/_data/cross_precision.json",
+      "bytes": 6355,
+      "sha256": "d499994013bbc88a3f0b45077d08d30ffc21c4ef25391aa05f332a97490ec342",
+      "record_count": 3,
+      "generating_command": "python benchmarks/benchmark_cross_precision.py --output data/pr/cross.json"
+    },
+    {
       "path": "docs/_data/failure_surface.json",
       "bytes": 214400,
       "sha256": "f09d4f177b3f8daf07b64195fca2486f511795b2860eec318f0862a334a64540",
@@ -267,6 +274,13 @@
       "sha256": "2027e35e7484566c6ab3c64885601b5e40f4649a8d8e03f68073250ffd171abf",
       "record_count": 16,
       "generating_command": "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
+    },
+    {
+      "path": "docs/_data/precision_recall.json",
+      "bytes": 15426,
+      "sha256": "f1093c9bf6cb9a416621746231b534344c91a513d07464d36e8ae6ebf35cbb4e",
+      "record_count": 6,
+      "generating_command": "python benchmarks/benchmark_precision_recall.py --curves data/pr/tables --output data/pr/precision_recall.json"
     },
     {
       "path": "docs/_data/registered_smal_full_v7.json",

@@ -14,6 +14,13 @@ DATA = ROOT / "docs" / "_data"
 MANIFEST = DATA / "manifest.json"
 
 COMMANDS = {
+    "precision_recall.json": (
+        "python benchmarks/benchmark_precision_recall.py --curves data/pr/tables "
+        "--output data/pr/precision_recall.json"
+    ),
+    "cross_precision.json": (
+        "python benchmarks/benchmark_cross_precision.py --output data/pr/cross.json"
+    ),
     "pointcloud.json": (
         "python benchmarks/benchmark_pointcloud.py --full --output data/pointcloud.json"
     ),
@@ -299,6 +306,10 @@ def build_manifest() -> dict:
         record_count = len(payload.get("records", []))
         if name == "synapse_features.json":
             record_count = sum(key in payload for key in ("within", "across"))
+        if name == "precision_recall.json":
+            record_count = sum(len(group["records"]) for group in payload["groups"].values())
+        if name == "cross_precision.json":
+            record_count = len(payload["scores"])
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(
                 len(payload[group]["records"]) for group in ("replay", "fresh_resampling")

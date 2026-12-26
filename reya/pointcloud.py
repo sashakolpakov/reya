@@ -13,6 +13,7 @@ from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
 from ._point_features import match_point_features as match_point_features
+from ._point_features import rank_point_pairs as rank_point_pairs
 from ._point_features import supported_point_pairs as supported_point_pairs
 from ._validation import as_points
 from .mobius import _weights

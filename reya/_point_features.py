@@ -37,19 +37,19 @@ def _adjacency(graph, n):
     return a
 
 
+def _presence(edges):
+    """Discount common partners, counting senders in the given direction."""
+    counts = edges.getnnz(axis=0)
+    edges.data[:] = (1 + counts[edges.indices]) ** -0.15
+    return edges
+
+
 def _profiles(graph, n, mode="weighted"):
     """Represent each vertex by its incoming and outgoing edge distributions."""
     a = _adjacency(graph, n)
     if mode == "partners":
-        # The same neighbor is less informative when many points share it.
-        # Count senders for outgoing links, recipients for incoming links.
-        def presence(edges):
-            counts = edges.getnnz(axis=0)
-            edges.data[:] = (1 + counts[edges.indices]) ** -0.15
-            return edges
-
         incoming = a.T.tocsr()
-        return _unit(hstack([presence(a), presence(incoming)], format="csr"))
+        return _unit(hstack([_presence(a), _presence(incoming)], format="csr"))
     a.data = np.sqrt(a.data)
     return _unit(hstack([_unit(a), _unit(a.T)], format="csr"))
 
@@ -238,6 +238,24 @@ def match_point_features(
     return _softmax(costs, ids, m, 1.0)
 
 
+def _stochastic(mapping, name):
+    matrix = csr_matrix(mapping, dtype=float, copy=True)
+    if (min(matrix.shape) == 0 or not np.isfinite(matrix.data).all()
+            or np.any(matrix.data < 0) or not np.allclose(matrix.sum(axis=1).A1, 1)):
+        raise ValueError(f"{name} must be a nonempty nonnegative matrix with rows summing to one")
+    matrix.sum_duplicates()
+    matrix.eliminate_zeros()
+    return matrix
+
+
+def _partners(graph, n):
+    edges = _adjacency(graph, n)
+    edges.setdiag(0)
+    edges.eliminate_zeros()
+    edges.data.fill(1)
+    return edges
+
+
 def supported_point_pairs(
     forward: csr_matrix,
     source_graph: csr_matrix,
@@ -261,21 +279,17 @@ def supported_point_pairs(
     as the two thresholds. For competing sources keep only a unique maximum
     of weight times overlap. No second choices are substituted.
     """
+    pairs, _ = _supported_scores(forward, source_graph, target_graph, min_weight, min_overlap)
+    return pairs
+
+
+def _supported_scores(forward, source_graph, target_graph, min_weight, min_overlap):
     for threshold in (min_weight, min_overlap):
         if not 0 <= threshold <= 1:
             raise ValueError("thresholds must be in [0, 1]")
-    matrix = csr_matrix(forward, dtype=float, copy=True)
-    if (min(matrix.shape) == 0 or not np.isfinite(matrix.data).all()
-            or np.any(matrix.data < 0) or not np.allclose(matrix.sum(axis=1).A1, 1)):
-        raise ValueError("forward must be a nonempty nonnegative matrix with rows summing to one")
-    matrix.sum_duplicates()
-    matrix.eliminate_zeros()
+    matrix = _stochastic(forward, "forward")
     n, m = matrix.shape
-    left, right = _adjacency(source_graph, n), _adjacency(target_graph, m)
-    for graph in (left, right):
-        graph.setdiag(0)
-        graph.eliminate_zeros()
-        graph.data.fill(1)
+    left, right = _partners(source_graph, n), _partners(target_graph, m)
 
     best = np.asarray(matrix.argmax(axis=1)).ravel()
     weight = np.asarray(matrix[np.arange(n), best]).ravel()
@@ -302,4 +316,84 @@ def supported_point_pairs(
     winners = candidates[quality[candidates] == strongest[best[candidates]]]
     ties = np.bincount(best[winners], minlength=m)
     keep = winners[ties[best[winners]] == 1]
-    return np.column_stack((keep, best[keep]))
+    return np.column_stack((keep, best[keep])), quality[keep]
+
+
+def _greedy_pairs(i, j, scores, shape):
+    """Resolve collisions by descending score, abstaining on contested ties."""
+    order = np.argsort(-scores, kind="stable")
+    taken = np.zeros(shape[0], bool)
+    claimed = np.zeros(shape[1], bool)
+    keep = []
+    start = 0
+    while start < len(order):
+        stop = start + 1
+        while stop < len(order) and scores[order[stop]] == scores[order[start]]:
+            stop += 1
+        if stop == start + 1:
+            k = order[start]
+            if not (taken[i[k]] or claimed[j[k]]):
+                keep.append(k)
+                taken[i[k]] = claimed[j[k]] = True
+        else:
+            group = order[start:stop]
+            group = group[~(taken[i[group]] | claimed[j[group]])]
+            a, b = i[group], j[group]
+            unique = (np.bincount(a)[a] == 1) & (np.bincount(b)[b] == 1)
+            keep.extend(group[unique])
+            # A weaker candidate cannot resolve a tie at a higher score.
+            taken[a] = claimed[b] = True
+        start = stop
+    return np.asarray(keep, dtype=np.intp)
+
+
+def rank_point_pairs(
+    forward: csr_matrix,
+    backward: csr_matrix,
+    source_graph: csr_matrix,
+    target_graph: csr_matrix,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Rank one-to-one matches by reciprocal weights and partner agreement.
+
+    Compute both maps independently with several candidates per row. The
+    shapes must be (n, m) and (m, n), with nonnegative rows summing to one.
+    Each graph is square with senders in rows. Only candidates with positive
+    weight in both maps compete. Self-loops and edge magnitudes are ignored.
+
+    Return an integer (k, 2) array of source and target indices and a length
+    k array of descending scores. Take a prefix or filter with
+    ``pairs[scores >= cutoff]``. Scores can be negative and are uncalibrated.
+    The greedy assignment skips already matched endpoints, including those
+    involved in unresolved ties. An alternative may win if a first choice
+    is taken. The score scale depends on the input maps and graphs.
+    """
+    p, q = _stochastic(forward, "forward"), _stochastic(backward, "backward")
+    n, m = p.shape
+    if q.shape != (m, n):
+        raise ValueError(f"backward must have shape ({m}, {n})")
+    left, right = _partners(source_graph, n), _partners(target_graph, m)
+    mutual = p.sqrt().multiply(q.T.sqrt()).tocsr()
+    mutual.eliminate_zeros()
+    i, j = mutual.nonzero()
+    if not len(i):
+        return np.empty((0, 2), dtype=np.intp), np.empty(0)
+    u = np.asarray(p[i, j]).ravel()
+    v = np.asarray(q[j, i]).ravel()
+    # A neighbor with no plausible counterpart contributes no mismatch.
+    # Compute the soft Dice overlap only at reciprocal candidate positions.
+    mass_left = mutual.sum(axis=1).A1
+    mass_right = mutual.sum(axis=0).A1
+    common = np.zeros(len(i))
+    degree = np.ones(len(i))
+    for a, b in ((left, right), (left.T.tocsr(), right.T.tocsr())):
+        moved = _presence(a) @ mutual
+        _presence(b)
+        degree += (a.power(2) @ mass_left)[i] + (b.power(2) @ mass_right)[j]
+        for start in range(0, len(i), 4096):
+            rows = slice(start, start + 4096)
+            common[rows] += moved[i[rows]].multiply(b[j[rows]]).sum(axis=1).A1
+    # Smooth the odds so a saturated map alone cannot outweigh strong
+    # agreement between both neighborhoods.
+    scores = np.log(u / (1.01 - u)) + np.log(v / (1.01 - v)) + 24 * (2 * common / degree)
+    keep = _greedy_pairs(i, j, scores, p.shape)
+    return np.column_stack((i[keep], j[keep])).astype(np.intp), scores[keep]

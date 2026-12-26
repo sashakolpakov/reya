@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Rank one-to-one point matches using independent forward and reverse
+  maps with `rank_point_pairs`. Compare precision and recall on six
+  simulated trials and check agreement with cross-specimen proxies.
+
 - Add `graph_mode="partners"` for noisy directed graphs and
   `supported_point_pairs` for partial overlap. Compare exact cell
   recovery with weak connections retained and independent edge loss.

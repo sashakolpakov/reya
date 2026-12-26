@@ -102,6 +102,24 @@ settings on the cross-specimen proxy task. See `docs/_data/synapse_features.json
 `docs/_data/partner_transfer.json` for aggregate counts and hashes.
 The kit omits raw data.
 
+### Precision and recall
+
+After preparing the tables above, run the six exact-identity trials.
+The second command makes a static plot and an offline interactive chart
+at `data/pr/curve.html`. Both commands run with the kit dependencies.
+
+```sh
+python benchmarks/benchmark_precision_recall.py --curves data/pr/tables --output data/pr/precision_recall.json
+python benchmarks/plot_precision_recall.py data/pr
+```
+
+The original and fresh trials share the same underlying reconstruction.
+The separate `benchmark_cross_precision.py` runner checks agreement across
+specimens against type, anatomy and morphology proxies. It needs two more
+tables and PyArrow. See `docs/point-clouds.rst` for download instructions
+and `docs/_data/precision_recall.json` and `docs/_data/cross_precision.json`
+for the reference results.
+
 ## Registered meshes in the soft kit
 
 See `docs/soft-benchmarks.rst` in the kit for input preparation. Supply a
