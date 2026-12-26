@@ -26,17 +26,16 @@ then shows how noisy measurements help local refinement.
 
 `partial_points.py` observes one synthetic network twice. Each view has
 missing points, missing edges and noisy measurements. It uses directed
-partners to distinguish similar points and reports how many proposed
-matches survive the support filter. It also computes a reverse map and
-compares precision and recall at two cutoffs on the reciprocal scores.
+partners to distinguish similar points and computes a reverse map.
+It compares precision and recall at two cutoffs on the reciprocal scores.
 
 `point_sites.py` gives pairs of objects identical centers but different
 directions of spread. The two instruments sample different numbers
 of sites around each object. Starting with just one candidate per row,
 REYA aligns the site coordinates and uses them to expand both maps.
 The example counts true pairs before expansion, after expansion and
-after one-to-one assignment. It compares mean weights and evidence
-sharing on candidates found only by the wider search.
+after one-to-one assignment. It reports how many accepted matches
+came from the wider search alone.
 Run `python examples/point_sites.py --resample` to pool ten seeds
 with 36 and 50 sites per point, then 12 and 17. Each trial uses
 300 known identities and independent observations on each side.

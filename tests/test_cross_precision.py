@@ -53,10 +53,10 @@ def test_predict_computes_independent_weighted_maps_on_entire_clouds(monkeypatch
         assert (u, v, source_graph, target_graph) == (g, f, right, left)
         return q
 
-    def supported(forward, a, b, *, min_weight, min_overlap):
+    def one_way(forward, a, b, *, min_weight, min_overlap):
         assert (forward, a, b) == (p, left, right)
         assert (min_weight, min_overlap) == (0.9, 0.5)
-        return "old"
+        return "old", "quality"
 
     def rank(forward, reverse, a, b):
         assert (forward, reverse, a, b) == (p, q, left, right)
@@ -64,7 +64,7 @@ def test_predict_computes_independent_weighted_maps_on_entire_clouds(monkeypatch
 
     monkeypatch.setattr(panel, "register_point_clouds", register)
     monkeypatch.setattr(panel, "match_point_features", match)
-    monkeypatch.setattr(panel, "supported_point_pairs", supported)
+    monkeypatch.setattr(panel.partial, "_one_way", one_way)
     monkeypatch.setattr(panel, "rank_point_pairs", rank)
     assert panel.predict(x, y, f, g, left, right) == ("old", "pairs", "scores")
 

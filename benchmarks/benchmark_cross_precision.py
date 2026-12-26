@@ -26,9 +26,7 @@ from benchmarks import flywire_columns as columns
 from benchmarks import morphology_proxies as morphology
 from benchmarks import synapse_features as syn
 from benchmarks.benchmark_faust_registrations import _sha256, _write_json
-from reya.pointcloud import (
-    match_point_features, rank_point_pairs, register_point_clouds, supported_point_pairs,
-)
+from reya.pointcloud import match_point_features, rank_point_pairs, register_point_clouds
 
 LABELS = "cross_anatomy/labels.csv.gz"
 NBLAST = "cross/mirrored.feather"
@@ -48,7 +46,7 @@ def predict(x, y, f, g, left, right):
     reverse = match_point_features(
         fit.aligned_target, x, g, f, source_graph=right, target_graph=left, k=fw.K,
     )
-    supported = supported_point_pairs(forward, left, right, **partial.FILTER)
+    supported, _ = partial._one_way(forward, left, right, **partial.FILTER)
     pairs, scores = rank_point_pairs(forward, reverse, left, right)
     return supported, pairs, scores
 

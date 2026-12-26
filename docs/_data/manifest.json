@@ -3,13 +3,6 @@
   "schema_version": 3,
   "results": [
     {
-      "path": "docs/_data/assignment.json",
-      "bytes": 56098,
-      "sha256": "44e6ff4492e4cb740e854b3eb6721f520a84da2874f0c9e17b65f348d299e80a",
-      "record_count": 7,
-      "generating_command": "python benchmarks/benchmark_assignment.py --curves data/assign/tables --output data/assign/assignment.json"
-    },
-    {
       "path": "docs/_data/becos_available_f2f_reference.json",
       "bytes": 134253,
       "sha256": "323ea52a7df0aa4014eba186f3bfe7e67c42882cac1733080cde67b0753ffee0",
@@ -102,24 +95,10 @@
     },
     {
       "path": "docs/_data/cross_precision.json",
-      "bytes": 6355,
-      "sha256": "d499994013bbc88a3f0b45077d08d30ffc21c4ef25391aa05f332a97490ec342",
+      "bytes": 6448,
+      "sha256": "d9606a73d28a3900c6d3730306dfcd90fb2dc0279614f5187ca42918379849c3",
       "record_count": 3,
       "generating_command": "python benchmarks/benchmark_cross_precision.py --output data/pr/cross.json"
-    },
-    {
-      "path": "docs/_data/expansion.json",
-      "bytes": 41697,
-      "sha256": "a681571a323f90a146a7bd6c2e1e403eb11e76eadee0aeb0d2ff694e66b2a5a7",
-      "record_count": 7,
-      "generating_command": "python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables --output data/expand/expansion.json"
-    },
-    {
-      "path": "docs/_data/expansion_supplement.json",
-      "bytes": 41643,
-      "sha256": "72589ec416075c7ff614ad6e46d1b9157e43e0821056518f725cbf3d1d931232",
-      "record_count": 7,
-      "generating_command": "python benchmarks/benchmark_candidate_expansion.py --supplement --curves data/expand/combined/tables --output data/expand/combined/expansion.json"
     },
     {
       "path": "docs/_data/failure_surface.json",
@@ -277,22 +256,22 @@
     },
     {
       "path": "docs/_data/partial_identity.json",
-      "bytes": 11073,
-      "sha256": "462d86dcdbe063197b289558dfda1e68523eca5643042a27a26e9999868d83eb",
+      "bytes": 11166,
+      "sha256": "1d2f89193f7f813773bf969c3fa8ca08935a8f7e78a61648c86d50e8061a5bbd",
       "record_count": 6,
       "generating_command": "python benchmarks/benchmark_partial_identity.py --output data/repeat/result.json"
     },
     {
       "path": "docs/_data/partner_transfer.json",
-      "bytes": 4755,
-      "sha256": "7386cc0dcef43cfb1c4340e723e03350fcf7ac894e8eeeb7cd7265f04d1360ac",
+      "bytes": 4848,
+      "sha256": "00ddf121ed8adff763119254e625c343c1f6255c7b6b4d26fccad1e5affeae24",
       "record_count": 2,
       "generating_command": "python benchmarks/benchmark_partner_transfer.py --output data/repeat/transfer.json"
     },
     {
       "path": "docs/_data/point_density.json",
-      "bytes": 75769,
-      "sha256": "b46c310ac2b6728784b46c984f4e2bae527ccd4f255b14086bfde9ee60b7591c",
+      "bytes": 54297,
+      "sha256": "8fabea5383ba6cfcf69e02d833faa18d34890e9cc6be69499c106cfa311bfe4a",
       "record_count": 7,
       "generating_command": "python benchmarks/benchmark_point_density.py --output data/density/point_density.json"
     },
@@ -305,8 +284,8 @@
     },
     {
       "path": "docs/_data/precision_recall.json",
-      "bytes": 15426,
-      "sha256": "f1093c9bf6cb9a416621746231b534344c91a513d07464d36e8ae6ebf35cbb4e",
+      "bytes": 15519,
+      "sha256": "b68488a66528efdfd070972386a44673d5f200a65cf9fbe921a1f38151719d19",
       "record_count": 6,
       "generating_command": "python benchmarks/benchmark_precision_recall.py --curves data/pr/tables --output data/pr/precision_recall.json"
     },
@@ -325,46 +304,11 @@
       "generating_command": "python benchmarks/benchmark_robustness.py"
     },
     {
-      "path": "docs/_data/site_consensus.json",
-      "bytes": 56757,
-      "sha256": "efce192bb3ce6e67fdb38c034526be91db733e64fefc8428ba56e2a861f4f8b6",
-      "record_count": 7,
-      "generating_command": "python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables --output data/consensus/site_consensus.json"
-    },
-    {
-      "path": "docs/_data/site_coordinates.json",
-      "bytes": 17017,
-      "sha256": "0095a9cd178fa7016431bf4313c2c58e9d466928738534064e2ac4f8f3c787d6",
-      "record_count": 8,
-      "generating_command": "python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json"
-    },
-    {
-      "path": "docs/_data/site_density.json",
-      "bytes": 76639,
-      "sha256": "235a56a471d5568015a9bd2dfdcc6d603c9a82ad25e08098d1b6b406115ebbaf",
-      "record_count": 7,
-      "generating_command": "python benchmarks/benchmark_site_density.py --curves data/propagate/tables --output data/propagate/site_density.json"
-    },
-    {
-      "path": "docs/_data/site_prior.json",
-      "bytes": 36390,
-      "sha256": "704f7442b81246db16acc5535d8d4c8bf8ff0f5513e00fe600a868273af1df3b",
-      "record_count": 7,
-      "generating_command": "python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json"
-    },
-    {
       "path": "docs/_data/site_sharing.json",
-      "bytes": 86797,
-      "sha256": "e98d24f86a0bf2dcbf8130482c7647b3956c51f0b14a0bf73e205227d4280ff6",
+      "bytes": 72914,
+      "sha256": "b118dbf396ad98043d08df2c19ff654f179c83eb6ff5dddff6ccee9b9212fb24",
       "record_count": 7,
       "generating_command": "python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json"
-    },
-    {
-      "path": "docs/_data/site_transfer.json",
-      "bytes": 49356,
-      "sha256": "b9b115c445fca4571b9de120b78daa2f424af155bbbc4d3219ad440aef24d338",
-      "record_count": 5,
-      "generating_command": "python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables --output data/transfer/site_transfer.json"
     },
     {
       "path": "docs/_data/soft_correspondence.json",

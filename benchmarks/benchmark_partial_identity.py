@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from scipy.sparse import csr_matrix
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -21,12 +22,51 @@ from benchmarks import benchmark_flywire_identity as original
 from benchmarks import benchmark_synapse_features as panel
 from benchmarks import synapse_features as syn
 from benchmarks.benchmark_faust_registrations import _sha256, _write_json
-from reya.pointcloud import match_point_features, register_point_clouds, supported_point_pairs
+from reya._point_features import _partners, _stochastic
+from reya.pointcloud import match_point_features, register_point_clouds
 
 DROP = 0.2
 OPTIONS = {"graph_mode": "partners", "spatial_weight": 4.0, "graph_weight": 32.0}
 FILTER = {"min_weight": 0.9, "min_overlap": 0.5}
 TRIALS = {"split": (0, 1, 2), "independent": (11, 12, 13)}
+
+
+def _one_way(forward, source_graph, target_graph, *, min_weight, min_overlap):
+    """Reproduce the historical one-way filter and its collision scores.
+
+    All unique first choices vote, even those below the two thresholds.
+    Apply both thresholds before resolving competing claims to a target.
+    """
+    matrix = _stochastic(forward, "forward")
+    n, m = matrix.shape
+    left, right = _partners(source_graph, n), _partners(target_graph, m)
+
+    best = np.asarray(matrix.argmax(axis=1)).ravel()
+    weight = np.asarray(matrix[np.arange(n), best]).ravel()
+    maxima = matrix.data == np.repeat(weight, np.diff(matrix.indptr))
+    unique = np.add.reduceat(maxima, matrix.indptr[:-1]) == 1
+    sources = np.flatnonzero(unique)
+    votes = csr_matrix((np.ones(len(sources)), (sources, best[sources])), shape=(n, m))
+
+    def shared(a, b):
+        # Several source neighbors may make the same choice. Count it once.
+        matched = (a @ votes).sign()
+        return matched.multiply(b[best]).sum(axis=1).A1
+
+    def degree(graph):
+        return graph.getnnz(axis=0) + graph.getnnz(axis=1)
+
+    common = shared(left, right) + shared(left.T, right.T)
+    overlap = 2 * common / (degree(left) + degree(right)[best] + 2)
+    eligible = unique & (weight >= min_weight) & (common > 0) & (overlap >= min_overlap)
+    candidates = np.flatnonzero(eligible)
+    quality = weight * overlap
+    strongest = np.zeros(m)
+    np.maximum.at(strongest, best[candidates], quality[candidates])
+    winners = candidates[quality[candidates] == strongest[best[candidates]]]
+    ties = np.bincount(best[winners], minlength=m)
+    keep = winners[ties[best[winners]] == 1]
+    return np.column_stack((keep, best[keep])), quality[keep]
 
 
 def samples(contacts, profile, rng):
@@ -77,7 +117,7 @@ def trial(cells, contacts, profile, seed):
         )
         scores[name] = original.evaluate(mapping, src, dst, cells.cell_type)
         if name == "partners":
-            pairs = supported_point_pairs(mapping, u, v, **FILTER)
+            pairs, _ = _one_way(mapping, u, v, **FILTER)
     # This diagnostic uses the true identities only after prediction.
     _, i, j = np.intersect1d(src, dst, return_indices=True)
     common = a[i][:, i].sign()

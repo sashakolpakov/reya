@@ -23,10 +23,7 @@ from benchmarks import benchmark_partial_identity as partial
 from benchmarks import benchmark_synapse_features as panel
 from benchmarks import synapse_features as syn
 from benchmarks.benchmark_faust_registrations import _sha256, _write_json
-from reya._point_features import _supported_scores
-from reya.pointcloud import (
-    match_point_features, rank_point_pairs, register_point_clouds, supported_point_pairs,
-)
+from reya.pointcloud import match_point_features, rank_point_pairs, register_point_clouds
 
 TRIALS = {"replay": partial.TRIALS["independent"], "fresh": (21, 22, 23)}
 CUTOFF = 18.0
@@ -89,10 +86,10 @@ def trial(cells, contacts, seed):
     backward = match_point_features(
         fit.aligned_target, x, g, f, source_graph=b, target_graph=a, k=fw.K, **partial.OPTIONS,
     )
-    previous = supported_point_pairs(forward, a, b, **partial.FILTER)
+    previous, _ = partial._one_way(forward, a, b, **partial.FILTER)
     # The old filter has two gates. Rank its unrestricted winners by the
     # same product it uses to resolve collisions, and report both gates separately.
-    one_way, quality = _supported_scores(forward, a, b, 0, 0)
+    one_way, quality = partial._one_way(forward, a, b, min_weight=0, min_overlap=0)
     pairs, scores = rank_point_pairs(forward, backward, a, b)
 
     absent = ~np.isin(src, dst)

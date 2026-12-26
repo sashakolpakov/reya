@@ -17,15 +17,9 @@ from scipy.special import i1e
 from ._point_features import _rows, _stochastic
 from ._point_features import match_point_features as match_point_features
 from ._point_features import rank_point_pairs as rank_point_pairs
-from ._point_features import supported_point_pairs as supported_point_pairs
-from ._point_sites import SiteEvidence as SiteEvidence
 from ._point_sites import expand_point_candidates as expand_point_candidates
 from ._point_sites import point_site_features as point_site_features
-from ._point_sites import point_site_weights as point_site_weights
 from ._point_sites import rank_point_sites as rank_point_sites
-from ._point_sites import rank_site_consensus as rank_site_consensus
-from ._point_sites import rank_site_weights as rank_site_weights
-from ._point_sites import supplement_point_candidates as supplement_point_candidates
 from ._validation import as_points
 from .mobius import _weights
 from .registration import _neighbor_count, _soft_neighbors
@@ -208,7 +202,7 @@ class PointCloudRegistration:
         the common physical units. For each direction, smooth the robust
         squared residuals of other points, then shrink their local mean
         toward the population median. The two vectors scale distances in
-        ``point_site_weights`` via its ``position_scales`` argument. Values
+        ``rank_point_sites`` via its ``position_scales`` argument. Values
         above one reduce the penalty where nearby votes disagree.
         """
         if self._coupling is None:

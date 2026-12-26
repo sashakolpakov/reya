@@ -50,8 +50,7 @@ def _anchors():
     return [corners + center for center in [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]]]
 
 
-@pytest.mark.parametrize("mode", ["mass", "occupancy"])
-def test_four_centroid_anchors_align_affinely_before_ranking_alternatives(mode):
+def test_four_centroid_anchors_align_affinely_before_ranking_alternatives():
     anchors = _anchors()
     a, b = _lines()
     left = _sites(*anchors, a, b)
@@ -65,13 +64,12 @@ def test_four_centroid_anchors_align_affinely_before_ranking_alternatives(mode):
     # The last two sources have no reciprocal weight above the anchor cutoff.
     p[4:, 4:] = .49
     p[4:, 0] = .02
-    pairs, scores = rank_point_sites(p, p, [left], [right], spacing=1, mode=mode)
+    pairs, scores = rank_point_sites(p, p, [left], [right], spacing=1)
     assert set(map(tuple, pairs)) == {(0, 0), (1, 1), (2, 2), (3, 3), (4, 5), (5, 4)}
     assert np.isfinite(scores).all() and np.all(np.diff(scores) <= 0)
 
 
-@pytest.mark.parametrize("mode", ["mass", "occupancy"])
-def test_site_alignment_is_independent_of_owner_order_in_unequal_clouds(mode):
+def test_site_alignment_is_independent_of_owner_order_in_unequal_clouds():
     rng = np.random.default_rng(19)
     centers = rng.uniform(-25, 25, size=(24, 3))
     transformed = centers[:, [1, 0, 2]] + 2 * np.sin(centers / 8) + [7, 11, -2]
@@ -81,13 +79,13 @@ def test_site_alignment_is_independent_of_owner_order_in_unequal_clouds(mode):
     p = np.eye(22, 24) * .8 + .2 / 24
     q = np.eye(24, 22) * .85 + .15 / 22
     q[-2:] = 1 / 22
-    pairs, scores = rank_point_sites(p, q, [a], [b], spacing=3, mode=mode)
+    pairs, scores = rank_point_sites(p, q, [a], [b], spacing=3)
     assert set(map(tuple, pairs)) == {(i, i) for i in range(22)}
 
     src, dst = rng.permutation(22), rng.permutation(24)
     shuffled, values = rank_point_sites(
         p[src][:, dst], q[dst][:, src],
-        [(np.argsort(src)[a[0]], a[1])], [(np.argsort(dst)[b[0]], b[1])], spacing=3, mode=mode,
+        [(np.argsort(src)[a[0]], a[1])], [(np.argsort(dst)[b[0]], b[1])], spacing=3,
     )
     i, j = shuffled.T
     np.testing.assert_array_equal(np.column_stack((src[i], dst[j])), pairs)
@@ -125,10 +123,11 @@ def test_shared_endpoint_tie_abstains_and_nonreciprocal_choices_are_ignored():
     np.testing.assert_allclose(scores[0], scores[1])
 
 
-def test_disjoint_map_support_returns_empty_arrays():
+@pytest.mark.parametrize("wide", [None, (np.eye(2), np.eye(2)[::-1])])
+def test_disjoint_map_support_returns_empty_arrays(wide):
     sites = [_sites(*_lines())]
     pairs, scores = rank_point_sites(
-        np.eye(2), np.eye(2)[::-1], sites, sites, spacing=1, align=False,
+        np.eye(2), np.eye(2)[::-1], sites, sites, spacing=1, align=False, wide=wide,
     )
     assert pairs.shape == (0, 2) and np.issubdtype(pairs.dtype, np.integer)
     assert scores.shape == (0,)
@@ -176,23 +175,21 @@ def test_invalid_owners_sites_and_channels():
                 rank_point_sites(p, p, left, right, spacing=1, align=False)
 
 
-def test_invalid_maps_spacing_and_optional_positions():
+def test_invalid_maps_and_spacing():
     p = np.eye(2)
     sites = [_sites(*_lines())]
     for bad in (p[:1], .8 * p, [[1.1, -.1], [0, 1]], [[np.inf, 0], [0, 1]]):
         for a, b in [(bad, p), (p, bad)]:
             with pytest.raises(ValueError):
                 rank_point_sites(a, b, sites, sites, spacing=1, align=False)
+            with pytest.raises(ValueError):
+                rank_point_sites(p, p, sites, sites, spacing=1, align=False, wide=(a, b))
+    for wide in ((p,), (p, p, p), (np.eye(3), np.eye(3))):
+        with pytest.raises(ValueError):
+            rank_point_sites(p, p, sites, sites, spacing=1, align=False, wide=wide)
     for spacing in (0, -1, np.inf, np.nan):
         with pytest.raises(ValueError):
             rank_point_sites(p, p, sites, sites, spacing=spacing, align=False)
-    positions = np.zeros((2, 3))
-    for bad in (None, positions[:1], positions[:, :2], np.full_like(positions, np.nan)):
-        for x, y in [(bad, positions), (positions, bad)]:
-            with pytest.raises(ValueError):
-                rank_point_sites(
-                    p, p, sites, sites, spacing=1, align=False, aligned_source=x, target=y,
-                )
 
 
 def test_sparse_grid_handles_large_empty_regions():
@@ -233,41 +230,12 @@ def test_occupancy_recovers_shape_when_density_swaps_between_shared_sites():
         return [_sites(*groups)]
 
     p = np.array([[.49, .51], [.51, .49]])
-    args = p, p, sample(False), sample(True)
-    default, _ = rank_point_sites(*args, spacing=2, align=False)
-    assert set(map(tuple, default)) == {(0, 1), (1, 0)}
-    pairs, scores = rank_point_sites(*args, spacing=2, align=False, mode="occupancy")
+    pairs, scores = rank_point_sites(p, p, sample(False), sample(True), spacing=2, align=False)
     assert set(map(tuple, pairs)) == {(0, 0), (1, 1)}
     assert np.all((0 < scores) & (scores <= 1)) and np.all(np.diff(scores) <= 0)
 
 
-def test_occupancy_competition_excludes_winners_and_includes_blocked_edges():
-    from reya._point_sites import _confidence
-
-    i = np.array([0, 0, 1, 1, 2])
-    j = np.array([0, 1, 0, 1, 2])
-    weights = np.array([.6, .3, .2, .5, .4])
-    values = _confidence(i, j, weights, np.array([0, 3, 4]), (3, 3))
-    rival = np.sqrt(.3 * .2)
-    np.testing.assert_allclose(values, [1.2 / (1.6 + rival), 1 / (1.5 + rival), .8 / 1.4])
-    np.testing.assert_array_equal(weights, [.6, .3, .2, .5, .4])
-
-
-def test_occupancy_abstains_on_ties_and_never_creates_edges():
-    sites = [_sites(*_lines())]
-    opts = dict(spacing=2, align=False, mode="occupancy")
-    empty = [(np.empty(0, dtype=int), np.empty((0, 3)))]
-    flat = np.full((2, 2), .5)
-    tied, scores = rank_point_sites(flat, flat, empty, sites, **opts)
-    assert tied.shape == (0, 2) and scores.shape == (0,)
-    one_way, _ = rank_point_sites(np.eye(2), np.eye(2)[::-1], sites, sites, **opts)
-    assert len(one_way) == 0
-    with pytest.raises(ValueError, match="mode"):
-        rank_point_sites(flat, flat, sites, sites, spacing=2, mode="unknown")
-
-
-@pytest.mark.parametrize("mode", ["mass", "occupancy"])
-def test_sparse_and_blocked_site_comparisons_agree(mode):
+def test_sparse_and_blocked_site_comparisons_agree():
     # The larger problem has one candidate per row and many empty regions.
     # Padding with disjoint pairs leaves the original two assignments intact.
     def run(n):
@@ -275,7 +243,7 @@ def test_sparse_and_blocked_site_comparisons_agree(mode):
         p[:2, :2] = [[.7, .3], [.2, .8]]
         left = [_sites(*_lines())]
         right = [_sites(*_lines()[::-1])]
-        pairs, values = rank_point_sites(p, p, left, right, mode=mode, spacing=2, align=False)
+        pairs, values = rank_point_sites(p, p, left, right, spacing=2, align=False)
         return {tuple(pair): score for pair, score in zip(pairs, values) if pair[0] < 2}
 
     assert run(100) == pytest.approx(run(2))

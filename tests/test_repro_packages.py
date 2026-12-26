@@ -57,26 +57,20 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "benchmarks/benchmark_partner_transfer.py", "docs/_data/partner_transfer.json",
                 "benchmarks/benchmark_precision_recall.py", "docs/_data/precision_recall.json",
                 "benchmarks/benchmark_cross_precision.py", "docs/_data/cross_precision.json",
-                "benchmarks/benchmark_site_transfer.py", "docs/_data/site_transfer.json",
-                "benchmarks/benchmark_candidate_expansion.py", "docs/_data/expansion.json",
-                "docs/_data/expansion_supplement.json",
-                "benchmarks/benchmark_assignment.py", "docs/_data/assignment.json",
-                "benchmarks/benchmark_site_coordinates.py", "docs/_data/site_coordinates.json",
-                "benchmarks/benchmark_site_prior.py", "docs/_data/site_prior.json",
-                "benchmarks/benchmark_site_consensus.py", "docs/_data/site_consensus.json",
-                "benchmarks/benchmark_site_density.py", "docs/_data/site_density.json",
                 "benchmarks/benchmark_site_sharing.py", "docs/_data/site_sharing.json",
                 "benchmarks/benchmark_point_density.py", "docs/_data/point_density.json",
-                "benchmarks/site_bootstrap.py", "docs/_static/site-consensus.svg", "docs/_static/site-density.svg",
-                "docs/_static/site-prior.svg",
-                "docs/_static/assignment.svg",
-                "benchmarks/flywire_lineage.py", "docs/_static/expansion.svg",
-                "reya/_point_sites.py", "benchmarks/flywire_sites.py",
-                "benchmarks/hemibrain_sites.py", "docs/_static/site-transfer.svg",
+                "benchmarks/brain_panel.py", "benchmarks/site_bootstrap.py",
+                "benchmarks/flywire_lineage.py", "reya/_point_sites.py",
+                "benchmarks/flywire_sites.py", "benchmarks/hemibrain_sites.py",
                 "benchmarks/flywire_columns.py", "benchmarks/morphology_proxies.py",
                 "benchmarks/plot_precision_recall.py", "docs/_static/precision-recall.svg",
             } <= payload.keys()
             assert not any(Path(p).suffix in {".tsv", ".csv", ".gz"} for p in payload)
+            # Exercise the shared panel imports without needing the raw brain data.
+            if sys.platform != "win32":
+                for name in ("point_density", "site_sharing"):
+                    script = root / "benchmarks" / f"benchmark_{name}.py"
+                    subprocess.run([sys.executable, "-I", str(script), "--help"], cwd=tmp_path, check=True)
             rows = json.loads((results / "pointcloud.json").read_text())["records"]
             assert [(r["profile"], r["seed"]) for r in rows] == [("permuted", 0), ("independent", 0)]
             assert all(set(r["methods"]) == {"global", "refined"} for r in rows)

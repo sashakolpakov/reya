@@ -52,32 +52,31 @@ def test_zero_residuals_have_unit_scales_and_invalid_settings_fail():
 EMPTY = [(np.empty(0, dtype=int), np.empty((0, 3)))]
 
 
-@pytest.mark.parametrize("mode, evidence", [("mass", -4), ("occupancy", -6)])
-def test_bidirectional_site_penalty_precedes_balancing_and_ranking(mode, evidence):
-    p = np.array([[.6, .4, 0], [.2, .3, .5]])
+def test_bidirectional_site_penalty_precedes_balancing_and_ranking():
+    p = np.eye(2, 3)
     q = np.array([[.7, .3], [.5, .5], [0, 1.]])
     x, y = np.arange(6).reshape(2, 3), np.eye(3)
     ax, ay = x + 1, y - 2
     sx, sy = np.array([1., 2.]), np.array([.5, 1., 3.])
-    options = dict(spacing=2, align=False, mode=mode)
+    options = dict(spacing=2, align=False)
     positions = dict(
         source=x, target=y, aligned_source=ax, aligned_target=ay, position_scales=(sx, sy),
     )
-    weights = pc.point_site_weights(p, q, EMPTY, EMPTY, **options, **positions)
-    w = weights.toarray()
-    forward = np.linalg.norm(ax[:, None] - y, axis=2) / (4 * sx[:, None])
-    reverse = np.linalg.norm(x[:, None] - ay, axis=2) / (4 * sy)
-    affinity = np.sqrt(p * q.T) * np.exp(evidence) / (1 + (forward**2 + reverse**2) / 2)
-    np.testing.assert_allclose(w, affinity * (1 - w.sum(1)[:, None]) * (1 - w.sum(0)))
+    pairs, scores = pc.rank_point_sites(p, q, EMPTY, EMPTY, **options, **positions)
+    assert set(map(tuple, pairs)) == {(0, 0), (1, 1)}
+    # Each reciprocal edge is isolated, so its weight solves w = A (1 - w)^2.
+    # With no rival the score is 2w / (1 + w).
+    forward = np.linalg.norm(ax - y[:2], axis=1) / (4 * sx)
+    reverse = np.linalg.norm(x - ay[:2], axis=1) / (4 * sy[:2])
+    affinity = np.sqrt(q.diagonal()) * np.exp(-6) / (1 + (forward**2 + reverse**2) / 2)
+    expected = 1 - 1 / np.sqrt(1 + 4 * affinity)
+    np.testing.assert_allclose(scores, expected[pairs[:, 0]])
 
-    swapped = pc.point_site_weights(
+    swapped, values = pc.rank_point_sites(
         q, p, EMPTY, EMPTY, source=y, target=x, aligned_source=ay, aligned_target=ax,
         position_scales=(sy, sx), **options,
     )
-    np.testing.assert_allclose(swapped.toarray(), w.T)
-    pairs, scores = pc.rank_point_sites(p, q, EMPTY, EMPTY, **options, **positions)
-    expected, values = pc.rank_site_weights(weights, mode=mode)
-    np.testing.assert_array_equal(pairs, expected)
+    np.testing.assert_array_equal(swapped, pairs[:, ::-1])
     np.testing.assert_allclose(scores, values)
 
 
@@ -86,8 +85,9 @@ def test_position_defaults_and_invalid_frames_or_scales():
     x = np.arange(6).reshape(2, 3)
     forward = dict(spacing=1, align=False, aligned_source=x, target=x + 2)
     both = dict(**forward, source=x, aligned_target=x + 2)
-    original = pc.point_site_weights(*args, **forward)
-    np.testing.assert_allclose(pc.point_site_weights(*args, **both).toarray(), original.toarray())
+    _, original = pc.rank_point_sites(*args, **forward)
+    _, scores = pc.rank_point_sites(*args, **both)
+    np.testing.assert_allclose(scores, original)
     for key in ("source", "aligned_target", "target", "aligned_source"):
         for bad in (None, x[:1], x[:, :2], np.full(x.shape, np.nan)):
             with pytest.raises(ValueError):
@@ -95,8 +95,6 @@ def test_position_defaults_and_invalid_frames_or_scales():
     for bad in ([1], [[1, 1]], [1, 0], [-1, 1], [np.inf, 1], [1, np.nan]):
         for scales in ((bad, [1, 1]), ([1, 1], bad)):
             with pytest.raises(ValueError, match="position_scales"):
-                pc.point_site_weights(*args, **both, position_scales=scales)
+                pc.rank_point_sites(*args, **both, position_scales=scales)
     with pytest.raises(ValueError):
-        pc.point_site_weights(*args, **forward, position_scales=([1, 1], [1, 1]))
-    with pytest.raises(ValueError, match="mode"):
-        pc.rank_point_sites(*args, **both, mode="unknown")
+        pc.rank_point_sites(*args, **forward, position_scales=([1, 1], [1, 1]))

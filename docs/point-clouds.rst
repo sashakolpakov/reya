@@ -147,45 +147,18 @@ directions together. Run one additional update of the provisional map
 at temperature one, applying the competition discount only in the final
 round. Separate feature columns can still contain measured counts.
 
-When a point has no counterpart, the forward matrix still assigns it
-weights. Use ``supported_point_pairs`` to select a subset of first choices
-for which the neighbors agree. Run ``python examples/partial_points.py``
+When a point has no counterpart, the forward map still assigns it
+weights. Use the reciprocal ranking below to select pairs when the
+clouds overlap only partly. Run ``python examples/partial_points.py``
 for a complete example.
-
-.. code-block:: python
-
-   from reya.pointcloud import supported_point_pairs
-
-   forward = match_point_features(
-       local.aligned_source, target, source_features, target_features,
-       source_graph=source_graph, target_graph=target_graph,
-       graph_mode="partners", k=8,
-   )
-   pairs = supported_point_pairs(forward, source_graph, target_graph)
-   source_ids, target_ids = pairs.T
-
-For a proposed pair, map the source's neighbors through their unique
-first choices. Count how many distinct targets also occur among the
-proposed target's neighbors, respecting direction. If :math:`c` are
-shared and :math:`a,b` are the total incoming and outgoing degrees on
-each side, the overlap is :math:`2c/(a+b+2)`. The extra two terms in
-the denominator reduce the score for sparse evidence. Self-loops and
-tied first choices supply no votes.
-
-The defaults require weight at least 0.9 and overlap at least 0.5. If
-several eligible sources choose one target, only a unique maximum of
-weight times overlap survives. An exact tie leaves the target unassigned.
-The result can be empty. The filter does not modify the forward matrix.
-Use several candidates per row because a single candidate always has
-weight one.
 
 Ranking pairs in both directions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-When you can afford a second feature search, compute the reverse
-weights independently. The reverse search compares the locally aligned
-target with the original source. Transposing the forward map would
-reuse the same evidence and generally breaks row normalization.
+Compute the reverse weights independently. The reverse search compares
+the locally aligned target with the original source. Transposing the
+forward map would reuse the same evidence and generally breaks row
+normalization.
 
 .. code-block:: python
 
@@ -444,30 +417,33 @@ measures overlap. Average it across channels to obtain :math:`H`.
 This keeps input and output sites separate and allows different
 sampling densities on the two sides.
 
-For a reciprocal candidate with forward and reverse weights
-:math:`u,v`, use affinity
-:math:`\sqrt{uv}\exp(16(H-0.25))/(1+(d/(2h))^2)`. Here :math:`h`
-is the grid spacing and :math:`d` is the distance between aligned
-primary points. Omitting both primary position arrays sets :math:`d=0`.
+At half the grid spacing, fit the site transformation again and count
+each occupied corner once per owner. Call the resulting overlap
+:math:`B`. This gives dense clusters less influence. For a reciprocal
+pair with forward and reverse weights :math:`u,v` and spacing
+:math:`h`, the affinity is
 
-**Position uncertainty.** When both clouds use the same physical units,
-you can compare a candidate in both frames. The two residuals have
-different local scales where the reciprocal matches are inconsistent.
+.. math::
+
+   A_{ij} = \frac{\sqrt{uv}\,\exp\{8(H-0.25)+16(B-0.25)\}}
+                  {1+(d/(2h))^2}.
+
+The distance :math:`d` is the separation of the aligned primary points.
+Omitting both position arrays sets it to zero. For two-way distances,
+use the positions in both frames and local scales from the reciprocal fit.
 
 .. code-block:: python
 
-   from reya.pointcloud import point_site_weights, rank_site_weights
-
    spacing = 10.0
    scales = fit.residual_scales(local, scale=2 * spacing)
-   weights = point_site_weights(
-       forward, backward, source_sites, target_sites,
-       spacing=spacing, mode="occupancy",
+   positions = dict(
        source=source, aligned_source=local.aligned_source,
        target=target, aligned_target=local.aligned_target,
        position_scales=scales,
    )
-   pairs, scores = rank_site_weights(weights, mode="occupancy")
+   pairs, scores = rank_point_sites(
+       forward, backward, source_sites, target_sites, spacing=spacing, **positions,
+   )
 
 Here ``fit`` and ``local`` come from the reciprocal fit above.
 The candidate maps ``forward`` and ``backward`` may come from a
@@ -501,23 +477,6 @@ synapse grid and site alignment stay fixed.
 
 The added one leaves room for unmatched observations. Apply the same
 greedy one-to-one selection as above to :math:`a_i A_{ij} b_j`.
-Site scores are uncalibrated and use a different scale from
-``rank_point_pairs``. Neither method can recover a candidate missing
-from either input map.
-
-**Uneven sampling.** If a few dense clusters dominate the mass comparison,
-try ``mode="occupancy"``. REYA also compares the space covered by sites
-on a second grid with spacing :math:`h/2`. It fits the alignment again
-at this scale using the same anchors. With ``align=False`` neither grid
-requires a fit. Each occupied cell marks all eight corners. A corner
-shared by several cells counts once per owner and channel.
-
-Normalize these binary vectors to unit length. Call the mean of their
-channel inner products :math:`B`. Replace the exponent in the affinity
-with :math:`8(H-0.25)+16(B-0.25)` and use the same primary distances,
-balancing and greedy selection. This lets a thin branch distinguish
-otherwise similar clouds even when it carries little of their mass.
-Grid boundaries can still affect the result.
 
 For each selected edge with balanced weight :math:`s`, let :math:`r`
 and :math:`c` be the largest other balanced weights in its row and
@@ -525,20 +484,8 @@ column, respectively. Use zero if there is no alternative. The reported
 score is :math:`2s/(1+s+\sqrt{rc})`. This discounts pairs with strong
 competitors at both endpoints relative to pairs with the same weight
 and little competition. Sorting by this score leaves the assignments
-unchanged. Choose cutoffs separately for each mode.
-
-**Softening the initial weights.** A candidate can be a poor graph
-match and still have strong support from its attached sites. If the
-initial search gives alternatives very little weight, try
-``prior_power=0.5`` with either site ranking. REYA takes square roots
-of positive weights and normalizes each row of each map separately.
-All positive entries count in the normalization, including those
-without a reciprocal edge. Only reciprocal pairs compete for assignment.
-
-The default power of one leaves both maps unchanged. A power of zero
-gives each positive entry in a row the same weight. The original maps
-always determine the alignment anchors, even at zero power. Changing
-the power can change both the selected pairs and the score scale.
+unchanged. Site scores and graph scores use different scales. Choose
+cutoffs separately for each dataset.
 
 Adding site coordinates to a feature search
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -551,6 +498,7 @@ the original candidates while keeping the same number per row.
 
 .. code-block:: python
 
+   import numpy as np
    from reya.pointcloud import point_site_features
 
    a, b = point_site_features(
@@ -567,18 +515,6 @@ the original candidates while keeping the same number per row.
        local.aligned_target, source, g, f, k=8,
        source_graph=target_graph, target_graph=source_graph,
    )
-   pairs, scores = rank_point_pairs(p, q, source_graph, target_graph)
-
-To use the incoming sites again at assignment time, keep the same
-two maps and change the scoring step.
-
-.. code-block:: python
-
-   pairs, scores = rank_point_sites(
-       p, q, source_sites[1:], target_sites[1:], spacing=10.0,
-       aligned_source=local.aligned_source, target=target,
-       mode="occupancy", prior_power=0.5,
-   )
 
 For each channel, project the aligned sites onto 13 directions along
 the axes, face diagonals and body diagonals of a cube. Sort each
@@ -594,34 +530,27 @@ the projected primary point to the nearer of the two outer sampled
 values. Append :math:`\operatorname{asinh}(d/h)/\sqrt{104}` for each
 of the 13 directions. Omit both arrays when the instrument measuring
 sites uses a separate frame or to use only the Fourier coordinates.
-The spacing and multiplier above were
-chosen for the fly comparison. Check their scale against your own
-features and physical units.
 
-Finding candidates beyond the original maps
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Sharing candidates between two searches
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Use ``expand_point_candidates`` before one-to-one selection if a
-plausible pair can be missing from either map. Each direction searches
-the complete opposite cloud using the attached sites. A pair can enter
-both maps even when neither original map included it.
+The short search above uses the extra coordinates. A wider search
+starting from the original maps can find pairs missed by both directions.
+Use the same point ordering throughout. Here both channels guide
+retrieval, and incoming sites decide the ranking.
 
 .. code-block:: python
 
    from reya.pointcloud import expand_point_candidates
 
-   options = dict(spacing=10.0, aligned_source=local.aligned_source, target=target)
-   expanded, reverse = expand_point_candidates(
-       forward, backward, source_sites, target_sites, k=256, **options,
+   wide = expand_point_candidates(
+       forward, backward, source_sites, target_sites, k=256, spacing=spacing,
+       aligned_source=local.aligned_source, target=target,
    )
    pairs, scores = rank_point_sites(
-       expanded, reverse, source_sites[1:], target_sites[1:], **options,
+       p, q, source_sites[1:], target_sites[1:], spacing=spacing,
+       wide=wide, **positions,
    )
-
-Here the first channel contains outgoing sites and the second contains
-incoming sites. The search uses both. The ranking uses incoming sites
-and fits its alignment again with anchors from the expanded maps.
-With just one channel, pass the complete lists to both calls.
 
 **Retrieval.** Fit the site transformation with the original anchors.
 Calculate the mean channel overlap :math:`H` for every pair in blocks.
@@ -645,110 +574,22 @@ distribution with one part of the original row. The two returned
 matrices have identical support after transposing one of them. A row
 can have more than ``k`` entries because other rows can nominate it.
 
-This step trades more computation and storage for higher coverage.
-With :math:`n` and :math:`m` observations, it compares all
-:math:`nm` pairs and adds at most :math:`k(n+m)` distinct edges to
-the original union. A recovered candidate still has to win the
-assignment and pass any score cutoff.
 
-**Combining searches.** An additional search can recover candidates with
-little site overlap. For the cross-specimen experiment, use the same
-features and weighted graphs as the initial search and request more
-neighbors in both directions.
+For additional coverage, pass ``supplement=(extra_forward, extra_backward)``
+to ``expand_point_candidates``. For example, repeat the original graph
+search with ``k=256`` in each direction. For each reciprocal proposal,
+add the geometric mean of the two weights wherever a direction is
+missing from the expanded maps, then normalize each row.
 
-.. code-block:: python
-
-   from reya.pointcloud import supplement_point_candidates
-
-   wide = match_point_features(
-       local.aligned_source, target, source_features, target_features,
-       source_graph=source_graph, target_graph=target_graph, k=256,
-   )
-   wide_reverse = match_point_features(
-       local.aligned_target, source, target_features, source_features,
-       source_graph=target_graph, target_graph=source_graph, k=256,
-   )
-   combined = supplement_point_candidates(expanded, reverse, wide, wide_reverse)
-   pairs, scores = rank_point_sites(
-       *combined, source_sites[1:], target_sites[1:], **options,
-   )
-
-Each new edge must have positive weights in both supplemental maps.
-Its weight is their geometric mean. Add it only in directions where
-the pair was missing, then normalize each row. This preserves the odds
-between previous entries in a row.
-
-To test occupancy while holding these candidates fixed, use
-
-.. code-block:: python
-
-   pairs, scores = rank_point_sites(
-       *combined, source_sites[1:], target_sites[1:], mode="occupancy", **options,
-   )
-
-Combining balanced site weights
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Two searches can favor different candidates for the same point.
-To keep both sets of alternatives available during assignment, call
-``point_site_weights`` for each search. It takes the same arguments as
-``rank_point_sites`` and returns the sparse matrix of balanced weights
-:math:`a_i A_{ij} b_j`. Source and target ordering must agree across
-the searches. The sets of candidate edges can differ.
-
-The example below uses the eight-candidate maps ``p, q`` from the search
-with extra coordinates and the expanded maps ``combined`` above.
-
-.. code-block:: python
-
-   from reya.pointcloud import point_site_weights, rank_site_weights
-
-   incoming = source_sites[1:], target_sites[1:]
-   short = point_site_weights(
-       p, q, *incoming, mode="occupancy", prior_power=0.5, **options,
-   )
-   broad = point_site_weights(*combined, *incoming, mode="occupancy", **options)
-   pairs, scores = rank_site_weights((short + broad) * 0.5, mode="occupancy")
-
-Each search fits its own alignment and balances its own candidates.
-Keep the unmatched mass from each search by leaving the row sums
-unchanged. An absent edge contributes zero. The example averages
-weights before one-to-one selection, so a pair that lost to different
-rivals in the two searches can still win. An edge found by only one
-search receives half its weight. This can suppress a good match at
-a high cutoff.
-
-Sharing evidence for a missing candidate
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-If the searches have very different widths, a missing edge can mean
-that a search has no good match for either endpoint. To distinguish
-this case from a strong vote for another match, retain the two slack
-vectors from each search.
-
-.. code-block:: python
-
-   from reya.pointcloud import rank_site_consensus
-
-   short = point_site_weights(
-       p, q, *incoming, mode="occupancy", prior_power=0.5,
-       return_slack=True, **options,
-   )
-   broad = point_site_weights(
-       *combined, *incoming, mode="occupancy", return_slack=True, **options,
-   )
-   pairs, scores = rank_site_consensus(short, broad)
-
-Each result contains the same balanced matrix in ``weights`` and
-the scaling factors in ``source_slack`` and ``target_slack``. The
-24 balancing steps can leave some sums above one. Subtracting a
-marginal from one can therefore give a negative estimate of slack.
-
-For an edge present in both searches, assignment uses the mean weight.
-Every such pair that still wins keeps its original occupancy score,
-including the original mean weights of its rivals. For an edge present
-in just one search, let :math:`w=A_{ij}a_i b_j` be its balanced
-weight. Define :math:`h=\sqrt{a_i b_j}` in that search and let
+**Assignment.** When given both searches, ``rank_point_sites`` takes
+square roots of the short map weights and renormalizes each row after
+selecting alignment anchors. This lets the site evidence correct a
+confident first choice. It keeps the wide prior unchanged. Balance
+each search independently. For pairs in both searches, use the mean of
+the two balanced weights for assignment and the single-search score
+on the mean matrix, including the original mean weights of its rivals.
+For an edge present in just one search, let :math:`w=A_{ij}a_i b_j`
+be its balanced weight. Define :math:`z=\sqrt{a_i b_j}` in that search and let
 :math:`g` be the corresponding geometric mean in the other search.
 
 * Assign the candidate weight :math:`t=w(1+g)/2`. When both endpoints
@@ -759,7 +600,7 @@ weight. Define :math:`h=\sqrt{a_i b_j}` in that search and let
 
   .. math::
 
-     \min\left(\frac{wg}{wg+h},\ \frac{t^2}{t^2+r^2}\right).
+     \min\left(\frac{wg}{wg+z},\ \frac{t^2}{t^2+r^2}\right).
 
 The first term compares the evidence for matching with the slack for
 leaving the endpoints unmatched. Its odds are :math:`g\sqrt{A_{ij}w}`.
@@ -772,11 +613,10 @@ For a check with known identities, run
 ``python examples/point_sites.py --resample`` in a source checkout.
 The example creates pairs of objects with the same center and
 different directions of spread. Ten seeds give 3,000 matches per
-sampling level. With 12 source and 17 target sites per object, mean
-weights accepted 2,859 true matches and six errors at 0.775.
-Sharing accepted 2,961 true matches and six errors. With 36 and 50
-sites, the counts rose from 2,976 to 2,991 true matches with no errors
-in either ranking. These are synthetic observations of the same objects.
+sampling level. At a cutoff of 0.775, with 12 and 17 sites per object,
+2,961 of 2,967 accepted pairs were correct, including all 102 accepted
+pairs found only by the wide search. With 36 and 50 sites, all 2,991
+accepted pairs were correct, including 15 from the wide search alone.
 
 How the fit works
 -----------------
@@ -1178,8 +1018,9 @@ shared cells, counting each trial separately. Among directed source
 links between shared cells, 99.12% were also present in the target
 after splitting, compared with 77.99% under independent observation.
 
-**Allowing unmatched points.** We also applied ``supported_point_pairs``
-with its default thresholds to every source in partner mode, including
+**One-way comparison.** As a benchmark control, we kept first choices
+with forward weight at least 0.9 and partner overlap at least 0.5.
+We applied this filter to all sources in partner mode, including
 those with no true target. Precision counts correct pairs among accepted
 pairs. Recall counts accepted correct pairs among all shared cells.
 The last column counts false acceptances among sources with no target.
@@ -1353,564 +1194,17 @@ use connectivity and morphology, and the reference sets favor
 distinctive cells. They cannot establish individual identity across
 brains. Do not pool their counts.
 
-Synapse locations across specimens
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Adding incoming synapse locations doubled agreements with the 2,135
-morphology proxies at the selected cutoffs. Precision rose by 2.02
-percentage points overall and fell by about one point on reserved types.
-
-We split the proxies by type before developing the site ranking.
-We hashed each type name prefixed with ``reya-cross-v1/`` using
-SHA-256 and ``utf-8`` encoding. An even digest put the entire type
-in development (590 types). Odd digests put 595 types in reserve.
-We used development results to choose incoming sites, 10 µm grid
-spacing and the 0.85 cutoff. Both rankings used the same two
-population-wide maps. All cells competed before evaluation.
-Average precision uses the full ranking and counts unproposed
-references as misses.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Proxy set
-     - Selection
-     - Agreements / accepted
-     - Precision
-     - Recall
-     - Average precision
-   * - Development (1,125)
-     - Graph ≥ 18
-     - 59 / 67
-     - 88.06%
-     - 5.24%
-     - 31.50%
-   * - Development (1,125)
-     - Incoming ≥ 0.85
-     - 123 / 132
-     - 93.18%
-     - 10.93%
-     - 39.77%
-   * - Reserved (1,010)
-     - Graph ≥ 18
-     - 63 / 69
-     - 91.30%
-     - 6.24%
-     - 39.26%
-   * - Reserved (1,010)
-     - Incoming ≥ 0.85
-     - 121 / 134
-     - 90.30%
-     - 11.98%
-     - 47.24%
-   * - All (2,135)
-     - Graph ≥ 18
-     - 122 / 136
-     - 89.71%
-     - 5.71%
-     - 35.17%
-   * - All (2,135)
-     - Incoming ≥ 0.85
-     - 244 / 266
-     - 91.73%
-     - 11.43%
-     - 43.29%
-
-.. image:: _static/site-transfer.svg
-   :alt: Graph and incoming site precision versus recall on development and reserved types.
-
-**At a common precision floor.** At 90% precision or better, pooled
-recall reached 6.04% for the graph (129 agreements) and 13.16% for
-incoming sites (281). On reserved types the corresponding recalls
-were 6.83% and 13.56%. These thresholds were selected after scoring.
-The fixed cutoffs in the table show what transferred from development.
-
-For a stricter setting, a score of at least 0.90 gave 174 agreements
-in 182 proposals (95.60% precision, 8.15% recall). On reserved types
-it gave 85 in 90 (94.44% precision, 8.42% recall). This additional
-comparison is descriptive. A score of 0.90 is not a probability.
-
-**Where matches are lost.** Only 1,763 of the 2,135 proxy pairs
-appeared among the eight candidates in both directions. This caps
-recall at 82.58% before ranking. With incoming sites, one-to-one
-selection retained 1,117 agreements before thresholding. Of these,
-244 passed the cutoff.
-
-**Which locations help.** For development types, average precision
-was 35.30% for outgoing sites, 38.84% for both channels and 39.77%
-for incoming sites. On reserved types the same choices gave 45.30%,
-47.96% and 47.24%. On the separate singleton check, incoming sites
-gave 1,217 agreements in 1,218 proposals. On the 19 glomerulus
-proxies they gave 4 in 5, and average precision fell from 80.46%
-to 76.21%.
-
-The split tests transfer across types within the same two brains.
-The earlier graph benchmark already reported their pooled results.
-Synapse locations reflect neuronal shape, so agreement with morphology
-is only a proxy for correspondence. Validation on additional specimens
-with independent references remains open.
-
-Recovering missing candidates
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Of the 2,135 cross-specimen morphology proxies, 81 appeared in just
-one direction of the original graph search and 291 in neither.
-We used the same maps with eight candidates per row to align the
-incoming and outgoing site distributions. Each row could propose
-up to 256 neighbors by site overlap, with the primary position
-fallback described above. We retained every pair proposed in
-either direction. The separate wider graph control requested 256
-neighbors from the original feature matcher in each direction.
-
-The table counts distinct pairs supported in both directions before
-one-to-one selection. Population edges include all cells, including
-those with no reference. The two searches have the same per-direction
-budget but different total edge counts because site expansion takes
-the union and the graph control requires reciprocity.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Candidate search
-     - Population edges
-     - Available proxies
-     - Missing proxies
-   * - Original graph, 8 neighbors
-     - 54,823
-     - 1,763
-     - 372
-   * - Wider graph, 256 neighbors
-     - 2,012,706
-     - 2,002
-     - 133
-   * - Site expansion
-     - 5,396,505
-     - 2,134
-     - 1
-   * - Combined
-     - 6,321,080
-     - 2,135
-     - 0
-
-The site search recovered **371 of 372**. The remaining pair appeared
-in both directions of the wider graph search. After inspecting this
-result, we combined the two searches. The combined search retained
-2.75% of all possible pairs, including every reference pair.
-This last comparison is exploratory. The reserved types informed
-the decision to combine searches.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Ranking
-     - Cutoff
-     - Agreements / accepted
-     - Precision
-     - Recall
-     - Average precision
-   * - Original
-     - 0.85
-     - 244 / 266
-     - 91.73%
-     - 11.43%
-     - 43.29%
-   * - Original
-     - 0.775
-     - 373 / 427
-     - 87.35%
-     - 17.47%
-     - 43.29%
-   * - Site expansion
-     - 0.85
-     - 184 / 190
-     - 96.84%
-     - 8.62%
-     - 46.13%
-   * - Site expansion
-     - 0.775
-     - 284 / 303
-     - 93.73%
-     - 13.30%
-     - 46.13%
-   * - Combined
-     - 0.85
-     - 181 / 187
-     - 96.79%
-     - 8.48%
-     - 45.98%
-   * - Combined
-     - 0.775
-     - 277 / 298
-     - 92.95%
-     - 12.97%
-     - 45.98%
-
-**From retrieval to acceptance.** Of the 371 recovered by site expansion,
-61 won an assignment and four passed the 0.775 cutoff. Of the 372
-recovered by the combined search, 58 won and four passed. The cutoff
-also changes how many previously available pairs pass. Counting all
-2,135 sources before thresholding, the original ranking agreed with 1,117,
-site expansion with 1,166 and the combined search with 1,162.
-
-.. image:: _static/expansion.svg
-   :alt: Precision versus recall for the original and site-expanded candidate lists.
-
-**Which search to use.** Site expansion alone gave the highest average
-precision on these proxies. The combined search maximized coverage.
-The numerical score scale changed when we mixed the candidate weights.
-We chose 0.775 using development results and kept the original 0.85
-for comparison. On reserved types, the site search at 0.775 gave
-140 agreements in 149 proposals. The combined search gave 138 in 148.
-At a 90% precision floor, pooled recall reached 13.16% originally,
-20.28% after site expansion and 20.05% with both searches. These
-three thresholds were selected after scoring.
-
 **Checks with other annotations.** From the two pinned annotation
 tables we selected repeated types for which a type and an
 ``ito_lee_hemilineage`` value together identify a unique cell on each
 side. We excluded blank and ``putative_primary`` values. This gave
-125 pairs across 40 types. We also checked the 74 whose source
-cells were absent from the morphology set. Average precision on
-these 74 fell from 48.75% to 41.22% with site expansion and 40.97%
-with both searches. On all 125 it fell from 59.37% to 51.87% and
-50.90%, respectively. On 19 glomerulus proxies it fell from 76.21%
-to 71.32% and 70.85%. These checks share the same two brains.
-The morphology gains do not establish improved individual identity
-or transfer to a new specimen.
-
-Assignment on fixed candidates
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-We kept the **6,321,080 combined candidates** and their input weights
-fixed. Both rankings use incoming sites. The default mass comparison
-uses a 10 µm grid. Occupancy adds a 5 µm grid and adjusts confidence
-for competition after selection. We used 0.775 for both to track the
-same numerical cutoff. The two score scales differ.
-
-Among the **372 recovered pairs**, occupancy retained 48 of the
-58 earlier agreements, lost 10 and gained 15. All four that previously
-passed the cutoff still passed, along with two more. On the development
-types the number assigned rose from 38 to 43. On the reserved types
-it stayed at 20. Most recovered pairs still lose during assignment.
-
-We also checked whether preserving strong earlier matches helps with
-hemilineage. The benchmark's ``protect_prior`` restores any displaced
-pair that scored at least 0.5 in the original eight-neighbor site ranking.
-It removes occupancy pairs that claim either endpoint. An undisplaced
-pair keeps its occupancy score and a restored pair uses its original
-score. The benchmark leaves newly freed endpoints unmatched.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Method
-     - Assigned among 372
-     - Passed among 372
-     - Assigned among 2,135
-     - Agreements / accepted
-     - Precision
-     - Recall
-     - Average precision
-   * - Mass
-     - 58
-     - 4
-     - 1,162
-     - 277 / 298
-     - 92.95%
-     - 12.97%
-     - 45.98%
-   * - Occupancy
-     - 63
-     - 6
-     - 1,193
-     - 396 / 436
-     - 90.83%
-     - 18.55%
-     - 47.28%
-   * - Protected
-     - 56
-     - 4
-     - 1,172
-     - 399 / 442
-     - 90.27%
-     - 18.69%
-     - 46.23%
-
-.. image:: _static/assignment.svg
-   :alt: Precision and recall for mass and occupancy on the same combined candidate pairs.
-
-**Comparing at equal precision floors.** The curves cross. At 85%
-precision or better, mass, occupancy and protection reached 551, 573
-and 549 agreements. At 90% they reached 428, 409 and 406. At 95% they
-reached 254, 232 and 250. These are the largest counts after inspecting
-each curve. Occupancy improved average precision while mass retained
-an advantage at the 90% and 95% floors.
-
-**Other annotations.** On the 125 hemilineage proxies, average precision
-went from 50.90% with mass to 49.08% with occupancy and 53.66% with
-protection. On the 74 other sources it went from 40.97% to 39.85%
-and 43.44%. Protection only partly recovered the original 59.37%
-and 48.75%. On the 19 glomerulus proxies, occupancy and protection
-both fell to 66.08% from 70.85%. On the 1,440 singletons, average
-precision was 96.06%, 96.13% and 96.41%, respectively.
-
-We explored assignment and scoring rules on development types and
-tested protection after seeing the hemilineage regression. This
-comparison reuses two specimens and previously inspected proxy sets.
-Neither the reserved types nor the annotation checks provide independent
-validation. Matching uses no morphology scores or hemilineage labels.
-
-Site coordinates at eight candidates per row
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Can a short list recover more repeated types? We used the same
-16,159 FlyWire and 14,217 hemibrain cells as above. We added site
-coordinates to the 444 regional and partner features, then repeated
-the weighted graph search in both directions. Each search retained
-eight candidates per row. Both variants used the original maps for
-site alignment, a spacing of 10 µm and a multiplier of two for the
-new columns. We kept the primary alignment fixed.
-
-The 208 Fourier coordinates describe outgoing and incoming synapses
-separately. The full set adds 26 distances from the soma to projected
-boundaries. The table counts agreements with the 2,135 morphology
-proxies. The first choice is the forward map's largest weight.
-Reciprocal means that the pair occurs in both lists. We used
-``rank_point_pairs`` for one-to-one assignment and a cutoff of 18.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Added coordinates
-     - First choice
-     - Reciprocal
-     - Assigned
-     - Average precision
-     - Agreements / accepted
-     - Precision
-   * - None
-     - 1,072
-     - 1,763
-     - 1,016
-     - 35.17%
-     - 122 / 136
-     - 89.71%
-   * - Fourier
-     - 1,125
-     - 1,803
-     - 1,069
-     - 39.09%
-     - 194 / 215
-     - 90.23%
-   * - Fourier and boundaries
-     - 1,138
-     - 1,811
-     - 1,080
-     - 39.55%
-     - 201 / 227
-     - 88.55%
-
-**Where the gains came from.** The full set recovered 64 of the 372
-missing pairs and lost 16 previously available pairs. Only 14 of the
-64 won assignment. The other 50 net additional agreements came from
-changes among pairs that were already available. Average precision
-rose from 31.50% to 36.60% on development types and from 39.26% to
-42.83% on reserved types. Fourier alone reached 42.92% on reserved
-types and gave the highest pooled precision at the fixed cutoff.
-
-**Other annotations.** Adding all 234 coordinates raised average
-precision from 62.78% to 67.06% on the 125 hemilineage proxies and
-from 52.48% to 54.04% on the 74 other sources. It rose from 80.46%
-to 88.87% on the 19 glomerulus proxies and fell from 95.68% to
-95.45% on the 1,440 singletons.
-
-**Left and right in FlyWire.** We also matched 16,130 left and 16,159
-right intrinsic central neurons using a reflected alignment. This
-comparison starts with 628 regional and partner features. Of 3,315
-type labels unique on both sides, the graph assignment recovered
-3,113. Fourier alone recovered 3,138 and the full set recovered 3,133.
-Average precision was 93.51%, 94.35% and 94.21%, respectively.
-These central populations are smaller than those in the original
-whole-hemisphere comparison.
-
-**Wider search.** In a separate exploratory check we mixed the maps
-before occupancy ranking. For each direction we took 75% of the
-combined map from the assignment experiment and 25% of the new
-eight-candidate map with all 234 columns. We ran ``rank_point_sites``
-on incoming sites with the same 10 µm spacing and ``mode="occupancy"``.
-Average precision on the morphology proxies fell from 47.28% to
-46.99%. The number of agreements at a 90% precision floor fell from
-409 to 396. The gains in the short lists did not carry over to this
-combination.
-
-These are exploratory comparisons on previously inspected brains.
-We tried several encodings on development types. Synapse locations
-also describe morphology, which limits what agreement with a
-morphology proxy can establish about individual cell identity.
-
-Assignment after adding synapse coordinates
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Of the **64 recovered pairs**, 14 won graph assignment. Among the
-other 50, a stronger graph match took only the source in 19 cases,
-only the target in 11 and both in 20. Even before one-to-one
-selection, none of the 64 scored at least 18. Changing the solver
-alone could not bring those pairs above that cutoff.
-
-We kept the **58,956 reciprocal candidates** from the eight-candidate
-search with all 234 extra coordinates. We compared graph scoring
-with two occupancy rankings using incoming sites at 10 and 5 µm.
-The two occupancy rankings used identical alignment anchors. The
-second softened each map with a power of 0.5 before computing the
-affinity. All three used the same greedy one-to-one selection.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Scoring
-     - Assigned among 64
-     - Assigned among 2,135
-     - Average precision
-     - Hits at ≥90% precision
-     - Hits at ≥95% precision
-   * - Graph
-     - 14
-     - 1,080
-     - 39.55%
-     - 192
-     - 105
-   * - Occupancy
-     - 29
-     - 1,150
-     - 45.00%
-     - 364
-     - 216
-   * - Softened occupancy
-     - 31
-     - 1,158
-     - 45.77%
-     - 397
-     - 231
-
-Precision floors use the largest number of agreements reached after
-inspecting each full curve. At the 90% floor, only two of the 397
-softened agreements came from the 64 recovered pairs. The earlier
-wide occupancy search still reached 409 agreements at that floor
-and 47.28% average precision across 6,321,080 candidates.
-
-.. image:: _static/site-prior.svg
-   :alt: Precision and recall for graph scoring and softened occupancy on the same short lists.
-
-**Fixed cutoffs.** The graph score of 18 retained 201 agreements in
-227 accepted pairs. At 0.775, ordinary occupancy retained 538 in 631
-(85.26% precision), including four of the 64. Softening retained
-374 in 416 (89.90%), including one of the 64. A common numerical
-cutoff selected different parts of the curves.
-
-**Scope of the gain.** We explored weight transformations on development
-types. Softening raised occupancy average precision from 42.02% to
-43.52% there. On the previously inspected reserved types it went from
-48.32% to 48.29%. On 125 hemilineage proxies, graph, occupancy and
-softened occupancy scored 67.06%, 64.87% and 62.40%, respectively.
-On 19 glomerulus proxies the same scores were 88.87%, 88.19% and
-82.17%. This is an optional setting for ambiguous candidate lists.
-These two brains provide no independent validation.
-
-Consensus across short and wide searches
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-We balanced each search separately and gave the two matrices equal
-weight before assignment. The short search used all 234 extra
-coordinates and a prior power of 0.5. The wide search used the
-expanded and supplemented maps with power one. Both used incoming
-sites for occupancy scoring. The union added just ten edges to the
-6,321,080 in the wide search.
-
-For an exploratory check, we also **rescored the same winners**.
-The peak score replaces the winner's mean weight :math:`s` with its
-larger weight in the two searches. The rival weights :math:`r,c`
-still come from the mean matrix. This lets a strong match proposed
-by only one search clear a high cutoff. The benchmark computes this
-variant in ``peak_scores``.
-
-.. list-table:: Agreements with 2,135 reciprocal morphology proxies
-   :header-rows: 1
-
-   * - Ranking
-     - Assigned
-     - Average precision
-     - At 90%
-     - At 95%
-     - At 0.775
-   * - Short
-     - 1,158
-     - 45.77%
-     - 397
-     - 231
-     - 374 / 416
-   * - Wide
-     - 1,193
-     - 47.28%
-     - 409
-     - 232
-     - 396 / 436
-   * - Consensus
-     - 1,199
-     - 47.85%
-     - 415
-     - 291
-     - 378 / 413
-   * - Consensus with peak scores
-     - 1,199
-     - 47.62%
-     - 447
-     - 261
-     - 437 / 485
-
-The precision floors use the last qualifying point on each complete
-curve. The last column gives agreements / accepted pairs at a fixed
-score. At that cutoff consensus had 91.53% precision and peak scoring
-had 90.10%. Peak scoring accepted 59 more agreements and 13 more
-disagreements. On the 125 hemilineage proxies its precision fell from
-51 / 55 (92.73%) to 58 / 69 (84.06%).
-
-**Equal review budget.** The wide cutoff accepted 436 pairs. At the
-same count in each ``morphology_all`` threshold table, short, wide,
-consensus and peak scoring reached 392, 396, 394 and 399 agreements.
-Most of the gain from peak scoring at 0.775 came from accepting more
-pairs.
-
-.. image:: _static/site-consensus.svg
-   :alt: Wide and consensus rankings for development and reserved types, with fixed cutoffs marked.
-
-**Which pairs benefited?** Of the 64 proxies recovered by adding site
-coordinates, the short search assigned 31, the wide search 23 and
-consensus 33. At 0.775, consensus retained three and peak scoring
-retained five. Over the larger set of 372 originally missing pairs,
-the wide search assigned 63 and consensus assigned 54. At 0.775 the
-wide, consensus and peak rankings retained six, three and six.
-
-**Variation across cell types.** Compared with the wide search,
-consensus raised average precision from 44.81% to 45.58% on development
-types and from 50.04% to 50.38% on previously inspected reserved types.
-At the 90% precision floor, agreements fell from 209 to 208 and from
-218 to 206 in the separate groups. The pooled curve uses a common
-threshold for both groups, so its counts can move differently.
-
-We resampled the 1,185 cell types with replacement 2,000 times, using
-the same draw for each ranking. Each type brought along all of its
-eligible sources, including unassigned ones. The middle 95% of paired
-differences in average precision ranged from −0.44 to +1.57 percentage
-points against the wide search and from +1.06 to +3.08 against the
-short search. On the hemilineage check, consensus reached 57.50%
-average precision, between wide (49.08%) and short (62.40%). The
-resampling holds assignments fixed. These exploratory comparisons
-cannot establish performance on another brain.
+125 pairs across 40 types. Of these, 74 source cells were absent from
+the morphology set. All these checks share the same two brains.
 
 Reciprocal mass and soma alignment
 -----------------------------------
 
-We used the central populations from the coordinate experiment. The
+We used the central populations from the graph comparison. The
 left–right comparison here covers 16,130 and 16,159 FlyWire cells,
 with 3,315 singleton proxies. Across specimens the comparison covers
 16,159 and 14,217 cells with 1,440 singleton proxies.
@@ -1992,17 +1286,8 @@ development types but slipped from 37.91% to 37.46% on the previously
 inspected reserved types. On the 125 hemilineage proxies, average
 precision rose from 34.79% to 38.59%. The small set of 19 glomerulus
 proxies showed a loss in spatial accuracy. Median distance rose
-from 23.38 to 30.26 µm. The site consensus comparison above uses
+from 23.38 to 30.26 µm. The site comparison below uses
 additional synapse locations and much wider candidate lists.
-
-**Should density itself be a matching coordinate?** We appended three
-columns to the six position coordinates. Each was the log of the
-spherical density at the observed point, divided by :math:`\sqrt{3}`,
-at chord bandwidths 0.05, 0.10 and 0.20. Average precision fell from
-34.61% to 34.23% on the morphology proxies. It also fell separately
-on development and reserved types. For these data we use reciprocal
-mass to guide alignment and keep the six position coordinates for
-ranking. The extra log-density columns remain a benchmark comparison.
 
 Position prediction with the query's own matches
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2016,61 +1301,46 @@ eight nearest target positions rose from 129 to 198 and from 380 to
 comparison above tests how well other observations predict its position.
 
 On the 2,135 morphology proxies, median error fell from 15.64 to
-14.83 µm and top-eight agreement rose from 191 to 229. Using these
-positions to rank the graph candidates reduced average precision
-from 34.61% to 34.55%. For the site assignment below we therefore
-kept the neighbor estimate without the extra step.
+14.83 µm and top-eight agreement rose from 191 to 229. The site
+comparison uses the marked fit with the default ``query_fraction=0``.
 
-Position uncertainty in site assignment
------------------------------------------
+Sharing evidence between the short and wide searches
+------------------------------------------------------
 
-We held the 6,321,090 reciprocal candidates in the union fixed.
-Consensus used the original forward geometry. The two-way fit changed
-both the registration and the direction of comparison. It used the
-marked reciprocal fit without the query step and averaged squared
-distances in both frames. Scaling then used the same residuals with
-128 neighbors and a scale of 20 µm. Both searches used the same
-position penalty before balancing.
+We compared the same 16,159 FlyWire and 14,217 hemibrain cells.
+Every cell competed before evaluation. The reference labels entered
+only during evaluation. Average precision includes unproposed
+references as misses.
 
-.. list-table:: Agreement on 2,135 repeated-type morphology proxies
-   :header-rows: 1
+We split the proxies by type before developing the site ranking.
+We hashed each type name prefixed with ``reya-cross-v1/`` using
+SHA-256 and ``utf-8`` encoding. An even digest put the entire type
+in development (590 types). Odd digests put 595 types in reserve.
+We inspected both groups during development.
 
-   * - Scoring
-     - Assigned
-     - Average precision
-     - At 90%
-     - At 95%
-     - At 0.775
-   * - Consensus
-     - 1,199
-     - 47.85%
-     - 415
-     - 291
-     - 378 / 413
-   * - Consensus with partners
-     - 1,199
-     - 47.85%
-     - 434
-     - 317
-     - 384 / 418
-   * - Two-way density fit
-     - 1,215
-     - 48.43%
-     - 413
-     - 287
-     - 383 / 420
-   * - Locally scaled
-     - 1,221
-     - 48.63%
-     - 414
-     - 286
-     - 381 / 418
-   * - Scaled with partners
-     - 1,221
-     - 48.70%
-     - 416
-     - 306
-     - 398 / 438
+* The original graph search proposed eight targets per row in each
+  direction. Its reciprocal candidates missed 372 of 2,135 morphology
+  proxies.
+* For the short search, we appended 117 coordinates each for incoming
+  and outgoing sites, multiplied by two. The eight-candidate search
+  yielded 58,956 reciprocal pairs and recovered 64 of the 372 misses.
+* For the wide search we expanded the original maps by site overlap and
+  added reciprocal proposals from a second graph search, both with
+  ``k=256``. The wide search yielded 6,321,080 pairs and found the
+  remaining 308 misses.
+* We ranked the union using incoming sites at 10 and 5 µm. The local
+  fit and residual scales used 128 neighbors. The two-way position
+  penalty used a base scale of 20 µm.
+
+**Why these choices.** The
+`earlier comparisons <https://github.com/sashakolpakov/reya/blob/9b3d50b/docs/point-clouds.rst>`_
+used the same morphology proxies. Appending site coordinates raised
+average precision for graph ranking from 35.17% to 39.55%. On the
+wide candidates, adding the finer occupancy grid raised average
+precision from 45.98% to 47.28%, though the single grid retained
+more agreements at 95% precision. On the short candidates, softening
+the prior raised average precision from 45.00% to 45.77%. These
+comparisons guided the design of the two searches.
 
 **Partner comparison.** The benchmark also rescored each selected pair
 using the overlap of its outgoing partners. Weight a connection of
@@ -2087,58 +1357,17 @@ rows :math:`a,b`, use the original short search weights
 Multiply the odds of the site score by :math:`\exp(O-0.5)`.
 This reuses the graph and changes the score cutoff's meaning.
 A pair with no partner overlap now needs a site score of about
-0.8503 to clear 0.775. At the same review budget of 413 pairs,
-consensus and the scaled ranking with partners both reached 378
-agreements. At 438 pairs the counts were 396 and 398.
+0.8503 to clear 0.775.
 
-.. image:: _static/site-density.svg
-   :alt: Precision versus recall for consensus and locally scaled assignment with partner scoring.
-
-**Where the gain occurred.** Of the original 372 misses, consensus
-assigned 54 and local scaling assigned 60. Both assigned 33 of the
-64 retrieved by adding site coordinates. Only three of the 372
-cleared 0.775 in either ranking, even with partner scoring.
-Consensus with partners gave the most agreements at the 95%
-precision floor in this comparison. That floor uses the full curve
-to choose a threshold after evaluation.
-
-**Why most newly retrieved pairs cannot clear 0.775.** Of the
-372 misses, 308 were absent from the short search even after adding
-site coordinates. Of these, consensus assigned 21 and scaling assigned
-27. An edge present in only one search has mean weight at most
-:math:`1/2`, since each individual balanced weight is at most one.
-Even with no competitors its occupancy score is at most
-:math:`2/3`. Partner overlap is at most one, so multiplying the odds
-by at most :math:`\exp(0.5)` brings the score to at most
+**Why sharing matters.** Taking the mean with a missing weight set
+to zero caps an exclusive pair's assignment weight at one half and
+its site score at two thirds. Even the largest partner adjustment
+leaves its score below the cutoff, since
 :math:`2\exp(0.5)/(1+2\exp(0.5))\approx 0.7673`.
-Moving the endpoints cannot lift this ceiling on fixed search lists.
-Use the full precision–recall curves when comparing coverage.
-The earlier peak comparison uses a different numerator.
-
-The scaled ranking with partners raised average precision from
-45.58% to 46.29% on development types and from 50.38% to 51.34% on
-previously inspected reserved types. On 125 hemilineage proxies it
-fell from 57.50% to 57.41%. The paired cell-type bootstrap gave a
-95% interval of +0.11 to +1.63 percentage points for the pooled
-morphology change against consensus. For scaling alone versus the
-two-way fit it spanned −0.05 to +0.48 points. The first interval
-covers the combined changes. The second leaves the benefit of
-local scaling uncertain. Both keep the fitted rankings fixed and
-reuse the same brains used to develop the methods.
-
-**Glomerulus check.** Fitting the reciprocal mass from the short
-search with site coordinates gave a median distance of 21.63 µm on
-the 19 glomerulus proxies, compared with 30.26 µm for the fit from
-graph measurements and 23.38 µm for geometry. This alternative fit
-uses site features and an initial pose. It is reported separately
-as ``short_coupling`` and does not enter the site rankings.
-
-Sharing evidence between the short and wide searches
-------------------------------------------------------
 
 We kept the 6,321,090 candidates, two-way position penalty, local
 scales and 0.775 cutoff fixed. Every row below uses the same outgoing
-partner adjustment. The scores-only comparison applies the new
+partner adjustment. The scores-only comparison applies the sharing
 confidence rule to the mean assignment. Full sharing also uses the
 slack factors before one-to-one selection.
 
@@ -2168,16 +1397,14 @@ slack factors before one-to-one selection.
 
 **What crossed the cutoff.** The two newly accepted agreements scored
 0.7960 and 0.7857. Both already won under mean assignment. The
-strongest agreement among the 308 previously scored 0.3779. Using
-the larger of the two balanced weights for every winner
-(``peak_support``) still accepted none of the 308. At 0.8 neither
-new agreement survived.
+strongest agreement among the 308 previously scored 0.3779.
+At 0.8 neither new agreement survived.
 
 **What still limits recovery.** Partner agreement can multiply the
 odds by at most :math:`\exp(0.5)`. A site score therefore needs odds
 of at least :math:`(0.775/0.225)\exp(-0.5)\approx 2.089`, or a score
 of at least 0.6763 after rounding. This requires both
-:math:`wg/h\geq 2.089` and a winning weight at least 1.445 times
+:math:`wg/z\geq 2.089` and a winning weight at least 1.445 times
 the strongest rival. Only two of the 308 cleared the required site
 score. The third highest was 0.5457. To check this, read the rows
 where ``wide_only`` increases in
@@ -2355,88 +1582,6 @@ These releases differ in sampling and spatial coverage.
    mkdir -p data/transfer
    curl -fL 'https://storage.googleapis.com/flywire-data/codex/data/fafb/783/synapse_coordinates.csv.gz?generation=1733428450553759' -o data/transfer/synapse_coordinates.csv.gz
    curl -fL 'https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-synapse-points-with-body-roi-type-status.feather?generation=1695349336013692' -o data/transfer/hemibrain-sites.feather
-   python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables --output data/transfer/site_transfer.json
-   python benchmarks/plot_precision_recall.py data/transfer --sites
-
-Open ``data/transfer/sites.html`` for the interactive curves. The
-reference results in ``docs/_data/site_transfer.json`` include site
-coverage and SHA-256 digests. The two additional tables together
-require about 2.16 GB of storage. The kit contains no raw coordinates.
-
-To reproduce candidate expansion, reuse the same nine inputs.
-
-.. code-block:: sh
-
-   python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables --output data/expand/expansion.json
-   python benchmarks/plot_precision_recall.py data/expand --expansion
-   python benchmarks/benchmark_candidate_expansion.py --supplement --curves data/expand/combined/tables --output data/expand/combined/expansion.json
-   python benchmarks/plot_precision_recall.py data/expand/combined --expansion
-
-Compare the recovered counts and input digests with
-``docs/_data/expansion.json`` and ``docs/_data/expansion_supplement.json``.
-Open ``expansion.html`` in each output directory to vary the cutoff.
-The threshold tables include whole ties and the same recall
-denominators as the site comparison.
-
-To compare assignments on the same combined candidates, run
-
-.. code-block:: sh
-
-   python benchmarks/benchmark_assignment.py --curves data/assign/tables --output data/assign/assignment.json
-   python benchmarks/plot_precision_recall.py data/assign --assignment
-
-Open ``data/assign/assignment.html`` to vary the threshold. Compare the
-counts and precision floors with ``docs/_data/assignment.json``.
-
-To test whether site coordinates improve the original eight-candidate
-search, reuse the nine inputs and run
-
-.. code-block:: sh
-
-   python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json
-
-Compare both central-brain tasks with ``docs/_data/site_coordinates.json``.
-
-To trace those candidates through assignment, reuse the same inputs.
-
-.. code-block:: sh
-
-   python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json
-   python benchmarks/plot_precision_recall.py data/prior --site-prior
-
-Compare with ``docs/_data/site_prior.json``. Open
-``data/prior/site-prior.html`` to vary the cutoff for both occupancy
-rankings while holding the graph cutoff fixed.
-
-To combine the short and wide searches, use the same nine files.
-
-.. code-block:: sh
-
-   python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables --output data/consensus/site_consensus.json
-   python benchmarks/plot_precision_recall.py data/consensus --site-consensus
-
-Compare with ``docs/_data/site_consensus.json``. Open
-``data/consensus/site-consensus.html`` to vary the cutoff for the
-short, consensus and peak rankings. The wide comparison stays fixed.
-
-To keep both searches fixed while testing position and partner evidence,
-use the same nine files.
-
-.. code-block:: sh
-
-   python benchmarks/benchmark_site_density.py --curves data/propagate/tables --output data/propagate/site_density.json
-   python benchmarks/plot_precision_recall.py data/propagate --site-density
-
-Compare with ``docs/_data/site_density.json``. Open
-``data/propagate/site-density.html`` to compare score thresholds and
-check the overlap between the two curves. The original consensus
-point stays fixed at 0.775.
-
-To vary the cutoff on the mean, scores-only and full sharing rankings,
-use the same nine files.
-
-.. code-block:: sh
-
    python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json
    python benchmarks/plot_precision_recall.py data/sharing --site-sharing
 
@@ -2446,3 +1591,8 @@ from the wide search alone. The last column tracks agreements among
 the fixed subset of original misses still absent from the short search.
 The preceding column counts all wide-only decisions on labeled sources,
 including mistakes where the correct target was in the short list.
+
+The two site tables require about 2.16 GB of storage. The kit contains
+no raw coordinates. The
+`earlier source snapshot <https://github.com/sashakolpakov/reya/tree/9b3d50b>`_
+retains the individual experiments, runners and results.

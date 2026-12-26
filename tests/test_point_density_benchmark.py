@@ -73,7 +73,8 @@ def test_density_pipeline_uses_measurements_before_pose_and_keeps_candidate_supp
     positions, rankings, diag = panel.predict(x, y, counts, counts, graph, graph, cross=True)
     assert len(seen) == 2 and diag["mark_columns"] == 28
     assert diag["parity"]["coupling"] == -1
-    assert "query_conditioned" in positions and "query_conditioned" in rankings
+    assert "query_conditioned" in positions
+    assert set(rankings) == {"graph", "geometry", "density"}
     for direction in ("forward", "reverse"):
         assert diag["query_movement"][direction]["over_limit"] == 0
     assert all(z.shape == x.shape and np.isfinite(z).all() for z in positions.values())
@@ -99,19 +100,20 @@ def test_evaluate_keeps_unassigned_references_and_excludes_other_sources(tmp_pat
 
 def test_published_density_panel_reproduces_cohorts_and_geometry():
     root = panel.ROOT / "docs" / "_data"
-    old = json.loads((root / "site_coordinates.json").read_text())
+    site = json.loads((root / "site_sharing.json").read_text())
     result = json.loads((root / "point_density.json").read_text())
-    assert result["files"] == {k: old["files"][k] for k in panel.sites.cross.FILES}
+    assert result["files"] == {k: site["files"][k] for k in panel.sites.cross.FILES}
     for name, study in result["comparisons"].items():
-        previous = old["comparisons"][name]
         assert result["query_fraction"] == .5
         assert all(row["over_limit"] == 0 for row in study["query_movement"].values())
-        assert study["source_count"] == previous["source_count"]
-        assert study["target_count"] == previous["target_count"]
-        assert study["graph_columns"] == previous["initial_features"]
+        assert study["graph_columns"] == 2 * study["mark_columns"] + 4
+        if name == "across":
+            assert study["source_count"] == site["source_count"]
+            assert study["target_count"] == site["target_count"]
         for key, group in study["groups"].items():
             n = group["eligible"]
-            assert n == previous["groups"][key]["eligible"]
+            if name == "across":
+                assert n == site["groups"][key]["eligible"]
             for row in group["positions"].values():
                 assert 0 <= row["first"] <= row["in_eight"] <= n
                 assert row["median_um"] <= row["p90_um"]

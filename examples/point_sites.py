@@ -4,8 +4,7 @@ import argparse
 import numpy as np
 
 from reya.pointcloud import (
-    expand_point_candidates, match_point_features, point_site_features, point_site_weights,
-    rank_point_sites, rank_site_consensus, rank_site_weights,
+    expand_point_candidates, match_point_features, point_site_features, rank_point_sites,
 )
 
 
@@ -46,20 +45,13 @@ def trial(seed, source_count, target_count, *, verbose=False):
     expanded, reverse = expand_point_candidates(
         forward, backward, source_sites, target_sites, k=8, spacing=0.4,
     )
-    # Compare mean weights with a vote discounted by competition in
-    # the search that missed a candidate. Balance each search just once.
-    options = dict(spacing=0.4, mode="occupancy", return_slack=True)
-    short = point_site_weights(enriched, enriched_reverse, source_sites, target_sites, **options)
-    wide = point_site_weights(expanded, reverse, source_sites, target_sites, **options)
-    mean = (short.weights + wide.weights) * .5
-    consensus, confidence = rank_site_weights(mean, mode="occupancy")
-    shared, adjusted = rank_site_consensus(short, wide)
+    pairs, scores = rank_point_sites(
+        enriched, enriched_reverse, source_sites, target_sites,
+        spacing=0.4, wide=(expanded, reverse),
+    )
 
+    # Ground truth enters only after ranking.
     if verbose:
-        pairs, scores = rank_point_sites(
-            expanded, reverse, source_sites, target_sites, spacing=0.4,
-        )
-        # Ground truth enters only after ranking.
         best = np.asarray(forward.argmax(axis=1)).ravel()
         print(f"Nearest position recovered {(src == dst[best]).sum()} of {len(src)}")
         rows, truth = np.arange(len(src)), np.argsort(dst)[src]
@@ -67,21 +59,14 @@ def trial(seed, source_count, target_count, *, verbose=False):
                            ("Expanded", expanded, reverse)]:
             present = np.asarray(p[rows, truth]).ravel() * np.asarray(q[truth, rows]).ravel()
             print(f"{name} maps contain {np.count_nonzero(present)} true pairs in both directions")
-        left, right = pairs.T
-        print(f"Site ranking recovered {(src[left] == dst[right]).sum()} of {len(src)}")
-        selected = scores >= 0.85
-        hits = (src[left[selected]] == dst[right[selected]]).sum()
-        print(f"At cutoff 0.85 there were {hits} correct among {selected.sum()} accepted")
 
-    def counts(matches, values):
-        left, right = matches.T
-        correct = src[left] == dst[right]
-        keep = values >= .775
-        exclusive = keep & (np.asarray(short.weights[left, right]).ravel() == 0)
-        return (correct.sum(), len(src), correct[keep].sum(), keep.sum(),
-                correct[exclusive].sum(), exclusive.sum())
-
-    return counts(consensus, confidence), counts(shared, adjusted)
+    left, right = pairs.T
+    correct = src[left] == dst[right]
+    keep = scores >= .775
+    short = enriched.multiply(enriched_reverse.T).tocsr()
+    exclusive = keep & (np.asarray(short[left, right]).ravel() == 0)
+    return (correct.sum(), len(src), correct[keep].sum(), keep.sum(),
+            correct[exclusive].sum(), exclusive.sum())
 
 
 def main():
@@ -95,11 +80,10 @@ def main():
         print(f"Sampling {n} source and {m} target sites per point over {len(seeds)} seed"
               + ("s" if repeat else ""))
         totals = np.sum([trial(seed, n, m, verbose=not repeat) for seed in seeds], axis=0)
-        for name, row in zip(("Mean", "Sharing"), totals):
-            hits, total, correct, accepted, wide_hits, wide_accepted = row
-            print(f"{name} recovered {hits} of {total}")
-            print(f"At 0.775, accepted {accepted} ({correct} correct), "
-                  f"including {wide_accepted} wide-only matches ({wide_hits} correct)")
+        hits, total, correct, accepted, wide_hits, wide_accepted = totals
+        print(f"Recovered {hits} of {total}")
+        print(f"At 0.775, accepted {accepted} ({correct} correct), "
+              f"including {wide_accepted} wide-only matches ({wide_hits} correct)")
 
 
 if __name__ == "__main__":

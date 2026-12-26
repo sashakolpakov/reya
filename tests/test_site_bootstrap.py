@@ -3,8 +3,10 @@ import json
 import numpy as np
 import pytest
 
-from benchmarks import benchmark_site_transfer as sites
+from benchmarks import brain_panel
 from benchmarks.site_bootstrap import compare
+
+CONTRASTS = [("consensus", "short"), ("consensus", "wide")]
 
 
 def test_whole_ties_unassigned_cells_and_empty_comparator():
@@ -15,7 +17,7 @@ def test_whole_ties_unassigned_cells_and_empty_comparator():
         "short": ([], [], []),
         "wide": (scores, [True, False] + [True] * 8, np.r_[0, 9:0:-1]),
     }
-    result = compare(["A"] * 11, rankings, draws=3)
+    result = compare(["A"] * 11, rankings, contrasts=CONTRASTS, draws=3)
     assert json.loads(json.dumps(result, allow_nan=False)) == result
     assert (result["draws"], result["seed"], result["types"]) == (3, 2026, 1)
     delta = result["consensus_minus_short"]
@@ -33,7 +35,7 @@ def test_paired_draws_match_explicitly_repeating_cell_types():
         "wide": ([4, 3, 2], [0, 1, 1], [4, 0, 5]),
     }
     draws, seed = 137, 42
-    result = compare(labels, rankings, draws=draws, seed=seed)
+    result = compare(labels, rankings, contrasts=CONTRASTS, draws=draws, seed=seed)
     rng = np.random.default_rng(seed)
     samples = {key: [] for key in rankings}
     for counts in rng.multinomial(4, [.25] * 4, size=draws):
@@ -41,9 +43,9 @@ def test_paired_draws_match_explicitly_repeating_cell_types():
         copies = counts[[2, 0, 1, 2, 0, 2, 3]]
         for key, (scores, hits, indices) in rankings.items():
             repeated = np.repeat(np.arange(len(scores)), copies[indices])
-            curve = sites._curve(
+            curve = brain_panel.curve(
                 np.asarray(scores)[repeated], np.asarray(hits, bool)[repeated],
-                copies.sum(), None, None,
+                copies.sum(),
             )
             floors = curve["at_precision"]
             counts_at_floor = [floors[p]["correct"] if floors[p] else 0 for p in ("0.9", "0.95")]
@@ -59,4 +61,4 @@ def test_paired_draws_match_explicitly_repeating_cell_types():
 def test_rejects_invalid_reference_positions(indices):
     rankings = dict.fromkeys(("short", "wide", "consensus"), ([2, 1], [1, 0], indices))
     with pytest.raises(ValueError, match="indices"):
-        compare(["A", "B"], rankings)
+        compare(["A", "B"], rankings, contrasts=CONTRASTS)

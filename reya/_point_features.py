@@ -256,69 +256,6 @@ def _partners(graph, n):
     return edges
 
 
-def supported_point_pairs(
-    forward: csr_matrix,
-    source_graph: csr_matrix,
-    target_graph: csr_matrix,
-    *,
-    min_weight: float = 0.9,
-    min_overlap: float = 0.5,
-) -> np.ndarray:
-    """Select unambiguous first choices backed by directed neighbor matches.
-
-    Return integer pairs of source and target indices, sorted by source.
-    Input rows must sum to one. Use a map with several candidates per row
-    so the largest weight measures competition. Both thresholds are in
-    [0, 1]. These are heuristic filters, without a probability guarantee.
-
-    Each unique first choice votes for its partners. Count the distinct
-    mapped neighbors also observed at the proposed target, separately for
-    incoming and outgoing edges. Ignore self-loops and edge magnitudes.
-    The overlap is twice the number shared divided by the total directed
-    degree of the two points plus two. Require positive support as well
-    as the two thresholds. For competing sources keep only a unique maximum
-    of weight times overlap. No second choices are substituted.
-    """
-    pairs, _ = _supported_scores(forward, source_graph, target_graph, min_weight, min_overlap)
-    return pairs
-
-
-def _supported_scores(forward, source_graph, target_graph, min_weight, min_overlap):
-    for threshold in (min_weight, min_overlap):
-        if not 0 <= threshold <= 1:
-            raise ValueError("thresholds must be in [0, 1]")
-    matrix = _stochastic(forward, "forward")
-    n, m = matrix.shape
-    left, right = _partners(source_graph, n), _partners(target_graph, m)
-
-    best = np.asarray(matrix.argmax(axis=1)).ravel()
-    weight = np.asarray(matrix[np.arange(n), best]).ravel()
-    maxima = matrix.data == np.repeat(weight, np.diff(matrix.indptr))
-    unique = np.add.reduceat(maxima, matrix.indptr[:-1]) == 1
-    sources = np.flatnonzero(unique)
-    votes = csr_matrix((np.ones(len(sources)), (sources, best[sources])), shape=(n, m))
-
-    def shared(a, b):
-        # Several source neighbors may make the same choice. Count it once.
-        matched = (a @ votes).sign()
-        return matched.multiply(b[best]).sum(axis=1).A1
-
-    def degree(graph):
-        return graph.getnnz(axis=0) + graph.getnnz(axis=1)
-
-    common = shared(left, right) + shared(left.T, right.T)
-    overlap = 2 * common / (degree(left) + degree(right)[best] + 2)
-    eligible = unique & (weight >= min_weight) & (common > 0) & (overlap >= min_overlap)
-    candidates = np.flatnonzero(eligible)
-    quality = weight * overlap
-    strongest = np.zeros(m)
-    np.maximum.at(strongest, best[candidates], quality[candidates])
-    winners = candidates[quality[candidates] == strongest[best[candidates]]]
-    ties = np.bincount(best[winners], minlength=m)
-    keep = winners[ties[best[winners]] == 1]
-    return np.column_stack((keep, best[keep])), quality[keep]
-
-
 def _greedy_pairs(i, j, scores, shape):
     """Resolve collisions by descending score, abstaining on contested ties."""
     priority = -scores

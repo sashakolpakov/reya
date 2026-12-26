@@ -120,30 +120,6 @@ tables and PyArrow. See `docs/point-clouds.rst` for download instructions
 and `docs/_data/precision_recall.json` and `docs/_data/cross_precision.json`
 for the reference results.
 
-The site comparison also needs the two location tables listed in
-`docs/point-clouds.rst`. It scores repeated types against morphology
-proxies and keeps all cells of each type on the same side of the split.
-
-```sh
-python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables --output data/transfer/site_transfer.json
-python benchmarks/plot_precision_recall.py data/transfer --sites
-```
-
-Open `data/transfer/sites.html` locally. The reference counts and file
-digests are in `docs/_data/site_transfer.json`.
-
-To test extra coordinates at eight candidates per row, reuse the same
-nine inputs and run
-
-```sh
-python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json
-```
-
-Compare with `docs/_data/site_coordinates.json`. Both tasks use central
-neurons. The within-FlyWire comparison therefore has a smaller population
-than the original whole-hemisphere benchmark. The two augmented searches
-use the same initial maps to align the site clouds.
-
 To test how reciprocal match density affects spatial alignment, reuse
 the seven files for `benchmark_cross_precision.py` and run
 
@@ -156,85 +132,12 @@ neurons with or without labels. The runner withholds each fifth of the
 source rows from the reciprocal weights in turn. The graphs and
 measurements remain available. The ranking comparison fixes the
 candidate lists and tests six position coordinates before assignment.
-One additional comparison appends log densities at three bandwidths.
 The `query_conditioned` positions use each point’s own matches. Compare
 these separately from the estimates that exclude the query rows.
 
-To compare assignments on the same short lists after adding all 234
-coordinates, run
-
-```sh
-python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json
-python benchmarks/plot_precision_recall.py data/prior --site-prior
-```
-
-Open `data/prior/site-prior.html` to vary the occupancy cutoff. Compare
-the graph conflicts, accepted pairs and precision floors against
-`docs/_data/site_prior.json`. Both site rankings use incoming contacts
-and the same original alignment anchors.
-
-With those same nine files, trace the pairs that were missing from
-the original candidate lists through retrieval, one-to-one assignment
-and the cutoff. The wider graph search provides a coverage control.
-
-```sh
-python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables --output data/expand/expansion.json
-python benchmarks/plot_precision_recall.py data/expand --expansion
-python benchmarks/benchmark_candidate_expansion.py --supplement --curves data/expand/combined/tables --output data/expand/combined/expansion.json
-python benchmarks/plot_precision_recall.py data/expand/combined --expansion
-```
-
-The exploratory `--supplement` run also includes reciprocal candidates
-from the wider graph. Open `expansion.html` in each output directory and
-compare the counts with `docs/_data/expansion.json` and
-`docs/_data/expansion_supplement.json`. The type and hemilineage check
-uses annotations from the same two specimens.
-
-To compare assignments on the same combined candidate lists, run
-
-```sh
-python benchmarks/benchmark_assignment.py --curves data/assign/tables --output data/assign/assignment.json
-python benchmarks/plot_precision_recall.py data/assign --assignment
-```
-
-Open `data/assign/assignment.html` to explore the cutoff. Compare
-`added_ranked` and `added_accepted` in each group with
-`docs/_data/assignment.json`. They count agreements on pairs missing
-from the original reciprocal search before and after filtering.
-The `protected` comparison restores displaced original pairs scoring
-at least 0.5 and drops conflicting occupancy assignments. Inspect
-the hemilineage groups separately from the morphology groups.
-
-To average the short and wide searches after balancing, use the same
-nine local tables and run
-
-```sh
-python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables --output data/consensus/site_consensus.json
-python benchmarks/plot_precision_recall.py data/consensus --site-consensus
-```
-
-Compare with `docs/_data/site_consensus.json`. Open
-`data/consensus/site-consensus.html` to explore the score cutoff.
-The report tracks both the 372 originally missing pairs and the 64
-recovered by the short search with extra coordinates. It also resamples
-whole cell types in paired draws. The peak score keeps the consensus
-assignment and uses the stronger weight for each winner.
-
-To keep those candidates fixed and compare spatial evidence, run
-
-```sh
-python benchmarks/benchmark_site_density.py --curves data/propagate/tables --output data/propagate/site_density.json
-python benchmarks/plot_precision_recall.py data/propagate --site-density
-```
-
-Compare with `docs/_data/site_density.json`. Open
-`data/propagate/site-density.html` to explore precision and recall.
-The runner reuses each search’s site histograms for the forward,
-two-way and locally scaled costs. It then rescores the forward and
-locally scaled assignments by agreement among outgoing partners.
-
-To test how much one search can say about a candidate missing from the
-other, keep the same inputs and run
+To compare short and wide searches, add the two synapse location
+tables listed in `docs/point-clouds.rst` to those seven inputs. Run the
+following commands from the source root or the extracted point cloud kit.
 
 ```sh
 python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables --output data/sharing/site_sharing.json

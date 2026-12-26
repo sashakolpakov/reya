@@ -2,68 +2,46 @@
 
 ## Unreleased
 
-- Add optional `rank_site_consensus` and `point_site_weights(..., return_slack=True)`.
-  Use competition in both searches to score candidates seen in just one.
-  Track their assignments, acceptances and errors in the fly brain benchmark.
+### Point clouds
 
-- Allow site assignment to compare positions in both frames and scale
-  errors by nearby residuals. Test these options and a separate outgoing
-  partner score on fixed synapse candidates.
-- Add a bounded contribution from each point's own matches to
-  `refine_density` for position prediction. This is off by default.
-- Skip already claimed endpoints in batches during greedy assignment.
-  Keep tied candidates together across batch boundaries.
+- Register unordered points with `register_point_clouds`. Fit reciprocal
+  feature matches with `register_point_coupling`, refine with nearby
+  measurements using `refine_density` and evaluate the fitted density.
+- Match extra coordinates and directed graphs with `match_point_features`.
+  Use `rank_point_pairs` for reciprocal one-to-one matches.
+- Compare attached sites with `rank_point_sites` at two scales. Use
+  `point_site_features` to enrich the short search and
+  `expand_point_candidates` to build the wide search.
+- Consolidate the synapse benchmarks into `benchmark_site_sharing.py`.
+  The point cloud kit includes the runners and reference results.
 
-- Add `register_point_coupling` for conformal alignment with reciprocal
-  feature matches. Add `refine_density` for local motion estimated from
-  neighboring matches. Allow extra coordinates in `rank_point_pairs`
-  and test both changes on central fly brain populations.
+### Migrating from earlier development snapshots
 
-- Evaluate a fitted point measure as a smooth density on the balanced
-  three-sphere or in the original physical coordinates with `fit.density`.
+These changes break calls to experimental interfaces. The
+[previous snapshot](https://github.com/sashakolpakov/reya/tree/9b3d50b)
+preserves the code, results and instructions for the retired experiments.
 
-- Add `point_site_weights` and `rank_site_weights` to combine searches
-  before one-to-one assignment. Compare short, wide and averaged
-  rankings on the fly brain proxies with paired resampling of cell types.
+- Replace `supported_point_pairs` with `rank_point_pairs`. Compute the reverse
+  map independently and select a threshold on the returned scores.
+- Pass `supplement=(extra_forward, extra_backward)` to `expand_point_candidates`
+  in place of a separate `supplement_point_candidates` call.
+- Replace `point_site_weights`, `rank_site_weights`, `SiteEvidence` and
+  `rank_site_consensus` with `rank_point_sites`. For two searches, pass the
+  short maps first and specify `wide=(wide_forward, wide_backward)`.
+- Remove `mode`, `prior_power` and `return_slack` from site calls. Both
+  scales now contribute to the score. With two searches the short weights
+  are softened automatically. Recheck cutoffs for older single-scale runs.
 
-- Add `prior_power` to `rank_point_sites` to soften the initial weights
-  during assignment. Compare three rankings on the same eight-candidate
-  maps and track conflicts among newly recovered pairs.
+To rebuild the earlier point cloud kit from a clone with full history,
+extract that snapshot into a separate directory.
 
-- Add `point_site_features` for matching by the distribution of attached
-  sites and their distances from the primary point. Compare retrieval
-  and assignment at eight candidates per row on two fly brain tasks.
+```sh
+snapshot=$(mktemp -d)
+git archive 9b3d50b | tar -xf - -C "$snapshot"
+python "$snapshot/benchmarks/package_repro.py" --suite pointcloud --output "$snapshot"
+```
 
-- Add an optional `mode="occupancy"` to `rank_point_sites` for unevenly
-  sampled point clouds. Compare one-to-one assignments and competing
-  matches on fixed cross-specimen candidate lists.
-
-- Add `expand_point_candidates` and `supplement_point_candidates` to
-  retrieve matches outside both original maps. Track recovery through
-  one-to-one ranking and filtering on the cross-specimen benchmark.
-
-- Add `rank_point_sites` for observations with attached point clouds.
-  Compare the spatial distributions of synapse locations across
-  specimens and report results separately for reserved cell types.
-
-- Rank one-to-one point matches using independent forward and reverse
-  maps with `rank_point_pairs`. Compare precision and recall on six
-  simulated trials and check agreement with cross-specimen proxies.
-
-- Add `graph_mode="partners"` for noisy directed graphs and
-  `supported_point_pairs` for partial overlap. Compare exact cell
-  recovery with weak connections retained and independent edge loss.
-
-- Match aligned points using extra measurements and optional directed
-  graphs with `match_point_features`. Benchmark connectivity on two fly
-  brain comparisons and exact identity under simulated observation noise.
-
-- Add robust affine and local fitting for dense point clouds. Select the
-  method by point spacing and keep the earlier fit available through
-  `fit.refine(method="local")`. Compare both methods under subsampling.
-- Register unordered 3D point clouds directly with a global conformal map
-  and optional local refinement. Add the point cloud reproduction kit,
-  including synthetic trials and runners for two fruit fly brain datasets.
+### Meshes and packaging
 
 - Add bidirectional soft maps and an end-to-end `register_soft` entry point.
 - Use intrinsic recovery if both spherical initializers fail. Expose the

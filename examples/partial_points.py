@@ -3,9 +3,7 @@
 import numpy as np
 from scipy.sparse import csr_matrix
 
-from reya.pointcloud import (
-    match_point_features, rank_point_pairs, register_point_clouds, supported_point_pairs,
-)
+from reya.pointcloud import match_point_features, rank_point_pairs, register_point_clouds
 
 
 def main():
@@ -37,19 +35,12 @@ def main():
     backward = match_point_features(
         local.aligned_target, x, g, f, source_graph=b, target_graph=a, graph_mode="partners",
     )
-    pairs = supported_point_pairs(forward, a, b)
     ranked, scores = rank_point_pairs(forward, backward, a, b)
+    i, j = ranked.T
+    assert len(np.unique(i)) == len(np.unique(j)) == len(ranked)
 
     # Only evaluation uses the original indices.
-    i, j = pairs.T
     present = np.isin(src, dst)
-    best = np.asarray(forward.argmax(axis=1)).ravel()
-    first = (src[present] == dst[best[present]]).sum()
-    correct = (src[i] == dst[j]).sum()
-    print(f"First choices correct for {first} of {present.sum()} shared points")
-    print(f"Accepted {len(pairs)} pairs, {correct} correct")
-    print(f"Accepted {(~present[i]).sum()} of {(~present).sum()} sources with no target")
-    assert len(np.unique(i)) == len(np.unique(j)) == len(pairs)
     for cutoff in (20, 18):
         i, j = ranked[scores >= cutoff].T
         correct = (src[i] == dst[j]).sum()

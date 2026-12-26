@@ -108,10 +108,11 @@
     "numpy": "2.4.4",
     "scipy": "1.17.1",
     "executable_sha256": "4f00ea2ad53d62437a6a3946b73c73614a97e8accdc5b96dc095ea1a0d9c6a56",
-    "runner_sha256": "106d404fba74bcdfffd6900464dd4e65dbf92763ff3e817dd07abb322f5d8bad",
+    "runner_sha256": "f34bd41dc1b7af9119f5773ab140bdfed170b593eb68597d88750c92333bdf01",
     "library_sha256": {
       "__init__.py": "880f4b7bb436f41f86e27b22140035056694e713445be46e2a95c04d2b4f7b2e",
-      "_point_features.py": "d4a2050fde9a89ed621b94156950a3e2aaff259758110998d97830bc2e64cc03",
+      "_point_features.py": "38926163516728284a646b3fecdb6a96ad2feef79c106bb22512f66f18b7bff4",
+      "_point_sites.py": "962261bd42b3a8b2f1fd3a0c6d98eacaf270091d13516b2b4c6bef1c6120bc4e",
       "_validation.py": "37fe788a34eb1027db35c5c40ede71a5e939f363e1bf2f05ac5dcfeee616be7d",
       "completion.py": "f155be349c53008b93643281f28f8a87bee7e9cbf3fa943971b9e0ec56a1bb22",
       "conformal.py": "b39334ef25609e30b15ce2411cd1616d51269442e2bf21c7f46aaedad757fc60",
@@ -120,7 +121,7 @@
       "inertia.py": "0545d332d457502bac13c360e3b09193469bec10b4db1f77ab580020952b620b",
       "mobius.py": "7825e13b513aab3196d7758cfa14062a7c47ada93cc3049874c5e4d2af25b81c",
       "parameterization.py": "cf347efe65c072c796285eef6dfc33293590ca3b6c0539517f50561f142fb318",
-      "pointcloud.py": "6d106d7174742659809fdf39c2decc3b4a88a2dbea9a15db307601d2fb35ad86",
+      "pointcloud.py": "e94e341c60073c8af48bd9ed87d4985944a50536c2086df82ab90009c0149bdd",
       "registration.py": "23ff23e6b8bd48833cd635a378f79267be885052b07c3a5af968548ca7d3b3ae",
       "robust.py": "9361de6413439a624254b1f5f22a1cb1373ee6710c8f3b57dc4017d24db3d7cd",
       "sign_sync.py": "9b189990c699f26f4800a8dfa9abf3909d8c144708ddb4d941aee9274f53513f",
@@ -138,7 +139,7 @@
     "benchmark_synapse_features.py": "a7f0c10dd1ec0559fa2936c466e722d64dc59601f931acd83d9b403c280af640",
     "flywire_columns.py": "2da0a6faaba23f97f6b3f3a28255fe0ad892d867fde6eada794fb6f63cc4b4fd",
     "morphology_proxies.py": "cd2032e678a612f7e8375b11ee499b84eef3cca4b96c6b1e348856c196fd5ba3",
-    "benchmark_partial_identity.py": "8cdc0367fd9f86898644bd136db31c87ca3ea1b3bfb48a222b6b99f0e2bbf904",
-    "benchmark_precision_recall.py": "8d3430d9fb95a13fc85f04292833b1f6b931a6b313b96d58a585da5932253291"
+    "benchmark_partial_identity.py": "b487175f9faba30357d9ba227255b81ee0ac1dd5bb7ebd0366ad69c011a022a0",
+    "benchmark_precision_recall.py": "065d52908cadc7b359f3b9254e15ed5139d2fffce92c476f547143728a50b2aa"
   }
 }

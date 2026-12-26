@@ -18,39 +18,8 @@ COMMANDS = {
         "python benchmarks/benchmark_site_sharing.py --curves data/sharing/tables "
         "--output data/sharing/site_sharing.json"
     ),
-    "site_density.json": (
-        "python benchmarks/benchmark_site_density.py --curves data/propagate/tables "
-        "--output data/propagate/site_density.json"
-    ),
     "point_density.json": (
         "python benchmarks/benchmark_point_density.py --output data/density/point_density.json"
-    ),
-    "site_consensus.json": (
-        "python benchmarks/benchmark_site_consensus.py --curves data/consensus/tables "
-        "--output data/consensus/site_consensus.json"
-    ),
-    "site_prior.json": (
-        "python benchmarks/benchmark_site_prior.py --curves data/prior/tables "
-        "--output data/prior/site_prior.json"
-    ),
-    "site_coordinates.json": (
-        "python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json"
-    ),
-    "assignment.json": (
-        "python benchmarks/benchmark_assignment.py --curves data/assign/tables "
-        "--output data/assign/assignment.json"
-    ),
-    "expansion.json": (
-        "python benchmarks/benchmark_candidate_expansion.py --curves data/expand/tables "
-        "--output data/expand/expansion.json"
-    ),
-    "expansion_supplement.json": (
-        "python benchmarks/benchmark_candidate_expansion.py --supplement "
-        "--curves data/expand/combined/tables --output data/expand/combined/expansion.json"
-    ),
-    "site_transfer.json": (
-        "python benchmarks/benchmark_site_transfer.py --curves data/transfer/tables "
-        "--output data/transfer/site_transfer.json"
     ),
     "precision_recall.json": (
         "python benchmarks/benchmark_precision_recall.py --curves data/pr/tables "
@@ -348,11 +317,9 @@ def build_manifest() -> dict:
             record_count = sum(len(group["records"]) for group in payload["groups"].values())
         if name == "cross_precision.json":
             record_count = len(payload["scores"])
-        if name in {"site_coordinates.json", "point_density.json"}:
+        if name == "point_density.json":
             record_count = sum(len(c["groups"]) for c in payload["comparisons"].values())
-        if name in {"site_transfer.json", "expansion.json", "expansion_supplement.json",
-                    "assignment.json", "site_prior.json", "site_consensus.json",
-                    "site_density.json", "site_sharing.json"}:
+        if name == "site_sharing.json":
             record_count = len(payload["groups"])
         if name in {"soft_recovery_v1.json", "soft_intrinsic_v2.json", "soft_subsampling_v3.json"}:
             record_count = sum(

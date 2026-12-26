@@ -12,26 +12,13 @@ See :doc:`point-clouds` for data preparation and evaluation.
 
 .. autofunction:: reya.pointcloud.match_point_features
 
-.. autofunction:: reya.pointcloud.supported_point_pairs
-
 .. autofunction:: reya.pointcloud.rank_point_pairs
-
-.. autofunction:: reya.pointcloud.expand_point_candidates
 
 .. autofunction:: reya.pointcloud.point_site_features
 
-.. autofunction:: reya.pointcloud.supplement_point_candidates
+.. autofunction:: reya.pointcloud.expand_point_candidates
 
 .. autofunction:: reya.pointcloud.rank_point_sites
-
-.. autofunction:: reya.pointcloud.point_site_weights
-
-.. autofunction:: reya.pointcloud.rank_site_weights
-
-.. autoclass:: reya.pointcloud.SiteEvidence
-   :members:
-
-.. autofunction:: reya.pointcloud.rank_site_consensus
 
 .. py:class:: reya.pointcloud.PointCloudRegistration
 

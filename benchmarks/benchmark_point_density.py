@@ -17,17 +17,14 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from benchmarks import benchmark_site_transfer as sites
-from benchmarks import flywire_lineage
+from benchmarks import brain_panel as sites
+from benchmarks.brain_panel import BACKGROUND, NEIGHBORS
 from benchmarks.benchmark_faust_registrations import _sha256, _write_json
 from reya import pointcloud as pc
 
-BACKGROUND = 0.05
-NEIGHBORS = 128
 QUERY_FRACTION = 0.5
 FOLDS = 5
 SCALE = 20.0
-BANDWIDTHS = (0.05, 0.1, 0.2)
 
 
 def paired_positions(x, y, local):
@@ -37,14 +34,6 @@ def paired_positions(x, y, local):
         "source_features": np.column_stack((local.aligned_source, x)) / scale,
         "target_features": np.column_stack((y, local.aligned_target)) / scale,
     }
-
-
-def log_density(fit, points, side):
-    """Three dimensionless shape coordinates, including each point's own mass."""
-    values = np.column_stack([
-        fit.density(points, bandwidth=h, side=side, spherical=True) for h in BANDWIDTHS
-    ])
-    return np.log(values) / np.sqrt(len(BANDWIDTHS))
 
 
 def query_diagnostics(before, after):
@@ -84,10 +73,7 @@ def predict(x, y, counts, other_counts, left, right, *, cross):
     other_regional, g = sites.panel.descriptors(other_counts, right)
     # Exclude the four centered log totals from the nonnegative marks.
     a, b = regional[:, :-4], other_regional[:, :-4]
-    p = pc.match_point_features(x, y, f, g, source_graph=left, target_graph=right,
-                                spatial_weight=0, k=sites.fw.K)
-    q = pc.match_point_features(y, x, g, f, source_graph=right, target_graph=left,
-                                spatial_weight=0, k=sites.fw.K)
+    p, q = sites.graph_maps(x, y, f, g, left, right)
     uniform = pc.register_point_coupling(x, y, p, q, background=1, **setup)
     fit = pc.register_point_coupling(x, y, p, q, background=BACKGROUND, **setup)
     density = fit.refine_density(a, b, neighbors=NEIGHBORS)
@@ -107,12 +93,6 @@ def predict(x, y, counts, other_counts, left, right, *, cross):
         "graph": pc.rank_point_pairs(p, q, left, right),
         "geometry": pc.rank_point_pairs(p, q, left, right, **paired_positions(x, y, geometry)),
         "density": pc.rank_point_pairs(p, q, left, right, **coords),
-        "query_conditioned": pc.rank_point_pairs(p, q, left, right, **paired_positions(x, y, query)),
-        "with_log_density": pc.rank_point_pairs(
-            p, q, left, right,
-            source_features=np.column_stack((coords["source_features"], log_density(fit, x, "source"))),
-            target_features=np.column_stack((coords["target_features"], log_density(fit, y, "target"))),
-        ),
     }
     diagnostics = {
         "orientation": orientation, "geometry_refinement": geometry.method,
@@ -153,7 +133,7 @@ def evaluate(reference, y, positions, rankings):
         hits = np.array([truth[s] == t for s, t in pairs[mask]], dtype=bool)
         values = scores[mask]
         keep = values >= sites.pr.CUTOFF
-        curve = sites._curve(values, hits, len(i), None, None)
+        curve = sites.curve(values, hits, len(i))
         result["rankings"][name] = {
             "assigned": int(hits.sum()), "proposed": len(hits), "accepted": int(keep.sum()),
             "correct": int(hits[keep].sum()), "average_precision": curve["average_precision"],
@@ -179,8 +159,7 @@ def benchmark(data):
         positions, rankings, diagnostics = predict(source.xyz, target.xyz, a, b, u, v, cross=cross)
         del a, b, u, v
         if cross:
-            refs = sites.references(data, hemi, src, dst)
-            refs["lineage"] = flywire_lineage.lineage_pairs(fly, hemi, src, dst)
+            refs = sites.references(data, fly, hemi, src, dst)
         else:
             refs = {"singleton": sites.fw.singleton_pairs(left, right)}
         comparisons[name] = {
@@ -195,12 +174,12 @@ def benchmark(data):
         "background": BACKGROUND, "neighbors": NEIGHBORS, "k": sites.fw.K,
         "query_fraction": QUERY_FRACTION,
         "spatial_weight": 0, "pair_scale_um": SCALE, "cutoff": sites.pr.CUTOFF,
-        "bandwidths": BANDWIDTHS, "excluded_folds": FOLDS, "comparisons": comparisons,
+        "excluded_folds": FOLDS, "comparisons": comparisons,
         "environment": {**sites.fw.environment(Path(__file__)), "pyarrow": version("pyarrow")},
         "helpers_sha256": {
             Path(mod.__file__).name: _sha256(Path(mod.__file__))
             for mod in (sites, sites.fw, sites.hb, sites.syn, sites.panel, sites.columns,
-                        sites.morphology, sites.cross, sites.pr, flywire_lineage)
+                        sites.morphology, sites.cross, sites.pr, sites.flywire_lineage)
         },
     }
 

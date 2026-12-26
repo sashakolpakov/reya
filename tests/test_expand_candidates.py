@@ -105,25 +105,22 @@ def test_empty_channels_preserve_union_and_allow_k_larger_than_population():
 
 
 def test_supplement_preserves_old_odds_and_requires_two_extra_directions():
-    from reya.pointcloud import supplement_point_candidates
-
     p = np.array([[.25, .75, 0], [0, 1, 0]])
     q = np.array([[1., 0], [.6, .4], [0, 1.]])
+    args = p, q, _sites(0, 5), _sites(0, 5, 10)
+    options = dict(spacing=1, align=False, k=1)
+    base, reverse = expand_point_candidates(*args, **options)
     # (0, 2) has geometric mean .5 and is missing from both original maps.
     # (1, 0) is one-sided. Existing (0, 0) must keep its relative weight.
     a = np.array([[.5, 0, .5], [.75, 0, .25]])
     b = np.array([[1, 0], [0, 1], [.5, .5]])
-    f, g = supplement_point_candidates(p, q, a, b)
-    np.testing.assert_allclose(f.toarray()[0], [.25 / 1.5, .75 / 1.5, .5 / 1.5])
-    np.testing.assert_allclose(g.toarray()[2], [.5 / 1.5, 1 / 1.5])
+    f, g = expand_point_candidates(*args, supplement=(a, b), **options)
+    np.testing.assert_allclose(f.toarray()[0], [base[0, 0] / 1.5, base[0, 1] / 1.5, .5 / 1.5])
+    np.testing.assert_allclose(g.toarray()[2], [.5 / 1.5, reverse[2, 1] / 1.5])
     assert f[1, 0] == 0
     assert f[1, 2] > 0
     np.testing.assert_allclose(f.sum(axis=1).A1, 1)
     np.testing.assert_allclose(g.sum(axis=1).A1, 1)
-    f2, g2 = supplement_point_candidates(f, g, a, b)
-    np.testing.assert_allclose(f2.toarray(), f.toarray())
-    np.testing.assert_allclose(g2.toarray(), g.toarray())
-    with pytest.raises(ValueError, match="shape"):
-        supplement_point_candidates(p, q, np.eye(2), b)
-    with pytest.raises(ValueError, match="extra_forward"):
-        supplement_point_candidates(p, q, a * 0.9, b)
+    for bad in ((a,), (np.eye(2), b), (.9 * a, b), (a, .9 * b)):
+        with pytest.raises(ValueError):
+            expand_point_candidates(*args, supplement=bad, **options)
