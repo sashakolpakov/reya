@@ -144,6 +144,19 @@ neurons. The within-FlyWire comparison therefore has a smaller population
 than the original whole-hemisphere benchmark. The two augmented searches
 use the same initial maps to align the site clouds.
 
+To compare assignments on the same short lists after adding all 234
+coordinates, run
+
+```sh
+python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json
+python benchmarks/plot_precision_recall.py data/prior --site-prior
+```
+
+Open `data/prior/site-prior.html` to vary the occupancy cutoff. Compare
+the graph conflicts, accepted pairs and precision floors against
+`docs/_data/site_prior.json`. Both site rankings use incoming contacts
+and the same original alignment anchors.
+
 With those same nine files, trace the pairs that were missing from
 the original candidate lists through retrieval, one-to-one assignment
 and the cutoff. The wider graph search provides a coverage control.

@@ -320,6 +320,19 @@ competitors at both endpoints relative to pairs with the same weight
 and little competition. Sorting by this score leaves the assignments
 unchanged. Choose cutoffs separately for each mode.
 
+**Softening the initial weights.** A candidate can be a poor graph
+match and still have strong support from its attached sites. If the
+initial search gives alternatives very little weight, try
+``prior_power=0.5`` with either site ranking. REYA takes square roots
+of positive weights and normalizes each row of each map separately.
+All positive entries count in the normalization, including those
+without a reciprocal edge. Only reciprocal pairs compete for assignment.
+
+The default power of one leaves both maps unchanged. A power of zero
+gives each positive entry in a row the same weight. The original maps
+always determine the alignment anchors, even at zero power. Changing
+the power can change both the selected pairs and the score scale.
+
 Adding site coordinates to a feature search
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -348,6 +361,17 @@ the original candidates while keeping the same number per row.
        source_graph=target_graph, target_graph=source_graph,
    )
    pairs, scores = rank_point_pairs(p, q, source_graph, target_graph)
+
+To use the incoming sites again at assignment time, keep the same
+two maps and change the scoring step.
+
+.. code-block:: python
+
+   pairs, scores = rank_point_sites(
+       p, q, source_sites[1:], target_sites[1:], spacing=10.0,
+       aligned_source=local.aligned_source, target=target,
+       mode="occupancy", prior_power=0.5,
+   )
 
 For each channel, project the aligned sites onto 13 directions along
 the axes, face diagonals and body diagonals of a cube. Sort each
@@ -1424,6 +1448,74 @@ We tried several encodings on development types. Synapse locations
 also describe morphology, which limits what agreement with a
 morphology proxy can establish about individual cell identity.
 
+Assignment after adding synapse coordinates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Of the **64 recovered pairs**, 14 won graph assignment. Among the
+other 50, a stronger graph match took only the source in 19 cases,
+only the target in 11 and both in 20. Even before one-to-one
+selection, none of the 64 scored at least 18. Changing the solver
+alone could not bring those pairs above that cutoff.
+
+We kept the **58,956 reciprocal candidates** from the eight-candidate
+search with all 234 extra coordinates. We compared graph scoring
+with two occupancy rankings using incoming sites at 10 and 5 µm.
+The two occupancy rankings used identical alignment anchors. The
+second softened each map with a power of 0.5 before computing the
+affinity. All three used the same greedy one-to-one selection.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Scoring
+     - Assigned among 64
+     - Assigned among 2,135
+     - Average precision
+     - Hits at ≥90% precision
+     - Hits at ≥95% precision
+   * - Graph
+     - 14
+     - 1,080
+     - 39.55%
+     - 192
+     - 105
+   * - Occupancy
+     - 29
+     - 1,150
+     - 45.00%
+     - 364
+     - 216
+   * - Softened occupancy
+     - 31
+     - 1,158
+     - 45.77%
+     - 397
+     - 231
+
+Precision floors use the largest number of agreements reached after
+inspecting each full curve. At the 90% floor, only two of the 397
+softened agreements came from the 64 recovered pairs. The earlier
+wide occupancy search still reached 409 agreements at that floor
+and 47.28% average precision across 6,321,080 candidates.
+
+.. image:: _static/site-prior.svg
+   :alt: Precision and recall for graph scoring and softened occupancy on the same short lists.
+
+**Fixed cutoffs.** The graph score of 18 retained 201 agreements in
+227 accepted pairs. At 0.775, ordinary occupancy retained 538 in 631
+(85.26% precision), including four of the 64. Softening retained
+374 in 416 (89.90%), including one of the 64. A common numerical
+cutoff selected different parts of the curves.
+
+**Scope of the gain.** We explored weight transformations on development
+types. Softening raised occupancy average precision from 42.02% to
+43.52% there. On the previously inspected reserved types it went from
+48.32% to 48.29%. On 125 hemilineage proxies, graph, occupancy and
+softened occupancy scored 67.06%, 64.87% and 62.40%, respectively.
+On 19 glomerulus proxies the same scores were 88.87%, 88.19% and
+82.17%. This is an optional setting for ambiguous candidate lists.
+These two brains provide no independent validation.
+
 Reproduce with external tables
 -------------------------------
 
@@ -1573,3 +1665,14 @@ search, reuse the nine inputs and run
    python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json
 
 Compare both central-brain tasks with ``docs/_data/site_coordinates.json``.
+
+To trace those candidates through assignment, reuse the same inputs.
+
+.. code-block:: sh
+
+   python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json
+   python benchmarks/plot_precision_recall.py data/prior --site-prior
+
+Compare with ``docs/_data/site_prior.json``. Open
+``data/prior/site-prior.html`` to vary the cutoff for both occupancy
+rankings while holding the graph cutoff fixed.

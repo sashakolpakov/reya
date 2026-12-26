@@ -371,12 +371,20 @@ def rank_point_pairs(
     n, m = p.shape
     if q.shape != (m, n):
         raise ValueError(f"backward must have shape ({m}, {n})")
+    i, j, scores = _pair_scores(p, q, source_graph, target_graph)
+    keep = _greedy_pairs(i, j, scores, p.shape)
+    return np.column_stack((i[keep], j[keep])).astype(np.intp), scores[keep]
+
+
+def _pair_scores(p, q, source_graph, target_graph):
+    """Score every reciprocal candidate in two validated maps before selection."""
+    n, m = p.shape
     left, right = _partners(source_graph, n), _partners(target_graph, m)
     mutual = p.sqrt().multiply(q.T.sqrt()).tocsr()
     mutual.eliminate_zeros()
     i, j = mutual.nonzero()
     if not len(i):
-        return np.empty((0, 2), dtype=np.intp), np.empty(0)
+        return i, j, np.empty(0)
     u = np.asarray(p[i, j]).ravel()
     v = np.asarray(q[j, i]).ravel()
     # A neighbor with no plausible counterpart contributes no mismatch.
@@ -395,5 +403,4 @@ def rank_point_pairs(
     # Smooth the odds so a saturated map alone cannot outweigh strong
     # agreement between both neighborhoods.
     scores = np.log(u / (1.01 - u)) + np.log(v / (1.01 - v)) + 24 * (2 * common / degree)
-    keep = _greedy_pairs(i, j, scores, p.shape)
-    return np.column_stack((i[keep], j[keep])).astype(np.intp), scores[keep]
+    return i, j, scores

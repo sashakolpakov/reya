@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `prior_power` to `rank_point_sites` to soften the initial weights
+  during assignment. Compare three rankings on the same eight-candidate
+  maps and track conflicts among newly recovered pairs.
+
 - Add `point_site_features` for matching by the distribution of attached
   sites and their distances from the primary point. Compare retrieval
   and assignment at eight candidates per row on two fly brain tasks.

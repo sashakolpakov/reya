@@ -385,6 +385,7 @@ def rank_point_sites(
     target: ArrayLike | None = None,
     align: bool = True,
     mode: Literal["mass", "occupancy"] = "mass",
+    prior_power: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Rank reciprocal candidates using point clouds attached to each observation.
 
@@ -408,12 +409,20 @@ def rank_point_sites(
     is fitted separately at each scale. After one-to-one selection the
     score also accounts for competing matches at the two endpoints.
 
+    Set ``prior_power`` between zero and one to reduce the influence
+    of the initial weights during assignment. Each map's positive
+    weights are raised to this power and normalized by row. One keeps
+    the original weights. Zero makes each row uniform on its support.
+    The original weights always determine the site alignment anchors.
+
     The result is an array of one-to-one index pairs and descending
     scores. A missing channel contributes zero overlap for that pair.
     Scores reflect competition in both directions and are uncalibrated.
     """
     if mode not in ("mass", "occupancy"):
         raise ValueError('mode must be "mass" or "occupancy"')
+    if not np.isfinite(prior_power) or not 0 <= prior_power <= 1:
+        raise ValueError("prior_power must be finite and between zero and one")
     p, q, left, right, x, y = _inputs(
         forward, backward, source_sites, target_sites, spacing, aligned_source, target, align,
     )
@@ -433,6 +442,14 @@ def rank_point_sites(
     evidence = 16 * (compare(spacing) - 0.25)
     if mode == "occupancy":
         evidence = 0.5 * evidence + 16 * (compare(spacing / 2, binary=True) - 0.25)
+    if prior_power != 1:
+        # _inputs made private copies and removed explicit zeros. Normalize
+        # over the full directional rows, including one-sided alternatives.
+        for mapping in (p, q):
+            mapping.data **= prior_power
+            mapping.data /= np.repeat(mapping.sum(axis=1).A1, np.diff(mapping.indptr))
+        u = np.asarray(p[i, j]).ravel()
+        v = np.asarray(q[j, i]).ravel()
     affinity = np.sqrt(u) * np.sqrt(v) * np.exp(evidence)
     if aligned_source is not None:
         affinity /= 1 + np.sum(((x[i] - y[j]) / (2 * spacing))**2, axis=1)

@@ -57,6 +57,8 @@ and `rank_point_sites` to rank the pairs.
 When dense clusters obscure the shape of a site cloud, try
 `rank_point_sites(..., mode="occupancy")` to compare the space it covers
 on a finer grid as well.
+When the initial search gives plausible alternatives very little
+weight, try `prior_power=0.5` in `rank_point_sites`.
 
 See the [point cloud guide](https://github.com/sashakolpakov/reya/blob/main/docs/point-clouds.rst)
 for the FlyWire and hemibrain experiments and their limitations.

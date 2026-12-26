@@ -42,6 +42,8 @@ def line(rows, project, left):
 def curve_methods(cutoffs, *, assignment=False):
     if cutoffs is None:
         return METHODS
+    if "softened" in cutoffs:
+        return "graph", "softened"
     return ASSIGNMENT_METHODS if assignment else SITE_METHODS
 
 
@@ -54,7 +56,10 @@ def chart(groups, tables, *, wide=False, cutoffs=None, expansion=False, assignme
     xticks = range(lo, hi + 1, 20 if wide else 5)
     yticks = range(bottom, 101, 20 if wide else (5 if sites else 1))
     subject = "morphology agreement" if sites else "exact identity on partial observations"
-    if assignment:
+    if sites and "softened" in cutoffs:
+        labels = ("Graph ranking", "Softened occupancy", "Graph cutoff", "Softened cutoff")
+        fixed = ("Graph", "Softened")
+    elif assignment:
         labels = ("Mass", "Occupancy", "Mass cutoff", "Occupancy cutoff")
         fixed = ("Mass", "Occupancy")
     elif expansion:
@@ -172,6 +177,7 @@ function show(){
  for(const [i,[name,group]] of Object.entries(data).entries()){
    const total=group.total
    const rows=[['$previous',group.old],['$current',group.steps[k]]]
+   if(group.occupancy)rows.splice(1,0,['occupancy',group.occupancy[k]])
    if(group.protected)rows.push(['protected',group.protected[k]])
    for(const [label,[a,t,m]] of rows){
      const p=t/a,r=t/total
@@ -195,7 +201,11 @@ show()
 
 def page_options(cutoffs, *, expansion=False, assignment=False):
     if cutoffs is not None:
-        if assignment:
+        if "softened" in cutoffs:
+            previous, current = "graph", "softened"
+            slider = "Occupancy"
+            title = "Assignment after adding synapse coordinates"
+        elif assignment:
             previous, current = "mass", "occupancy"
             slider = "Occupancy"
             title = "One-to-one assignment and morphology agreement"
@@ -247,9 +257,13 @@ def main(argv=None):
     mode.add_argument("--expansion", action="store_true", help="Compare original and expanded sites from expansion.json")
     mode.add_argument("--assignment", action="store_true",
                       help="Compare assignments on fixed candidates from assignment.json")
+    mode.add_argument("--site-prior", action="store_true",
+                      help="Compare graph and site scores on eight-candidate maps from site_prior.json")
     args = parser.parse_args(argv)
-    root, sites = args.directory, args.sites or args.expansion or args.assignment
-    if args.assignment:
+    root, sites = args.directory, args.sites or args.expansion or args.assignment or args.site_prior
+    if args.site_prior:
+        source, svg_path, html_path = "site_prior.json", "site-prior.svg", "site-prior.html"
+    elif args.assignment:
         source, svg_path, html_path = "assignment.json", "assignment.svg", "assignment.html"
     elif args.expansion:
         source, svg_path, html_path = "expansion.json", "expansion.svg", "expansion.html"
@@ -262,7 +276,7 @@ def main(argv=None):
     cutoffs = report["cutoffs"] if sites else None
     names = SITE_GROUPS if sites else GROUPS
     methods = curve_methods(cutoffs, assignment=args.assignment)
-    if args.assignment:
+    if args.assignment or args.site_prior:
         extra = {"morphology_all": "All morphology", "lineage": "Hemilineage",
                  "lineage_other_sources": "Hemilineage, other sources"}
         names = {**names, **{key: title for key, title in extra.items() if key in groups}}
@@ -279,7 +293,27 @@ def main(argv=None):
         if args.assignment and "protected" in cutoffs:
             rows = read(root / "tables" / f"{group}-protected.csv")
             data[group]["protected"] = slider_rows(rows, sites=True)
+        if args.site_prior:
+            rows = read(root / "tables" / f"{group}-occupancy.csv")
+            data[group]["occupancy"] = slider_rows(rows, sites=True)
     options = page_options(cutoffs, **mode_options)
+    if args.site_prior:
+        sample = groups["morphology_all"]
+        options["group"] = "Proxy set"
+        options["intro"] = (
+            f"All methods use the same {report['population_edges']:,} reciprocal candidates. "
+            f"Of {sample['recovered']} newly available proxies, graph scoring assigned "
+            f"{sample['graph']['assigned_recovered']}, occupancy assigned "
+            f"{sample['occupancy']['assigned_recovered']} and softened occupancy assigned "
+            f"{sample['softened']['assigned_recovered']}. The fixed cutoffs retained "
+            f"{sample['graph']['accepted_recovered']}, {sample['occupancy']['accepted_recovered']} "
+            f"and {sample['softened']['accepted_recovered']}, respectively. " + options["intro"]
+        )
+        options["notes"] += (
+            "</p>\n<p>The table applies the slider to both occupancy rankings. The green curve "
+            "uses square roots of the original weights, normalized separately in each row. "
+            "The graph comparison stays fixed. The proxy groups overlap."
+        )
     if args.assignment and "morphology_all" in groups:
         sample = groups["morphology_all"]
         old, new = sample["sites"], sample["assignment"]

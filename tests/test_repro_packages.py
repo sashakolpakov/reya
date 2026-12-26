@@ -62,6 +62,8 @@ def test_kit_is_deterministic_and_runs_away_from_checkout(tmp_path, suite):
                 "docs/_data/expansion_supplement.json",
                 "benchmarks/benchmark_assignment.py", "docs/_data/assignment.json",
                 "benchmarks/benchmark_site_coordinates.py", "docs/_data/site_coordinates.json",
+                "benchmarks/benchmark_site_prior.py", "docs/_data/site_prior.json",
+                "docs/_static/site-prior.svg",
                 "docs/_static/assignment.svg",
                 "benchmarks/flywire_lineage.py", "docs/_static/expansion.svg",
                 "reya/_point_sites.py", "benchmarks/flywire_sites.py",

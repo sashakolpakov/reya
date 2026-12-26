@@ -325,6 +325,13 @@
       "generating_command": "python benchmarks/benchmark_site_coordinates.py --output data/coords/site_coordinates.json"
     },
     {
+      "path": "docs/_data/site_prior.json",
+      "bytes": 36390,
+      "sha256": "704f7442b81246db16acc5535d8d4c8bf8ff0f5513e00fe600a868273af1df3b",
+      "record_count": 7,
+      "generating_command": "python benchmarks/benchmark_site_prior.py --curves data/prior/tables --output data/prior/site_prior.json"
+    },
+    {
       "path": "docs/_data/site_transfer.json",
       "bytes": 49356,
       "sha256": "b9b115c445fca4571b9de120b78daa2f424af155bbbc4d3219ad440aef24d338",
